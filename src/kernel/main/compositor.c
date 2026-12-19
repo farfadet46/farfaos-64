@@ -614,6 +614,9 @@ void compositor_run(void)
             btn_changed = 1u;
         }
 
+        /* FarfaOS: a wallpaper chosen in Paramètres, decoded in the background. */
+        desktop_wallpaper_commit();
+
         /* Mouse wheel: to the app window under the pointer. */
         {
             int32_t notches = mouse_wheel_take();

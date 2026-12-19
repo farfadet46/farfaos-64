@@ -25,6 +25,17 @@
 #define KEY_LEFT       0x82
 #define KEY_RIGHT      0x83
 
+/* Keyboard layout (FarfaOS). In the French layout, characters past ASCII
+ * come as ISO-8859-15 bytes (é = 0xE9, € = 0xA4). */
+#define KB_LAYOUT_US 0
+#define KB_LAYOUT_FR 1
+void keyboard_set_layout(int layout);
+int  keyboard_get_layout(void);
+#ifdef KERNEL_TESTS
+char keyboard_test_fr_char(uint8_t sc, uint16_t mods, int caps, char *pre);
+void keyboard_test_fr_reset(void);
+#endif
+
 /* Initialize the PS/2 keyboard driver (registers IRQ 1) */
 void keyboard_init(void);
 

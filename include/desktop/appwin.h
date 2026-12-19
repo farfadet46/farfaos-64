@@ -28,17 +28,19 @@
 #define AW_TEXT      0xFFFFFFFFu
 #define AW_TEXT2     0xFFD0D0D0u
 #define AW_TEXT3     0xFFA0A0A0u
-#define AW_ACCENT    0xFF4CC2FFu
+/* The accent colour can be changed in Paramètres (Personnalisation). */
+extern uint32_t aw_accent;
+#define AW_ACCENT    (aw_accent)
 #define AW_LINK      0xFF7FD0FFu
 #define AW_BORDER    0x24FFFFFFu
 #define AW_HOVER     0x14FFFFFFu
 #define AW_PRESS     0x22FFFFFFu
-#define AW_SEL       0x464CC2FFu
+#define AW_SEL       ((aw_accent & 0x00FFFFFFu) | 0x46000000u)
 
 /* ---- keys ---- */
 enum {
     AK_NONE = 0, AK_CHAR, AK_ENTER, AK_BACKSPACE, AK_DELETE, AK_TAB, AK_ESC,
-    AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5,
+    AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5, AK_F2,
 };
 #define AK_MOD_SHIFT 1u
 #define AK_MOD_CTRL  2u
@@ -46,12 +48,14 @@ enum {
 
 typedef struct {
     int      code;      /* AK_* */
-    char     ch;        /* for AK_CHAR (ASCII / one byte) */
+    char     ch;        /* for AK_CHAR: ASCII, or an ISO-8859-15 byte (French layout) */
     uint32_t mods;      /* AK_MOD_* */
 } appkey_t;
 
 /* Decode a pressed key event; AK_NONE for releases and keys apps ignore. */
 appkey_t appwin_decode_key(const struct key_event *ev);
+/* AK_CHAR's ch as UTF-8 into out (4 bytes); the length, 0 for none. */
+uint32_t app_key_utf8(char ch, char *out);
 
 /* ---- app windows ---- */
 typedef struct appwin_ops {
@@ -128,10 +132,62 @@ void app_field_paint(app_canvas_t *c, app_field_t *f, int32_t x, int32_t y, int3
 /* Put the caret under client x (relative to the field's left edge). */
 void app_field_click(app_field_t *f, int32_t rel_x);
 
+/* Word-wrapped text (UTF-8, '\n' starts a line). With c NULL nothing is
+ * drawn. Returns the number of lines. */
+int  app_text_wrap(app_canvas_t *c, int32_t x, int32_t y, int32_t max_w, const char *s, int size,
+                   int bold, uint32_t color, int line_h);
+
+/* ---- popup menu, drawn inside the window (right-click menus) ----
+ * While open it takes the mouse and the keys: a press picks an item or
+ * closes it. */
+#define APP_MENU_MAX    16
+#define APP_ICON(id)    ((int)(id) + 1)
+#define APP_MENU_NONE   (-1)          /* nothing chosen yet */
+#define APP_MENU_CLOSED (-2)          /* closed without a choice */
+typedef struct {
+    const char    *label;
+    int            id;                /* >= 0 */
+    uint8_t        enabled;
+    uint8_t        sep;               /* a separator line above this item */
+    int            icon;              /* APP_ICON(ICON_x), or 0 for none */
+    const char    *hint;              /* shortcut shown on the right, or NULL */
+} app_menu_item_t;
+typedef struct {
+    int             open;
+    int32_t         x, y, w, h;
+    int             n, hover;
+    app_menu_item_t it[APP_MENU_MAX];
+} app_menu_t;
+void app_menu_show(app_menu_t *m, int32_t x, int32_t y, const app_menu_item_t *items, int n,
+                   int32_t client_w, int32_t client_h);
+void app_menu_paint(app_canvas_t *c, const app_menu_t *m);
+int  app_menu_mouse(app_menu_t *m, int32_t cx, int32_t cy, int pressed);  /* id or APP_MENU_* */
+int  app_menu_key(app_menu_t *m, const appkey_t *k);
+
+/* ---- modal dialog inside the window: a question, and optionally a field ---- */
+#define APP_DLG_NONE (-1)
+#define APP_DLG_NO   0
+#define APP_DLG_YES  1
+typedef struct {
+    int          open, id, hover, danger, field_on;
+    char         title[64];
+    char         text[320];
+    const char  *yes, *no;
+    app_field_t  field;
+} app_dialog_t;
+/* danger: the "yes" button is red (a deletion). */
+void app_dialog_show(app_dialog_t *d, int id, const char *title, const char *text,
+                     const char *yes, const char *no, int danger);
+void app_dialog_paint(app_canvas_t *c, app_dialog_t *d);
+int  app_dialog_mouse(app_dialog_t *d, int32_t client_w, int32_t client_h, int32_t cx, int32_t cy,
+                      int pressed);                                   /* APP_DLG_* */
+int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
+
 /* Which app a window belongs to (taskbar grouping). */
 #define APPK_OTHER    0
 #define APPK_EXPLORER 1
 #define APPK_BROWSER  2
+#define APPK_SETTINGS 3
 void appwin_set_kind(int h, int kind);
 int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
 

@@ -167,6 +167,8 @@ void wm_composite(void);
  * for compositor-internal reinvalidation that should NOT bump the
  * external queued-frame counter. */
 void wm_mark_dirty(void);
+/* Every window's acrylic backdrop is taken again (the wallpaper changed). */
+void wm_acrylic_invalidate_all(void);
 
 /* Compositor-internal dirty mark: sets needs_redraw without advancing
  * the frame-stats oracle. Used by the compositor loop when pending

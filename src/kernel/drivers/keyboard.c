@@ -180,6 +180,129 @@ static const char scancode_shifted[0x59] = {
     0,                                           /* 58 */
 };
 
+/* --- FarfaOS: French AZERTY layout (Set 1 positions) ---
+ * Characters past ASCII are ISO-8859-15 bytes (é = 0xE9, € = 0xA4); the
+ * FarfaOS apps turn them into UTF-8. 0x80-0x83 are never produced: those
+ * values are the arrow keys. The circumflex key (0x1A) is a dead key: ^ or
+ * (with Shift) ¨ combines with the next vowel. */
+static uint8_t s_layout = KB_LAYOUT_US;
+static uint8_t s_dead;               /* 0, '^' or '"' (diaeresis) pending */
+
+static const unsigned char fr_normal[0x59] = {
+    0,    27,  '&', 0xE9, '"', '\'', '(', '-',  /* 00-07 */
+    0xE8, '_', 0xE7, 0xE0, ')', '=', '\b', '\t',/* 08-0F */
+    'a', 'z', 'e', 'r', 't', 'y', 'u', 'i',     /* 10-17 */
+    'o', 'p', 0,   '$', '\n', 0,   'q', 's',    /* 18-1F (1A dead ^) */
+    'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm',     /* 20-27 */
+    0xF9, 0xB2, 0, '*', 'w', 'x', 'c', 'v',     /* 28-2F */
+    'b', 'n', ',', ';', ':', '!', 0,   '*',     /* 30-37 */
+    0,   ' ', 0,   0,   0,   0,   0,   0,       /* 38-3F */
+    0,   0,   0,   0,   0,   0,   0,   '7',     /* 40-47 */
+    '8', '9', '-', '4', '5', '6', '+', '1',     /* 48-4F */
+    '2', '3', '0', '.',  0,   0,   '<', 0,      /* 50-57 */
+    0,
+};
+static const unsigned char fr_shifted[0x59] = {
+    0,    27,  '1', '2', '3', '4', '5', '6',    /* 00-07 */
+    '7', '8', '9', '0', 0xB0, '+', '\b', '\t',  /* 08-0F */
+    'A', 'Z', 'E', 'R', 'T', 'Y', 'U', 'I',     /* 10-17 */
+    'O', 'P', 0,   0xA3, '\n', 0,  'Q', 'S',    /* 18-1F (1A dead ¨) */
+    'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M',     /* 20-27 */
+    '%', 0,   0,   0xB5, 'W', 'X', 'C', 'V',    /* 28-2F */
+    'B', 'N', '?', '.', '/', 0xA7, 0,  '*',     /* 30-37 */
+    0,   ' ', 0,   0,   0,   0,   0,   0,       /* 38-3F */
+    0,   0,   0,   0,   0,   0,   0,   '7',     /* 40-47 */
+    '8', '9', '-', '4', '5', '6', '+', '1',     /* 48-4F */
+    '2', '3', '0', '.',  0,   0,   '>', 0,      /* 50-57 */
+    0,
+};
+
+/* AltGr (right Alt, or Ctrl+Alt) */
+static unsigned char fr_altgr(uint8_t sc)
+{
+    switch (sc) {
+    case 0x03: return '~';  case 0x04: return '#';  case 0x05: return '{';
+    case 0x06: return '[';  case 0x07: return '|';  case 0x08: return '`';
+    case 0x09: return '\\'; case 0x0A: return '^';  case 0x0B: return '@';
+    case 0x0C: return ']';  case 0x0D: return '}';  case 0x12: return 0xA4; /* € */
+    default:   return 0;
+    }
+}
+
+static unsigned char fr_compose(uint8_t dead, unsigned char c)
+{
+    static const char vowels[] = "aeiouAEIOUy";
+    static const unsigned char circ[] = { 0xE2, 0xEA, 0xEE, 0xF4, 0xFB, 0xC2, 0xCA, 0xCE, 0xD4, 0xDB, 0 };
+    static const unsigned char diae[] = { 0xE4, 0xEB, 0xEF, 0xF6, 0xFC, 0xC4, 0xCB, 0xCF, 0xD6, 0xDC, 0xFF };
+    for (int i = 0; vowels[i]; i++)
+        if ((unsigned char)vowels[i] == c)
+            return dead == '^' ? circ[i] : diae[i];
+    return 0;
+}
+
+/* The character for a Set 1 make code in the French layout, Caps Lock and
+ * AltGr applied. *pre gets a character to send first (an unused dead key). */
+static char fr_lookup(uint8_t sc, uint16_t mods, int caps, char *pre)
+{
+    *pre = 0;
+    if (sc >= 0x59) return 0;
+    int altgr = (mods & MOD_RALT) || ((mods & MOD_CTRL) && (mods & MOD_LALT));
+    int shift = (mods & MOD_SHIFT) != 0;
+    unsigned char c;
+    if (altgr) {
+        c = fr_altgr(sc);
+        if (!c) return 0;
+    } else if (sc == 0x1A) {                       /* dead ^ / ¨ */
+        uint8_t d = shift ? '"' : '^';
+        if (s_dead) { *pre = (char)(s_dead == '^' ? '^' : 0xA8); }
+        s_dead = d;
+        return 0;
+    } else {
+        c = shift ? fr_shifted[sc] : fr_normal[sc];
+        /* Caps Lock: letters, and the accented lower-case letters */
+        if (caps && c >= 'a' && c <= 'z') c = (unsigned char)(c - 32);
+        else if (caps && c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
+        else if (caps && !shift && c >= 0xE0 && c != 0xF7 && c != 0xFF) c = (unsigned char)(c - 32);
+    }
+    if (s_dead && c) {
+        uint8_t d = s_dead;
+        s_dead = 0;
+        if (c == ' ') return (char)(d == '^' ? '^' : 0xA8);
+        unsigned char k = fr_compose(d, c);
+        if (k) return (char)k;
+        if (c >= 32) *pre = (char)(d == '^' ? '^' : 0xA8);
+    }
+    return (char)c;
+}
+
+void keyboard_set_layout(int layout)
+{
+    s_layout = layout == KB_LAYOUT_FR ? KB_LAYOUT_FR : KB_LAYOUT_US;
+    s_dead = 0;
+}
+
+int keyboard_get_layout(void) { return s_layout; }
+
+#ifdef KERNEL_TESTS
+/* The French-layout character for a make code (dead-key state included). */
+char keyboard_test_fr_char(uint8_t sc, uint16_t mods, int caps, char *pre)
+{
+    return fr_lookup(sc, mods, caps, pre);
+}
+void keyboard_test_fr_reset(void) { s_dead = 0; }
+#endif
+
+static void push_char_event(uint8_t sc, char c, uint16_t mods)
+{
+    struct key_event ev;
+    ev.scancode  = sc;
+    ev.ascii     = c;
+    ev.modifiers = mods;
+    ev.pressed   = 1u;
+    ev.extended  = 0u;
+    (void)input_push_key_event(&ev);
+}
+
 /* --- USB HID boot-protocol usage -> ASCII (US QWERTY) ---
  * Indexed by HID usage ID 0x00-0x3F (the printable boot-protocol range).
  * Independent of the PS/2 scancode tables and the shift_held latch -- the HID
@@ -965,16 +1088,23 @@ static void kb_process_scancode(uint8_t scancode, int allow_bugcheck)
         return;
 
     /* Look up the character */
-    if (mods & MOD_SHIFT)
-        c = scancode_shifted[scancode];
-    else
-        c = scancode_normal[scancode];
+    if (s_layout == KB_LAYOUT_FR) {
+        char pre;
+        c = fr_lookup(scancode, mods, caps, &pre);
+        if (pre) push_char_event(scancode, pre, mods);
+        if (!c && scancode == 0x1A) return;           /* dead key waits for the next one */
+    } else {
+        if (mods & MOD_SHIFT)
+            c = scancode_shifted[scancode];
+        else
+            c = scancode_normal[scancode];
 
-    /* Apply Caps Lock (only affects a-z / A-Z) */
-    if (caps && c >= 'a' && c <= 'z')
-        c -= 32;   /* to uppercase */
-    else if (caps && c >= 'A' && c <= 'Z')
-        c += 32;   /* Shift+CapsLock = lowercase */
+        /* Apply Caps Lock (only affects a-z / A-Z) */
+        if (caps && c >= 'a' && c <= 'z')
+            c -= 32;   /* to uppercase */
+        else if (caps && c >= 'A' && c <= 'Z')
+            c += 32;   /* Shift+CapsLock = lowercase */
+    }
 
     /* Handle Ctrl+letter (produce control codes 1-26) */
     if ((mods & MOD_CTRL) && c >= 'a' && c <= 'z')
@@ -1268,7 +1398,15 @@ void keyboard_inject_hid_key(uint8_t usage, uint8_t hid_modifiers)
     shift = (effective_mods & MOD_SHIFT) ? 1 : 0;
     ctrl  = (effective_mods & MOD_CTRL) ? 1 : 0;
 
-    if (usage < HID_USAGE_MAX) {
+    if (s_layout == KB_LAYOUT_FR && (usage < HID_USAGE_MAX || usage == 0x64)) {
+        char pre;
+        sc = usage == 0x64 ? 0x56 : hid_usage_to_set1[usage];   /* 0x64: the ISO < > key */
+        if (!sc) return;
+        c = fr_lookup(sc, effective_mods, caps, &pre);
+        if (pre) push_char_event(sc, pre, effective_mods);
+        if (!c && sc == 0x1A) return;
+        caps = 0;                                         /* already applied */
+    } else if (usage < HID_USAGE_MAX) {
         sc = hid_usage_to_set1[usage];
         c  = shift ? hid_shifted[usage] : hid_normal[usage];
     } else {

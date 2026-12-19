@@ -1186,7 +1186,17 @@ $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg: resources/backgrounds/backgroun
 	@cp $< $@
 	@echo "[ASSETS] Wallpaper copied"
 
-sysroot-wallpapers: $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg
+# FarfaOS: every wallpaper and its thumbnail, for Paramètres > Personnalisation
+WALLPAPER_SRCS := $(filter-out resources/backgrounds/background.jpg,$(wildcard resources/backgrounds/*.jpg))
+WALLPAPER_THUMBS := $(wildcard resources/backgrounds/thumbs/*.jpg)
+$(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp: $(WALLPAPER_SRCS) $(WALLPAPER_THUMBS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/Impossible/Web/Wallpaper/thumbs
+	@cp $(WALLPAPER_SRCS) $(SYSROOT)/Impossible/Web/Wallpaper/
+	@cp $(WALLPAPER_THUMBS) $(SYSROOT)/Impossible/Web/Wallpaper/thumbs/
+	@touch $@
+	@echo "[ASSETS] FarfaOS wallpapers copied ($(words $(WALLPAPER_SRCS)))"
+
+sysroot-wallpapers: $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg $(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp
 
 ## sysroot-cursors: Copy Adwaita XCursor files → sysroot
 $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp: $(CURSOR_SRCS) | $(SYSROOT)/.dirs-stamp

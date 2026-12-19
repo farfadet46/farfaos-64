@@ -10,6 +10,8 @@
 #include "desktop/desktop.h"
 #include "desktop/appwin.h"
 #include "desktop/shell.h"
+#include "desktop/farfa_settings.h"
+#include "desktop/fileops.h"
 
 static uint8_t s_prev_left;   /* left button at the last sample (desktop icons) */
 #include "ui_access.h"
@@ -51,6 +53,7 @@ static void load_wallpaper(void);
 void desktop_init(void)
 {
     theme_init();
+    farfa_settings_apply();             /* FarfaOS: accent colour, keyboard layout */
     /* Load wallpaper from Registry path (JPEG/PNG, runtime decoded). First, because decoding
      * borrows one run of about 15 MB: a small machine may have only one that long, and the
      * tree's pool below is kept for good. */
@@ -146,6 +149,99 @@ static void load_wallpaper(void)
     klog(LOG_INFO, "DESKTOP", "wallpaper loaded (%ux%u, %u bytes)",
            (uint64_t)wallpaper_img.width, (uint64_t)wallpaper_img.height,
            (uint64_t)wallpaper_img.alloc_size);
+}
+
+/* ---- FarfaOS: changing the wallpaper while the desktop runs ----
+ * The new image is decoded and scaled on a worker thread (a 1920x1080 JPEG
+ * takes a while), then swapped in by the compositor thread, which is the one
+ * that draws it. */
+static image_t s_wp_pending;
+static volatile int s_wp_ready;
+static volatile int s_wp_busy;
+
+struct wp_req { char path[160]; image_fit_t fit; };
+
+static void wp_worker(void *arg)
+{
+    struct wp_req *rq = arg;
+    image_t decoded, scaled;
+    uint32_t sw = fb_get_width(), sh = fb_get_height();
+    int ok = 0;
+    if (sw && sh && image_load(&decoded, rq->path) == 0) {
+        if (image_scale(&scaled, &decoded, sw, sh, rq->fit) == 0) ok = 1;
+        image_free(&decoded);
+    }
+    if (ok) {
+        s_wp_pending = scaled;
+        __atomic_store_n(&s_wp_ready, 1, __ATOMIC_RELEASE);
+    } else {
+        klog(LOG_WARN, "DESKTOP", "wallpaper: cannot load '%s'", rq->path);
+    }
+    kfree(rq);
+    __atomic_store_n(&s_wp_busy, 0, __ATOMIC_RELEASE);
+}
+
+static image_fit_t fit_from(const char *m)
+{
+    if (str_eq(m, "fill")) return IMAGE_FIT_FILL;
+    if (str_eq(m, "fit")) return IMAGE_FIT_FIT;
+    if (str_eq(m, "center")) return IMAGE_FIT_CENTER;
+    if (str_eq(m, "tile")) return IMAGE_FIT_TILE;
+    return IMAGE_FIT_STRETCH;
+}
+
+int desktop_set_wallpaper(const char *path, const char *mode)
+{
+    if (__atomic_exchange_n(&s_wp_busy, 1, __ATOMIC_ACQ_REL)) return -1;   /* one at a time */
+    struct wp_req *rq = kmalloc(sizeof *rq);
+    if (!rq) { s_wp_busy = 0; return -1; }
+    uint32_t i;
+    for (i = 0; path[i] && i < sizeof rq->path - 1; i++) rq->path[i] = path[i];
+    rq->path[i] = 0;
+    rq->fit = fit_from(mode);
+    HKEY k;
+    if (RegCreateKeyEx(HKEY_LOCAL_MACHINE, "SYSTEM\\Theme", 0, NULL, 0, KEY_ALL_ACCESS, NULL, &k, NULL)
+        == ERROR_SUCCESS) {
+        RegSetString(k, "Wallpaper", rq->path);
+        RegSetString(k, "WallpaperMode", mode);
+        RegCloseKey(k);
+    }
+    farfa_set_str("Wallpaper", rq->path);           /* kept for the next start */
+    farfa_set_str("WallpaperMode", mode);
+    if (kthread_create(wp_worker, rq, 65536u) < 0) { kfree(rq); s_wp_busy = 0; return -1; }
+    return 0;
+}
+
+int desktop_wallpaper_busy(void) { return s_wp_busy || s_wp_ready; }
+
+void desktop_get_wallpaper(char *path, uint32_t cap, char *mode, uint32_t mcap)
+{
+    HKEY k = (HKEY)0;
+    path[0] = 0;
+    if (mode) { mode[0] = 0; }
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, "SYSTEM\\Theme", 0, KEY_READ, &k) == ERROR_SUCCESS) {
+        if (RegGetString(k, "Wallpaper", path, cap) != ERROR_SUCCESS) path[0] = 0;
+        if (mode && RegGetString(k, "WallpaperMode", mode, mcap) != ERROR_SUCCESS) mode[0] = 0;
+        RegCloseKey(k);
+    }
+    if (!path[0]) {
+        const char *def = "C:\\Impossible\\Web\\Wallpaper\\default.jpg";
+        uint32_t i;
+        for (i = 0; def[i] && i + 1 < cap; i++) path[i] = def[i];
+        path[i] = 0;
+    }
+    if (mode && !mode[0] && mcap > 7) { const char *f = "stretch"; uint32_t i; for (i = 0; f[i]; i++) mode[i] = f[i]; mode[i] = 0; }
+}
+
+void desktop_wallpaper_commit(void)
+{
+    if (!__atomic_load_n(&s_wp_ready, __ATOMIC_ACQUIRE)) return;
+    image_free(&wallpaper_img);
+    wallpaper_img = s_wp_pending;
+    wallpaper_loaded = 1;
+    __atomic_store_n(&s_wp_ready, 0, __ATOMIC_RELEASE);
+    wm_acrylic_invalidate_all();
+    wm_mark_dirty();
 }
 
 /* ---- Drawing functions ---- */
@@ -289,7 +385,9 @@ void desktop_draw_icons(void)
         int32_t iy = start_y + (int32_t)(i * cell_h);
 
         /* Get the color icon bitmap from IRES */
-        icon_bitmap_t *bmp = icon_get_colored(desktop_icon_items[i].id,
+        system_icon_t dicon = desktop_icon_items[i].id;
+        if (dicon == ICON_RECYCLE_BIN_EMPTY && fo_recycle_full_cached()) dicon = ICON_RECYCLE_BIN_FULL;
+        icon_bitmap_t *bmp = icon_get_colored(dicon,
                                                DESKTOP_ICON_SIZE, 0xFFFFFFFF);
         if (bmp && bmp->pixels) {
             /* Alpha-blend icon onto screen back buffer */
@@ -455,6 +553,7 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
                     s_last_icon = -1;
                     if (idx == 0) explorer_open(NULL);
                     else if (idx == 1) explorer_open("C:\\Recycle");
+                    else if (idx == 2) settings_open(-1);
                 } else {
                     s_last_icon = idx;
                     s_last_icon_ms = now;

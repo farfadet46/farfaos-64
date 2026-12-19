@@ -46,6 +46,14 @@ void desktop_init(void);
 
 /* Draw the wallpaper to the back buffer (replaces fb_fill_rect background) */
 void desktop_draw_wallpaper(void);
+/* FarfaOS: change the wallpaper (saved in the registry, decoded in the
+ * background). mode: "fill", "fit", "stretch", "center" or "tile". 0, or -1
+ * when a change is already loading. */
+int  desktop_set_wallpaper(const char *path, const char *mode);
+int  desktop_wallpaper_busy(void);
+void desktop_get_wallpaper(char *path, uint32_t cap, char *mode, uint32_t mcap);
+/* Compositor thread, every loop: put a freshly decoded wallpaper in place. */
+void desktop_wallpaper_commit(void);
 void desktop_draw_wallpaper_rect(int32_t rx, int32_t ry, uint32_t rw, uint32_t rh);
 
 /* Copy wallpaper pixels into a destination buffer (for acrylic cache).

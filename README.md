@@ -17,6 +17,15 @@
 >   fichiers), grille « Épinglées », « Recommandés », utilisateur, arrêt / redémarrage, applications épinglées
 >   avec indicateur, info-bulles, touche Windows ; icônes FarfaOS (`tools/farfaos/genicons64.py`).
 >
+> - **Explorateur, gestion des fichiers** : Nouveau dossier, Couper / Copier / Coller, Renommer (F2), Supprimer
+>   vers la **Corbeille** (avec Restaurer et Vider la corbeille), suppression définitive (Maj+Suppr), sélection
+>   multiple (Ctrl / Maj + clic), menu du clic droit, Propriétés ; les copies tournent en tâche de fond
+>   (`src/desktop/apps/fileops.c`).
+> - **Paramètres** (`src/desktop/apps/settings.c`) : Système, Personnalisation (fond d'écran changé à chaud,
+>   ajustement, couleur d'accentuation), Réseau et Internet (adresses, test de connexion), Heure et langue (fuseau
+>   horaire, **clavier français AZERTY** avec AltGr et accents ^ ¨), Stockage, À propos. Réglages enregistrés dans
+>   le registre (`HKLM\SOFTWARE\FarfaOS`).
+>
 > Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
 
 <div align="center">

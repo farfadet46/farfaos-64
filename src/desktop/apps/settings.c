@@ -1,0 +1,980 @@
+/* ============================================================================
+ * settings.c -- FarfaOS "Paramètres"
+ *
+ * Pages: Système (processor, memory, screen, restart/shut down),
+ * Personnalisation (wallpaper and its fit, accent colour), Réseau et
+ * Internet (address, gateway, DNS, a connection test), Heure et langue
+ * (time zone, keyboard layout with a field to try it), Stockage (drives,
+ * Corbeille) and À propos. See include/desktop/farfa_settings.h.
+ *
+ * The page is drawn immediate-mode: paint() records the clickable zones it
+ * draws, and the mouse handler looks the pointer up in them.
+ * ============================================================================ */
+
+#include "desktop/farfa_settings.h"
+#include "desktop/appwin.h"
+#include "desktop/desktop.h"
+#include "desktop/fileops.h"
+#include "desktop/farfa_icons.h"
+#include "desktop/wm.h"
+#include "kernel/drivers/keyboard.h"
+#include "kernel/drivers/framebuffer.h"
+#include "kernel/net/net.h"
+#include "kernel/net/dns.h"
+#include "kernel/net/tcp.h"
+#include "kernel/fs/vfs.h"
+#include "kernel/mm/heap.h"
+#include "kernel/mm/pmm.h"
+#include "kernel/sched/task.h"
+#include "kernel/smp.h"
+#include "kernel/cpuid.h"
+#include "kernel/acpi.h"
+#include "kernel/time.h"
+#include "kernel/time/timezone.h"
+#include "kernel/timer.h"
+#include "kernel/image.h"
+#include "kernel/boot_info.h"
+#include "kernel/klog.h"
+#include "build_info.h"
+#include "registry.h"
+#include "gfx.h"
+#include "libc/string.h"
+
+/* ------------------------------------------------------------ the settings */
+
+const uint32_t farfa_accents[FARFA_ACCENTS] = {
+    0xFF4CC2FFu, 0xFF60CDFFu, 0xFF8E8CF8u, 0xFFC383F0u,
+    0xFFF075A7u, 0xFFFF8C5Au, 0xFFF5C150u, 0xFF6CCB5Fu,
+};
+const char *const farfa_accent_names[FARFA_ACCENTS] = {
+    "Bleu FarfaOS", "Ciel", "Lavande", "Orchid\xc3\xa9\x65", "Rose", "Corail", "Ambre", "Menthe",
+};
+
+/* The settings file: "Name=Value" lines. The registry of this kernel lives in
+ * memory only (its hives are not loaded at boot), so FarfaOS keeps its own
+ * file and puts the values back at each start. */
+#define INI_MAX   24
+#define INI_NAME  32
+#define INI_VAL   160
+
+static struct { char name[INI_NAME]; char val[INI_VAL]; } s_ini[INI_MAX];
+static int s_ini_n = -1;                   /* -1: not read yet */
+
+static void ini_load(void)
+{
+    if (s_ini_n >= 0) return;
+    s_ini_n = 0;
+    struct vfs_node *f = vfs_open(FARFA_INI, VFS_O_READ);
+    if (!f) return;
+    char *buf = kmalloc(8192);
+    int n = buf ? vfs_read(f, 0, 8191, (uint8_t *)buf) : -1;
+    vfs_close(f);
+    if (n <= 0) { kfree(buf); return; }
+    buf[n] = 0;
+    for (char *p = buf; *p && s_ini_n < INI_MAX; ) {
+        char *e = p;
+        while (*e && *e != '\n') e++;
+        char *eq = p;
+        while (eq < e && *eq != '=') eq++;
+        if (eq < e && eq > p && eq - p < INI_NAME) {
+            uint32_t nl = (uint32_t)(eq - p), vl = (uint32_t)(e - eq - 1);
+            if (vl && eq[vl] == '\r') vl--;
+            if (vl >= INI_VAL) vl = INI_VAL - 1;
+            memcpy(s_ini[s_ini_n].name, p, nl); s_ini[s_ini_n].name[nl] = 0;
+            memcpy(s_ini[s_ini_n].val, eq + 1, vl); s_ini[s_ini_n].val[vl] = 0;
+            s_ini_n++;
+        }
+        p = *e ? e + 1 : e;
+    }
+    kfree(buf);
+}
+
+static void ini_save(void)
+{
+    char *buf = kmalloc(INI_MAX * (INI_NAME + INI_VAL + 2) + 64);
+    if (!buf) return;
+    uint32_t o = 0;
+    const char *hdr = "; FarfaOS 64 : reglages (Parametres)\n";
+    while (*hdr) buf[o++] = *hdr++;
+    for (int i = 0; i < s_ini_n; i++) {
+        for (const char *p = s_ini[i].name; *p; p++) buf[o++] = *p;
+        buf[o++] = '=';
+        for (const char *p = s_ini[i].val; *p; p++) buf[o++] = *p;
+        buf[o++] = '\n';
+    }
+    struct vfs_stat st;
+    if (vfs_stat(FARFA_INI, &st) != 0) (void)vfs_create(FARFA_INI, VFS_FILE);
+    struct vfs_node *f = vfs_open(FARFA_INI, VFS_O_WRITE | VFS_O_TRUNC);
+    if (f) {
+        if (vfs_write(f, 0, o, (const uint8_t *)buf) != (int)o)
+            klog(LOG_WARN, "settings", "cannot write %s", FARFA_INI);
+        vfs_flush(f);
+        vfs_close(f);
+    } else {
+        klog(LOG_WARN, "settings", "cannot open %s", FARFA_INI);
+    }
+    kfree(buf);
+}
+
+int farfa_get_str(const char *name, char *out, uint32_t cap)
+{
+    ini_load();
+    for (int i = 0; i < s_ini_n; i++)
+        if (!strcmp(s_ini[i].name, name)) {
+            uint32_t l = (uint32_t)strlen(s_ini[i].val);
+            if (l >= cap) l = cap - 1;
+            memcpy(out, s_ini[i].val, l);
+            out[l] = 0;
+            return 1;
+        }
+    return 0;
+}
+
+void farfa_set_str(const char *name, const char *value)
+{
+    ini_load();
+    int i;
+    for (i = 0; i < s_ini_n; i++) if (!strcmp(s_ini[i].name, name)) break;
+    if (i == s_ini_n) {
+        if (s_ini_n == INI_MAX || strlen(name) >= INI_NAME) return;
+        memcpy(s_ini[i].name, name, strlen(name) + 1);
+        s_ini_n++;
+    }
+    uint32_t l = (uint32_t)strlen(value);
+    if (l >= INI_VAL) l = INI_VAL - 1;
+    for (uint32_t k = 0; k < l; k++) if (value[k] == '\n' || value[k] == '\r') l = k;
+    memcpy(s_ini[i].val, value, l);
+    s_ini[i].val[l] = 0;
+    ini_save();
+}
+
+uint32_t farfa_get_dword(const char *name, uint32_t def)
+{
+    char v[24];
+    if (!farfa_get_str(name, v, sizeof v)) return def;
+    int neg = v[0] == '-';
+    uint64_t r = 0;
+    const char *p = v + neg;
+    if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+        for (p += 2; *p; p++) {
+            char c = *p;
+            int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 :
+                    c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+            if (d < 0) return def;
+            r = r * 16 + (uint64_t)d;
+        }
+    } else {
+        if (!*p) return def;
+        for (; *p; p++) { if (*p < '0' || *p > '9') return def; r = r * 10 + (uint64_t)(*p - '0'); }
+    }
+    return neg ? (uint32_t)(-(int64_t)r) : (uint32_t)r;
+}
+
+void farfa_set_dword(const char *name, uint32_t value)
+{
+    char v[24], t[12];
+    static const char hx[] = "0123456789ABCDEF";
+    v[0] = '0'; v[1] = 'x';
+    for (int i = 0; i < 8; i++) t[i] = hx[(value >> (28 - 4 * i)) & 15];
+    memcpy(v + 2, t, 8);
+    v[10] = 0;
+    farfa_set_str(name, v);
+}
+
+static void reg_put_theme(const char *name, const char *value)
+{
+    HKEY k;
+    if (RegCreateKeyEx(HKEY_LOCAL_MACHINE, "SYSTEM\\Theme", 0, NULL, 0, KEY_ALL_ACCESS, NULL, &k, NULL)
+        == ERROR_SUCCESS) {
+        RegSetString(k, name, value);
+        RegCloseKey(k);
+    }
+}
+
+void farfa_settings_apply(void)
+{
+    /* The test suite expects the stock behaviour (US keys, UTC). */
+    if (g_boot_info.config.test) return;
+    uint32_t acc = farfa_get_dword("AccentColor", farfa_accents[0]);
+    aw_accent = acc | 0xFF000000u;
+    keyboard_set_layout((int)farfa_get_dword("KeyboardLayout", KB_LAYOUT_FR));
+    /* Paris time (winter) until a zone is chosen in Paramètres. */
+    time_set_timezone((int16_t)(int32_t)farfa_get_dword("TimeZoneMinutes", 60));
+    /* the wallpaper: the desktop reads it from the registry right after */
+    char wp[160], mode[16];
+    if (farfa_get_str("Wallpaper", wp, sizeof wp) && wp[0]) {
+        reg_put_theme("Wallpaper", wp);
+        if (farfa_get_str("WallpaperMode", mode, sizeof mode) && mode[0]) reg_put_theme("WallpaperMode", mode);
+    }
+}
+
+/* ---------------------------------------------------------------- the window */
+
+#define ST_NAV_W   260
+#define ST_PAD     32
+#define ST_ROW_H   56
+#define ST_ZONES   96
+#define ST_WP_MAX  8
+
+struct zone { int32_t x, y, w, h; int id; };
+
+enum {
+    Z_NONE = 0, Z_NAV = 1, Z_REBOOT = 20, Z_SHUTDOWN, Z_NETTEST, Z_TZ_MINUS, Z_TZ_PLUS,
+    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
+};
+
+static const struct { const char *file, *label; } wallpapers[ST_WP_MAX] = {
+    { "farfaos-lueur-sombre",      "Lueur (sombre)" },
+    { "farfaos-lueur-clair",       "Lueur (clair)" },
+    { "farfaos-aurore-sombre",     "Aurore (sombre)" },
+    { "farfaos-aurore-clair",      "Aurore (clair)" },
+    { "farfaos-crepuscule-sombre", "Cr\xc3\xa9puscule (sombre)" },
+    { "farfaos-crepuscule-clair",  "Cr\xc3\xa9puscule (clair)" },
+    { "silk-dark",                 "Soie (sombre)" },
+    { "silk-light",                "Soie (clair)" },
+};
+static const struct { const char *mode, *label; } fits[] = {
+    { "fill", "Remplir" }, { "fit", "Ajuster" }, { "stretch", "\xc3\x89tirer" }, { "center", "Centrer" },
+};
+#define FIT_N 4
+#define WP_DIR "C:\\Impossible\\Web\\Wallpaper\\"
+
+struct settings {
+    int          h;
+    int          refs;
+    int          page;
+    int          hover;
+    uint8_t      prev_buttons;
+    struct zone  z[ST_ZONES];
+    int          nz;
+    app_field_t  kb_field;
+    /* thumbnails, loaded by a worker */
+    image_t      thumb[ST_WP_MAX];
+    volatile int thumbs_ready;
+    int          thumbs_started;
+    int          wp_was_busy;         /* to repaint once the new wallpaper is in */
+    /* network test */
+    volatile int net_busy;
+    char         net_result[160];
+    /* the time shown, to repaint each second */
+    uint64_t     last_sec;
+};
+
+static struct settings *s_open;           /* one Paramètres window */
+
+static void put_ref(struct settings *st)
+{
+    if (__atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL) == 0) {
+        for (int i = 0; i < ST_WP_MAX; i++) if (st->thumb[i].pixels) image_free(&st->thumb[i]);
+        kfree(st);
+    }
+}
+
+static void thumbs_main(void *arg)
+{
+    struct settings *st = arg;
+    for (int i = 0; i < ST_WP_MAX; i++) {
+        char p[128];
+        uint32_t o = 0;
+        const char *a = WP_DIR "thumbs\\";
+        while (*a) p[o++] = *a++;
+        for (const char *b = wallpapers[i].file; *b; b++) p[o++] = *b;
+        memcpy(p + o, ".jpg", 5);
+        image_t im;
+        if (image_load(&im, p) == 0) st->thumb[i] = im;
+    }
+    __atomic_store_n(&st->thumbs_ready, 1, __ATOMIC_RELEASE);
+    appwin_invalidate(st->h);
+    put_ref(st);
+}
+
+static void net_test_main(void *arg)
+{
+    struct settings *st = arg;
+    char r[160];
+    uint32_t o = 0;
+    r[0] = 0;
+#define PUT(s_) do { const char *q_ = (s_); while (*q_ && o + 1 < sizeof r) r[o++] = *q_++; r[o] = 0; } while (0)
+    if (!net_cfg.configured) {
+        PUT("Pas d'adresse r\xc3\xa9seau : aucune carte n'a obtenu de configuration (DHCP).");
+    } else {
+        uint64_t t0 = uptime_ns();
+        uint32_t ip = 0;
+        int rc = dns_resolve("github.com", &ip, 5000);
+        if (rc) {
+            PUT("\xc3\x89" "chec : le nom github.com n'a pas pu \xc3\xaatre r\xc3\xa9solu (DNS).");
+        } else {
+            int h = tcp_connect(ip, 80, 5000);
+            uint64_t ms = (uptime_ns() - t0) / 1000000ull;
+            if (h < 0) {
+                PUT("Le DNS r\xc3\xa9pond, mais github.com ne r\xc3\xa9pond pas sur le port 80.");
+            } else {
+                tcp_close(h);
+                char n[12];
+                int k = 0;
+                uint64_t v = ms;
+                do { n[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < 11);
+                PUT("Connect\xc3\xa9 \xc3\xa0 Internet : github.com a r\xc3\xa9pondu en ");
+                while (k) { char c[2] = { n[--k], 0 }; PUT(c); }
+                PUT(" ms.");
+            }
+        }
+    }
+#undef PUT
+    memcpy(st->net_result, r, sizeof r);
+    __atomic_store_n(&st->net_busy, 0, __ATOMIC_RELEASE);
+    appwin_invalidate(st->h);
+    put_ref(st);
+}
+
+/* ------------------------------------------------------------------ drawing */
+
+static void zone(struct settings *st, int32_t x, int32_t y, int32_t w, int32_t h, int id)
+{
+    if (st->nz < ST_ZONES) st->z[st->nz++] = (struct zone){ x, y, w, h, id };
+}
+
+static int hit(const struct settings *st, int32_t x, int32_t y)
+{
+    for (int i = st->nz - 1; i >= 0; i--)
+        if (x >= st->z[i].x && x < st->z[i].x + st->z[i].w && y >= st->z[i].y && y < st->z[i].y + st->z[i].h)
+            return st->z[i].id;
+    return Z_NONE;
+}
+
+static void u64s(uint64_t v, char *o)
+{
+    char t[24];
+    int k = 0, n = 0;
+    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v);
+    while (k) o[n++] = t[--k];
+    o[n] = 0;
+}
+
+static void ipv4s(uint32_t be, char *o)
+{
+    const uint8_t *b = (const uint8_t *)&be;
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        char t[4];
+        u64s(b[i], t);
+        for (char *p = t; *p; p++) o[n++] = *p;
+        if (i < 3) o[n++] = '.';
+    }
+    o[n] = 0;
+}
+
+static void sizes(uint64_t b, char *out)
+{
+    static const char *u[] = { "o", "Ko", "Mo", "Go", "To" };
+    int i = 0;
+    uint64_t whole = b, frac = 0;
+    while (whole >= 1024 && i < 4) { frac = (whole % 1024) * 10 / 1024; whole /= 1024; i++; }
+    u64s(whole, out);
+    uint32_t o = (uint32_t)strlen(out);
+    if (i > 0 && whole < 100) { out[o++] = ','; out[o++] = (char)('0' + frac); }
+    out[o++] = ' ';
+    for (const char *p = u[i]; *p; p++) out[o++] = *p;
+    out[o] = 0;
+}
+
+static void cat(char *out, uint32_t cap, const char *s)
+{
+    uint32_t o = (uint32_t)strlen(out);
+    while (*s && o + 1 < cap) out[o++] = *s++;
+    out[o] = 0;
+}
+
+/* A setting row: label left, value right. */
+static void row(app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *label, const char *value)
+{
+    app_round(c, x, y, w, ST_ROW_H - 4, 6, AW_CARD);
+    app_text(c, x + 20, y + (ST_ROW_H - 4 - app_text_h(14, 0)) / 2 + 1, label, 14, 0, AW_TEXT);
+    if (value) {
+        int vw = app_text_w(value, 14, 0);
+        int maxw = w - 60 - app_text_w(label, 14, 0);
+        if (vw > maxw) vw = maxw;
+        app_text_fit(c, x + w - 20 - vw, y + (ST_ROW_H - 4 - app_text_h(14, 0)) / 2 + 1, maxw, value, 14, 0, AW_TEXT2);
+    }
+}
+
+/* A push button; primary: accent filled. Registers its zone. */
+static void button(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, const char *label,
+                   int id, int primary, int enabled)
+{
+    int32_t w = app_text_w(label, 14, 0) + 36, h = 32;
+    uint32_t fill = primary ? AW_ACCENT : 0xFF3A3A3Au;
+    if (!enabled) fill = 0xFF2E2E2Eu;
+    else if (st->hover == id) fill = primary ? ((AW_ACCENT & 0x00FFFFFFu) | 0xD8000000u) : 0xFF454545u;
+    app_round(c, x, y, w, h, 4, fill);
+    if (!primary) app_frame(c, x, y, w, h, AW_BORDER);
+    app_text(c, x + 18, y + 8, label, 14, 0, !enabled ? 0xFF6A6A6Au : primary ? 0xFF000000u : AW_TEXT);
+    if (enabled) zone(st, x, y, w, h, id);
+}
+
+static void radio(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *label,
+                  int on, int id)
+{
+    if (st->hover == id) app_round(c, x, y, w, 36, 4, AW_HOVER);
+    app_round(c, x + 10, y + 9, 18, 18, 9, on ? AW_ACCENT : 0xFF5A5A5Au);
+    app_round(c, x + 12, y + 11, 14, 14, 7, on ? AW_ACCENT : AW_CARD);
+    if (on) app_round(c, x + 15, y + 14, 8, 8, 4, 0xFF000000u);
+    app_text(c, x + 40, y + 10, label, 14, 0, AW_TEXT);
+    zone(st, x, y, w, 36, id);
+}
+
+static void section(app_canvas_t *c, int32_t x, int32_t y, const char *t)
+{
+    app_text(c, x, y, t, 15, AF_BOLD, AW_TEXT);
+}
+
+static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
+    { "Syst\xc3\xa8me",            FI_SETTINGS },
+    { "Personnalisation",          FI_IMAGE },
+    { "R\xc3\xa9seau et Internet", FI_WEB },
+    { "Heure et langue",           FI_INFO },
+    { "Stockage",                  FI_DRIVE },
+    { "\xc3\x80 propos",           FI_INFO },
+};
+
+static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    char v[96];
+    /* header */
+    app_round(c, x, y, w, 96, 8, AW_CARD);
+    app_icon_farfa(c, FI_DRIVE, 40, x + 24, y + 28);
+    app_text(c, x + 84, y + 24, "FarfaOS 64", 20, AF_BOLD, AW_TEXT);
+    app_text(c, x + 84, y + 54, "PC x86-64, d\xc3\xa9marrage UEFI", 14, 0, AW_TEXT2);
+    y += 112;
+    const struct cpu_features *cf = cpuid_get();
+    const char *brand = cf && cf->brand[0] ? cf->brand : (cf ? cf->vendor : "inconnu");
+    while (*brand == ' ') brand++;
+    v[0] = 0;
+    cat(v, sizeof v, brand);
+    row(c, x, y, w, "Processeur", v);
+    y += ST_ROW_H;
+    char n[16];
+    u64s(smp_cpu_count(), n);
+    v[0] = 0;
+    cat(v, sizeof v, n);
+    cat(v, sizeof v, smp_cpu_count() > 1 ? " c\xc5\x93urs actifs" : " c\xc5\x93ur actif");
+    row(c, x, y, w, "C\xc5\x93urs", v);
+    y += ST_ROW_H;
+    char a[24], b[24];
+    sizes(pmm_get_total_frames() * 4096ull, a);
+    sizes(pmm_get_used_frames() * 4096ull, b);
+    v[0] = 0;
+    cat(v, sizeof v, a); cat(v, sizeof v, " (utilis\xc3\xa9" "e : "); cat(v, sizeof v, b); cat(v, sizeof v, ")");
+    row(c, x, y, w, "M\xc3\xa9moire", v);
+    y += ST_ROW_H;
+    u64s(fb_get_width(), a); u64s(fb_get_height(), b);
+    v[0] = 0;
+    cat(v, sizeof v, a); cat(v, sizeof v, " \xc3\x97 "); cat(v, sizeof v, b); cat(v, sizeof v, " pixels");
+    row(c, x, y, w, "\xc3\x89" "cran", v);
+    y += ST_ROW_H;
+    uint64_t up = uptime_ns() / 1000000000ull;
+    v[0] = 0;
+    if (up >= 3600) { u64s(up / 3600, n); cat(v, sizeof v, n); cat(v, sizeof v, " h "); }
+    u64s(up / 60 % 60, n); cat(v, sizeof v, n); cat(v, sizeof v, " min ");
+    u64s(up % 60, n); cat(v, sizeof v, n); cat(v, sizeof v, " s");
+    row(c, x, y, w, "Allum\xc3\xa9 depuis", v);
+    y += ST_ROW_H + 18;
+    section(c, x, y, "Alimentation");
+    y += 30;
+    button(st, c, x, y, "Red\xc3\xa9marrer", Z_REBOOT, 0, 1);
+    button(st, c, x + 150, y, "Arr\xc3\xaater", Z_SHUTDOWN, 0, 1);
+}
+
+static int current_wallpaper(void)
+{
+    char p[160], m[16];
+    desktop_get_wallpaper(p, sizeof p, m, sizeof m);
+    const char *b = fo_base(p);
+    if (!strcmp(b, "default.jpg")) return 0;                 /* the same picture as Lueur (sombre) */
+    for (int i = 0; i < ST_WP_MAX; i++) {
+        uint32_t l = (uint32_t)strlen(wallpapers[i].file);
+        if (!strncmp(b, wallpapers[i].file, l) && !strcmp(b + l, ".jpg")) return i;
+    }
+    return -1;
+}
+
+static int current_fit(void)
+{
+    char p[160], m[16];
+    desktop_get_wallpaper(p, sizeof p, m, sizeof m);
+    for (int i = 0; i < FIT_N; i++) if (!strcmp(m, fits[i].mode)) return i;
+    return 2;
+}
+
+static void blit_image(app_canvas_t *c, const image_t *im, int32_t x, int32_t y)
+{
+    gfx_surface_t s;
+    memset(&s, 0, sizeof s);
+    s.pixels = im->pixels;
+    s.width = im->width; s.height = im->height; s.stride = im->width;
+    s.owner = GFX_BORROWED;
+    s.storage = im->pixels;
+    s.storage_width = im->width; s.storage_height = im->height;
+    gfx_blit(&c->s, x, y, &s, 0, 0, im->width, im->height);
+}
+
+static void page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    if (!st->thumbs_started) {
+        st->thumbs_started = 1;
+        __atomic_add_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
+        if (kthread_create(thumbs_main, st, 32768u) < 0) {
+            __atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
+            st->thumbs_ready = 1;
+        }
+    }
+    int cur = current_wallpaper();
+    section(c, x, y, "Arri\xc3\xa8re-plan");
+    if (desktop_wallpaper_busy())
+        app_text(c, x + 130, y + 2, "Chargement de l'image\xe2\x80\xa6", 13, 0, AW_ACCENT);
+    y += 30;
+    const int tw = 176, th = 99, gap = 14;
+    int cols = (w + gap) / (tw + gap);
+    if (cols > 4) cols = 4;
+    if (cols < 1) cols = 1;
+    for (int i = 0; i < ST_WP_MAX; i++) {
+        int32_t tx = x + (i % cols) * (tw + gap), ty = y + (i / cols) * (th + 30);
+        int id = Z_WP + i;
+        if (i == cur) app_round(c, tx - 4, ty - 4, tw + 8, th + 8, 8, AW_ACCENT);
+        else if (st->hover == id) app_round(c, tx - 3, ty - 3, tw + 6, th + 6, 7, 0x60FFFFFFu);
+        if (st->thumbs_ready && st->thumb[i].pixels) blit_image(c, &st->thumb[i], tx, ty);
+        else app_round(c, tx, ty, tw, th, 4, 0xFF333333u);
+        app_text_fit(c, tx, ty + th + 6, tw, wallpapers[i].label, 12, 0, i == cur ? AW_TEXT : AW_TEXT2);
+        zone(st, tx - 4, ty - 4, tw + 8, th + 26, id);
+    }
+    y += ((ST_WP_MAX + cols - 1) / cols) * (th + 30) + 10;
+
+    section(c, x, y, "Ajustement de l'image");
+    y += 30;
+    int cf = current_fit();
+    int32_t bx = x;
+    for (int i = 0; i < FIT_N; i++) {
+        int32_t bw = app_text_w(fits[i].label, 14, 0) + 32;
+        int id = Z_FIT + i;
+        uint32_t fill = i == cf ? AW_ACCENT : st->hover == id ? 0xFF454545u : 0xFF3A3A3Au;
+        app_round(c, bx, y, bw, 32, 4, fill);
+        app_text(c, bx + 16, y + 8, fits[i].label, 14, 0, i == cf ? 0xFF000000u : AW_TEXT);
+        zone(st, bx, y, bw, 32, id);
+        bx += bw + 6;
+    }
+    y += 54;
+
+    section(c, x, y, "Couleur d'accentuation");
+    y += 32;
+    for (int i = 0; i < FARFA_ACCENTS; i++) {
+        int32_t sx = x + i * 52;
+        int id = Z_ACC + i;
+        int on = (aw_accent | 0xFF000000u) == farfa_accents[i];
+        if (on) app_round(c, sx - 4, y - 4, 44, 44, 22, AW_TEXT);
+        else if (st->hover == id) app_round(c, sx - 3, y - 3, 42, 42, 21, 0x80FFFFFFu);
+        app_round(c, sx, y, 36, 36, 18, farfa_accents[i]);
+        zone(st, sx - 4, y - 4, 44, 44, id);
+    }
+    int sel = -1;
+    for (int i = 0; i < FARFA_ACCENTS; i++) if ((aw_accent | 0xFF000000u) == farfa_accents[i]) sel = i;
+    if (sel >= 0) app_text(c, x + FARFA_ACCENTS * 52 + 10, y + 10, farfa_accent_names[sel], 14, 0, AW_TEXT2);
+}
+
+static void page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    char v[64];
+    int up = net_cfg.configured;
+    app_round(c, x, y, w, 96, 8, AW_CARD);
+    app_icon_farfa(c, FI_WEB, 40, x + 24, y + 28);
+    app_text(c, x + 84, y + 24, up ? "Connect\xc3\xa9" : "Pas de connexion", 20, AF_BOLD, AW_TEXT);
+    app_text(c, x + 84, y + 54, up ? "Ethernet (carte RTL8139), adresse obtenue par DHCP"
+                                   : "Aucune adresse r\xc3\xa9seau : branchez un c\xc3\xa2" "ble ou v\xc3\xa9rifiez la carte",
+             14, 0, AW_TEXT2);
+    y += 112;
+    if (up) {
+        ipv4s(net_cfg.ip, v);      row(c, x, y, w, "Adresse IPv4", v); y += ST_ROW_H;
+        ipv4s(net_cfg.subnet, v);  row(c, x, y, w, "Masque de sous-r\xc3\xa9seau", v); y += ST_ROW_H;
+        ipv4s(net_cfg.gateway, v); row(c, x, y, w, "Passerelle", v); y += ST_ROW_H;
+        ipv4s(net_cfg.dns, v);     row(c, x, y, w, "Serveur DNS", v); y += ST_ROW_H;
+    }
+    static const char hx[] = "0123456789ABCDEF";
+    int o = 0;
+    for (int i = 0; i < 6; i++) {
+        v[o++] = hx[net_cfg.mac[i] >> 4];
+        v[o++] = hx[net_cfg.mac[i] & 15];
+        if (i < 5) v[o++] = ':';
+    }
+    v[o] = 0;
+    row(c, x, y, w, "Adresse physique (MAC)", v);
+    y += ST_ROW_H + 18;
+    section(c, x, y, "Diagnostic");
+    y += 30;
+    button(st, c, x, y, st->net_busy ? "Test en cours\xe2\x80\xa6" : "Tester la connexion", Z_NETTEST, 1, !st->net_busy);
+    if (st->net_result[0])
+        app_text_wrap(c, x, y + 46, w, st->net_result, 14, 0, AW_TEXT2, 20);
+    app_text_wrap(c, x, y + 100, w,
+                  "Le navigateur de FarfaOS ouvre les sites en http. Les sites en https "
+                  "(chiffr\xc3\xa9s) passent par FrogFind, qui les lit pour vous.", 13, 0, AW_TEXT3, 18);
+}
+
+static const char *zone_city(int m)
+{
+    switch (m) {
+    case -600: return "Hawa\xc3\xaf";
+    case -480: return "Los Angeles";
+    case -300: return "New York, Montr\xc3\xa9" "al";
+    case -180: return "S\xc3\xa3o Paulo";
+    case 0:    return "Londres, Lisbonne, Dakar";
+    case 60:   return "Paris, Bruxelles, Gen\xc3\xa8ve (hiver)";
+    case 120:  return "Paris (\xc3\xa9t\xc3\xa9), Le Caire";
+    case 180:  return "Moscou, Istanbul";
+    case 240:  return "Duba\xc3\xaf, La R\xc3\xa9union, Maurice";
+    case 330:  return "New Delhi";
+    case 480:  return "P\xc3\xa9kin, Singapour";
+    case 540:  return "Tokyo, S\xc3\xa9oul";
+    case 600:  return "Sydney, Vladivostok";
+    case 660:  return "Noum\xc3\xa9" "a";
+    case -240: return "Martinique, Guadeloupe";
+    default:   return NULL;
+    }
+}
+
+static void fmt_offset(int m, char *o)
+{
+    o[0] = 'U'; o[1] = 'T'; o[2] = 'C';
+    int n = 3;
+    o[n++] = m < 0 ? '-' : '+';
+    if (m < 0) m = -m;
+    o[n++] = (char)('0' + m / 600); o[n++] = (char)('0' + m / 60 % 10);
+    o[n++] = ':';
+    o[n++] = (char)('0' + m % 60 / 10); o[n++] = (char)('0' + m % 10);
+    o[n] = 0;
+}
+
+static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    static const char *days[] = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
+    static const char *months[] = { "janvier", "f\xc3\xa9vrier", "mars", "avril", "mai", "juin", "juillet",
+                                    "ao\xc3\xbbt", "septembre", "octobre", "novembre", "d\xc3\xa9\x63\x65mbre" };
+    app_round(c, x, y, w, 96, 8, AW_CARD);
+    time_t now = time_now_local();
+    if (now > 0) {
+        struct datetime dt;
+        time_to_datetime(now, 0, &dt);
+        char t[16], d[64], n[8];
+        t[0] = (char)('0' + dt.hour / 10); t[1] = (char)('0' + dt.hour % 10); t[2] = ':';
+        t[3] = (char)('0' + dt.minute / 10); t[4] = (char)('0' + dt.minute % 10); t[5] = 0;
+        d[0] = 0;
+        cat(d, sizeof d, days[dt.weekday % 7]); cat(d, sizeof d, " ");
+        u64s(dt.day, n); cat(d, sizeof d, n); cat(d, sizeof d, " ");
+        cat(d, sizeof d, months[(dt.month + 11) % 12]); cat(d, sizeof d, " ");
+        u64s(dt.year, n); cat(d, sizeof d, n);
+        app_text(c, x + 24, y + 18, t, 36, AF_BOLD, AW_TEXT);
+        app_text(c, x + 140, y + 38, d, 16, 0, AW_TEXT2);
+    } else {
+        app_text(c, x + 24, y + 36, "L'horloge n'est pas encore r\xc3\xa9gl\xc3\xa9" "e.", 16, 0, AW_TEXT2);
+    }
+    y += 112;
+    section(c, x, y, "Fuseau horaire");
+    y += 30;
+    int bias = timezone_total_bias();
+    char off[16];
+    fmt_offset(bias, off);
+    app_round(c, x, y, w, ST_ROW_H - 4, 6, AW_CARD);
+    button(st, c, x + 12, y + 10, " - ", Z_TZ_MINUS, 0, bias > -720);
+    app_text(c, x + 72, y + 9, off, 16, AF_BOLD, AW_TEXT);
+    const char *city = zone_city(bias);
+    if (city) app_text(c, x + 72, y + 30, city, 12, 0, AW_TEXT3);
+    button(st, c, x + 260, y + 10, " + ", Z_TZ_PLUS, 0, bias < 840);
+    app_text_fit(c, x + 320, y + 17, w - 340, "Par pas d'une demi-heure. L'heure d'\xc3\xa9t\xc3\xa9 se r\xc3\xa8gle ici aussi.", 12, 0, AW_TEXT3);
+    y += ST_ROW_H + 18;
+
+    section(c, x, y, "Disposition du clavier");
+    y += 30;
+    int lay = keyboard_get_layout();
+    radio(st, c, x, y, w, "Fran\xc3\xa7" "ais (AZERTY)", lay == KB_LAYOUT_FR, Z_KB + KB_LAYOUT_FR);
+    y += 40;
+    radio(st, c, x, y, w, "Anglais, \xc3\x89tats-Unis (QWERTY)", lay == KB_LAYOUT_US, Z_KB + KB_LAYOUT_US);
+    y += 48;
+    app_text(c, x, y + 7, "Essayez ici :", 14, 0, AW_TEXT2);
+    app_field_paint(c, &st->kb_field, x + 110, y, w - 110, 32, "\xc3\xa9t\xc3\xa9, \xc3\xa7" "a, ma\xc3\xaetre, \xe2\x82\xac, @\xe2\x80\xa6");
+    zone(st, x + 110, y, w - 110, 32, Z_KBFIELD);
+    y += 44;
+    app_text_wrap(c, x, y, w,
+                  "Accents circonflexe et tr\xc3\xa9ma : la touche ^ puis la voyelle. AltGr donne @ # { } [ ] | \\ ~ et \xe2\x82\xac. "
+                  "Les applications FarfaOS re\xc3\xa7oivent les lettres accentu\xc3\xa9" "es ; l'invite de commandes, "
+                  "seulement les caract\xc3\xa8res ASCII.", 13, 0, AW_TEXT3, 18);
+}
+
+static void page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    int n = 0;
+    for (char d = 'A'; d <= 'Z' && n < 6; d++) {
+        if (!vfs_is_mounted(d)) continue;
+        struct vfs_node *root = vfs_get_drive_root(d);
+        struct vfs_volume_info vi;
+        int have = root && vfs_volume_info(root, &vi, VFS_VOLINFO_SIZE) == 0 && vi.total_units;
+        app_round(c, x, y, w, 92, 8, AW_CARD);
+        app_icon_farfa(c, d == 'C' ? FI_DRIVE : FI_USB, 40, x + 20, y + 26);
+        char t[64];
+        t[0] = d; t[1] = ':'; t[2] = 0;
+        char label[40];
+        if (root && vfs_volume_label(root, label, sizeof label) == 0 && label[0]) {
+            cat(t, sizeof t, " ("); cat(t, sizeof t, label); cat(t, sizeof t, ")");
+        } else if (d == 'C') {
+            cat(t, sizeof t, " (Syst\xc3\xa8me)");
+        }
+        app_text(c, x + 80, y + 16, t, 16, AF_BOLD, AW_TEXT);
+        if (have) {
+            uint64_t ub = (uint64_t)vi.sectors_per_unit * vi.bytes_per_sector;
+            uint64_t tot = vi.total_units * ub, fr = vi.free_units * ub;
+            int32_t bw = w - 80 - 160;
+            app_round(c, x + 80, y + 46, bw, 8, 4, 0xFF3D3D3Du);
+            int32_t used = tot ? (int32_t)((tot - fr) * (uint64_t)bw / tot) : 0;
+            if (used > 0) app_round(c, x + 80, y + 46, used, 8, 4, AW_ACCENT);
+            char a[24], b[24], line[80];
+            sizes(fr, a); sizes(tot, b);
+            line[0] = 0;
+            cat(line, sizeof line, a); cat(line, sizeof line, " libres sur "); cat(line, sizeof line, b);
+            app_text(c, x + 80, y + 62, line, 13, 0, AW_TEXT2);
+            if (vi.fs_name[0]) app_text(c, x + 80 + bw - app_text_w(vi.fs_name, 13, 0), y + 62, vi.fs_name, 13, 0, AW_TEXT3);
+        } else {
+            app_text(c, x + 80, y + 50, "Taille inconnue", 13, 0, AW_TEXT2);
+        }
+        button(st, c, x + w - 120, y + 30, "Ouvrir", Z_DRIVE + (int)(d - 'A'), 0, 1);
+        y += 104;
+        n++;
+    }
+    y += 8;
+    section(c, x, y, "Corbeille");
+    y += 30;
+    int full = fo_recycle_has_items();
+    app_round(c, x, y, w, ST_ROW_H - 4, 6, AW_CARD);
+    app_text(c, x + 20, y + 16, full ? "Des \xc3\xa9l\xc3\xa9ments attendent dans la corbeille." :
+                                       "La corbeille est vide.", 14, 0, AW_TEXT);
+    button(st, c, x + w - 290, y + 10, "Ouvrir la corbeille", Z_EXPLORE_C, 0, 1);
+    button(st, c, x + w - 120, y + 10, "Vider", Z_EMPTYBIN, 0, full);
+}
+
+static void page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    (void)st;
+    app_round(c, x, y, w, 120, 8, AW_CARD);
+    app_icon_farfa(c, FI_INFO, 40, x + 24, y + 40);
+    app_text(c, x + 84, y + 22, "FarfaOS 64", 24, AF_BOLD, AW_ACCENT);
+    char v[96];
+    v[0] = 0;
+    cat(v, sizeof v, "Version " BUILD_VERSION " (compilation ");
+    char n[12];
+    u64s(VERSION_BUILD, n);
+    cat(v, sizeof v, n);
+    cat(v, sizeof v, ", " VERSION_GIT_HASH ")");
+    app_text(c, x + 84, y + 60, v, 14, 0, AW_TEXT2);
+    app_text(c, x + 84, y + 84, "Syst\xc3\xa8me 64 bits pour PC x86-64 (UEFI)", 14, 0, AW_TEXT2);
+    y += 136;
+    row(c, x, y, w, "Bas\xc3\xa9 sur", "Impossible OS, \xc2\xa9 Rizonesoft (Rizonetech)"); y += ST_ROW_H;
+    row(c, x, y, w, "Licence", "GNU GPL version 3"); y += ST_ROW_H;
+    row(c, x, y, w, "Fork FarfaOS", "farfadet46, 2026"); y += ST_ROW_H;
+    row(c, x, y, w, "Code source", "github.com/farfadet46/impossible-os"); y += ST_ROW_H + 14;
+    app_text_wrap(c, x, y, w,
+                  "FarfaOS 64 est un logiciel libre : vous pouvez le redistribuer et le modifier selon les "
+                  "termes de la licence GPL-3.0. Il est fourni sans aucune garantie. Ajouts FarfaOS : r\xc3\xa9seau TCP, "
+                  "DNS et HTTP, explorateur de fichiers, navigateur, menu D\xc3\xa9marrer, Param\xc3\xa8tres, clavier "
+                  "fran\xc3\xa7" "ais.", 13, 0, AW_TEXT3, 18);
+}
+
+static void st_paint(int h, void *ctx)
+{
+    struct settings *st = ctx;
+    app_canvas_t c;
+    if (app_canvas(h, &c)) return;
+    int W = (int)c.w, H = (int)c.h;
+    st->nz = 0;
+    app_fill(&c, 0, 0, W, H, AW_BG);
+    /* navigation */
+    app_fill(&c, 0, 0, ST_NAV_W, H, AW_SIDE);
+    app_round(&c, 20, 20, 48, 48, 24, AW_ACCENT);
+    app_icon_farfa(&c, FI_USER, 24, 32, 32);
+    app_text(&c, 82, 24, "Utilisateur", 15, AF_BOLD, AW_TEXT);
+    app_text(&c, 82, 46, "Compte local", 13, 0, AW_TEXT3);
+    for (int i = 0; i < SETP_COUNT; i++) {
+        int32_t y = 96 + i * 42;
+        int id = Z_NAV + i;
+        if (i == st->page) {
+            app_round(&c, 10, y, ST_NAV_W - 20, 38, 5, AW_HOVER);
+            app_round(&c, 10, y + 10, 3, 18, 2, AW_ACCENT);
+        } else if (st->hover == id) {
+            app_round(&c, 10, y, ST_NAV_W - 20, 38, 5, 0x0CFFFFFFu);
+        }
+        if (i == SETP_TIME) {
+            icon_bitmap_t *b = icon_get_colored(ICON_CLOCK, 16, AW_ACCENT);
+            if (b) icon_draw(&c.s, b, 26, y + 11);
+        } else {
+            app_icon_farfa(&c, nav[i].icon, 16, 26, y + 11);
+        }
+        app_text(&c, 56, y + 11, nav[i].label, 14, 0, AW_TEXT);
+        zone(st, 10, y, ST_NAV_W - 20, 38, id);
+    }
+    /* page */
+    int32_t x = ST_NAV_W + ST_PAD, w = W - x - ST_PAD;
+    app_text(&c, x, 22, nav[st->page].label, 26, AF_BOLD, AW_TEXT);
+    int32_t y = 76;
+    switch (st->page) {
+    case SETP_SYSTEM:  page_system(st, &c, x, y, w); break;
+    case SETP_PERSO:   page_perso(st, &c, x, y, w); break;
+    case SETP_NETWORK: page_network(st, &c, x, y, w); break;
+    case SETP_TIME:    page_time(st, &c, x, y, w); break;
+    case SETP_STORAGE: page_storage(st, &c, x, y, w); break;
+    default:           page_about(st, &c, x, y, w); break;
+    }
+}
+
+/* ------------------------------------------------------------------- input */
+
+static void set_tz(int m)
+{
+    if (m < -720) m = -720;
+    if (m > 840) m = 840;
+    time_set_timezone((int16_t)m);
+    farfa_set_dword("TimeZoneMinutes", (uint32_t)m);
+}
+
+static void click(struct settings *st, int id)
+{
+    if (id >= Z_NAV && id < Z_NAV + SETP_COUNT) { st->page = id - Z_NAV; st->kb_field.focused = 0; return; }
+    if (id >= Z_WP && id < Z_WP + ST_WP_MAX) {
+        char p[160], m[16];
+        desktop_get_wallpaper(p, sizeof p, m, sizeof m);
+        p[0] = 0;
+        cat(p, sizeof p, WP_DIR);
+        cat(p, sizeof p, wallpapers[id - Z_WP].file);
+        cat(p, sizeof p, ".jpg");
+        if (!m[0] || !strcmp(m, "stretch")) { m[0] = 0; cat(m, sizeof m, "fill"); }
+        desktop_set_wallpaper(p, m);
+        return;
+    }
+    if (id >= Z_FIT && id < Z_FIT + FIT_N) {
+        char p[160], m[16];
+        desktop_get_wallpaper(p, sizeof p, m, sizeof m);
+        desktop_set_wallpaper(p, fits[id - Z_FIT].mode);
+        return;
+    }
+    if (id >= Z_ACC && id < Z_ACC + FARFA_ACCENTS) {
+        aw_accent = farfa_accents[id - Z_ACC];
+        farfa_set_dword("AccentColor", aw_accent);
+        /* every window and the taskbar take the new colour */
+        for (int k = 0; k < WM_MAX_WINDOWS; k++) if (appwin_is_app(k)) appwin_invalidate(k);
+        wm_mark_dirty();
+        return;
+    }
+    if (id == Z_KB + KB_LAYOUT_FR || id == Z_KB + KB_LAYOUT_US) {
+        keyboard_set_layout(id - Z_KB);
+        farfa_set_dword("KeyboardLayout", (uint32_t)(id - Z_KB));
+        st->kb_field.focused = 1;
+        return;
+    }
+    if (id >= Z_DRIVE && id < Z_DRIVE + 26) {
+        char p[4] = { (char)('A' + id - Z_DRIVE), ':', '\\', 0 };
+        explorer_open(p);
+        return;
+    }
+    switch (id) {
+    case Z_REBOOT: acpi_reboot(); break;
+    case Z_SHUTDOWN: acpi_shutdown(); break;
+    case Z_TZ_MINUS: set_tz(timezone_total_bias() - 30); break;
+    case Z_TZ_PLUS: set_tz(timezone_total_bias() + 30); break;
+    case Z_KBFIELD: st->kb_field.focused = 1; break;
+    case Z_EXPLORE_C: explorer_open(FO_RECYCLE); break;
+    case Z_EMPTYBIN: explorer_open(FO_RECYCLE); break;      /* emptied there, after a question */
+    case Z_NETTEST:
+        if (st->net_busy) break;
+        st->net_busy = 1;
+        st->net_result[0] = 0;
+        __atomic_add_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
+        if (kthread_create(net_test_main, st, 32768u) < 0) {
+            __atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
+            st->net_busy = 0;
+        }
+        break;
+    default: break;
+    }
+}
+
+static void st_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
+{
+    struct settings *st = ctx;
+    int pressed = (buttons & 1) && !(st->prev_buttons & 1);
+    st->prev_buttons = buttons;
+    int hv = hit(st, cx, cy);
+    if (hv != st->hover) { st->hover = hv; appwin_invalidate(h); }
+    if (!pressed) return;
+    if (hv != Z_KBFIELD) st->kb_field.focused = 0;
+    if (hv) click(st, hv);
+    appwin_invalidate(h);
+}
+
+static int st_key(int h, void *ctx, const appkey_t *k)
+{
+    struct settings *st = ctx;
+    (void)h;
+    if (st->kb_field.focused) {
+        if (k->code == AK_ESC) { st->kb_field.focused = 0; return 1; }
+        if (k->code == AK_ENTER) { app_field_set(&st->kb_field, ""); st->kb_field.focused = 1; return 1; }
+        return app_field_key(&st->kb_field, k) != 0;
+    }
+    if (k->code == AK_DOWN || k->code == AK_UP) {
+        st->page = (st->page + (k->code == AK_DOWN ? 1 : SETP_COUNT - 1)) % SETP_COUNT;
+        return 1;
+    }
+    return 0;
+}
+
+static void st_tick(int h, void *ctx)
+{
+    struct settings *st = ctx;
+    uint64_t sec = uptime_ns() / 1000000000ull;
+    if (sec != st->last_sec && (st->page == SETP_SYSTEM || st->page == SETP_TIME)) {
+        st->last_sec = sec;
+        appwin_invalidate(h);                          /* the clock and the uptime move */
+    }
+    int wb = desktop_wallpaper_busy();
+    if (st->page == SETP_PERSO && (wb || wb != st->wp_was_busy)) appwin_invalidate(h);
+    st->wp_was_busy = wb;
+}
+
+static void st_destroyed(int h, void *ctx)
+{
+    struct settings *st = ctx;
+    (void)h;
+    if (s_open == st) s_open = NULL;
+    put_ref(st);
+}
+
+static const appwin_ops_t st_ops = {
+    .paint = st_paint, .mouse = st_mouse, .key = st_key, .wheel = NULL,
+    .tick = st_tick, .destroyed = st_destroyed,
+};
+
+void settings_open(int page)
+{
+    if (s_open) {                                       /* one window: bring it forward */
+        if (page >= 0 && page < SETP_COUNT) s_open->page = page;
+        wm_raise_window(s_open->h);
+        wm_focus_window(s_open->h);
+        appwin_invalidate(s_open->h);
+        return;
+    }
+    struct settings *st = kmalloc_zeroed(sizeof *st);
+    if (!st) return;
+    int h = wm_create_window("Param\xc3\xa8tres", 220, 110, 1000, 680, WM_DEFAULT_FLAGS);
+    if (h < 0) { kfree(st); return; }
+    st->h = h;
+    st->refs = 1;
+    st->page = (page >= 0 && page < SETP_COUNT) ? page : SETP_SYSTEM;
+    st->hover = Z_NONE;
+    if (appwin_attach(h, &st_ops, st)) { wm_destroy_window(h); kfree(st); return; }
+    appwin_set_kind(h, APPK_SETTINGS);
+    s_open = st;
+    wm_raise_window(h);
+    wm_focus_window(h);
+}

@@ -36,6 +36,8 @@
 #define ENOTEMPTY   39   /* directory not empty */
 #define ELOOP       40   /* too many links (or HTTP redirects) */
 #define ERANGE      34   /* result too large */
+#define EFBIG       27   /* file too large */
+#define ECANCELED   125  /* operation cancelled */
 /* Network (Linux values) */
 #define ENETDOWN    100  /* network is down (no address yet) */
 #define ENETUNREACH 101  /* network is unreachable */

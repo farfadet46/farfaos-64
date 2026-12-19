@@ -640,6 +640,13 @@ void wm_mark_dirty(void)
  * invalidations only. Same atomic publish semantics as wm_mark_dirty
  * so the compositor's atomic-exchange consumer never loses this
  * mark to a concurrent reader/writer. */
+/* FarfaOS: the wallpaper changed: every acrylic backdrop is stale. */
+void wm_acrylic_invalidate_all(void)
+{
+    for (uint32_t i = 0; i < WM_MAX_WINDOWS; i++)
+        if (windows[i].active) windows[i].acrylic_dirty = 1;
+}
+
 void wm_mark_dirty_internal(void)
 {
     __atomic_store_n(&needs_redraw, (uint8_t)1, __ATOMIC_SEQ_CST);
@@ -2379,6 +2386,12 @@ static int input_dispatch_core(struct key_event ev,
         if (appwin_is_app(focused))
             return appwin_handle_key(focused, &ev);
 
+        /* A French-layout letter past ASCII (ISO-8859-15 byte): only the
+         * FarfaOS apps take those; the terminal and the classic controls
+         * would read it as something else. */
+        if (!ev.extended && (unsigned char)ev.ascii >= 0x80)
+            return 1;
+
         if (ev.pressed && ctrl_char != 0) {
             int key_rc = ctrl_handle_key_for(focused, focused_gen, cur_focus_rev, ctrl_char);
 
@@ -2412,6 +2425,8 @@ static int input_dispatch_core(struct key_event ev,
      * directly to their validated downstream shell destination without being
      * intercepted by a control focused after capture; unreserved events allow
      * a focused control to consume printable/delete input if present. */
+    if (!ev.extended && (unsigned char)ev.ascii >= 0x80)
+        return 1;                       /* see above: FarfaOS apps only */
     if (!(inout_reserved && *inout_reserved) &&
         focused >= 0 && ev.pressed && ctrl_char != 0) {
         int key_rc = ctrl_handle_key_for(focused, focused_gen, cur_focus_rev, ctrl_char);
@@ -3315,6 +3330,8 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
     uint8_t left_released = !(buttons & MOUSE_BTN_LEFT) &&
                             (prev_buttons & MOUSE_BTN_LEFT);
     uint8_t left_held     = (buttons & MOUSE_BTN_LEFT);
+    uint8_t right_pressed = (buttons & MOUSE_BTN_RIGHT) &&
+                            !(prev_buttons & MOUSE_BTN_RIGHT);
     uint32_t i;
 
 #ifdef KERNEL_TESTS
@@ -3478,6 +3495,16 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
      * Track which caption button the cursor is over (if any).
      * This drives the hover highlight rendering in draw_decorations(). */
     wm_refresh_caption_hover(mx, my);
+
+    /* FarfaOS: a right-click on an app window raises and focuses it first,
+     * so its menu opens there (the hover path below then delivers it). */
+    if (right_pressed && !left_held) {
+        int rh = wm_window_at(mx, my);
+        if (rh >= 0 && appwin_is_app(rh) && !(windows[rh].flags & WM_FLAG_FOCUSED)) {
+            wm_raise_window(rh);
+            wm_focus_window(rh);
+        }
+    }
 
     /* Handle new clicks */
     if (left_pressed) {

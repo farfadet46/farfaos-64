@@ -16,6 +16,7 @@
  * ============================================================================ */
 
 #include "desktop/shell.h"
+#include "desktop/farfa_settings.h"
 #include "kernel/mm/heap.h"
 #include "desktop/desktop.h"
 #include "desktop/appwin.h"
@@ -41,7 +42,7 @@
 
 enum {
     PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_THISPC, PA_DOCS, PA_DL, PA_PICS, PA_MUSIC,
-    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_ABOUT, PA_COUNT
+    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_COUNT
 };
 
 static const struct pin {
@@ -61,30 +62,12 @@ static const struct pin {
     { "Mod\xc3\xa8les 3D",      FI_F_3D,     "C:\\Users\\Default\\3D Objects" },
     { "Corbeille",              FI_TRASH,    "C:\\Recycle" },
     { "Galerie de contr\xc3\xb4les", FI_APPS, NULL },
-    { "\xc3\x80 propos",        FI_INFO,     NULL },
+    { "Param\xc3\xa8tres",       FI_SETTINGS, NULL },
 };
 
 /* pinned on the taskbar */
-static const int tb_pins[] = { PA_EXPLORER, PA_BROWSER, PA_TERMINAL };
+static const int tb_pins[] = { PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_SETTINGS };
 #define TB_NPINS ((int)(sizeof tb_pins / sizeof tb_pins[0]))
-
-static void show_about(void)
-{
-    int h = wm_create_window("\xc3\x80 propos de FarfaOS", 200, 150, 380, 180, WM_DEFAULT_FLAGS);
-    if (h < 0) return;
-    app_canvas_t c;
-    if (!app_canvas(h, &c)) {
-        static const char *lines[] = {
-            "FarfaOS 64", "", "Architecture : x86-64, UEFI", "Bas\xc3\xa9 sur Impossible OS",
-            "(c) Rizonetech, licence GPL-3.0", "", "Fork de farfadet46, 2026" };
-        app_fill(&c, 0, 0, (int32_t)c.w, (int32_t)c.h, AW_BG);
-        app_icon_farfa(&c, FI_INFO, 40, 18, 18);
-        for (int i = 0; i < 7; i++)
-            app_text(&c, 76, 16 + i * 20, lines[i], 14, i == 0 ? AF_BOLD : 0, i == 0 ? AW_ACCENT : AW_TEXT2);
-    }
-    wm_raise_window(h);
-    wm_focus_window(h);
-}
 
 static void launch(int pa)
 {
@@ -95,7 +78,7 @@ static void launch(int pa)
         if (terminal_launch_from_desktop() != 0) klog(LOG_WARN, "shell", "terminal launch failed");
         break;
     case PA_GALLERY: gallery_open(); break;
-    case PA_ABOUT: show_about(); break;
+    case PA_SETTINGS: settings_open(-1); break;
     default: explorer_open(pins[pa].path); break;
     }
 }
@@ -106,6 +89,7 @@ static int window_pin(int h)
     int k = appwin_kind(h);
     if (k == APPK_EXPLORER) return PA_EXPLORER;
     if (k == APPK_BROWSER) return PA_BROWSER;
+    if (k == APPK_SETTINGS) return PA_SETTINGS;
     if (terminal_is_open() && terminal_get_handle() == h) return PA_TERMINAL;
     return -1;
 }

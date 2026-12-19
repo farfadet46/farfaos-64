@@ -28,6 +28,8 @@ static DEFINE_SPINLOCK(aw_lock);
 
 uint64_t app_now_ms(void) { return uptime_ns() / 1000000ull; }
 
+uint32_t aw_accent = 0xFF4CC2FFu;
+
 static struct appwin_slot *find(int h)
 {
     if (h < 0) return NULL;
@@ -189,6 +191,7 @@ appkey_t appwin_decode_key(const struct key_event *ev)
     case 0x51: k.code = AK_PGDN; return k;
     case 0x53: if (ev->extended || !ev->ascii) { k.code = AK_DELETE; return k; } break;
     case 0x3F: k.code = AK_F5; return k;
+    case 0x3C: if (!ev->extended) { k.code = AK_F2; return k; } break;
     default: break;
     }
     if (ev->extended && !ev->ascii) return k;
@@ -368,6 +371,19 @@ void app_button(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, sys
     if (label) app_text(c, ix, y + (h - app_text_h(14, 0)) / 2 + 1, label, 14, 0, enabled ? AW_TEXT : 0xFF5A5A5Au);
 }
 
+/* A key character as UTF-8: ASCII as is, a French-layout byte (ISO-8859-15)
+ * as two or three bytes. Returns the length (0: nothing to insert). */
+uint32_t app_key_utf8(char ch, char *out)
+{
+    unsigned char c = (unsigned char)ch;
+    if (c < 0x80) { out[0] = (char)c; return 1; }
+    if (c < 0xA0) return 0;
+    if (c == 0xA4) { out[0] = (char)0xE2; out[1] = (char)0x82; out[2] = (char)0xAC; return 3; } /* € */
+    out[0] = (char)(0xC0 | (c >> 6));
+    out[1] = (char)(0x80 | (c & 0x3F));
+    return 2;
+}
+
 /* ------------------------------------------------------------ text field */
 
 void app_field_set(app_field_t *f, const char *s)
@@ -426,10 +442,16 @@ int app_field_key(app_field_t *f, const appkey_t *k)
         }
         if ((unsigned char)k->ch < 32) return 0;
         if (f->select_all) app_field_set(f, "");
-        if (f->len + 1 >= APP_FIELD_MAX) return 1;
-        memmove(f->text + f->caret + 1, f->text + f->caret, f->len - f->caret + 1);
-        f->text[f->caret++] = k->ch;
-        f->len++;
+        {
+            char u[4];
+            uint32_t n = app_key_utf8(k->ch, u);
+            if (!n) return 0;
+            if (f->len + n >= APP_FIELD_MAX) return 1;
+            memmove(f->text + f->caret + n, f->text + f->caret, f->len - f->caret + 1);
+            memcpy(f->text + f->caret, u, n);
+            f->caret += n;
+            f->len += n;
+        }
         return 1;
     default:
         return 0;
@@ -478,4 +500,230 @@ void app_field_click(app_field_t *f, int32_t rel_x)
         i = n;
     }
     f->caret = i;
+}
+
+/* ------------------------------------------------------------ wrapped text */
+
+int app_text_wrap(app_canvas_t *c, int32_t x, int32_t y, int32_t max_w, const char *s, int size,
+                  int bold, uint32_t color, int line_h)
+{
+    char line[256];
+    int lines = 0;
+    while (*s) {
+        /* take words while they fit */
+        uint32_t n = 0, last_fit = 0;
+        const char *p = s;
+        for (;;) {
+            while (p[n] && p[n] != ' ' && p[n] != '\n') n++;
+            if (n >= sizeof line) { n = sizeof line - 1; break; }
+            memcpy(line, p, n);
+            line[n] = 0;
+            if (last_fit && app_text_w(line, size, bold) > max_w) { n = last_fit; break; }
+            last_fit = n;
+            if (!p[n] || p[n] == '\n') break;
+            n++;                                            /* the space */
+        }
+        if (!n && *s != '\n') n = 1;
+        memcpy(line, s, n);
+        line[n] = 0;
+        if (c) app_text_fit(c, x, y + lines * line_h, max_w, line, size, bold, color);
+        lines++;
+        s += n;
+        while (*s == ' ') s++;
+        if (*s == '\n') s++;
+    }
+    return lines;
+}
+
+/* -------------------------------------------------------------- popup menu */
+
+#define MENU_ROW 30
+#define MENU_SEP 9
+
+void app_menu_show(app_menu_t *m, int32_t x, int32_t y, const app_menu_item_t *items, int n,
+                   int32_t cw, int32_t ch)
+{
+    if (n > APP_MENU_MAX) n = APP_MENU_MAX;
+    memcpy(m->it, items, (uint32_t)n * sizeof *items);
+    m->n = n;
+    m->hover = -1;
+    int32_t w = 180, h = 8;
+    for (int i = 0; i < n; i++) {
+        int tw = app_text_w(items[i].label, 14, 0) + 56 +
+                 (items[i].hint ? app_text_w(items[i].hint, 12, 0) + 28 : 0);
+        if (tw > w) w = tw;
+        h += MENU_ROW + (i && items[i].sep ? MENU_SEP : 0);
+    }
+    if (x + w > cw - 4) x = cw - 4 - w;
+    if (y + h > ch - 4) y = ch - 4 - h;
+    if (x < 4) x = 4;
+    if (y < 4) y = 4;
+    m->x = x; m->y = y; m->w = w; m->h = h;
+    m->open = 1;
+}
+
+static int menu_hit(const app_menu_t *m, int32_t cx, int32_t cy)
+{
+    if (cx < m->x || cx >= m->x + m->w) return -1;
+    int32_t y = m->y + 4;
+    for (int i = 0; i < m->n; i++) {
+        if (i && m->it[i].sep) y += MENU_SEP;
+        if (cy >= y && cy < y + MENU_ROW) return i;
+        y += MENU_ROW;
+    }
+    return -1;
+}
+
+void app_menu_paint(app_canvas_t *c, const app_menu_t *m)
+{
+    if (!m->open) return;
+    app_round(c, m->x + 2, m->y + 3, m->w, m->h, 8, 0x50000000u);          /* shadow */
+    app_round(c, m->x, m->y, m->w, m->h, 8, 0xFF2C2C2Cu);
+    app_frame(c, m->x, m->y, m->w, m->h, AW_BORDER);
+    int32_t y = m->y + 4;
+    for (int i = 0; i < m->n; i++) {
+        if (i && m->it[i].sep) {
+            app_fill(c, m->x + 8, y + MENU_SEP / 2, m->w - 16, 1, AW_BORDER);
+            y += MENU_SEP;
+        }
+        const app_menu_item_t *it = &m->it[i];
+        if (i == m->hover && it->enabled) app_round(c, m->x + 4, y, m->w - 8, MENU_ROW, 4, AW_HOVER);
+        uint32_t col = it->enabled ? AW_TEXT : 0xFF6A6A6Au;
+        if (it->icon) {
+            icon_bitmap_t *b = icon_get_colored((system_icon_t)(it->icon - 1), 16, col);
+            if (b) icon_draw(&c->s, b, m->x + 12, y + 7);
+        }
+        app_text(c, m->x + 40, y + (MENU_ROW - app_text_h(14, 0)) / 2 + 1, it->label, 14, 0, col);
+        if (it->hint) {
+            int hw = app_text_w(it->hint, 12, 0);
+            app_text(c, m->x + m->w - 12 - hw, y + (MENU_ROW - app_text_h(12, 0)) / 2 + 1, it->hint, 12, 0, AW_TEXT3);
+        }
+        y += MENU_ROW;
+    }
+}
+
+int app_menu_mouse(app_menu_t *m, int32_t cx, int32_t cy, int pressed)
+{
+    if (!m->open) return APP_MENU_NONE;
+    int i = menu_hit(m, cx, cy);
+    if (i != m->hover) m->hover = i;
+    if (!pressed) return APP_MENU_NONE;
+    m->open = 0;
+    if (i >= 0 && m->it[i].enabled) return m->it[i].id;
+    return APP_MENU_CLOSED;
+}
+
+int app_menu_key(app_menu_t *m, const appkey_t *k)
+{
+    if (!m->open) return APP_MENU_NONE;
+    if (k->code == AK_ESC) { m->open = 0; return APP_MENU_CLOSED; }
+    if (k->code == AK_DOWN || k->code == AK_UP) {
+        int d = k->code == AK_DOWN ? 1 : -1;
+        for (int step = 0; step < m->n; step++) {
+            m->hover = (m->hover < 0) ? (d > 0 ? 0 : m->n - 1) : (m->hover + d + m->n) % m->n;
+            if (m->it[m->hover].enabled) break;
+        }
+        return APP_MENU_NONE;
+    }
+    if (k->code == AK_ENTER && m->hover >= 0 && m->it[m->hover].enabled) {
+        m->open = 0;
+        return m->it[m->hover].id;
+    }
+    return APP_MENU_NONE;
+}
+
+/* ------------------------------------------------------------------ dialog */
+
+#define DLG_W 420
+
+static void dlg_rect(const app_dialog_t *d, int32_t cw, int32_t ch, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
+{
+    int32_t dw = DLG_W < cw - 20 ? DLG_W : cw - 20;
+    int lines = app_text_wrap(NULL, 0, 0, dw - 48, d->text, 14, 0, 0, 20);
+    int32_t dh = 64 + lines * 20 + (d->field_on ? 44 : 0) + 64;
+    *w = dw; *h = dh;
+    *x = (cw - dw) / 2;
+    *y = (ch - dh) / 2;
+}
+
+static void dlg_buttons(int32_t x, int32_t y, int32_t w, int32_t h, int32_t *bx_yes, int32_t *bx_no, int32_t *by)
+{
+    *by = y + h - 50;
+    *bx_no = x + w - 24 - 110;
+    *bx_yes = *bx_no - 10 - 110;
+}
+
+void app_dialog_show(app_dialog_t *d, int id, const char *title, const char *text,
+                     const char *yes, const char *no, int danger)
+{
+    d->id = id;
+    uint32_t n = (uint32_t)strlen(title);
+    if (n >= sizeof d->title) n = sizeof d->title - 1;
+    memcpy(d->title, title, n); d->title[n] = 0;
+    n = (uint32_t)strlen(text);
+    if (n >= sizeof d->text) n = sizeof d->text - 1;
+    memcpy(d->text, text, n); d->text[n] = 0;
+    d->yes = yes; d->no = no;
+    d->danger = danger;
+    d->hover = -1;
+    d->field_on = 0;
+    d->open = 1;
+}
+
+void app_dialog_paint(app_canvas_t *c, app_dialog_t *d)
+{
+    if (!d->open) return;
+    int32_t cw = (int32_t)c->w, ch = (int32_t)c->h, x, y, w, h;
+    app_fill(c, 0, 0, cw, ch, 0x80000000u);                                /* dim the window */
+    dlg_rect(d, cw, ch, &x, &y, &w, &h);
+    app_round(c, x, y, w, h, 8, 0xFF2B2B2Bu);
+    app_frame(c, x, y, w, h, AW_BORDER);
+    app_text_fit(c, x + 24, y + 22, w - 48, d->title, 18, AF_BOLD, AW_TEXT);
+    int lines = app_text_wrap(c, x + 24, y + 58, w - 48, d->text, 14, 0, AW_TEXT2, 20);
+    if (d->field_on) {
+        d->field.focused = 1;
+        app_field_paint(c, &d->field, x + 24, y + 58 + lines * 20 + 8, w - 48, 30, NULL);
+    }
+    app_fill(c, x, y + h - 70, w, 70, 0xFF202020u);
+    app_fill(c, x, y + h - 70, w, 1, AW_BORDER);
+    int32_t by, byes, bno;
+    dlg_buttons(x, y, w, h, &byes, &bno, &by);
+    if (d->yes) {
+        uint32_t fill = d->danger ? 0xFFC42B1Cu : AW_ACCENT;
+        app_round(c, byes, by, 110, 32, 4, d->hover == 1 ? (fill & 0x00FFFFFFu) | 0xDD000000u : fill);
+        int tw = app_text_w(d->yes, 14, 0);
+        app_text(c, byes + (110 - tw) / 2, by + 8, d->yes, 14, 0, d->danger ? AW_TEXT : 0xFF000000u);
+    }
+    if (d->no) {
+        app_round(c, bno, by, 110, 32, 4, d->hover == 0 ? 0xFF3D3D3Du : 0xFF333333u);
+        app_frame(c, bno, by, 110, 32, AW_BORDER);
+        int tw = app_text_w(d->no, 14, 0);
+        app_text(c, bno + (110 - tw) / 2, by + 8, d->no, 14, 0, AW_TEXT);
+    }
+}
+
+int app_dialog_mouse(app_dialog_t *d, int32_t cw, int32_t ch, int32_t cx, int32_t cy, int pressed)
+{
+    if (!d->open) return APP_DLG_NONE;
+    int32_t x, y, w, h, by, byes, bno;
+    dlg_rect(d, cw, ch, &x, &y, &w, &h);
+    dlg_buttons(x, y, w, h, &byes, &bno, &by);
+    int hv = -1;
+    if (cy >= by && cy < by + 32) {
+        if (d->yes && cx >= byes && cx < byes + 110) hv = 1;
+        else if (d->no && cx >= bno && cx < bno + 110) hv = 0;
+    }
+    d->hover = hv;
+    if (!pressed || hv < 0) return APP_DLG_NONE;
+    d->open = 0;
+    return hv ? APP_DLG_YES : APP_DLG_NO;
+}
+
+int app_dialog_key(app_dialog_t *d, const appkey_t *k)
+{
+    if (!d->open) return APP_DLG_NONE;
+    if (k->code == AK_ESC) { d->open = 0; return APP_DLG_NO; }
+    if (k->code == AK_ENTER && d->yes) { d->open = 0; return APP_DLG_YES; }
+    if (d->field_on) app_field_key(&d->field, k);
+    return APP_DLG_NONE;
 }
