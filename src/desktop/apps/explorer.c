@@ -53,6 +53,8 @@ struct explorer {
     int              last_click_row;
     int              drag_thumb;  /* scrollbar drag */
     int32_t          drag_off;
+    int              addr_was_focused;
+    int              load_failed;
 };
 
 #define DRIVE_FLAG 0x80
@@ -67,11 +69,16 @@ static int name_cmp(const char *a, const char *b)
     return (unsigned char)lc(*a) - (unsigned char)lc(*b);
 }
 
+struct explorer;
+static const char *display_name(const struct explorer *x, const struct ex_entry *e);
+static const struct explorer *s_sort_x;     /* the folder being sorted (compositor thread only) */
+
+/* Folders first, then by the name shown (French names for user folders). */
 static int ent_less(const struct ex_entry *a, const struct ex_entry *b)
 {
     int da = a->type != VFS_FILE, db = b->type != VFS_FILE;
     if (da != db) return da > db;
-    return name_cmp(a->name, b->name) < 0;
+    return name_cmp(display_name(s_sort_x, a), display_name(s_sort_x, b)) < 0;
 }
 
 static void sort_entries(struct ex_entry *e, uint32_t n)
@@ -124,7 +131,7 @@ static int ext_is(const char *name, const char *list)
 static system_icon_t icon_for(const struct ex_entry *e)
 {
     if (e->type & DRIVE_FLAG) return ICON_DESKTOP_COMPUTER;
-    if (e->type == VFS_DIRECTORY) return ICON_FOLDER_CLOSED;
+    if (e->type == VFS_DIRECTORY) return !name_cmp(e->name, "Recycle") ? ICON_RECYCLE_BIN_EMPTY : ICON_FOLDER_CLOSED;
     if (ext_is(e->name, EXT_PROG)) return ICON_EXE_DEFAULT;
     if (ext_is(e->name, EXT_TEXT) || ext_is(e->name, EXT_WEB)) return ICON_TEXT_FILE;
     return ICON_FILE_DEFAULT;
@@ -179,6 +186,20 @@ static void set_status(struct explorer *x, const char *s)
     x->status[n] = 0;
 }
 
+/* The user folders keep their Windows names on disk; FarfaOS shows them in
+ * French, like Windows does. Display only: paths use the real names. */
+static const struct { const char *dir, *real, *shown; } shown_names[] = {
+    { "C:\\Users\\Default", "Desktop",    "Bureau" },
+    { "C:\\Users\\Default", "Downloads",  "T\xc3\xa9l\xc3\xa9" "chargements" },
+    { "C:\\Users\\Default", "Pictures",   "Images" },
+    { "C:\\Users\\Default", "Music",      "Musique" },
+    { "C:\\Users\\Default", "Videos",     "Vid\xc3\xa9os" },
+    { "C:\\Users\\Default", "3D Objects", "Mod\xc3\xa8les 3D" },
+    { "C:\\",                "Recycle",    "Corbeille" },
+    { "C:\\",                "Users",      "Utilisateurs" },
+    { "C:\\",                "Program Files", "Programmes" },
+};
+
 /* ---------------------------------------------------------------- loading */
 
 static int push(struct explorer *x, const char *name, uint8_t type, uint64_t size)
@@ -206,7 +227,7 @@ static int push(struct explorer *x, const char *name, uint8_t type, uint64_t siz
 static void load(struct explorer *x)
 {
     char st[96];
-    x->n = 0; x->sel = x->n ? 0 : -1; x->scroll = 0; x->hover_row = -1;
+    x->n = 0; x->sel = -1; x->scroll = 0; x->hover_row = -1; x->load_failed = 0;
     if (!x->path[0]) {                                         /* Ce PC */
         for (char d = 'A'; d <= 'Z'; d++) {
             if (!vfs_is_mounted(d)) continue;
@@ -232,6 +253,7 @@ static void load(struct explorer *x)
         return;
     }
     struct vfs_node *dir = vfs_open_listed(x->path);
+    x->load_failed = !dir;
     if (!dir) {
         set_status(x, "Impossible d'ouvrir ce dossier.");
     } else {
@@ -245,6 +267,7 @@ static void load(struct explorer *x)
             kfree(de);
         }
         vfs_close(dir);
+        s_sort_x = x;
         sort_entries(x->ent, x->n);
         uint32_t nd = 0;
         for (uint32_t i = 0; i < x->n; i++) if (x->ent[i].type == VFS_DIRECTORY) nd++;
@@ -262,6 +285,16 @@ static void load(struct explorer *x)
     /* title: last component */
     const char *last = x->path;
     for (const char *p = x->path; *p; p++) if (*p == '\\' && p[1]) last = p + 1;
+    for (unsigned i = 0; i < sizeof shown_names / sizeof shown_names[0]; i++) {
+        uint32_t dl = (uint32_t)strlen(shown_names[i].dir);
+        uint32_t pl = (uint32_t)(last - x->path);
+        /* parent of `last` is path[0..pl) without its trailing '\' (except "C:\") */
+        uint32_t par = pl > 3 ? pl - 1 : pl;
+        if (par == dl && !strncmp(x->path, shown_names[i].dir, dl) && !name_cmp(last, shown_names[i].real)) {
+            last = shown_names[i].shown;
+            break;
+        }
+    }
     char title[WM_TITLE_MAX];
     uint32_t tl = (uint32_t)strlen(last);
     if (tl > 30) tl = 30;
@@ -386,9 +419,35 @@ static const struct side_item side[] = {
     { "Documents",        "C:\\Users\\Default\\Documents",      ICON_FOLDER_CLOSED },
     { "T\xc3\xa9l\xc3\xa9" "chargements", "C:\\Users\\Default\\Downloads", ICON_DOWNLOAD },
     { "Images",           "C:\\Users\\Default\\Pictures",       ICON_FOLDER_CLOSED },
+    { "Musique",          "C:\\Users\\Default\\Music",          ICON_FOLDER_CLOSED },
+    { "Vid\xc3\xa9os",      "C:\\Users\\Default\\Videos",         ICON_FOLDER_CLOSED },
+    { "Mod\xc3\xa8les 3D",  "C:\\Users\\Default\\3D Objects",     ICON_FOLDER_CLOSED },
+    { "Corbeille",        "C:\\Recycle",                        ICON_RECYCLE_BIN_EMPTY },
     { "Disque C:",        "C:\\",                               ICON_DESKTOP_COMPUTER },
 };
+
+static const char *display_name(const struct explorer *x, const struct ex_entry *e)
+{
+    if (e->type != VFS_DIRECTORY) return e->name;
+    for (unsigned i = 0; i < sizeof shown_names / sizeof shown_names[0]; i++)
+        if (!name_cmp(x->path, shown_names[i].dir) && !name_cmp(e->name, shown_names[i].real))
+            return shown_names[i].shown;
+    return e->name;
+}
+
 #define SIDE_N ((int)(sizeof side / sizeof side[0]))
+
+/* Make the user folders that an older disk image does not have yet. */
+static void ensure_user_folders(void)
+{
+    static int done;
+    if (done) return;
+    done = 1;
+    if (vfs_mkdir_listed("C:\\Users") || vfs_mkdir_listed("C:\\Users\\Default")) return;
+    for (int i = 0; i < SIDE_N; i++)
+        if (!strncmp(side[i].path, "C:\\Users\\Default\\", 17))
+            (void)vfs_mkdir_listed(side[i].path);
+}
 #define SIDE_ROW 32
 
 /* ------------------------------------------------------------------- paint */
@@ -443,7 +502,7 @@ static void ex_paint(int h, void *ctx)
             if (i == x->sel) app_round(&lc_, 4, y + 1, lw - 18, EX_ROW_H - 2, 4, AW_SEL);
             else if (i == x->hover_row) app_round(&lc_, 4, y + 1, lw - 18, EX_ROW_H - 2, 4, AW_HOVER);
             app_icon(&lc_, icon_for(e), 16, 14, y + 6);
-            app_text_fit(&lc_, 40, y + 6, col_size - lx - 50, e->name, 14, 0, AW_TEXT);
+            app_text_fit(&lc_, 40, y + 6, col_size - lx - 50, display_name(x, e), 14, 0, AW_TEXT);
             if (e->type == VFS_FILE) {
                 char sz[24];
                 fmt_size(e->size, sz);
@@ -452,7 +511,8 @@ static void ex_paint(int h, void *ctx)
             app_text(&lc_, col_type - lx, y + 6, type_label(e), 13, 0, AW_TEXT2);
         }
         if (!x->n)
-            app_text(&lc_, 40, 20, x->path[0] ? "Ce dossier est vide." : "Aucun disque.", 14, 0, AW_TEXT3);
+            app_text(&lc_, 40, 20, x->load_failed ? "Ce dossier n'existe pas ou ne peut pas \xc3\xaatre lu." :
+                     x->path[0] ? "Ce dossier est vide." : "Aucun disque.", 14, 0, AW_TEXT3);
         /* scrollbar */
         int ch = content_h(x);
         if (ch > lh && lh > 20) {
@@ -515,6 +575,7 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     }
     if (!pressed) return;
 
+    x->addr_was_focused = x->addr.focused;
     x->addr.focused = 0;
     if (hb >= 0) {
         if (hb == 0) go_back(x);
@@ -525,9 +586,11 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     if (cy >= 8 && cy < 36 && cx >= 148 && cx < W - 12) {
+        int was = x->addr_was_focused;
         x->addr.focused = 1;
         if (!x->path[0]) app_field_set(&x->addr, "");
-        app_field_click(&x->addr, cx - 148);
+        if (was) app_field_click(&x->addr, cx - 148);
+        else x->addr.select_all = 1;                   /* first click: select all, like the browser */
         appwin_invalidate(h);
         return;
     }
@@ -650,6 +713,7 @@ void explorer_open(const char *path)
     x->h = h;
     x->sel = -1; x->hover_btn = -1; x->hover_side = -1; x->hover_row = -1; x->last_click_row = -1;
     if (appwin_attach(h, &ex_ops, x)) { wm_destroy_window(h); kfree(x); return; }
+    ensure_user_folders();
     go(x, path ? path : "", 0);
     wm_raise_window(h);
     wm_focus_window(h);

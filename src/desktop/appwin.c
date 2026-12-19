@@ -332,8 +332,8 @@ int app_field_key(app_field_t *f, const appkey_t *k)
         }
         return 1;
     case AK_CHAR:
-        if (k->mods & AK_MOD_CTRL) {
-            if (k->ch == 'a' || k->ch == 'A') { f->select_all = 1; f->caret = f->len; return 1; }
+        if ((k->mods & AK_MOD_CTRL) || k->ch == 1) {
+            if (k->ch == 'a' || k->ch == 'A' || k->ch == 1) { f->select_all = 1; f->caret = f->len; return 1; }
             return 0;
         }
         if ((unsigned char)k->ch < 32) return 0;
