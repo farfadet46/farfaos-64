@@ -117,7 +117,7 @@ void gallery_open(void)
         return;
     }
 
-    h = wm_create_window("Control Gallery", 50, 40, 420, 360,
+    h = wm_create_window("Galerie de contr\xc3\xb4les", 50, 40, 420, 360,
                           WM_DIALOG_FLAGS);
     if (h < 0) {
         klog(LOG_ERROR, "GALLERY", "Failed to create window");

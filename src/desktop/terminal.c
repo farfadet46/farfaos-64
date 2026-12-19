@@ -637,7 +637,7 @@ int terminal_open(void)
         new_handle = term_test_create_window_fn();
     else
 #endif
-        new_handle = wm_create_window("Command Prompt",
+        new_handle = wm_create_window("Invite de commandes",
                                       50, 30,
                                       TERM_PX_WIDTH, TERM_PX_HEIGHT,
                                       WM_DEFAULT_FLAGS);

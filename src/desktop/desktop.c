@@ -80,16 +80,21 @@ static int32_t sm_hover_col;       /* 0=left, 1=right, 2=btn_settings, 3=btn_pow
 static int32_t sm_hover_idx;       /* hovered item index, -1=none */
 
 /* ---- Left column: pinned programs (alphabetical) ---- */
+/* What a left-column item does. Dispatch on this, never on the label: the
+ * labels are translated (FarfaOS: French). */
+enum { SM_ACT_ABOUT, SM_ACT_ALL_APPS, SM_ACT_TERMINAL };
+
 typedef struct {
     char         letter;        /* heading letter (0 = no heading) */
     const char  *label;
     system_icon_t icon_id;
+    int          action;        /* SM_ACT_* */
 } sm_left_item_t;
 
 static const sm_left_item_t sm_left_items[] = {
-    { 'A', "About",          ICON_INFO        },
-    { 0,   "All Programs",   ICON_CHEVRON_RIGHT },
-    { 'T', "Terminal",       ICON_HOME        },
+    { 'A', "\xc3\x80 propos de FarfaOS", ICON_INFO,          SM_ACT_ABOUT    },
+    { 0,   "Toutes les applications",      ICON_CHEVRON_RIGHT, SM_ACT_ALL_APPS },
+    { 'I', "Invite de commandes",          ICON_HOME,          SM_ACT_TERMINAL },
 };
 #define SM_LEFT_COUNT  (sizeof(sm_left_items) / sizeof(sm_left_items[0]))
 
@@ -100,13 +105,13 @@ typedef struct {
 } sm_right_item_t;
 
 static const sm_right_item_t sm_right_items[] = {
-    { "Computer",       ICON_DESKTOP_COMPUTER },
+    { "Ce PC",          ICON_DESKTOP_COMPUTER },
     { "Documents",      ICON_FOLDER_CLOSED    },
-    { "Pictures",       ICON_FOLDER_CLOSED    },
-    { "Music",          ICON_FOLDER_CLOSED    },
-    { "Downloads",      ICON_DOWNLOAD         },
-    { "Control Panel",  ICON_CONTROL_PANEL    },
-    { "Help",           ICON_QUESTION         },
+    { "Images",         ICON_FOLDER_CLOSED    },
+    { "Musique",        ICON_FOLDER_CLOSED    },
+    { "T\xc3\xa9l\xc3\xa9" "chargements", ICON_DOWNLOAD },
+    { "Param\xc3\xa8tres",  ICON_CONTROL_PANEL    },
+    { "Aide",           ICON_QUESTION         },
 };
 #define SM_RIGHT_COUNT  (sizeof(sm_right_items) / sizeof(sm_right_items[0]))
 
@@ -365,9 +370,9 @@ typedef struct {
 } desktop_icon_item_t;
 
 static const desktop_icon_item_t desktop_icon_items[] = {
-    { ICON_DESKTOP_COMPUTER,  "Computer"     },
-    { ICON_RECYCLE_BIN_EMPTY, "Recycle Bin"  },
-    { ICON_CONTROL_PANEL,     "Control Panel" },
+    { ICON_DESKTOP_COMPUTER,  "Ce PC"        },
+    { ICON_RECYCLE_BIN_EMPTY, "Corbeille"    },
+    { ICON_CONTROL_PANEL,     "Param\xc3\xa8tres" },
 };
 #define DESKTOP_ICON_COUNT (sizeof(desktop_icon_items) / sizeof(desktop_icon_items[0]))
 
@@ -524,6 +529,7 @@ int desktop_draw_glass(gfx_surface_t *dst, desktop_glass_t kind,
 }
 
 struct taskbar_win_layout {
+    uint32_t start_x;     /* Start button, left end of the centred group */
     uint32_t list_x;
     uint32_t list_max_x;
     uint32_t btn_w;
@@ -535,12 +541,18 @@ struct taskbar_win_layout {
  * cursor hover, and desktop_get_taskbar_button_rect(). Shrinks button width
  * proportionally when more windows are open so every active window (including
  * minimized windows) remains visible and clickable within [list_x, list_max_x). */
+/* FarfaOS: the Start button and the window buttons form one group centred
+ * on the taskbar; the clock keeps the right end. The group may grow until
+ * it would reach TASKBAR_SIDE pixels from either edge. */
+#define TASKBAR_SIDE    140u
+#define TASKBAR_BTN_MAX 160u
+#define TASKBAR_START_GAP 6u
 static int desktop_compute_taskbar_layout(struct taskbar_win_layout *out)
 {
     extern struct wm_window windows[];
     uint32_t sw = fb_get_width();
-    uint32_t list_x = START_BTN_WIDTH + 10u;
-    uint32_t list_max_x = (sw > 120u) ? (sw - 120u) : 0u;
+    uint32_t list_x = TASKBAR_SIDE + START_BTN_WIDTH + TASKBAR_START_GAP;
+    uint32_t list_max_x = (sw > TASKBAR_SIDE) ? (sw - TASKBAR_SIDE) : 0u;
     uint32_t avail = (list_max_x > list_x) ? (list_max_x - list_x) : 0u;
     uint32_t count = 0u;
     uint32_t gap = 4u;
@@ -552,7 +564,8 @@ static int desktop_compute_taskbar_layout(struct taskbar_win_layout *out)
             count++;
     }
     if (count == 0u || avail == 0u) {
-        out->list_x = list_x;
+        out->start_x = (sw > START_BTN_WIDTH) ? (sw - START_BTN_WIDTH) / 2u : 0u;
+        out->list_x = out->start_x + START_BTN_WIDTH + TASKBAR_START_GAP;
         out->list_max_x = list_max_x;
         out->btn_w = 0u;
         out->gap = gap;
@@ -566,8 +579,8 @@ static int desktop_compute_taskbar_layout(struct taskbar_win_layout *out)
         uint32_t total_gaps = (count > 1u) ? (count - 1u) * gap : 0u;
         if (avail > total_gaps) {
             btn_w = (avail - total_gaps) / count;
-            if (btn_w > 100u)
-                btn_w = 100u;
+            if (btn_w > TASKBAR_BTN_MAX)
+                btn_w = TASKBAR_BTN_MAX;
             if (btn_w == 0u)
                 btn_w = 1u;
         } else {
@@ -578,12 +591,35 @@ static int desktop_compute_taskbar_layout(struct taskbar_win_layout *out)
         }
     }
 
-    out->list_x = list_x;
+    {
+        uint32_t list_w = count * btn_w + (count - 1u) * gap;
+        uint32_t group = START_BTN_WIDTH + TASKBAR_START_GAP + list_w;
+        uint32_t start_x = (sw > group) ? (sw - group) / 2u : 0u;
+        /* list_w <= avail, so start_x >= TASKBAR_SIDE: the group never
+         * reaches the clock. */
+        out->start_x = start_x;
+        out->list_x = start_x + START_BTN_WIDTH + TASKBAR_START_GAP;
+    }
     out->list_max_x = list_max_x;
     out->btn_w = btn_w;
     out->gap = gap;
     out->count = count;
     return 1;
+}
+
+/* Where the Start button and the Start menu are (shared by drawing, clicks
+ * and the cursor). */
+static uint32_t desktop_start_btn_x(void)
+{
+    struct taskbar_win_layout lay;
+    (void)desktop_compute_taskbar_layout(&lay);
+    return lay.start_x;
+}
+
+static int32_t desktop_start_menu_x(void)
+{
+    uint32_t sw = fb_get_width();
+    return (sw > SM_TOTAL_W + 4u) ? (int32_t)((sw - SM_TOTAL_W) / 2u) : 2;
 }
 
 int desktop_get_taskbar_button_rect(int handle, uint32_t *out_x, uint32_t *out_y,
@@ -632,13 +668,12 @@ void desktop_draw_taskbar(void)
     /* Top border line */
     fb_fill_rect(0, ty, sw, 1, TASKBAR_BORDER);
 
-    /* ---- Start button ---- */
+    /* ---- Start button (FarfaOS logo, left end of the centred group) ---- */
     {
-        uint32_t btn_x = 4;
+        uint32_t btn_x = desktop_start_btn_x();
         uint32_t btn_pad = 4;  /* padding inside taskbar (top/bottom) */
         uint32_t btn_h = TASKBAR_HEIGHT - btn_pad * 2;
         uint32_t btn_y = ty + btn_pad;
-        uint32_t btn_color = start_menu_open ? START_BTN_HOVER : START_BTN_COLOR;
         static uint8_t s_prev_start_open = 0u;
         if (start_menu_open != s_prev_start_open) {
             /* Publish Start-button foreground damage into GLASS_TASKBAR so
@@ -650,14 +685,10 @@ void desktop_draw_taskbar(void)
             s_prev_start_open = start_menu_open;
         }
 
-        /* Button background */
-        fb_fill_rect(btn_x, btn_y, START_BTN_WIDTH, btn_h, btn_color);
-
-        /* Button border */
-        fb_draw_rect(btn_x, btn_y, START_BTN_WIDTH, btn_h, TASKBAR_BORDER);
-
-        /* Subtle highlight on top edge for 3D effect */
-        fb_fill_rect(btn_x + 1, btn_y + 1, START_BTN_WIDTH - 2, 1, 0xFF454545);
+        /* FarfaOS: no frame; a rounded highlight only while the menu is open */
+        if (start_menu_open)
+            gfx_fill_rounded_rect(&scr, (int32_t)btn_x, (int32_t)btn_y, START_BTN_WIDTH, btn_h,
+                                  6, START_BTN_HOVER);
 
         /* Draw OS logo -- 1:1 pixel-perfect blit from the 32x32 prebuilt array */
         {
@@ -681,9 +712,10 @@ void desktop_draw_taskbar(void)
                         uint8_t sr = (pixel >> 16) & 0xFF;
                         uint8_t sg = (pixel >>  8) & 0xFF;
                         uint8_t sb =  pixel        & 0xFF;
-                        uint8_t dr = (btn_color >> 16) & 0xFF;
-                        uint8_t dg = (btn_color >>  8) & 0xFF;
-                        uint8_t db =  btn_color        & 0xFF;
+                        uint32_t under = scr.pixels[sy * scr.stride + sx];
+                        uint8_t dr = (under >> 16) & 0xFF;
+                        uint8_t dg = (under >>  8) & 0xFF;
+                        uint8_t db =  under        & 0xFF;
                         uint8_t or_ = (sr * a + dr * (255 - a)) / 255;
                         uint8_t og  = (sg * a + dg * (255 - a)) / 255;
                         uint8_t ob  = (sb * a + db * (255 - a)) / 255;
@@ -711,18 +743,28 @@ void desktop_draw_taskbar(void)
                 /* Window button on taskbar (minimized windows stay visible
                  * with dimmed fill so they can always be clicked to restore). */
                 uint32_t btn_bg = (windows[i].flags & WM_FLAG_FOCUSED)
-                                  ? 0xFF3D3D3D
+                                  ? 0x40FFFFFF
                                   : ((windows[i].flags & WM_FLAG_MINIMIZED)
-                                     ? 0xFF242424 : 0xFF2D2D2D);
+                                     ? 0x10FFFFFF : 0x20FFFFFF);
                 uint32_t btn_fg = (windows[i].flags & WM_FLAG_FOCUSED)
                                   ? WINLIST_ACTIVE : WINLIST_COLOR;
 
-                fb_fill_rect(list_x, ty + 3, lay.btn_w, TASKBAR_HEIGHT - 6, btn_bg);
-                fb_draw_rect(list_x, ty + 3, lay.btn_w, TASKBAR_HEIGHT - 6, TASKBAR_BORDER);
+                gfx_fill_rounded_rect(&scr, (int32_t)list_x, (int32_t)(ty + 4), lay.btn_w,
+                                      TASKBAR_HEIGHT - 8, 6, btn_bg);
+                /* FarfaOS: a short accent bar under the button of the focused
+                 * window, a dimmer one under the others */
+                {
+                    uint32_t bar_w = (windows[i].flags & WM_FLAG_FOCUSED) ? 18u : 8u;
+                    if (lay.btn_w > bar_w)
+                        gfx_fill_rounded_rect(&scr, (int32_t)(list_x + (lay.btn_w - bar_w) / 2u),
+                                              (int32_t)(ty + TASKBAR_HEIGHT - 7), bar_w, 3, 1,
+                                              (windows[i].flags & WM_FLAG_FOCUSED)
+                                                  ? WINLIST_ACTIVE : 0xFF8A8A8A);
+                }
 
                 /* Measure full title once (O(N)); binary-search prefix only if it overflows */
-                if (lay.btn_w > 10u) {
-                    uint32_t max_px = lay.btn_w - 8u;
+                if (lay.btn_w > 20u) {
+                    uint32_t max_px = lay.btn_w - 16u;
                     const char *title = windows[i].title;
                     uint32_t full_len = 0u;
 
@@ -734,7 +776,7 @@ void desktop_draw_taskbar(void)
                             ? ((uint32_t)ttf_measure_width(tf, title) <= max_px)
                             : (full_len * 7u <= max_px);
                         if (fits_all) {
-                            ttf_screen_text((int32_t)(list_x + 4u),
+                            ttf_screen_text((int32_t)(list_x + 8u),
                                             (int32_t)(ty + (TASKBAR_HEIGHT - 12u) / 2u),
                                             title, FONT_UI, 12, btn_fg);
                         } else {
@@ -761,7 +803,7 @@ void desktop_draw_taskbar(void)
                                 for (k = 0u; k < best; k++)
                                     label[k] = title[k];
                                 label[best] = '\0';
-                                ttf_screen_text((int32_t)(list_x + 4u),
+                                ttf_screen_text((int32_t)(list_x + 8u),
                                                 (int32_t)(ty + (TASKBAR_HEIGHT - 12u) / 2u),
                                                 label, FONT_UI, 12, btn_fg);
                             }
@@ -827,39 +869,27 @@ void desktop_draw_taskbar(void)
             day    = rtc.day;
         }
 
-        /* 12-hour format with AM/PM (Win11 style) */
-        const char *ampm = (hour < 12) ? "AM" : "PM";
-        uint32_t h12 = hour % 12;
-        if (h12 == 0) h12 = 12;
+        /* FarfaOS: 24-hour time and day/month/year date (French) */
+        char time_buf[6];
+        time_buf[0] = '0' + (char)(hour / 10);
+        time_buf[1] = '0' + (char)(hour % 10);
+        time_buf[2] = ':';
+        time_buf[3] = '0' + (char)(minute / 10);
+        time_buf[4] = '0' + (char)(minute % 10);
+        time_buf[5] = '\0';
 
-        /* Format time: "H:MM AM" or "HH:MM PM" */
-        char time_buf[9];
-        int ti = 0;
-        if (h12 >= 10)
-            time_buf[ti++] = '0' + (char)(h12 / 10);
-        time_buf[ti++] = '0' + (char)(h12 % 10);
-        time_buf[ti++] = ':';
-        time_buf[ti++] = '0' + (char)(minute / 10);
-        time_buf[ti++] = '0' + (char)(minute % 10);
-        time_buf[ti++] = ' ';
-        time_buf[ti++] = ampm[0];
-        time_buf[ti++] = ampm[1];
-        time_buf[ti]   = '\0';
-
-        /* Format date: "YYYY/MM/DD" */
-        char date_buf[12];
-        int di = 0;
-        date_buf[di++] = '0' + (char)(year / 1000);
-        date_buf[di++] = '0' + (char)((year / 100) % 10);
-        date_buf[di++] = '0' + (char)((year / 10) % 10);
-        date_buf[di++] = '0' + (char)(year % 10);
-        date_buf[di++] = '/';
-        date_buf[di++] = '0' + (char)(month / 10);
-        date_buf[di++] = '0' + (char)(month % 10);
-        date_buf[di++] = '/';
-        date_buf[di++] = '0' + (char)(day / 10);
-        date_buf[di++] = '0' + (char)(day % 10);
-        date_buf[di]   = '\0';
+        char date_buf[11];
+        date_buf[0] = '0' + (char)(day / 10);
+        date_buf[1] = '0' + (char)(day % 10);
+        date_buf[2] = '/';
+        date_buf[3] = '0' + (char)(month / 10);
+        date_buf[4] = '0' + (char)(month % 10);
+        date_buf[5] = '/';
+        date_buf[6] = '0' + (char)(year / 1000);
+        date_buf[7] = '0' + (char)((year / 100) % 10);
+        date_buf[8] = '0' + (char)((year / 10) % 10);
+        date_buf[9] = '0' + (char)(year % 10);
+        date_buf[10] = '\0';
 
         /* Measure widths */
         int time_sz = 15;
@@ -893,7 +923,7 @@ void desktop_draw_start_menu(void)
     uint32_t right_h = SM_RIGHT_COUNT * SM_ITEM_H + SM_PAD * 2 + SM_BTN_SZ + SM_PAD;
     uint32_t left_h = SM_SEARCH_H + SM_PAD + SM_LEFT_COUNT * SM_ITEM_H + SM_PAD * 2;
     uint32_t menu_h = right_h > left_h ? right_h : left_h;
-    int32_t menu_x = 2;
+    int32_t menu_x = desktop_start_menu_x();
     int32_t menu_y = (int32_t)(sh - TASKBAR_HEIGHT) - (int32_t)menu_h - 10;
     int32_t right_x = menu_x + (int32_t)SM_LEFT_W;
     gfx_surface_t scr;
@@ -997,7 +1027,7 @@ void desktop_draw_start_menu(void)
 
             /* Placeholder text */
             ttf_screen_text(sb_x + 32, y + (SM_SEARCH_H - 14) / 2,
-                            "Search programs and files", FONT_UI, 13,
+                            "Rechercher des applications et des fichiers", FONT_UI, 13,
                             SM_SEARCH_TEXT);
         }
 
@@ -1227,7 +1257,8 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
         return 0;
 
     /* Click on start button? */
-    if (my >= (int32_t)ty && mx >= 2 && mx < (int32_t)(2 + START_BTN_WIDTH)) {
+    if (my >= (int32_t)ty && mx >= (int32_t)desktop_start_btn_x() &&
+        mx < (int32_t)(desktop_start_btn_x() + START_BTN_WIDTH)) {
         start_menu_open = !start_menu_open;
         wm_mark_dirty();
         return 1;
@@ -1238,7 +1269,7 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
         uint32_t right_h = SM_RIGHT_COUNT * SM_ITEM_H + SM_PAD * 2 + SM_BTN_SZ + SM_PAD;
         uint32_t left_h = SM_SEARCH_H + SM_PAD + SM_LEFT_COUNT * SM_ITEM_H + SM_PAD * 2;
         uint32_t menu_h = right_h > left_h ? right_h : left_h;
-        int32_t menu_x = 2;
+        int32_t menu_x = desktop_start_menu_x();
         int32_t menu_y = (int32_t)(sh - TASKBAR_HEIGHT) - (int32_t)menu_h - 10;
 
         /* Check if click is inside the start menu bounds */
@@ -1258,31 +1289,30 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
                     start_menu_open = 0;
                     wm_mark_dirty();
 
-                    /* Dispatch by label name */
-                    if (item->label[0] == 'T') { /* Terminal */
+                    if (item->action == SM_ACT_TERMINAL) {
                         if (terminal_launch_from_desktop() != 0)
                             klog(LOG_WARN, "DESKTOP", "Terminal shell launch failed");
-                    } else if (item->label[0] == 'A' && item->label[1] == 'b') { /* About */
-                        int h = wm_create_window("About Impossible OS",
-                                                 200, 150, 350, 180,
+                    } else if (item->action == SM_ACT_ABOUT) {
+                        int h = wm_create_window("\xc3\x80 propos de FarfaOS",
+                                                 200, 150, 380, 180,
                                                  WM_DEFAULT_FLAGS);
                         if (h >= 0) {
                             uint32_t *fb = wm_get_framebuffer(h);
                             if (fb) {
                                 const char *lines[] = {
-                                    "  Impossible OS v0.1.0",
+                                    "  FarfaOS 64",
                                     "",
-                                    "  Architecture: x86-64",
-                                    "  Boot: UEFI + GRUB",
-                                    "  Kernel: Monolithic",
+                                    "  Architecture : x86-64, UEFI",
+                                    "  Bas\xc3\xa9 sur Impossible OS",
+                                    "  (c) Rizonetech, licence GPL-3.0",
                                     "",
-                                    "  Built with love in 2026"
+                                    "  Fork de farfadet46, 2026"
                                 };
                                 uint32_t ln;
                                 uint32_t cw = wm_get_client_width(h);
                                 uint32_t ch = wm_get_client_height(h);
                                 gfx_surface_t ws;
-                                wm_fill_rect(h, 0, 0, 350, 180, 0xFF202020);
+                                wm_fill_rect(h, 0, 0, 380, 180, 0xFF202020);
                                 gfx_surface_init(&ws, fb, cw, ch, cw);
                                 for (ln = 0; ln < 7; ln++) {
                                     gfx_color_t fg_c = (ln == 0) ? 0xFF60CDFF
@@ -1394,10 +1424,11 @@ cursor_shape_t desktop_get_cursor_context(int32_t mx, int32_t my)
         uint32_t left_h = SM_SEARCH_H + SM_PAD + SM_LEFT_COUNT * SM_ITEM_H + SM_PAD * 2;
         uint32_t menu_h = right_h > left_h ? right_h : left_h;
         uint32_t menu_y = sh - TASKBAR_HEIGHT - menu_h - 10;
-        if (mx >= 0 && mx < (int32_t)SM_TOTAL_W + 2 &&
+        int32_t menu_x = desktop_start_menu_x();
+        if (mx >= menu_x && mx < menu_x + (int32_t)SM_TOTAL_W &&
             my >= (int32_t)menu_y && my < (int32_t)(sh - TASKBAR_HEIGHT)) {
             /* Update hover tracking */
-            int32_t rel_x = mx - 2;
+            int32_t rel_x = mx - menu_x;
             int32_t rel_y = my - (int32_t)menu_y;
             sm_hover_col = -1;
             sm_hover_idx = -1;
@@ -1437,7 +1468,8 @@ cursor_shape_t desktop_get_cursor_context(int32_t mx, int32_t my)
     /* Taskbar area */
     if (my >= (int32_t)ty) {
         /* Start button → hand */
-        if (mx >= 2 && mx < (int32_t)(2 + START_BTN_WIDTH))
+        if (mx >= (int32_t)desktop_start_btn_x() &&
+            mx < (int32_t)(desktop_start_btn_x() + START_BTN_WIDTH))
             return CURSOR_HAND;
 
         /* Window list buttons → hand (uses shared layout including minimized) */

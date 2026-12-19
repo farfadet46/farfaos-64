@@ -886,7 +886,7 @@ void boot_phase3(void)
 
     /* --- Demo window --- */
     {
-        int demo = wm_create_window("Welcome", 100, 80, 460, 300,
+        int demo = wm_create_window("Bienvenue", 100, 80, 460, 300,
                                      WM_DEFAULT_FLAGS);
         if (demo >= 0) {
             uint32_t *fb = wm_get_framebuffer(demo);
@@ -937,13 +937,13 @@ void boot_phase3(void)
                 fnt = ttf_get(FONT_UI_BOLD, 20);
                 if (fnt)
                     ttf_draw_string(&ws, fnt, 20, 56,
-                                    "Welcome to Impossible OS!",
+                                    "Bienvenue dans FarfaOS 64 !",
                                     0xFF60CDFF);
 
                 fnt = ttf_get(FONT_UI, 14);
                 if (fnt)
                     ttf_draw_string(&ws, fnt, 20, 86,
-                                    "Fluent System Icons loaded from TTF",
+                                    "Un fork d'Impossible OS, aux couleurs de FarfaOS.",
                                     0xFFB0B0B0);
             }
         }
