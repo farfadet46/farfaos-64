@@ -13,6 +13,8 @@
 #include "kernel/timer.h"
 #include "kernel/csprng.h"
 #include "kernel/sched/spinlock.h"
+#include "kernel/sched/event.h"
+#include "kernel/sched/task.h"
 #include "libc/string.h"
 
 #define DNS_MSG_MAX   512
@@ -38,6 +40,24 @@ static struct {
     uint32_t len;
 } q;
 static DEFINE_SPINLOCK(dns_lock);
+/* sleep_ms() busy-halts without letting other threads run: waits block on
+ * this event instead (set when the answer arrives). */
+static event_t dns_ev;
+static int dns_ev_ready;
+
+static void dns_wait(uint32_t ms)
+{
+    if (!__atomic_load_n(&dns_ev_ready, __ATOMIC_ACQUIRE)) {
+        uint64_t irq;
+        spin_lock_irqsave(&dns_lock, &irq);
+        if (!dns_ev_ready) {
+            event_init(&dns_ev, "dns", EVENT_AUTO_RESET, 0);
+            __atomic_store_n(&dns_ev_ready, 1, __ATOMIC_RELEASE);
+        }
+        spin_unlock_irqrestore(&dns_lock, irq);
+    }
+    (void)event_wait_timeout(&dns_ev, ms);
+}
 
 static uint64_t now_ms(void) { return uptime_ns() / 1000000ull; }
 
@@ -184,6 +204,8 @@ int dns_udp_input(uint32_t src_ip, uint16_t src_port, uint16_t dst_port,
         }
     }
     spin_unlock_irqrestore(&dns_lock, irq);
+    if (mine && __atomic_load_n(&dns_ev_ready, __ATOMIC_ACQUIRE))
+        event_set(&dns_ev);
     return mine;
 }
 
@@ -258,7 +280,7 @@ int dns_resolve(const char *name, uint32_t *ip_out, uint32_t timeout_ms)
         spin_unlock_irqrestore(&dns_lock, irq);
         if (got) break;
         if (now_ms() >= deadline) return -ETIMEDOUT;
-        sleep_ms(5);
+        dns_wait(20);
     }
 
     int ret = -ETIMEDOUT;
@@ -274,7 +296,7 @@ int dns_resolve(const char *name, uint32_t *ip_out, uint32_t timeout_ms)
             if (ret == 0) cache_put(name, *ip_out, ttl);
             break;
         }
-        sleep_ms(5);
+        dns_wait(50);
     }
     uint64_t irq;
     spin_lock_irqsave(&dns_lock, &irq);

@@ -16,6 +16,12 @@
  *     resets, in-window gets a challenge ACK, outside is ignored.
  *   - ISS and ephemeral ports come from the CSPRNG.
  *
+ * Waiting: sleep_ms() busy-halts the calling thread without letting others
+ * run, so nothing here uses it. A caller waiting on a connection blocks on
+ * that connection's event (set by the RX path on every segment for it, and
+ * by the timers when they kill it) for at most TCP_WAIT_SLICE_MS, then runs
+ * the timers itself. The timer thread blocks on an event nobody sets.
+ *
  * Locking: tcp_lock (irqsave) guards the connection table. Segments are
  * built into a caller-owned struct tcp_seg under the lock and transmitted
  * after it is released, so the IPv4/ARP/NIC paths never run under it.
@@ -30,6 +36,7 @@
 #include "kernel/mm/heap.h"
 #include "kernel/sched/spinlock.h"
 #include "kernel/sched/task.h"
+#include "kernel/sched/event.h"
 #include "libc/string.h"
 
 struct tcb {
@@ -53,7 +60,12 @@ struct tcp_seg {
     uint8_t  b[TCP_HEADER_SIZE + 4 + TCP_MSS_DEFAULT];
 };
 
+#define TCP_WAIT_SLICE_MS 20u
+
 static struct tcb tcbs[TCP_MAX_CONN];
+static event_t tcb_ev[TCP_MAX_CONN];   /* one waiter per connection: auto-reset */
+static int tcb_ev_ready;
+static event_t s_timer_ev;            /* never set: a blocking 100 ms sleep */
 static DEFINE_SPINLOCK(tcp_lock);
 static tcp_tx_fn s_tx;             /* test hook; NULL = ipv4_send */
 static uint32_t s_test_iss;
@@ -269,6 +281,8 @@ void tcp_handle(uint32_t src_ip, uint32_t dst_ip, const void *data, uint32_t len
 done:
     spin_unlock_irqrestore(&tcp_lock, irq);
     transmit(&out);
+    if (c && tcb_ev_ready)
+        event_set(&tcb_ev[c - tcbs]);                             /* wake its waiter */
 }
 
 /* ---------------------------------------------------------------- timers */
@@ -287,6 +301,7 @@ void tcp_tick(void)
         if (c->used && c->state != TCP_ST_CLOSED && pending && now - c->rtime >= c->rto) {
             if (++c->retries > 8) {
                 die(c, -ETIMEDOUT);
+                if (tcb_ev_ready) event_set(&tcb_ev[i]);
             } else {
                 c->rtime = now;
                 c->rto = c->rto * 2 > 16000 ? 16000 : c->rto * 2;
@@ -304,23 +319,42 @@ void tcp_tick(void)
     }
 }
 
-static void tcp_wait(void)
+static void events_init(void)
 {
+    if (__atomic_load_n(&tcb_ev_ready, __ATOMIC_ACQUIRE)) return;
+    uint64_t irq;
+    spin_lock_irqsave(&tcp_lock, &irq);
+    if (!tcb_ev_ready) {
+        for (int i = 0; i < TCP_MAX_CONN; i++) event_init(&tcb_ev[i], "tcp", EVENT_AUTO_RESET, 0);
+        event_init(&s_timer_ev, "tcp_timer", EVENT_AUTO_RESET, 0);
+        __atomic_store_n(&tcb_ev_ready, 1, __ATOMIC_RELEASE);
+    }
+    spin_unlock_irqrestore(&tcp_lock, irq);
+}
+
+/* Block until something happens on connection idx (or a slice passes),
+ * then run the timers. */
+static void tcp_wait(int idx)
+{
+    if (tcb_ev_ready && idx >= 0 && idx < TCP_MAX_CONN)
+        (void)event_wait_timeout(&tcb_ev[idx], TCP_WAIT_SLICE_MS);
+    else
+        yield();
     tcp_tick();
-    sleep_ms(2);
 }
 
 static void tcp_timer_main(void *arg)
 {
     (void)arg;
     for (;;) {
-        sleep_ms(100);
+        (void)event_wait_timeout(&s_timer_ev, 100);
         tcp_tick();
     }
 }
 
 void tcp_init(void)
 {
+    events_init();
     if (__atomic_exchange_n(&s_thread_started, 1, __ATOMIC_ACQ_REL)) return;
     if (kthread_create(tcp_timer_main, NULL, 16384u) < 0) {
         __atomic_store_n(&s_thread_started, 0, __ATOMIC_RELEASE);
@@ -388,8 +422,9 @@ int tcp_connect(uint32_t ip, uint16_t port, uint32_t timeout_ms)
     /* Resolve the next hop first: ipv4_send drops the packet on an ARP miss,
      * and a lost SYN would cost a whole retransmission timeout. */
     uint64_t arp_deadline = now_ms() + (timeout_ms < 1000 ? timeout_ms : 1000);
-    for (int n = 0; ipv4_route_ready(ip, n % 40 == 0) != 0 && now_ms() < arp_deadline; n++)
-        sleep_ms(5);                                   /* ARP request every ~200 ms */
+    events_init();
+    for (int n = 0; ipv4_route_ready(ip, n % 10 == 0) != 0 && now_ms() < arp_deadline; n++)
+        (void)event_wait_timeout(&s_timer_ev, TCP_WAIT_SLICE_MS);   /* ARP request every ~200 ms */
 
     struct tcp_seg out;
     uint64_t irq;
@@ -405,7 +440,7 @@ int tcp_connect(uint32_t ip, uint16_t port, uint32_t timeout_ms)
 
     struct tcb *c = &tcbs[idx];
     while (__atomic_load_n(&c->state, __ATOMIC_ACQUIRE) == TCP_ST_SYN_SENT && now_ms() < deadline)
-        tcp_wait();
+        tcp_wait(idx);
     if (c->state != TCP_ST_ESTABLISHED) {
         int err = c->err ? c->err : -ETIMEDOUT;
         release(c);
@@ -453,7 +488,7 @@ int tcp_send(int h, const void *data, uint32_t len, uint32_t timeout_ms)
             deadline = now_ms() + timeout_ms;
         } else {
             if (now_ms() >= deadline) return -ETIMEDOUT;
-            tcp_wait();
+            tcp_wait(h & 0xFF);
         }
     }
     return 0;
@@ -490,7 +525,7 @@ int tcp_recv(int h, void *buf, uint32_t max, uint32_t timeout_ms)
         transmit(&out);
         if (ret != 1) return ret;
         if (now_ms() >= deadline) return -ETIMEDOUT;
-        tcp_wait();
+        tcp_wait(h & 0xFF);
     }
 }
 
@@ -522,7 +557,7 @@ void tcp_close(int h)
     transmit(&out);
     uint64_t deadline = now_ms() + 300;                /* let the peer acknowledge */
     while (now_ms() < deadline && c->state == TCP_ST_FIN_WAIT && c->snd_una != c->snd_nxt)
-        tcp_wait();
+        tcp_wait((int)(c - tcbs));
     release(c);
 }
 
