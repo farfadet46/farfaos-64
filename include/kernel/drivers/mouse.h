@@ -60,6 +60,11 @@ uint32_t mouse_get_irq_count(void);
  * 0 on every early-exit (no i8042 / ACPI hardware-reduced / NACK). For the
  * input-source diagnostic summary. */
 int mouse_is_present(void);
+
+/* Wheel notches since the last take (positive = towards the user, i.e.
+ * scroll down). Producers: virtio tablet REL_WHEEL. ISR-safe. */
+void    mouse_wheel_add(int32_t notches);
+int32_t mouse_wheel_take(void);
 void mouse_set_position(int32_t x, int32_t y);
 
 /* Inject absolute mouse state (used by Hyper-V synthetic mouse).

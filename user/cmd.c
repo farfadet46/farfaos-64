@@ -495,8 +495,8 @@ int main(void)
     char *argv[ARGV_MAX];
     int argc, len, result;
 
-    printf("Impossible OS [Version " BUILD_VERSION "]\n");
-    printf("(c) Rizonesoft. All rights reserved.\n");
+    printf("FarfaOS 64 [Version " BUILD_VERSION "] (base : Impossible OS)\n");
+    printf("(c) Rizonesoft, licence GPL-3.0. Fork FarfaOS : farfadet46.\n");
     printf("\n");
 
     for (;;) {

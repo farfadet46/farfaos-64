@@ -120,6 +120,10 @@ int wm_create_window(const char *title, int32_t x, int32_t y,
 /* Destroy a window and free its buffer. */
 void wm_destroy_window(int handle);
 
+/* Change a window's title (UTF-8, cut to WM_TITLE_MAX - 1 bytes on a
+ * character boundary). */
+void wm_set_title(int handle, const char *title);
+
 /* ---- Manipulation ---- */
 
 /* Move a window to a new position. */

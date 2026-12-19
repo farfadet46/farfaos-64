@@ -34,4 +34,13 @@
 #define ENOSPC      28   /* no space left on device */
 #define ENOSYS      38   /* function not implemented */
 #define ENOTEMPTY   39   /* directory not empty */
+#define ELOOP       40   /* too many links (or HTTP redirects) */
 #define ERANGE      34   /* result too large */
+/* Network (Linux values) */
+#define ENETDOWN    100  /* network is down (no address yet) */
+#define ENETUNREACH 101  /* network is unreachable */
+#define ECONNRESET  104  /* connection reset by peer */
+#define ENOTCONN    107  /* transport endpoint is not connected */
+#define ETIMEDOUT   110  /* connection timed out */
+#define ECONNREFUSED 111 /* connection refused */
+#define EHOSTUNREACH 113 /* no route to host */

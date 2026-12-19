@@ -765,6 +765,18 @@ uint32_t mouse_get_irq_count(void)
     return mouse_irq_count;
 }
 
+static int32_t s_wheel_notches;
+
+void mouse_wheel_add(int32_t notches)
+{
+    __atomic_fetch_add(&s_wheel_notches, notches, __ATOMIC_ACQ_REL);
+}
+
+int32_t mouse_wheel_take(void)
+{
+    return __atomic_exchange_n(&s_wheel_notches, 0, __ATOMIC_ACQ_REL);
+}
+
 int mouse_is_present(void)
 {
     return s_mouse_present ? 1 : 0;

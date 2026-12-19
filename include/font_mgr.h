@@ -45,8 +45,10 @@
 /* Common pixel sizes to pre-rasterize at boot -- 3 covers 90%+ of UI text.
  * Other sizes (12, 24, 32...) go through the LRU cache on first use.
  * Fewer sizes = fewer stbtt_BakeFontBitmap calls at desktop init. */
-#define GLYPH_CACHE_SIZES    3
-/* Actual sizes: 14, 16, 20 -- defined in gfx_text.c */
+#define GLYPH_CACHE_SIZES    6
+/* Actual sizes: 12, 13, 14, 16, 20, 24 -- defined in gfx_text.c. FarfaOS:
+ * 12 (taskbar), 13 (lists, status bars) and 24 (page headings) were drawn
+ * through the uncached path, which rasterizes every glyph on every draw. */
 
 /* --- Glyph cache entry --- */
 

@@ -56,6 +56,40 @@ extern void *memcpy(void *dst, const void *src, gfx_size_t n);
 #define GLYPH_ATLAS_BYTES  (GLYPH_ATLAS_W * GLYPH_ATLAS_H)
 #define GLYPH_ATLAS_PAGES  ((GLYPH_ATLAS_BYTES + 4095) / 4096)
 
+/* UTF-8: decode the character at text[i] and say how many bytes it took.
+ * A byte that does not start a valid sequence (stray continuation, overlong
+ * form, surrogate, truncated) is taken alone as Latin-1, as before, so text
+ * that was never UTF-8 still renders the way it used to. */
+static int utf8_at(const char *text, int i, int *step)
+{
+    const unsigned char *u = (const unsigned char *)text + i;
+    int c = u[0];
+    *step = 1;
+    if (c < 0x80)
+        return c;
+    if (c >= 0xC2 && c <= 0xDF && (u[1] & 0xC0) == 0x80) {
+        *step = 2;
+        return ((c & 0x1F) << 6) | (u[1] & 0x3F);
+    }
+    if (c >= 0xE0 && c <= 0xEF && (u[1] & 0xC0) == 0x80 && (u[2] & 0xC0) == 0x80) {
+        int cp = ((c & 0x0F) << 12) | ((u[1] & 0x3F) << 6) | (u[2] & 0x3F);
+        if (cp >= 0x800 && (cp < 0xD800 || cp > 0xDFFF)) { *step = 3; return cp; }
+        return c;
+    }
+    if (c >= 0xF0 && c <= 0xF4 && (u[1] & 0xC0) == 0x80 && (u[2] & 0xC0) == 0x80 &&
+        (u[3] & 0xC0) == 0x80) {
+        int cp = ((c & 0x07) << 18) | ((u[1] & 0x3F) << 12) | ((u[2] & 0x3F) << 6) | (u[3] & 0x3F);
+        if (cp >= 0x10000 && cp <= 0x10FFFF) { *step = 4; return cp; }
+    }
+    return c;
+}
+
+static int utf8_peek(const char *text, int i)
+{
+    int step;
+    return utf8_at(text, i, &step);
+}
+
 static glyph_atlas_t glyph_atlases[FONT_MAX_SLOTS][GLYPH_CACHE_SIZES];
 
 /* ---- LRU cache for non-ASCII fallback glyphs ---- */
@@ -295,7 +329,7 @@ static const char *ttf_fallbacks[FONT_MAX_SLOTS] = {
 
 /* Pixel sizes to cache at boot -- 3 sizes covers 90%+ of UI text.
  * 12px and 24px fall to the LRU path on first use (see GLYPH_CACHE_SIZES in font_mgr.h). */
-static const int cache_sizes[GLYPH_CACHE_SIZES] = { 14, 16, 20 };
+static const int cache_sizes[GLYPH_CACHE_SIZES] = { 12, 13, 14, 16, 20, 24 };
 
 /* The cache: [slot][size_index][glyph_index] */
 static glyph_entry_t glyph_cache[FONT_MAX_SLOTS][GLYPH_CACHE_SIZES][GLYPH_CACHE_COUNT];
@@ -773,6 +807,7 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
     int size_idx;
     int32_t cursor_x = x;
     int i;
+    int step = 1;
 
     if (!f || !f->loaded || !text)
         return 0;
@@ -788,8 +823,8 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
         uint32_t cg = GFX_GREEN(color);
         uint32_t cb = GFX_BLUE(color);
 
-        for (i = 0; text[i]; i++) {
-            int cp = (unsigned char)text[i];
+        for (i = 0; text[i]; i += step) {
+            int cp = utf8_at(text, i, &step);
 
             if (cp >= GLYPH_CACHE_FIRST && cp <= GLYPH_CACHE_LAST) {
                 /* Cached glyph -- blit from atlas */
@@ -864,10 +899,10 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
             }
 
             /* Kerning with next character */
-            if (text[i + 1]) {
+            if (text[i + step]) {
                 {
                     int kern = stbtt_GetCodepointKernAdvance(
-                        &fi->info, cp, (unsigned char)text[i + 1]);
+                        &fi->info, cp, utf8_peek(text, i + step));
                     cursor_x += (int32_t)(f->scale * (float)kern);
                 }
             }
@@ -881,9 +916,9 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
         ttf_internal_t *fi = (ttf_internal_t *)f;
 
 
-        for (i = 0; text[i]; i++) {
+        for (i = 0; text[i]; i += step) {
             int advance, lsb;
-            int codepoint = (unsigned char)text[i];
+            int codepoint = utf8_at(text, i, &step);
             int width, height, xoff, yoff;
             unsigned char *bitmap = stbtt_GetCodepointBitmap(
                 &fi->info, 0, f->scale, codepoint, &width, &height, &xoff, &yoff);
@@ -917,9 +952,9 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
 
             cursor_x += (int32_t)(f->scale * (float)advance);
 
-            if (text[i + 1]) {
+            if (text[i + step]) {
                 int kern = stbtt_GetCodepointKernAdvance(
-                    &fi->info, codepoint, (unsigned char)text[i + 1]);
+                    &fi->info, codepoint, utf8_peek(text, i + step));
                 cursor_x += (int32_t)(f->scale * (float)kern);
             }
         }
@@ -935,6 +970,7 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
     int size_idx;
     int total = 0;
     int i;
+    int step = 1;
 
     if (!f || !f->loaded || !text)
         return 0;
@@ -945,8 +981,8 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
     if (size_idx >= 0 && slot >= 0 && slot < FONT_MAX_SLOTS) {
         ttf_internal_t *fi = (ttf_internal_t *)f;
 
-        for (i = 0; text[i]; i++) {
-            int cp = (unsigned char)text[i];
+        for (i = 0; text[i]; i += step) {
+            int cp = utf8_at(text, i, &step);
 
             if (cp >= GLYPH_CACHE_FIRST && cp <= GLYPH_CACHE_LAST) {
                 total += glyph_cache[slot][size_idx][cp - GLYPH_CACHE_FIRST].advance;
@@ -958,10 +994,10 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
             }
 
             /* Kerning */
-            if (text[i + 1]) {
+            if (text[i + step]) {
                 {
                     int kern = stbtt_GetCodepointKernAdvance(
-                        &fi->info, cp, (unsigned char)text[i + 1]);
+                        &fi->info, cp, utf8_peek(text, i + step));
                     total += (int)(f->scale * (float)kern);
                 }
             }
@@ -975,16 +1011,16 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
         ttf_internal_t *fi = (ttf_internal_t *)f;
 
 
-        for (i = 0; text[i]; i++) {
+        for (i = 0; text[i]; i += step) {
             int advance, lsb;
-            int codepoint = (unsigned char)text[i];
+            int codepoint = utf8_at(text, i, &step);
 
             stbtt_GetCodepointHMetrics(&fi->info, codepoint, &advance, &lsb);
             total += (int)(f->scale * (float)advance);
 
-            if (text[i + 1]) {
+            if (text[i + step]) {
                 int kern = stbtt_GetCodepointKernAdvance(
-                    &fi->info, codepoint, (unsigned char)text[i + 1]);
+                    &fi->info, codepoint, utf8_peek(text, i + step));
                 total += (int)(f->scale * (float)kern);
             }
         }

@@ -27,6 +27,8 @@ title: "TODO-01 -- TCP Protocol & Network Infrastructure"
 > Arguments the decision has to weigh, not skip: the sections here are wired into a specific conntrack/firewall design (§7) and a Win32 Winsock-shaped API, so adoption is an integration job rather than a drop-in, and lwIP brings its own memory and threading model that must be mapped onto this kernel's. Neither point settles it; both belong in the decision.
 >
 > Record the verdict here either way before implementing, per CLAUDE.md "Vendor-First Evaluation". If the answer is from-scratch, say why, so this is not re-litigated every pass.
+>
+> **Verdict (FarfaOS 64 fork, 2026-12-19): port FarfaOS's TCP client, not lwIP, for now.** It is ~500 lines this kernel's reviewers can read whole, it already maps onto `ipv4_send()`/`net_cfg` without a netif layer, and it has run real HTTP/HTTPS traffic in FarfaOS. Landed in `src/kernel/net/tcp.c`: active open, in-order receive with overlap trimming, retransmission with backoff, MSS option, RFC 5961 RST checks, CSPRNG ISS/ports, SMP-safe table (no transmit under the lock), 46 unit assertions (`test_tcp.c`) and a live 3 MB transfer through QEMU user networking. Still open from §2–§4: passive open (listen/accept), TIME-WAIT, out-of-order queue, Nagle, congestion control. Reversal cost: `tcp.h` is the only interface callers use (`http.c`, `dns.c`), so swapping in lwIP later replaces one file.
 
 ## Outcome
 

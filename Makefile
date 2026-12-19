@@ -1160,6 +1160,9 @@ $(SYSROOT)/.dirs-stamp:
 	@mkdir -p $(SYSROOT)/Users/Default/Documents
 	@mkdir -p $(SYSROOT)/Users/Default/Downloads
 	@mkdir -p $(SYSROOT)/Users/Default/Pictures
+	@mkdir -p $(SYSROOT)/Users/Default/Music
+	@mkdir -p $(SYSROOT)/Users/Default/Videos
+	@mkdir -p "$(SYSROOT)/Users/Default/3D Objects"
 	@mkdir -p $(SYSROOT)/Recycle
 	@mkdir -p "$(SYSROOT)/Program Files"
 	@mkdir -p $(SYSROOT)/tests

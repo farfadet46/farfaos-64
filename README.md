@@ -1,3 +1,24 @@
+<!-- FarfaOS 64 -->
+> **FarfaOS 64** est un fork d'Impossible OS par [farfadet46](https://github.com/farfadet46), aux couleurs de
+> [FarfaOS](https://github.com/farfadet46/FARFAOS) (le système 32 bits d'origine). Le code d'Impossible OS reste
+> sous licence GPL-3.0, (c) Rizonetech (Pty) Ltd ; tout ce qui suit décrit le projet d'origine.
+>
+> Ajouté par le fork :
+> - **Réseau** : TCP (porté de FarfaOS), résolveur DNS, client HTTP/1.1, et correction du pilote RTL8139
+>   (`src/kernel/net/tcp.c`, `dns.c`, `http.c`).
+> - **Style FarfaOS** : logo, fonds d'écran Lueur / Aurore / Crépuscule (`tools/farfaos/genbrand.py`),
+>   barre des tâches centrée, menu Démarrer centré, interface en français, horloge 24 h, texte UTF-8.
+>
+> - **Applications FarfaOS** (menu Démarrer) : **Explorateur de fichiers** et **Navigateur** web (HTTP, fichiers
+>   locaux, moteur HTML maison `src/desktop/apps/html.c`), sur une petite couche « fenêtres d'application »
+>   (`src/desktop/appwin.c`) ; molette de la souris (tablette virtio).
+>
+> - **Barre des tâches et menu Démarrer façon maquette** (`src/desktop/shell.c`) : recherche (applications et
+>   fichiers), grille « Épinglées », « Recommandés », utilisateur, arrêt / redémarrage, applications épinglées
+>   avec indicateur, info-bulles, touche Windows ; icônes FarfaOS (`tools/farfaos/genicons64.py`).
+>
+> Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
+
 <div align="center">
 
 <br>
