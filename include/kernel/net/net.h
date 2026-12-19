@@ -179,6 +179,9 @@ void ipv4_handle(const void *data, uint32_t len);
 void ipv4_send(uint32_t dst_ip, uint8_t protocol,
                const void *payload, uint32_t payload_len);
 uint16_t ipv4_checksum(const void *data, uint32_t len);
+/* 0 when the next hop for dst_ip has a known MAC (ipv4_send would transmit
+ * now); otherwise -1, after sending an ARP request if send_request. */
+int ipv4_route_ready(uint32_t dst_ip, int send_request);
 
 /* ICMP */
 void icmp_handle(uint32_t src_ip, const void *data, uint32_t len);

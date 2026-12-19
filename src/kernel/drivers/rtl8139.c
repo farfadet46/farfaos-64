@@ -114,8 +114,14 @@ struct rtl8139_rx_header {
 
 /* --- Driver state --- */
 
-/* Rx ring buffer: 8 KiB + 16 bytes (for wrap) + 1500 (for largest packet) */
-#define RX_BUF_SIZE    (8192 + 16 + 1500)
+/* Rx ring: 32 KiB (RCR.RBLEN = 10b), plus 16 bytes and one largest frame
+ * after it, because in WRAP mode the NIC writes a frame that crosses the end
+ * contiguously past it. Offsets wrap at RX_RING_LEN, never at the
+ * allocation size: wrapping at 8192+16+1500 read every frame after the
+ * first wrap from the wrong place ("Bad Rx packet", lost TCP data). */
+#define RX_RING_LEN    32768u
+#define RCR_RBLEN_32K  (2u << 11)
+#define RX_BUF_SIZE    (RX_RING_LEN + 16 + 1536)
 
 /* Tx buffer: 4 descriptors, max 1792 bytes each */
 #define TX_BUF_SIZE    1792
@@ -398,7 +404,7 @@ int rtl8139_init(void)
 
     /* 8. Configure receive: accept broadcast, multicast,
      *    physical match, and enable wrap */
-    outl_nic(io_base + REG_RCR, RCR_AB | RCR_AM | RCR_APM | RCR_WRAP);
+    outl_nic(io_base + REG_RCR, RCR_AB | RCR_AM | RCR_APM | RCR_WRAP | RCR_RBLEN_32K);
 
     /* 9. Configure transmit (use default DMA burst size) */
     outl_nic(io_base + REG_TCR, 0x03000000);  /* IFG=normal, DMA burst=2048 */
@@ -507,11 +513,17 @@ uint32_t rtl8139_receive(void *buf, uint32_t buf_size)
         klog(LOG_DEBUG, "net", "Bad Rx packet, status=0x%x",
                (uint64_t)hdr->status);
         /* Reset read pointer */
-        rx_offset = inw_nic(io_base + REG_CBR) % RX_BUF_SIZE;
+        rx_offset = (uint16_t)(inw_nic(io_base + REG_CBR) % RX_RING_LEN);
         return 0;
     }
 
-    /* Packet length includes 4-byte CRC */
+    /* Packet length includes 4-byte CRC; anything outside a valid
+     * Ethernet frame means we lost sync with the NIC: resynchronise. */
+    if (hdr->length < 18 || hdr->length > ETH_FRAME_MAX + 4) {
+        rx_offset = (uint16_t)(inw_nic(io_base + REG_CBR) % RX_RING_LEN);
+        outw_nic(io_base + REG_CAPR, (uint16_t)(rx_offset - 16));
+        return 0;
+    }
     pkt_len = hdr->length - 4;
 
     if (pkt_len > buf_size)
@@ -522,7 +534,7 @@ uint32_t rtl8139_receive(void *buf, uint32_t buf_size)
 
     /* Advance read offset: header (4) + length + align to DWORD */
     rx_offset = (uint16_t)((rx_offset + hdr->length + 4 + 3) & ~3);
-    rx_offset %= RX_BUF_SIZE;
+    rx_offset %= RX_RING_LEN;
 
     /* Update CAPR (Current Address of Packet Read) */
     outw_nic(io_base + REG_CAPR, rx_offset - 16);

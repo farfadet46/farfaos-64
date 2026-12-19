@@ -1097,6 +1097,8 @@ extern void test_register_nt_audit(void);
 extern void test_register_syscall_filter(void);
 extern void test_register_ipc(void);
 extern void test_register_url(void);
+extern void test_register_tcp(void);
+extern void test_register_dns_http(void);
 extern void test_register_alpc(void);
 extern void test_register_storage(void);
 extern void test_register_nvme(void);
@@ -1366,6 +1368,8 @@ static void test_runner_register_all(void)
     /* IPC */
     test_register_ipc();
     test_register_url();
+    test_register_tcp();
+    test_register_dns_http();
     test_register_alpc();
 
     /* Storage */

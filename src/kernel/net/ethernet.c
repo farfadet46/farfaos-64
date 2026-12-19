@@ -5,6 +5,7 @@
  * ============================================================================ */
 
 #include "kernel/net/net.h"
+#include "kernel/net/tcp.h"
 #include "kernel/drivers/rtl8139.h"
 #include "kernel/klog.h"
 /* Global network configuration */
@@ -32,6 +33,7 @@ void net_init(void)
     net_cfg.configured = 0;
 
     arp_init();
+    tcp_init();
 
     klog(LOG_DEBUG, "net", "Stack initialized, MAC: %02X:%02X:%02X:%02X:%02X:%02X",
            (uint64_t)net_cfg.mac[0], (uint64_t)net_cfg.mac[1],

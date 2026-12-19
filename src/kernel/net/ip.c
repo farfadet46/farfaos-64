@@ -5,6 +5,7 @@
  * ============================================================================ */
 
 #include "kernel/net/net.h"
+#include "kernel/net/tcp.h"
 #include "kernel/klog.h"
 /* --- Memory helpers --- */
 static void ip_memcpy(void *dst, const void *src, uint64_t n)
@@ -44,6 +45,30 @@ uint16_t ipv4_checksum(const void *data, uint32_t len)
 
 /* Packet identification counter */
 static uint16_t ip_id_counter = 1;
+
+/* Next hop for dst_ip: dst itself on our subnet, else the gateway. */
+static uint32_t next_hop(uint32_t dst_ip)
+{
+    if (net_cfg.configured && net_cfg.gateway != 0 &&
+        (dst_ip & net_cfg.subnet) != (net_cfg.ip & net_cfg.subnet))
+        return net_cfg.gateway;
+    return dst_ip;
+}
+
+int ipv4_route_ready(uint32_t dst_ip, int send_request)
+{
+    uint8_t mac[MAC_LEN];
+    uint32_t hop;
+
+    if (dst_ip == 0xFFFFFFFF)
+        return 0;
+    hop = next_hop(dst_ip);
+    if (arp_resolve(hop, mac) == 0)
+        return 0;
+    if (send_request)
+        arp_request(hop);
+    return -1;
+}
 
 /* --- Send an IPv4 packet --- */
 void ipv4_send(uint32_t dst_ip, uint8_t protocol,
@@ -85,12 +110,7 @@ void ipv4_send(uint32_t dst_ip, uint8_t protocol,
         return;
     }
 
-    if (net_cfg.configured && net_cfg.gateway != 0 &&
-        (dst_ip & net_cfg.subnet) != (net_cfg.ip & net_cfg.subnet)) {
-        resolve_ip = net_cfg.gateway;
-    } else {
-        resolve_ip = dst_ip;
-    }
+    resolve_ip = next_hop(dst_ip);
 
     /* Resolve MAC via ARP */
     if (arp_resolve(resolve_ip, dst_mac) < 0) {
@@ -121,7 +141,19 @@ void ipv4_handle(const void *data, uint32_t len)
     hdr_len = (uint32_t)(hdr->ver_ihl & 0x0F) * 4;
     total_len = ntohs(hdr->total_len);
 
-    if (total_len > len)
+    /* IHL below 5 would hand header bytes up as payload; total_len below
+     * the header would wrap payload_len to ~4 GiB. */
+    if (hdr_len < IPV4_HEADER_SIZE || total_len < hdr_len || total_len > len)
+        return;
+    if (ipv4_checksum(hdr, hdr_len) != 0)
+        return;                         /* corrupt header */
+    /* Fragments are not reassembled: drop them rather than parse a piece
+     * as a whole datagram (MF set, or a non-zero fragment offset). */
+    if (ntohs(hdr->flags_frag) & 0x3FFF)
+        return;
+    /* Once configured, accept only datagrams for us or a broadcast. */
+    if (net_cfg.configured && hdr->dst_ip != net_cfg.ip && hdr->dst_ip != 0xFFFFFFFF &&
+        hdr->dst_ip != (net_cfg.ip | ~net_cfg.subnet))
         return;
 
     payload = (const uint8_t *)data + hdr_len;
@@ -136,7 +168,7 @@ void ipv4_handle(const void *data, uint32_t len)
         udp_handle(hdr->src_ip, payload, payload_len);
         break;
     case IP_PROTO_TCP:
-        /* TCP not implemented -- silently drop */
+        tcp_handle(hdr->src_ip, hdr->dst_ip, payload, payload_len);
         break;
     default:
         break;

@@ -5,6 +5,7 @@
  * ============================================================================ */
 
 #include "kernel/net/net.h"
+#include "kernel/net/dns.h"
 #include "kernel/klog.h"
 /* --- Memory helpers --- */
 static void udp_memcpy(void *dst, const void *src, uint64_t n)
@@ -22,9 +23,12 @@ void udp_handle(uint32_t src_ip, const void *data, uint32_t len)
     const void *payload;
     uint32_t payload_len;
 
-    (void)src_ip;
-
     if (len < UDP_HEADER_SIZE)
+        return;
+
+    /* The UDP length must cover the header and fit the IP payload: a
+     * length below 8 would wrap, one above len would read past the frame. */
+    if (ntohs(hdr->length) < UDP_HEADER_SIZE || ntohs(hdr->length) > len)
         return;
 
     dst_port = ntohs(hdr->dst_port);
@@ -37,7 +41,8 @@ void udp_handle(uint32_t src_ip, const void *data, uint32_t len)
         dhcp_handle(payload, payload_len);
         break;
     default:
-        /* No handler -- silently drop */
+        /* DNS answers come back to the query's ephemeral port. */
+        (void)dns_udp_input(src_ip, ntohs(hdr->src_port), dst_port, payload, payload_len);
         break;
     }
 }

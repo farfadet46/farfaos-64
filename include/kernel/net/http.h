@@ -23,3 +23,41 @@ static inline int url_is_https(const struct url *url)
 {
     return url->https;
 }
+
+/* ---------------------------------------------------------------------------
+ * HTTP/1.1 GET client over kernel TCP (FarfaOS port). Plain http:// only for
+ * now: https:// returns -ENOSYS until TLS is wired in.
+ * ------------------------------------------------------------------------- */
+
+#define HTTP_MAX_REDIRECTS 5
+#define HTTP_HEAD_MAX      16384u
+
+struct http_response {
+    int      status;              /* 200, 404... */
+    uint8_t *body;                /* kmalloc'd, NUL-terminated; free with http_response_free */
+    uint32_t body_len;
+    char     content_type[96];
+    char     final_url[512];      /* after redirects */
+};
+
+/* GET url into out. Returns 0 (any status, check out->status), or -EINVAL,
+ * -ENOSYS (https), -E2BIG (body over max_body), -ENOMEM, -EIO (malformed
+ * reply), -ELOOP (too many redirects), or a TCP/DNS error. */
+int  http_get(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms);
+void http_response_free(struct http_response *r);
+
+/* Pure helpers (exposed for tests). */
+struct http_head {
+    int      status;
+    uint32_t head_len;            /* bytes up to and including the blank line */
+    int      chunked;
+    int64_t  content_length;      /* -1 if absent */
+    char     location[512];
+    char     content_type[96];
+};
+/* 0, 1 = need more bytes, or -EIO. */
+int http_parse_head(const char *buf, uint32_t len, struct http_head *h);
+/* Decode a chunked body in place. Returns the decoded length or -EIO. */
+int http_dechunk(uint8_t *buf, uint32_t len);
+/* Resolve a Location against the current URL into out. 0 or -EINVAL. */
+int http_resolve_location(const char *base, const char *loc, char *out, uint32_t cap);
