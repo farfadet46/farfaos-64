@@ -21,6 +21,7 @@
 #include "kernel/klog.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/types.h"
+#include "kernel/sched/spinlock.h"
 
 /* ---- Tiered allocator --------------------------------------------------- */
 
@@ -46,17 +47,24 @@ typedef struct {
 } pmm_track_entry_t;
 
 static pmm_track_entry_t pmm_track[PMM_TRACK_MAX];
+/* Two threads may decode at once (FarfaOS: the wallpaper and the
+ * Paramètres thumbnails): the table is shared. */
+static DEFINE_SPINLOCK(pmm_track_lock);
 
 static void pmm_track_add(void *ptr, uint32_t size)
 {
     int i;
+    uint64_t fl;
+    spin_lock_irqsave(&pmm_track_lock, &fl);
     for (i = 0; i < PMM_TRACK_MAX; i++) {
         if (pmm_track[i].ptr == (void *)0) {
             pmm_track[i].ptr = ptr;
             pmm_track[i].size = size;
+            spin_unlock_irqrestore(&pmm_track_lock, fl);
             return;
         }
     }
+    spin_unlock_irqrestore(&pmm_track_lock, fl);
     /* Table full -- this is a bug, log it */
     klog(LOG_ERROR, "IMG", "PMM track table full! (%u slots)", (uint32_t)PMM_TRACK_MAX);
 }
@@ -64,14 +72,18 @@ static void pmm_track_add(void *ptr, uint32_t size)
 static uint32_t pmm_track_remove(void *ptr)
 {
     int i;
+    uint64_t fl;
+    spin_lock_irqsave(&pmm_track_lock, &fl);
     for (i = 0; i < PMM_TRACK_MAX; i++) {
         if (pmm_track[i].ptr == ptr) {
             uint32_t size = pmm_track[i].size;
             pmm_track[i].ptr = (void *)0;
             pmm_track[i].size = 0;
+            spin_unlock_irqrestore(&pmm_track_lock, fl);
             return size;
         }
     }
+    spin_unlock_irqrestore(&pmm_track_lock, fl);
     return 0;  /* Not found -- must be a kmalloc allocation */
 }
 
@@ -79,11 +91,14 @@ static uint32_t pmm_track_remove(void *ptr)
 static uint32_t pmm_track_size(void *ptr)
 {
     int i;
+    uint32_t size = 0;
+    uint64_t fl;
+    spin_lock_irqsave(&pmm_track_lock, &fl);
     for (i = 0; i < PMM_TRACK_MAX; i++) {
-        if (pmm_track[i].ptr == ptr)
-            return pmm_track[i].size;
+        if (pmm_track[i].ptr == ptr) { size = pmm_track[i].size; break; }
     }
-    return 0;
+    spin_unlock_irqrestore(&pmm_track_lock, fl);
+    return size;
 }
 
 static void *stbi_malloc_wrapper(uint32_t size)

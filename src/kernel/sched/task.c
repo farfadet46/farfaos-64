@@ -5592,7 +5592,11 @@ void task_cleanup(uint32_t pid)
  * ============================================================================ */
 
 /* Thread entry wrapper -- sets up the thread function call and handles exit.
- * Thread entry pointer is in r12, argument pointer is in r13 (set by thread_create). */
+ * Thread entry pointer is in r12, argument pointer is in r13 (set by thread_create).
+ * The iretq lands here with a 16-byte aligned RSP, as if nothing had been
+ * called; the ABI wants RSP+8 aligned at a function's entry. Realign, so a
+ * thread that runs SSE code (stb_image: movdqa on its frame) does not fault. */
+__attribute__((force_align_arg_pointer))
 static void thread_wrapper(void)
 {
     thread_entry_t entry;
