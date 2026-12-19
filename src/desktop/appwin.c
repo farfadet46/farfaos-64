@@ -5,6 +5,7 @@
 
 #include "desktop/appwin.h"
 #include "desktop/wm.h"
+#include "desktop/farfa_icons.h"
 #include "font_mgr.h"
 #include "kernel/timer.h"
 #include "kernel/sched/spinlock.h"
@@ -18,6 +19,7 @@ struct appwin_slot {
     void                *ctx;
     int                  dirty;
     uint32_t             last_w, last_h;  /* client size at the last paint */
+    int                  kind;            /* APPK_* */
     int                  was_focused;
 };
 
@@ -51,6 +53,7 @@ int appwin_attach(int h, const appwin_ops_t *ops, void *ctx)
             slots[i].ctx = ctx;
             slots[i].dirty = 1;
             slots[i].last_w = slots[i].last_h = 0;
+            slots[i].kind = APPK_OTHER;
             ok = 0;
             break;
         }
@@ -60,6 +63,56 @@ int appwin_attach(int h, const appwin_ops_t *ops, void *ctx)
 }
 
 int appwin_is_app(int h) { return find(h) != NULL; }
+
+void appwin_set_kind(int h, int kind)
+{
+    struct appwin_slot *s = find(h);
+    if (s) s->kind = kind;
+}
+
+int appwin_kind(int h)
+{
+    struct appwin_slot *s = find(h);
+    return s ? s->kind : APPK_OTHER;
+}
+
+/* ---- recent files ---- */
+static struct { char path[260]; uint64_t when; } recent[APP_RECENT_MAX];
+static int nrecent;
+static DEFINE_SPINLOCK(recent_lock);
+
+void app_recent_add(const char *path)
+{
+    uint64_t irq;
+    uint32_t n = (uint32_t)strlen(path);
+    if (!n || n >= sizeof recent[0].path) return;
+    spin_lock_irqsave(&recent_lock, &irq);
+    int i;
+    for (i = 0; i < nrecent; i++) if (!strcmp(recent[i].path, path)) break;
+    if (i == nrecent && nrecent < APP_RECENT_MAX) nrecent++;
+    if (i >= APP_RECENT_MAX) i = APP_RECENT_MAX - 1;
+    for (; i > 0; i--) recent[i] = recent[i - 1];               /* move to the front */
+    memcpy(recent[0].path, path, n + 1);
+    recent[0].when = app_now_ms();
+    spin_unlock_irqrestore(&recent_lock, irq);
+}
+
+int app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms)
+{
+    uint64_t irq;
+    int ok = 0;
+    spin_lock_irqsave(&recent_lock, &irq);
+    if (i >= 0 && i < nrecent && cap) {
+        uint32_t n = (uint32_t)strlen(recent[i].path);
+        if (n >= cap) n = cap - 1;
+        memcpy(path, recent[i].path, n);
+        path[n] = 0;
+        if (when_ms) *when_ms = recent[i].when;
+        ok = 1;
+    }
+    spin_unlock_irqrestore(&recent_lock, irq);
+    return ok;
+}
 
 void appwin_invalidate(int h)
 {
@@ -290,6 +343,18 @@ void app_icon(app_canvas_t *c, system_icon_t id, uint32_t size, int32_t x, int32
     if (b) icon_draw(&c->s, b, x, y);
 }
 
+void app_icon_farfa(app_canvas_t *c, int id, uint32_t size, int32_t x, int32_t y)
+{
+    const uint32_t *px = farfa_icon(id, size);
+    uint32_t n = farfa_icon_size(size);
+    if (!px) return;
+    for (uint32_t yy = 0; yy < n; yy++)
+        for (uint32_t xx = 0; xx < n; xx++) {
+            uint32_t p = px[yy * n + xx];
+            if (p >> 24) gfx_blend_pixel(&c->s, x + (int32_t)xx, y + (int32_t)yy, p);
+        }
+}
+
 void app_button(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, system_icon_t icon,
                 const char *label, int hover, int enabled)
 {
@@ -388,8 +453,9 @@ void app_field_paint(app_canvas_t *c, app_field_t *f, int32_t x, int32_t y, int3
     app_canvas_t in;
     if (app_canvas_sub(c, x + 8, y + 1, (uint32_t)(w - 16), (uint32_t)(h - 3), &in)) return;
     int ty = (int)(in.h - (uint32_t)app_text_h(14, 0)) / 2 + 1;
-    if (!f->len && placeholder && !f->focused) {
+    if (!f->len && placeholder) {
         app_text(&in, 0, ty, placeholder, 14, 0, AW_TEXT3);
+        if (f->focused) app_fill(&in, 0, 3, 1, (int)in.h - 6, AW_TEXT);
         return;
     }
     int cx = prefix_w(f, f->caret);

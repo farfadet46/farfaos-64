@@ -265,8 +265,29 @@ static uint64_t                s_console_damage_seq = 0;
 static uint64_t                s_console_cleared_seq = 0;
 static spinlock_t              s_key_evt_lock = SPINLOCK_INIT;
 
+/* Win pressed and released with no other key in between: sent as a key of
+ * its own (E0 5B), so the shell can open the Start menu. Any key pressed
+ * while Win is held cancels it (Win+key combinations keep working). */
+static volatile uint8_t s_win_alone;
+
+static void kb_push_win_alone(uint16_t mods)
+{
+    struct key_event ev;
+    if (!s_win_alone)
+        return;
+    s_win_alone = 0;
+    ev.scancode = 0x5B;
+    ev.ascii = 0;
+    ev.modifiers = mods;
+    ev.pressed = 1;
+    ev.extended = 1;
+    (void)input_push_key_event(&ev);
+}
+
 int input_push_key_event(const struct key_event *ev)
 {
+    if (ev && ev->pressed && !(ev->extended && (ev->scancode == 0x5B || ev->scancode == 0x5C)))
+        s_win_alone = 0;
     uint64_t flags;
     int32_t target_window = -1;
     uint32_t target_gen = 0;
@@ -779,20 +800,30 @@ static void kb_process_scancode(uint8_t scancode, int allow_bugcheck)
             return;
         case SC_E0_LWIN_PRESS:
             kb_ps2_set_mod_locked(MOD_LWIN, 1);
+            s_win_alone = 1;
             spin_unlock_irqrestore(&kb_lock, flags);
             return;
-        case SC_E0_LWIN_RELEASE:
+        case SC_E0_LWIN_RELEASE: {
+            uint16_t m;
             kb_ps2_set_mod_locked(MOD_LWIN, 0);
+            m = g_modifiers;
             spin_unlock_irqrestore(&kb_lock, flags);
+            kb_push_win_alone(m);
             return;
+        }
         case SC_E0_RWIN_PRESS:
             kb_ps2_set_mod_locked(MOD_RWIN, 1);
+            s_win_alone = 1;
             spin_unlock_irqrestore(&kb_lock, flags);
             return;
-        case SC_E0_RWIN_RELEASE:
+        case SC_E0_RWIN_RELEASE: {
+            uint16_t m;
             kb_ps2_set_mod_locked(MOD_RWIN, 0);
+            m = g_modifiers;
             spin_unlock_irqrestore(&kb_lock, flags);
+            kb_push_win_alone(m);
             return;
+        }
         default:
             break;
         }

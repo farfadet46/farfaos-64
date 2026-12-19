@@ -1,0 +1,20 @@
+/* ============================================================================
+ * shell.h -- FarfaOS 64 taskbar and Start menu (src/desktop/shell.c)
+ *
+ * desktop_draw_taskbar(), desktop_draw_start_menu() and
+ * desktop_get_taskbar_button_rect() (desktop.h) are implemented there too.
+ * ============================================================================ */
+
+#pragma once
+
+#include "kernel/types.h"
+#include "kernel/input.h"
+#include "cursor.h"
+
+/* A mouse sample for the shell. 1 if it was the shell's (consumed). */
+int  shell_handle_click(int32_t mx, int32_t my, uint8_t buttons);
+/* Cursor shape and hover tracking; 1 if the point is the shell's. */
+int  shell_cursor(int32_t mx, int32_t my, cursor_shape_t *shape);
+/* Keys while the Start menu is open, and the Win key: 1 if used. */
+int  shell_handle_key(const struct key_event *ev);
+int  shell_menu_open(void);

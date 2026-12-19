@@ -378,6 +378,7 @@ static void open_entry(struct explorer *x, int i)
     child_path(x, e, p);
     if (!p[0]) return;
     if (e->type != VFS_FILE) { go(x, p, 1); return; }
+    app_recent_add(p);
     if (ext_is(e->name, EXT_WEB) || ext_is(e->name, EXT_TEXT)) {
         char url[EX_PATH_MAX + 8];
         memcpy(url, "file:", 5);
@@ -714,6 +715,7 @@ void explorer_open(const char *path)
     x->h = h;
     x->sel = -1; x->hover_btn = -1; x->hover_side = -1; x->hover_row = -1; x->last_click_row = -1;
     if (appwin_attach(h, &ex_ops, x)) { wm_destroy_window(h); kfree(x); return; }
+    appwin_set_kind(h, APPK_EXPLORER);
     ensure_user_folders();
     go(x, path ? path : "", 0);
     wm_raise_window(h);

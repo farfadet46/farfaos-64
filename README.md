@@ -13,6 +13,10 @@
 >   locaux, moteur HTML maison `src/desktop/apps/html.c`), sur une petite couche « fenêtres d'application »
 >   (`src/desktop/appwin.c`) ; molette de la souris (tablette virtio).
 >
+> - **Barre des tâches et menu Démarrer façon maquette** (`src/desktop/shell.c`) : recherche (applications et
+>   fichiers), grille « Épinglées », « Recommandés », utilisateur, arrêt / redémarrage, applications épinglées
+>   avec indicateur, info-bulles, touche Windows ; icônes FarfaOS (`tools/farfaos/genicons64.py`).
+>
 > Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
 
 <div align="center">

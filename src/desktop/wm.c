@@ -24,6 +24,7 @@
 #include "desktop/controls.h"
 #include "desktop/gallery.h"
 #include "desktop/appwin.h"
+#include "desktop/shell.h"
 #include "desktop/terminal.h"
 #include "ui_access.h"
 #include "kernel/drivers/framebuffer.h"
@@ -2349,6 +2350,11 @@ static int input_dispatch_core(struct key_event ev,
     wm_snapshot_focused_target(&focused, &focused_gen, &cur_focus_rev);
 
     if (event_live) {
+        /* FarfaOS: the Win key opens the Start menu, and while it is open
+         * every key goes to its search field. */
+        if (shell_handle_key(&ev))
+            return 1;
+
         /* Live desktop: never let a queued key cross a window focus, control
          * focus, or textbox caret transition, or leak when no window has focus
          * (except degraded boot console fallback when boot terminal_open()

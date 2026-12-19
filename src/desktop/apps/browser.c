@@ -240,16 +240,34 @@ static int read_file(const char *path, char **out, uint32_t *len)
 {
     struct vfs_node *n = vfs_open(path, VFS_O_READ);
     if (!n) return -ENOENT;
-    uint64_t sz = n->size;
-    if (sz > BR_BODY_MAX) { vfs_close(n); return -E2BIG; }
-    char *buf = kmalloc((size_t)sz + 1);
+    /* node->size is not filled in by every filesystem at open: use stat, and
+     * read in blocks until the end anyway. */
+    struct vfs_stat st;
+    uint64_t want = n->size;
+    if (vfs_stat(path, &st) == 0 && st.size > want) want = st.size;
+    if (want > BR_BODY_MAX) { vfs_close(n); return -E2BIG; }
+    uint32_t cap = want ? (uint32_t)want + 1 : 65536, got = 0;
+    char *buf = kmalloc(cap);
     if (!buf) { vfs_close(n); return -ENOMEM; }
-    int r = sz ? vfs_read(n, 0, (uint32_t)sz, (uint8_t *)buf) : 0;
+    for (;;) {
+        if (got + 1 >= cap) {
+            if (cap > BR_BODY_MAX) { kfree(buf); vfs_close(n); return -E2BIG; }
+            char *nb = kmalloc((size_t)cap * 2);
+            if (!nb) { kfree(buf); vfs_close(n); return -ENOMEM; }
+            memcpy(nb, buf, got);
+            kfree(buf);
+            buf = nb;
+            cap *= 2;
+        }
+        int r = vfs_read(n, got, cap - 1 - got, (uint8_t *)buf + got);
+        if (r < 0) { kfree(buf); vfs_close(n); return -EIO; }
+        if (r == 0) break;
+        got += (uint32_t)r;
+    }
     vfs_close(n);
-    if (r < 0) { kfree(buf); return -EIO; }
-    buf[r] = 0;
+    buf[got] = 0;
     *out = buf;
-    *len = (uint32_t)r;
+    *len = got;
     return 0;
 }
 
@@ -691,6 +709,7 @@ void browser_open(const char *url)
     b->hover_btn = -1;
     b->hover_link = -1;
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
+    appwin_set_kind(h, APPK_BROWSER);
     navigate(b, url ? url : BR_HOME, 0);
     wm_raise_window(h);
     wm_focus_window(h);

@@ -105,6 +105,8 @@ int  app_text_h(int size, int bold);
 int  app_text_fit(app_canvas_t *c, int32_t x, int32_t y, int32_t max_w, const char *s, int size,
                   int bold, uint32_t color);
 void app_icon(app_canvas_t *c, system_icon_t id, uint32_t size, int32_t x, int32_t y);
+/* A FarfaOS icon (FI_* from desktop/farfa_icons.h) at 16, 24 or 40 px. */
+void app_icon_farfa(app_canvas_t *c, int id, uint32_t size, int32_t x, int32_t y);
 /* Flat toolbar button; hover/pressed from the caller's state. */
 void app_button(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, system_icon_t icon,
                 const char *label, int hover, int enabled);
@@ -125,6 +127,19 @@ void app_field_paint(app_canvas_t *c, app_field_t *f, int32_t x, int32_t y, int3
                      const char *placeholder);
 /* Put the caret under client x (relative to the field's left edge). */
 void app_field_click(app_field_t *f, int32_t rel_x);
+
+/* Which app a window belongs to (taskbar grouping). */
+#define APPK_OTHER    0
+#define APPK_EXPLORER 1
+#define APPK_BROWSER  2
+void appwin_set_kind(int h, int kind);
+int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
+
+/* Recently opened files (Start menu "Recommandés"), newest first. */
+#define APP_RECENT_MAX 6
+void app_recent_add(const char *path);
+/* 1 and the entry, or 0 past the end. */
+int  app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms);
 
 /* ---- the FarfaOS apps ---- */
 void explorer_open(const char *path);     /* NULL: "Ce PC" */
