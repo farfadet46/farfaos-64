@@ -1,0 +1,71 @@
+/* ============================================================================
+ * html.h -- small HTML engine for the FarfaOS browser
+ *
+ * html_parse() turns a page into styled runs (text, breaks, rules, bullets);
+ * html_layout() wraps them to a width into positioned fragments. Supported:
+ * headings, paragraphs, line breaks, lists, block quotes, preformatted text,
+ * bold / italic / monospace, links, rules, simple tables (cells side by
+ * side), centred blocks, image alt text, HTML entities, <title>. Scripts,
+ * styles and <head> are skipped. Both are pure (no I/O), so the measuring
+ * function is passed in and tests can use a fixed-width one.
+ * ============================================================================ */
+
+#pragma once
+
+#include "kernel/types.h"
+
+#define HF_BOLD    0x01
+#define HF_MONO    0x02
+#define HF_LINK    0x04       /* underline, link colour */
+#define HF_ITALIC  0x08       /* drawn upright (no italic face), kept for colour */
+#define HF_RULE    0x10       /* horizontal rule fragment */
+#define HF_DIM     0x20       /* alt text, captions */
+#define HF_MARK    0x40       /* list bullet / number */
+
+enum { HR_TEXT, HR_BREAK, HR_PARA, HR_RULE, HR_MARK, HR_INDENT, HR_CENTER };
+
+struct html_run {
+    uint8_t  type;            /* HR_* */
+    uint8_t  flags;           /* HF_* */
+    uint8_t  size;            /* pixels */
+    uint8_t  pre;             /* keep spaces and newlines */
+    int16_t  link;            /* index into links, -1 */
+    int16_t  value;           /* HR_INDENT: new indent level; HR_CENTER: 0/1; HR_PARA: gap px */
+    uint32_t off, len;        /* text in the pool (HR_TEXT, HR_MARK) */
+};
+
+struct html_frag {
+    int32_t  x, y;
+    uint16_t w, h;
+    uint8_t  size, flags;
+    int16_t  link;
+    uint32_t off, len;        /* text in the pool */
+};
+
+typedef int (*html_measure_fn)(const char *s, uint32_t len, int size, int flags);
+
+struct html_doc {
+    char             *pool;   /* all text, UTF-8 */
+    uint32_t          pool_len, pool_cap;
+    struct html_run  *runs;
+    uint32_t          nruns, runs_cap;
+    char            **links;  /* href as written in the page */
+    uint32_t          nlinks, links_cap;
+    char              title[128];
+    struct html_frag *frags;
+    uint32_t          nfrags, frags_cap;
+    int32_t           height; /* laid-out height */
+    int32_t           width;  /* width of the last layout */
+};
+
+/* plain: show src as preformatted text (text/plain). Returns 0 or -ENOMEM. */
+int  html_parse(struct html_doc *d, const char *src, uint32_t len, int plain);
+int  html_layout(struct html_doc *d, int32_t width, html_measure_fn measure);
+void html_free(struct html_doc *d);
+
+/* Latin-1 / Windows-1252 bytes to UTF-8 (kmalloc'd, NUL-terminated). */
+char *html_latin1_to_utf8(const char *src, uint32_t len, uint32_t *out_len);
+/* 1 if the head of the page or the Content-Type names a Latin-1 charset. */
+int  html_is_latin1(const char *content_type, const char *src, uint32_t len);
+/* Append the UTF-8 form of cp to out (cap includes the NUL). Returns bytes. */
+int  html_utf8_put(char *out, uint32_t cap, uint32_t cp);

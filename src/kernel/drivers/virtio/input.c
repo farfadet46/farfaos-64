@@ -114,6 +114,12 @@ static void process_event(const struct virtio_input_event *ev)
         }
         break;
 
+    case EV_REL:
+        /* REL_WHEEL (8): +1 = wheel turned away from the user (scroll up). */
+        if (ev->code == 8u && ev->value)
+            mouse_wheel_add(-(int32_t)ev->value);
+        break;
+
     case EV_SYN:
         if (ev->code == SYN_REPORT && has_pending) {
             /* Commit pending state atomically and forward immediately to the

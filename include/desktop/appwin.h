@@ -1,0 +1,134 @@
+/* ============================================================================
+ * appwin.h -- FarfaOS application windows (desktop-side, kernel mode)
+ *
+ * A window created with wm_create_window() becomes an "app window" once it
+ * is attached with appwin_attach(): the compositor then calls its paint()
+ * when it was invalidated, and the WM hands it mouse presses in its client
+ * area, moves/releases while it is focused, keys while it is focused and
+ * wheel notches while the pointer is over it. Every callback runs on the
+ * compositor thread: an app never blocks in one (network fetches run on a
+ * worker thread and call appwin_invalidate() when done).
+ *
+ * Also here: the small drawing kit the FarfaOS apps share (dark FarfaOS
+ * palette, TrueType text, system icons, buttons) and a one-line text field.
+ * ============================================================================ */
+
+#pragma once
+
+#include "kernel/types.h"
+#include "kernel/input.h"
+#include "gfx.h"
+#include "icon_store.h"
+
+/* ---- palette (FarfaOS dark theme) ---- */
+#define AW_BG        0xFF202020u
+#define AW_SIDE      0xFF1B1B1Bu
+#define AW_CARD      0xFF2B2B2Bu
+#define AW_FIELD     0xFF1F1F1Fu
+#define AW_TEXT      0xFFFFFFFFu
+#define AW_TEXT2     0xFFD0D0D0u
+#define AW_TEXT3     0xFFA0A0A0u
+#define AW_ACCENT    0xFF4CC2FFu
+#define AW_LINK      0xFF7FD0FFu
+#define AW_BORDER    0x24FFFFFFu
+#define AW_HOVER     0x14FFFFFFu
+#define AW_PRESS     0x22FFFFFFu
+#define AW_SEL       0x464CC2FFu
+
+/* ---- keys ---- */
+enum {
+    AK_NONE = 0, AK_CHAR, AK_ENTER, AK_BACKSPACE, AK_DELETE, AK_TAB, AK_ESC,
+    AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5,
+};
+#define AK_MOD_SHIFT 1u
+#define AK_MOD_CTRL  2u
+#define AK_MOD_ALT   4u
+
+typedef struct {
+    int      code;      /* AK_* */
+    char     ch;        /* for AK_CHAR (ASCII / one byte) */
+    uint32_t mods;      /* AK_MOD_* */
+} appkey_t;
+
+/* Decode a pressed key event; AK_NONE for releases and keys apps ignore. */
+appkey_t appwin_decode_key(const struct key_event *ev);
+
+/* ---- app windows ---- */
+typedef struct appwin_ops {
+    void (*paint)(int h, void *ctx);
+    /* cx, cy: client coordinates; buttons: MOUSE_BTN_* bitmap now. */
+    void (*mouse)(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons);
+    /* Return 1 if the key was used. */
+    int  (*key)(int h, void *ctx, const appkey_t *k);
+    /* notches > 0: scroll down. */
+    void (*wheel)(int h, void *ctx, int32_t cx, int32_t cy, int32_t notches);
+    /* Called by the compositor every frame (cheap: poll a worker's result). */
+    void (*tick)(int h, void *ctx);
+    /* The window is gone: free ctx. */
+    void (*destroyed)(int h, void *ctx);
+} appwin_ops_t;
+
+#define APPWIN_MAX 16
+
+int  appwin_attach(int h, const appwin_ops_t *ops, void *ctx);   /* 0 or -1 */
+int  appwin_is_app(int h);
+void appwin_invalidate(int h);       /* repaint on the next frame (any thread) */
+
+/* Hooks called by the compositor and the WM. */
+void appwin_render_all(void);
+int  appwin_handle_mouse(int h, int32_t cx, int32_t cy, uint8_t buttons);
+int  appwin_handle_key(int h, const struct key_event *ev);
+void appwin_handle_wheel(int32_t mx, int32_t my, int32_t notches);
+void appwin_on_window_destroyed(int h);
+
+/* ---- drawing kit ---- */
+typedef struct {
+    gfx_surface_t s;
+    uint32_t w, h;
+} app_canvas_t;
+
+int  app_canvas(int h, app_canvas_t *c);                         /* 0 or -1 */
+/* A clipped sub-area: coordinates inside it start at 0,0. */
+int  app_canvas_sub(const app_canvas_t *parent, int32_t x, int32_t y, uint32_t w, uint32_t h,
+                    app_canvas_t *out);
+void app_fill(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color);
+void app_round(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t r, uint32_t color);
+void app_frame(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color);
+/* Text (UTF-8). Returns the width drawn. size in pixels; bold: AF_* flags
+ * (0 regular, AF_BOLD, AF_MONO, both). */
+#define AF_BOLD 1
+#define AF_MONO 2
+int  app_text(app_canvas_t *c, int32_t x, int32_t y, const char *s, int size, int bold, uint32_t color);
+int  app_text_w(const char *s, int size, int bold);
+int  app_text_h(int size, int bold);
+/* Draw at most max_w pixels, ending with "…" when cut. */
+int  app_text_fit(app_canvas_t *c, int32_t x, int32_t y, int32_t max_w, const char *s, int size,
+                  int bold, uint32_t color);
+void app_icon(app_canvas_t *c, system_icon_t id, uint32_t size, int32_t x, int32_t y);
+/* Flat toolbar button; hover/pressed from the caller's state. */
+void app_button(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, system_icon_t icon,
+                const char *label, int hover, int enabled);
+
+/* ---- one-line text field ---- */
+#define APP_FIELD_MAX 1024
+typedef struct {
+    char     text[APP_FIELD_MAX];
+    uint32_t len, caret, scroll_px;
+    int      focused;
+    int      select_all;      /* next printable key replaces everything */
+} app_field_t;
+
+void app_field_set(app_field_t *f, const char *s);
+/* Returns 1 if the key changed or moved something, 2 for Enter, 0 if unused. */
+int  app_field_key(app_field_t *f, const appkey_t *k);
+void app_field_paint(app_canvas_t *c, app_field_t *f, int32_t x, int32_t y, int32_t w, int32_t h,
+                     const char *placeholder);
+/* Put the caret under client x (relative to the field's left edge). */
+void app_field_click(app_field_t *f, int32_t rel_x);
+
+/* ---- the FarfaOS apps ---- */
+void explorer_open(const char *path);     /* NULL: "Ce PC" */
+void browser_open(const char *url);       /* NULL: home page */
+
+/* Monotonic milliseconds (for double clicks and timers). */
+uint64_t app_now_ms(void);

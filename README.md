@@ -9,7 +9,11 @@
 > - **Style FarfaOS** : logo, fonds d'écran Lueur / Aurore / Crépuscule (`tools/farfaos/genbrand.py`),
 >   barre des tâches centrée, menu Démarrer centré, interface en français, horloge 24 h, texte UTF-8.
 >
-> Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les applications FarfaOS.
+> - **Applications FarfaOS** (menu Démarrer) : **Explorateur de fichiers** et **Navigateur** web (HTTP, fichiers
+>   locaux, moteur HTML maison `src/desktop/apps/html.c`), sur une petite couche « fenêtres d'application »
+>   (`src/desktop/appwin.c`) ; molette de la souris (tablette virtio).
+>
+> Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
 
 <div align="center">
 

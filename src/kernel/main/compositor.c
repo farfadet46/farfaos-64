@@ -23,6 +23,7 @@
 #include "desktop/wm.h"
 #include "desktop/terminal.h"
 #include "desktop/gallery.h"
+#include "desktop/appwin.h"
 #include "desktop/desktop.h"
 #include "registry.h"
 #include "main/main_internal.h"
@@ -613,6 +614,13 @@ void compositor_run(void)
             btn_changed = 1u;
         }
 
+        /* Mouse wheel: to the app window under the pointer. */
+        {
+            int32_t notches = mouse_wheel_take();
+            if (notches)
+                appwin_handle_wheel(mx, my, notches);
+        }
+
         /* Check if any window content changed (includes hover) */
         uint8_t wm_dirty2 = wm_needs_redraw();
 
@@ -636,6 +644,7 @@ void compositor_run(void)
             if (!wm_is_dragging()) {
                 terminal_render();
                 gallery_render();
+                appwin_render_all();
             }
 
             /* Drain any deferred window-close requests before painting

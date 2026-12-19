@@ -23,6 +23,7 @@
 #include "desktop/wm.h"
 #include "desktop/controls.h"
 #include "desktop/gallery.h"
+#include "desktop/appwin.h"
 #include "desktop/terminal.h"
 #include "ui_access.h"
 #include "kernel/drivers/framebuffer.h"
@@ -1067,6 +1068,7 @@ static void wm_finish_destroy_slot(int handle, int sync_uia)
         reset_dblclick_state();
     ctrl_destroy_all(handle);
     gallery_on_window_destroyed(handle);
+    appwin_on_window_destroyed(handle);
     terminal_on_window_destroyed(handle, w->generation);
 
     spin_lock_irqsave(&s_close_lock, &cflags);
@@ -1840,6 +1842,23 @@ int wm_get_focused_window(void)
     return focused_window;
 }
 
+void wm_set_title(int handle, const char *title)
+{
+    uint32_t n = 0;
+
+    if (handle < 0 || handle >= WM_MAX_WINDOWS || !windows[handle].active || !title)
+        return;
+    while (title[n] && n + 1u < WM_TITLE_MAX)
+        n++;
+    if (title[n])                                 /* cut: back off a partial UTF-8 sequence */
+        while (n > 0 && ((unsigned char)title[n] & 0xC0u) == 0x80u)
+            n--;
+    for (uint32_t i = 0; i < n; i++)
+        windows[handle].title[i] = title[i];
+    windows[handle].title[n] = '\0';
+    mark_dirty();
+}
+
 int wm_get_window_rect(int handle, int32_t *x, int32_t *y,
                        uint32_t *w, uint32_t *h)
 {
@@ -2349,6 +2368,10 @@ static int input_dispatch_core(struct key_event ev,
             }
             return 0;
         }
+
+        /* FarfaOS app windows take every key (arrows and Enter included). */
+        if (appwin_is_app(focused))
+            return appwin_handle_key(focused, &ev);
 
         if (ev.pressed && ctrl_char != 0) {
             int key_rc = ctrl_handle_key_for(focused, focused_gen, cur_focus_rev, ctrl_char);
@@ -3541,7 +3564,8 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
                     (uint32_t)cx < w->width &&
                     (uint32_t)cy < w->height)
                 {
-                    ctrl_handle_mouse(handle, cx, cy, buttons);
+                    if (!appwin_handle_mouse(handle, cx, cy, buttons))
+                        ctrl_handle_mouse(handle, cx, cy, buttons);
                     delivered = 1;
                 }
             }
@@ -3562,7 +3586,8 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
                 struct wm_window *w = &windows[i];
                 int32_t cx = mx - (w->x + (int32_t)WM_BORDER_WIDTH);
                 int32_t cy = my - (w->y + (int32_t)WM_TITLEBAR_HEIGHT);
-                ctrl_handle_mouse((int)i, cx, cy, buttons);
+                if (!appwin_handle_mouse((int)i, cx, cy, buttons))
+                    ctrl_handle_mouse((int)i, cx, cy, buttons);
                 delivered = 1;
             }
             break;

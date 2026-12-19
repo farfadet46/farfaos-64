@@ -8,6 +8,7 @@
  * ============================================================================ */
 
 #include "desktop/desktop.h"
+#include "desktop/appwin.h"
 #include "ui_access.h"
 #include "gfx.h"
 #include "kernel/drivers/framebuffer.h"
@@ -82,7 +83,7 @@ static int32_t sm_hover_idx;       /* hovered item index, -1=none */
 /* ---- Left column: pinned programs (alphabetical) ---- */
 /* What a left-column item does. Dispatch on this, never on the label: the
  * labels are translated (FarfaOS: French). */
-enum { SM_ACT_ABOUT, SM_ACT_ALL_APPS, SM_ACT_TERMINAL };
+enum { SM_ACT_ABOUT, SM_ACT_ALL_APPS, SM_ACT_TERMINAL, SM_ACT_EXPLORER, SM_ACT_BROWSER };
 
 typedef struct {
     char         letter;        /* heading letter (0 = no heading) */
@@ -93,8 +94,10 @@ typedef struct {
 
 static const sm_left_item_t sm_left_items[] = {
     { 'A', "\xc3\x80 propos de FarfaOS", ICON_INFO,          SM_ACT_ABOUT    },
-    { 0,   "Toutes les applications",      ICON_CHEVRON_RIGHT, SM_ACT_ALL_APPS },
+    { 'E', "Explorateur de fichiers",      ICON_FOLDER_OPEN,   SM_ACT_EXPLORER },
     { 'I', "Invite de commandes",          ICON_HOME,          SM_ACT_TERMINAL },
+    { 'N', "Navigateur",                   ICON_LINK,          SM_ACT_BROWSER  },
+    { 0,   "Toutes les applications",      ICON_CHEVRON_RIGHT, SM_ACT_ALL_APPS },
 };
 #define SM_LEFT_COUNT  (sizeof(sm_left_items) / sizeof(sm_left_items[0]))
 
@@ -1289,7 +1292,11 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
                     start_menu_open = 0;
                     wm_mark_dirty();
 
-                    if (item->action == SM_ACT_TERMINAL) {
+                    if (item->action == SM_ACT_EXPLORER) {
+                        explorer_open(NULL);
+                    } else if (item->action == SM_ACT_BROWSER) {
+                        browser_open(NULL);
+                    } else if (item->action == SM_ACT_TERMINAL) {
                         if (terminal_launch_from_desktop() != 0)
                             klog(LOG_WARN, "DESKTOP", "Terminal shell launch failed");
                     } else if (item->action == SM_ACT_ABOUT) {
@@ -1335,6 +1342,23 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
                 }
             }
 
+            /* Right column -- quick-access folders (FarfaOS: open the Explorer) */
+            if (rel_x >= (int32_t)SM_LEFT_W) {
+                int32_t idx = (rel_y - (int32_t)SM_PAD) / (int32_t)SM_ITEM_H;
+                if (rel_y >= (int32_t)SM_PAD && idx >= 0 && idx < (int32_t)SM_RIGHT_COUNT) {
+                    static const char *const paths[] = {
+                        NULL, "C:\\Users\\Default\\Documents", "C:\\Users\\Default\\Pictures",
+                        "C:\\Users\\Default\\Music", "C:\\Users\\Default\\Downloads", NULL, NULL };
+                    start_menu_open = 0;
+                    wm_mark_dirty();
+                    if (idx <= 4)
+                        explorer_open(paths[idx]);
+                    else if (idx == 6)
+                        browser_open(NULL);
+                    return 1;
+                }
+            }
+
             /* Right column -- power button click */
             if (rel_x >= (int32_t)SM_LEFT_W) {
                 int32_t btn_y = (int32_t)menu_h - (int32_t)SM_BTN_SZ - SM_PAD;
@@ -1368,6 +1392,31 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
         wm_mark_dirty();
         /* Don't consume the click -- let WM handle it */
         return 0;
+    }
+
+    /* Desktop icons: a double-click opens (FarfaOS). Only where no window
+     * covers the desktop. */
+    if (my < (int32_t)ty && wm_window_at(mx, my) < 0) {
+        uint32_t sw = fb_get_width();
+        uint32_t cell_h = DESKTOP_ICON_SIZE + DESKTOP_LABEL_GAP + 16 + DESKTOP_ICON_PAD;
+        int32_t ix = (int32_t)(sw - DESKTOP_ICON_SIZE - DESKTOP_ICON_MARGIN) - 16;
+        static uint64_t s_last_icon_ms;
+        static int s_last_icon = -1;
+        if (mx >= ix && mx < ix + (int32_t)DESKTOP_ICON_SIZE + 32 && my >= (int32_t)DESKTOP_ICON_MARGIN) {
+            int32_t idx = (my - (int32_t)DESKTOP_ICON_MARGIN) / (int32_t)cell_h;
+            if (idx >= 0 && idx < (int32_t)DESKTOP_ICON_COUNT) {
+                uint64_t now = app_now_ms();
+                if (idx == s_last_icon && now - s_last_icon_ms < 450) {
+                    s_last_icon = -1;
+                    if (idx == 0) explorer_open(NULL);
+                    else if (idx == 1) explorer_open("C:\\Recycle");
+                } else {
+                    s_last_icon = idx;
+                    s_last_icon_ms = now;
+                }
+                return 1;
+            }
+        }
     }
 
     /* Click on window list buttons in taskbar? */

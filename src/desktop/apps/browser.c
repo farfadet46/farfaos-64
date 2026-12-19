@@ -1,0 +1,698 @@
+/* ============================================================================
+ * browser.c -- FarfaOS web browser ("Navigateur")
+ *
+ * http://, file: and about: pages through the kernel HTTP client and the
+ * small HTML engine (html.c). Pages load on a worker thread (the compositor
+ * thread never waits on the network); the result is parsed there too and
+ * handed back under a lock, then laid out at the window width.
+ *
+ * https:// is not supported yet (no TLS): the error page offers to open the
+ * page through FrogFind's reader (http://frogfind.com/read.php), which
+ * fetches it and serves a simplified copy over plain HTTP. Words typed in
+ * the address bar that are not an address are searched with FrogFind.
+ *
+ * Keyboard: Ctrl+L / F6 address bar, Alt+Left / Alt+Right / Backspace
+ * history, F5 reload, arrows / Page Up / Page Down / Space / Home / End
+ * scrolling.
+ * ============================================================================ */
+
+#include "desktop/appwin.h"
+#include "desktop/html.h"
+#include "desktop/wm.h"
+#include "kernel/net/http.h"
+#include "kernel/fs/vfs.h"
+#include "kernel/mm/heap.h"
+#include "kernel/sched/spinlock.h"
+#include "kernel/sched/task.h"
+#include "kernel/errno.h"
+#include "kernel/klog.h"
+#include "libc/string.h"
+
+#define BR_URL_MAX   1024
+#define BR_HIST      16
+#define BR_TOOL_H    44
+#define BR_STATUS_H  24
+#define BR_BODY_MAX  (4u << 20)
+#define BR_HOME      "about:accueil"
+
+#define PAGE_BG      0xFFFFFFFFu
+#define PAGE_TEXT    0xFF1A1A1Au
+#define PAGE_LINK    0xFF0B57D0u
+#define PAGE_DIM     0xFF6A6A6Au
+#define PAGE_RULE    0xFFD0D0D0u
+
+struct br_result {
+    uint32_t        gen;
+    int             err;          /* 0 or -errno */
+    int             status;
+    char            final_url[BR_URL_MAX];
+    struct html_doc doc;          /* parsed on the worker */
+};
+
+struct browser {
+    int              h;
+    int              refs;        /* window + running workers */
+    int              closed;
+    spinlock_t       lock;
+    struct br_result *done;       /* under lock */
+    uint32_t         gen;         /* current navigation */
+    int              loading;
+    char             url[BR_URL_MAX];
+    char             back[BR_HIST][BR_URL_MAX];
+    int              nback;
+    char             fwd[BR_HIST][BR_URL_MAX];
+    int              nfwd;
+    struct html_doc  doc;
+    int              have_doc;
+    int32_t          scroll;
+    app_field_t      addr;
+    char             status[300];
+    int              hover_btn, hover_link;
+    uint8_t          prev_buttons;
+    int              drag_thumb;
+    int32_t          drag_off;
+};
+
+struct br_req {
+    struct browser *b;
+    uint32_t        gen;
+    char            url[BR_URL_MAX];
+};
+
+/* ---------------------------------------------------------------- helpers */
+
+static void copy_str(char *dst, uint32_t cap, const char *src)
+{
+    uint32_t n = (uint32_t)strlen(src);
+    if (n >= cap) n = cap - 1;
+    memcpy(dst, src, n);
+    dst[n] = 0;
+}
+
+static int starts_ci(const char *s, const char *p)
+{
+    while (*p) {
+        char a = *s++, b = *p++;
+        if (a >= 'A' && a <= 'Z') a = (char)(a + 32);
+        if (a != b) return 0;
+    }
+    return 1;
+}
+
+static void put_ref(struct browser *b)
+{
+    if (__atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL) == 0) {
+        if (b->done) { html_free(&b->done->doc); kfree(b->done); }
+        if (b->have_doc) html_free(&b->doc);
+        kfree(b);
+    }
+}
+
+static int measure(const char *s, uint32_t len, int size, int flags)
+{
+    char buf[1024];
+    if (len >= sizeof buf) len = sizeof buf - 1;
+    memcpy(buf, s, len);
+    buf[len] = 0;
+    return app_text_w(buf, size, ((flags & HF_BOLD) ? AF_BOLD : 0) | ((flags & HF_MONO) ? AF_MONO : 0));
+}
+
+static void url_encode(const char *in, char *out, uint32_t cap)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    uint32_t o = 0;
+    for (; *in && o + 4 < cap; in++) {
+        unsigned char c = (unsigned char)*in;
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+            c == '-' || c == '_' || c == '.' || c == '~') out[o++] = (char)c;
+        else if (c == ' ') out[o++] = '+';
+        else { out[o++] = '%'; out[o++] = hex[c >> 4]; out[o++] = hex[c & 15]; }
+    }
+    out[o] = 0;
+}
+
+/* What the user typed -> an address. */
+static void normalize_input(const char *in, char *out, uint32_t cap)
+{
+    while (*in == ' ') in++;
+    if (starts_ci(in, "http://") || starts_ci(in, "https://") || starts_ci(in, "file:") ||
+        starts_ci(in, "about:")) { copy_str(out, cap, in); return; }
+    if (((in[0] >= 'A' && in[0] <= 'Z') || (in[0] >= 'a' && in[0] <= 'z')) && in[1] == ':') {
+        copy_str(out, 6, "file:");
+        copy_str(out + 5, cap - 5, in);
+        return;
+    }
+    int has_dot = 0, has_space = 0;
+    for (const char *p = in; *p; p++) { if (*p == '.') has_dot = 1; if (*p == ' ') has_space = 1; }
+    if (has_dot && !has_space) {
+        copy_str(out, cap, "http://");
+        copy_str(out + 7, cap - 7, in);
+        return;
+    }
+    char q[600];
+    url_encode(in, q, sizeof q);
+    copy_str(out, cap, "http://frogfind.com/?q=");
+    copy_str(out + 23, cap - 23, q);
+}
+
+/* Resolve a link of the current page. */
+static int resolve(const char *base, const char *href, char *out, uint32_t cap)
+{
+    if (starts_ci(href, "http://") || starts_ci(href, "https://") || starts_ci(href, "about:") ||
+        starts_ci(href, "file:")) { copy_str(out, cap, href); return 0; }
+    if (starts_ci(href, "mailto:")) return -1;
+    if (starts_ci(base, "http://") || starts_ci(base, "https://"))
+        return http_resolve_location(base, href, out, cap);
+    if (starts_ci(base, "file:")) {
+        /* file:C:\dir\page.html + "img/x.html" -> file:C:\dir\img\x.html */
+        uint32_t bl = (uint32_t)strlen(base), cut = 5;
+        for (uint32_t i = 5; i < bl; i++) if (base[i] == '\\' || base[i] == '/') cut = i + 1;
+        if (href[0] == '/' || href[0] == '\\') cut = 7 < bl ? 7 : bl;     /* drive root */
+        if (cut + strlen(href) >= cap) return -1;
+        memcpy(out, base, cut);
+        uint32_t o = cut;
+        for (const char *p = href; *p && *p != '#' && *p != '?' && o + 1 < cap; p++)
+            out[o++] = (*p == '/') ? '\\' : *p;
+        out[o] = 0;
+        return 0;
+    }
+    return -1;
+}
+
+/* ------------------------------------------------------------- built-in pages */
+
+static const char home_page[] =
+    "<html><head><title>Accueil</title></head><body>"
+    "<center><h1>Navigateur FarfaOS</h1>"
+    "<p>Tapez une adresse ou des mots \xc3\xa0 chercher dans la barre du haut.</p></center>"
+    "<h3>Sites qui marchent sans HTTPS</h3><ul>"
+    "<li><a href=\"http://frogfind.com/\">FrogFind</a> : moteur de recherche pour navigateurs simples</li>"
+    "<li><a href=\"http://68k.news/\">68k.news</a> : l'actualit\xc3\xa9 en pages l\xc3\xa9g\xc3\xa8res</li>"
+    "<li><a href=\"http://info.cern.ch/\">info.cern.ch</a> : le tout premier site web</li>"
+    "<li><a href=\"http://neverssl.com/\">neverssl.com</a> : page de test</li>"
+    "</ul><h3>Sur cet ordinateur</h3><ul>"
+    "<li><a href=\"file:C:\\\">Le disque C:</a></li>"
+    "<li><a href=\"file:C:\\readme.txt\">readme.txt</a></li>"
+    "</ul><hr><p><small>Les sites en HTTPS (la plupart aujourd'hui) ne sont pas encore pris en charge : "
+    "le navigateur propose alors de les lire \xc3\xa0 travers FrogFind.</small></p></body></html>";
+
+static int make_error_page(struct html_doc *d, const char *url, int err, int status)
+{
+    char page[3000];
+    char enc[1100];
+    const char *what;
+    switch (err) {
+    case -ENOSYS: what = "Ce site utilise HTTPS, que FarfaOS ne sait pas encore chiffrer."; break;
+    case -ENETDOWN: what = "Pas de r\xc3\xa9seau : la carte r\xc3\xa9seau n'a pas encore d'adresse."; break;
+    case -ENOENT: what = "Ce nom de site n'existe pas (DNS)."; break;
+    case -ETIMEDOUT: what = "Le site ne r\xc3\xa9pond pas (d\xc3\xa9lai d\xc3\xa9pass\xc3\xa9)."; break;
+    case -ECONNREFUSED: what = "Le site a refus\xc3\xa9 la connexion."; break;
+    case -E2BIG: what = "La page est trop grande (plus de 4 Mo)."; break;
+    case -ELOOP: what = "Trop de redirections."; break;
+    case -EINVAL: what = "Adresse invalide."; break;
+    default: what = status ? "Le site a r\xc3\xa9pondu par une erreur." : "La page n'a pas pu \xc3\xaatre charg\xc3\xa9" "e.";
+    }
+    url_encode(url, enc, sizeof enc);
+    uint32_t o = 0;
+#define ADD(s) do { const char *s_ = (s); uint32_t l_ = (uint32_t)strlen(s_); \
+                    if (o + l_ < sizeof page) { memcpy(page + o, s_, l_); o += l_; } } while (0)
+    ADD("<html><head><title>Erreur</title></head><body><h2>Impossible d'afficher la page</h2><p>");
+    ADD(what);
+    ADD("</p><p><code>");
+    for (const char *p = url; *p && o + 8 < sizeof page; p++) {
+        if (*p == '<') ADD("&lt;"); else if (*p == '&') ADD("&amp;"); else page[o++] = *p;
+    }
+    ADD("</code></p>");
+    if (err == -ENOSYS) {
+        ADD("<p><a href=\"http://frogfind.com/read.php?a=");
+        ADD(enc);
+        ADD("\">Lire cette page via FrogFind</a> (version all\xc3\xa9g\xc3\xa9" "e, sans chiffrement de bout en bout)</p>");
+    }
+    ADD("<p><a href=\"" BR_HOME "\">Page d'accueil</a></p></body></html>");
+#undef ADD
+    page[o] = 0;
+    return html_parse(d, page, o, 0);
+}
+
+/* ------------------------------------------------------------------ worker */
+
+static int read_file(const char *path, char **out, uint32_t *len)
+{
+    struct vfs_node *n = vfs_open(path, VFS_O_READ);
+    if (!n) return -ENOENT;
+    uint64_t sz = n->size;
+    if (sz > BR_BODY_MAX) { vfs_close(n); return -E2BIG; }
+    char *buf = kmalloc((size_t)sz + 1);
+    if (!buf) { vfs_close(n); return -ENOMEM; }
+    int r = sz ? vfs_read(n, 0, (uint32_t)sz, (uint8_t *)buf) : 0;
+    vfs_close(n);
+    if (r < 0) { kfree(buf); return -EIO; }
+    buf[r] = 0;
+    *out = buf;
+    *len = (uint32_t)r;
+    return 0;
+}
+
+static int ends_ci(const char *s, const char *suf)
+{
+    uint32_t a = (uint32_t)strlen(s), b = (uint32_t)strlen(suf);
+    return a >= b && starts_ci(s + a - b, suf);
+}
+
+/* A folder as a page of links. */
+static int dir_page(const char *path, struct html_doc *d)
+{
+    struct vfs_node *dir = vfs_open_listed(path);
+    if (!dir) return -ENOENT;
+    uint32_t cap = 65536, o = 0;
+    char *page = kmalloc(cap);
+    struct vfs_dirent *de = kmalloc(sizeof *de);
+    if (!page || !de) { kfree(page); kfree(de); vfs_close(dir); return -ENOMEM; }
+#define ADD(s) do { const char *s_ = (s); uint32_t l_ = (uint32_t)strlen(s_); \
+                    if (o + l_ + 1 < cap) { memcpy(page + o, s_, l_); o += l_; } } while (0)
+    ADD("<html><head><title>");
+    ADD(path);
+    ADD("</title></head><body><h2>");
+    ADD(path);
+    ADD("</h2><ul>");
+    for (uint32_t i = 0; i < 2000 && vfs_readdir_entry(dir, i, de) == VFS_DIR_ENTRY; i++) {
+        if (!strcmp(de->name, ".") || !strcmp(de->name, "..")) continue;
+        ADD("<li><a href=\"");
+        ADD(de->name);
+        if (de->type == VFS_DIRECTORY) ADD("\\");
+        ADD("\">");
+        ADD(de->name);
+        if (de->type == VFS_DIRECTORY) ADD("\\");
+        ADD("</a></li>");
+    }
+    ADD("</ul></body></html>");
+#undef ADD
+    vfs_close(dir);
+    kfree(de);
+    page[o] = 0;
+    int r = html_parse(d, page, o, 0);
+    kfree(page);
+    return r;
+}
+
+static void fetch_main(void *arg)
+{
+    struct br_req *rq = arg;
+    struct browser *b = rq->b;
+    struct br_result *res = kmalloc_zeroed(sizeof *res);
+    if (!res) goto out;
+    res->gen = rq->gen;
+    copy_str(res->final_url, sizeof res->final_url, rq->url);
+
+    if (starts_ci(rq->url, "about:")) {
+        res->err = html_parse(&res->doc, home_page, (uint32_t)strlen(home_page), 0);
+    } else if (starts_ci(rq->url, "file:")) {
+        const char *path = rq->url + 5;
+        char *body = NULL;
+        uint32_t len = 0;
+        if (ends_ci(path, "\\") || ends_ci(path, ":")) {
+            res->err = dir_page(path, &res->doc);
+        } else {
+            res->err = read_file(path, &body, &len);
+            if (res->err == -ENOENT) res->err = dir_page(path, &res->doc) ? -ENOENT : 0;
+            else if (!res->err) {
+                int plain = !(ends_ci(path, ".htm") || ends_ci(path, ".html") || ends_ci(path, ".xhtml"));
+                if (!plain && html_is_latin1(NULL, body, len)) {
+                    uint32_t ul;
+                    char *u = html_latin1_to_utf8(body, len, &ul);
+                    if (u) { kfree(body); body = u; len = ul; }
+                }
+                res->err = html_parse(&res->doc, body, len, plain);
+            }
+        }
+        kfree(body);
+    } else {
+        struct http_response r;
+        int e = http_get(rq->url, &r, BR_BODY_MAX, 30000);
+        if (e) {
+            res->err = e;
+        } else {
+            res->status = r.status;
+            copy_str(res->final_url, sizeof res->final_url, r.final_url);
+            const char *ct = r.content_type;
+            int plain = ct[0] && !starts_ci(ct, "text/html") && !starts_ci(ct, "application/xhtml");
+            int binary = ct[0] && !starts_ci(ct, "text/") && plain;
+            if (binary) {
+                res->err = -EINVAL;
+            } else {
+                char *body = (char *)r.body;
+                uint32_t len = r.body_len;
+                char *u = NULL;
+                if (!plain && html_is_latin1(ct, body, len)) {
+                    uint32_t ul;
+                    u = html_latin1_to_utf8(body, len, &ul);
+                    if (u) { body = u; len = ul; }
+                }
+                res->err = html_parse(&res->doc, body, len, plain);
+                kfree(u);
+            }
+            http_response_free(&r);
+        }
+    }
+    if (res->err) {
+        int e = res->err;
+        html_free(&res->doc);
+        make_error_page(&res->doc, rq->url, e, res->status);
+    }
+
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    struct br_result *old = NULL;
+    if (!b->closed && res->gen == b->gen) { old = b->done; b->done = res; res = NULL; }
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (old) { html_free(&old->doc); kfree(old); }
+    if (res) { html_free(&res->doc); kfree(res); }
+    if (!__atomic_load_n(&b->closed, __ATOMIC_ACQUIRE)) appwin_invalidate(b->h);
+out:
+    kfree(rq);
+    put_ref(b);
+}
+
+static void set_status(struct browser *b, const char *s) { copy_str(b->status, sizeof b->status, s); }
+
+static void navigate(struct browser *b, const char *url, int record)
+{
+    struct br_req *rq = kmalloc(sizeof *rq);
+    if (!rq) return;
+    if (record && b->url[0] && strcmp(b->url, url)) {
+        if (b->nback == BR_HIST) { memmove(b->back[0], b->back[1], (BR_HIST - 1) * BR_URL_MAX); b->nback--; }
+        memcpy(b->back[b->nback++], b->url, BR_URL_MAX);
+        b->nfwd = 0;
+    }
+    copy_str(b->url, sizeof b->url, url);
+    app_field_set(&b->addr, url);
+    rq->b = b;
+    rq->gen = __atomic_add_fetch(&b->gen, 1, __ATOMIC_ACQ_REL);
+    copy_str(rq->url, sizeof rq->url, url);
+    b->loading = 1;
+    set_status(b, "Chargement\xe2\x80\xa6");
+    __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+    if (kthread_create(fetch_main, rq, 32768u) < 0) {
+        __atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+        kfree(rq);
+        b->loading = 0;
+        set_status(b, "Impossible de lancer le chargement.");
+    }
+    appwin_invalidate(b->h);
+}
+
+static void go_back(struct browser *b)
+{
+    if (!b->nback) return;
+    if (b->nfwd < BR_HIST) memcpy(b->fwd[b->nfwd++], b->url, BR_URL_MAX);
+    char u[BR_URL_MAX];
+    memcpy(u, b->back[--b->nback], BR_URL_MAX);
+    navigate(b, u, 0);
+}
+
+static void go_fwd(struct browser *b)
+{
+    if (!b->nfwd) return;
+    if (b->nback < BR_HIST) memcpy(b->back[b->nback++], b->url, BR_URL_MAX);
+    char u[BR_URL_MAX];
+    memcpy(u, b->fwd[--b->nfwd], BR_URL_MAX);
+    navigate(b, u, 0);
+}
+
+/* ------------------------------------------------------------------- paint */
+
+static int view_h(int h) { return (int)wm_get_client_height(h) - BR_TOOL_H - BR_STATUS_H; }
+
+static void clamp_scroll(struct browser *b)
+{
+    int max = (b->have_doc ? b->doc.height : 0) - view_h(b->h);
+    if (max < 0) max = 0;
+    if (b->scroll > max) b->scroll = max;
+    if (b->scroll < 0) b->scroll = 0;
+}
+
+static void ensure_layout(struct browser *b)
+{
+    int32_t w = (int32_t)wm_get_client_width(b->h) - 14;
+    if (b->have_doc && b->doc.width != w) {
+        html_layout(&b->doc, w, measure);
+        clamp_scroll(b);
+    }
+}
+
+static void br_tick(int h, void *ctx)
+{
+    struct browser *b = ctx;
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    struct br_result *res = b->done;
+    b->done = NULL;
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (!res) return;
+    if (b->have_doc) html_free(&b->doc);
+    memcpy(&b->doc, &res->doc, sizeof b->doc);
+    b->have_doc = 1;
+    b->doc.width = -1;
+    b->scroll = 0;
+    b->loading = 0;
+    copy_str(b->url, sizeof b->url, res->final_url);
+    if (!b->addr.focused) app_field_set(&b->addr, b->url);
+    char title[WM_TITLE_MAX];
+    if (b->doc.title[0]) {
+        copy_str(title, 40, b->doc.title);
+        uint32_t l = (uint32_t)strlen(title);
+        copy_str(title + l, sizeof title - l, " - Navigateur");
+    } else {
+        copy_str(title, sizeof title, "Navigateur");
+    }
+    wm_set_title(h, title);
+    set_status(b, res->err ? "Erreur de chargement." : "Termin\xc3\xa9");
+    kfree(res);
+    appwin_invalidate(h);
+}
+
+static void br_paint(int h, void *ctx)
+{
+    struct browser *b = ctx;
+    app_canvas_t c;
+    if (app_canvas(h, &c)) return;
+    int W = (int)c.w, H = (int)c.h;
+    ensure_layout(b);
+
+    /* page */
+    app_canvas_t pg;
+    int vh = view_h(h);
+    app_fill(&c, 0, BR_TOOL_H, W, vh, PAGE_BG);
+    if (b->have_doc && !app_canvas_sub(&c, 0, BR_TOOL_H, (uint32_t)W, (uint32_t)(vh > 1 ? vh : 1), &pg)) {
+        char buf[1024];
+        for (uint32_t i = 0; i < b->doc.nfrags; i++) {
+            struct html_frag *f = &b->doc.frags[i];
+            int32_t y = f->y - b->scroll;
+            if (y + f->h < 0 || y > vh) continue;
+            if (f->flags & HF_RULE) { app_fill(&pg, f->x, y, f->w, 1, PAGE_RULE); continue; }
+            uint32_t len = f->len < sizeof buf - 1 ? f->len : sizeof buf - 1;
+            memcpy(buf, b->doc.pool + f->off, len);
+            buf[len] = 0;
+            uint32_t col = (f->flags & HF_LINK) ? PAGE_LINK : (f->flags & (HF_DIM | HF_MARK)) ? PAGE_DIM : PAGE_TEXT;
+            int af = ((f->flags & HF_BOLD) ? AF_BOLD : 0) | ((f->flags & HF_MONO) ? AF_MONO : 0);
+            int ty = y + f->h - app_text_h(f->size, af) - 2;
+            app_text(&pg, f->x, ty, buf, f->size, af, col);
+            if (f->flags & HF_LINK) {
+                int lead = 0;
+                while (lead < (int)len && buf[lead] == ' ') lead++;
+                int sw = lead ? measure(buf, (uint32_t)lead, f->size, f->flags) : 0;
+                app_fill(&pg, f->x + sw, y + f->h - 3, f->w - sw, 1,
+                         f->link == b->hover_link ? PAGE_LINK : 0x800B57D0u);
+            }
+        }
+        int ch = b->doc.height;
+        if (ch > vh && vh > 20) {
+            int th = vh * vh / ch;
+            if (th < 24) th = 24;
+            int ty = (vh - th) * b->scroll / (ch - vh);
+            app_round(&pg, W - 10, ty + 2, 6, th - 4, 3, 0x60000000u);
+        }
+    }
+    if (b->loading) app_fill(&c, 0, BR_TOOL_H, W, 2, AW_ACCENT);
+
+    /* toolbar */
+    app_fill(&c, 0, 0, W, BR_TOOL_H, AW_SIDE);
+    static const system_icon_t icons[4] = { ICON_BACK, ICON_FORWARD, ICON_REFRESH, ICON_HOME };
+    int on[4] = { b->nback > 0, b->nfwd > 0, 1, 1 };
+    for (int i = 0; i < 4; i++)
+        app_button(&c, 8 + i * 34, 8, 30, 28, icons[i], NULL, b->hover_btn == i, on[i]);
+    app_field_paint(&c, &b->addr, 148, 8, W - 160, 28, "Adresse ou recherche");
+    app_fill(&c, 0, BR_TOOL_H - 1, W, 1, AW_BORDER);
+
+    /* status */
+    app_fill(&c, 0, H - BR_STATUS_H, W, BR_STATUS_H, AW_SIDE);
+    const char *st = b->status;
+    char linkbuf[BR_URL_MAX];
+    if (b->hover_link >= 0 && b->have_doc && (uint32_t)b->hover_link < b->doc.nlinks &&
+        !resolve(b->url, b->doc.links[b->hover_link], linkbuf, sizeof linkbuf))
+        st = linkbuf;
+    app_text_fit(&c, 12, H - BR_STATUS_H + 4, W - 24, st, 13, 0, AW_TEXT2);
+}
+
+/* ------------------------------------------------------------------- input */
+
+static int link_at(struct browser *b, int32_t cx, int32_t cy)
+{
+    if (!b->have_doc || cy < BR_TOOL_H || cy >= BR_TOOL_H + view_h(b->h)) return -1;
+    int32_t py = cy - BR_TOOL_H + b->scroll;
+    for (uint32_t i = 0; i < b->doc.nfrags; i++) {
+        struct html_frag *f = &b->doc.frags[i];
+        if (f->link < 0) continue;
+        if (cx >= f->x && cx < f->x + f->w && py >= f->y && py < f->y + f->h) return f->link;
+    }
+    return -1;
+}
+
+static void follow(struct browser *b, int link)
+{
+    char u[BR_URL_MAX];
+    if (link < 0 || (uint32_t)link >= b->doc.nlinks) return;
+    if (resolve(b->url, b->doc.links[link], u, sizeof u)) {
+        set_status(b, "Ce type de lien n'est pas pris en charge.");
+        return;
+    }
+    navigate(b, u, 1);
+}
+
+static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
+{
+    struct browser *b = ctx;
+    int pressed = (buttons & 1) && !(b->prev_buttons & 1);
+    int released = !(buttons & 1) && (b->prev_buttons & 1);
+    b->prev_buttons = buttons;
+    int W = (int)wm_get_client_width(h);
+    int hb = -1;
+    if (cy >= 8 && cy < 36) for (int i = 0; i < 4; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
+    int hl = link_at(b, cx, cy);
+    if (hb != b->hover_btn || hl != b->hover_link) {
+        b->hover_btn = hb; b->hover_link = hl;
+        appwin_invalidate(h);
+    }
+    int vh = view_h(h), ch = b->have_doc ? b->doc.height : 0;
+    if (b->drag_thumb) {
+        if (released) b->drag_thumb = 0;
+        else if (ch > vh) {
+            int th = vh * vh / ch; if (th < 24) th = 24;
+            b->scroll = (vh - th) > 0 ? (cy - BR_TOOL_H - b->drag_off) * (ch - vh) / (vh - th) : 0;
+            clamp_scroll(b);
+            appwin_invalidate(h);
+        }
+        return;
+    }
+    if (!pressed) return;
+    int was_focused = b->addr.focused;
+    b->addr.focused = 0;
+    if (hb >= 0) {
+        if (hb == 0) go_back(b);
+        else if (hb == 1) go_fwd(b);
+        else if (hb == 2) navigate(b, b->url, 0);
+        else navigate(b, BR_HOME, 1);
+        return;
+    }
+    if (cy >= 8 && cy < 36 && cx >= 148 && cx < W - 12) {
+        b->addr.focused = 1;
+        if (!was_focused) b->addr.select_all = 1;
+        else app_field_click(&b->addr, cx - 148);
+        appwin_invalidate(h);
+        return;
+    }
+    if (ch > vh && cx >= W - 14 && cy >= BR_TOOL_H && cy < BR_TOOL_H + vh) {
+        int th = vh * vh / ch; if (th < 24) th = 24;
+        int ty = (vh - th) * b->scroll / (ch - vh);
+        if (cy - BR_TOOL_H >= ty && cy - BR_TOOL_H < ty + th) { b->drag_thumb = 1; b->drag_off = cy - BR_TOOL_H - ty; }
+        else { b->scroll += (cy - BR_TOOL_H < ty) ? -vh : vh; clamp_scroll(b); }
+        appwin_invalidate(h);
+        return;
+    }
+    if (hl >= 0) follow(b, hl);
+    appwin_invalidate(h);
+}
+
+static int br_key(int h, void *ctx, const appkey_t *k)
+{
+    struct browser *b = ctx;
+    if ((k->code == AK_CHAR && (k->mods & AK_MOD_CTRL) && (k->ch == 'l' || k->ch == 'L'))) {
+        b->addr.focused = 1;
+        b->addr.select_all = 1;
+        return 1;
+    }
+    if (b->addr.focused) {
+        if (k->code == AK_ESC) { b->addr.focused = 0; app_field_set(&b->addr, b->url); return 1; }
+        int r = app_field_key(&b->addr, k);
+        if (r == 2 && b->addr.len) {
+            char u[BR_URL_MAX];
+            normalize_input(b->addr.text, u, sizeof u);
+            b->addr.focused = 0;
+            navigate(b, u, 1);
+        }
+        return r != 0;
+    }
+    int vh = view_h(h), line = 40;
+    switch (k->code) {
+    case AK_UP: b->scroll -= line; break;
+    case AK_DOWN: b->scroll += line; break;
+    case AK_PGUP: b->scroll -= vh - line; break;
+    case AK_PGDN: b->scroll += vh - line; break;
+    case AK_HOME: b->scroll = 0; break;
+    case AK_END: b->scroll = b->have_doc ? b->doc.height : 0; break;
+    case AK_F5: navigate(b, b->url, 0); return 1;
+    case AK_BACKSPACE: go_back(b); return 1;
+    case AK_LEFT: if (k->mods & AK_MOD_ALT) { go_back(b); return 1; } return 0;
+    case AK_RIGHT: if (k->mods & AK_MOD_ALT) { go_fwd(b); return 1; } return 0;
+    case AK_CHAR:
+        if (k->ch == ' ') { b->scroll += (k->mods & AK_MOD_SHIFT) ? -(vh - line) : vh - line; break; }
+        return 0;
+    default: return 0;
+    }
+    clamp_scroll(b);
+    return 1;
+}
+
+static void br_wheel(int h, void *ctx, int32_t cx, int32_t cy, int32_t notches)
+{
+    struct browser *b = ctx;
+    (void)h; (void)cx; (void)cy;
+    b->scroll += notches * 60;
+    clamp_scroll(b);
+}
+
+static void br_destroyed(int h, void *ctx)
+{
+    struct browser *b = ctx;
+    (void)h;
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    __atomic_store_n(&b->closed, 1, __ATOMIC_RELEASE);
+    spin_unlock_irqrestore(&b->lock, irq);
+    put_ref(b);                                    /* a running fetch keeps it alive */
+}
+
+static const appwin_ops_t br_ops = {
+    .paint = br_paint, .mouse = br_mouse, .key = br_key, .wheel = br_wheel,
+    .tick = br_tick, .destroyed = br_destroyed,
+};
+
+void browser_open(const char *url)
+{
+    struct browser *b = kmalloc_zeroed(sizeof *b);
+    if (!b) return;
+    static int cascade;
+    int32_t off = (cascade++ % 6) * 28;
+    int h = wm_create_window("Navigateur", 220 + off, 60 + off, 1100, 760, WM_DEFAULT_FLAGS);
+    if (h < 0) { kfree(b); return; }
+    b->h = h;
+    b->refs = 1;
+    b->lock = (spinlock_t)SPINLOCK_INIT;
+    b->hover_btn = -1;
+    b->hover_link = -1;
+    if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
+    navigate(b, url ? url : BR_HOME, 0);
+    wm_raise_window(h);
+    wm_focus_window(h);
+    klog(LOG_INFO, "browser", "opened '%s'", (const char *)(url ? url : BR_HOME));
+}
