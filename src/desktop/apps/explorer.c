@@ -534,7 +534,8 @@ static void ex_paint(int h, void *ctx)
 static int row_at(struct explorer *x, int32_t cx, int32_t cy)
 {
     int ly = EX_TOOL_H + EX_HEAD_H;
-    if (cx <= EX_SIDE_W || cy < ly || cy >= ly + list_h(x->h)) return -1;
+    if (cx <= EX_SIDE_W || cx >= (int32_t)wm_get_client_width(x->h) || cy < ly || cy >= ly + list_h(x->h))
+        return -1;
     int r = (cy - ly + x->scroll) / EX_ROW_H;
     return (r >= 0 && (uint32_t)r < x->n) ? r : -1;
 }
@@ -550,7 +551,7 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     /* hover state */
     int hb = -1, hs = -1;
     if (cy >= 8 && cy < 36) for (int i = 0; i < 4; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
-    if (cx < EX_SIDE_W && cy >= EX_TOOL_H + 8) {
+    if (cx >= 0 && cx < EX_SIDE_W && cy >= EX_TOOL_H + 8) {
         int i = (cy - EX_TOOL_H - 8) / SIDE_ROW;
         if (i < SIDE_N) hs = i;
     }

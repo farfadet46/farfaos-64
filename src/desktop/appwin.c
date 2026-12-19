@@ -18,6 +18,7 @@ struct appwin_slot {
     void                *ctx;
     int                  dirty;
     uint32_t             last_w, last_h;  /* client size at the last paint */
+    int                  was_focused;
 };
 
 static struct appwin_slot slots[APPWIN_MAX];
@@ -76,6 +77,11 @@ void appwin_render_all(void)
         if (!s->used) continue;
         if (!wm_get_framebuffer(s->handle) || s->gen != wm_get_window_generation(s->handle)) continue;
         if (s->ops->tick) s->ops->tick(s->handle, s->ctx);
+        /* Focus lost: the WM stops sending it moves, so clear its hover now. */
+        int focused = wm_get_focused_window() == s->handle;
+        if (s->was_focused && !focused && s->ops->mouse)
+            s->ops->mouse(s->handle, s->ctx, -100000, -100000, 0);
+        s->was_focused = focused;
         /* A resize gives the window a new, blank buffer: repaint then too. */
         uint32_t w = wm_get_client_width(s->handle), h = wm_get_client_height(s->handle);
         int resized = w != s->last_w || h != s->last_h;
@@ -90,6 +96,23 @@ int appwin_handle_mouse(int h, int32_t cx, int32_t cy, uint8_t buttons)
 {
     struct appwin_slot *s = find(h);
     if (!s) return 0;
+    /* The WM also sends moves to the focused window when the pointer is
+     * outside it, or over another window. With no button held (no drag in
+     * progress) the app must not see those as positions over its content:
+     * hand it a point far outside, so hover effects clear. */
+    if (!(buttons & 1)) {
+        uint32_t w = wm_get_client_width(h), hh = wm_get_client_height(h);
+        int32_t mx = cx + 0, my = cy + 0;
+        int32_t wx, wy;
+        uint32_t ww, wh;
+        int outside = cx < 0 || cy < 0 || (uint32_t)cx >= w || (uint32_t)cy >= hh;
+        if (!outside && wm_get_window_rect(h, &wx, &wy, &ww, &wh) == 0) {
+            mx = wx + (int32_t)WM_BORDER_WIDTH + cx;
+            my = wy + (int32_t)WM_TITLEBAR_HEIGHT + cy;
+            outside = wm_window_at(mx, my) != h;           /* covered by another window */
+        }
+        if (outside) { cx = -100000; cy = -100000; }
+    }
     if (s->ops->mouse) s->ops->mouse(h, s->ctx, cx, cy, buttons);
     return 1;
 }
