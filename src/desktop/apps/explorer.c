@@ -443,10 +443,11 @@ static void load_focus(struct explorer *x, const char *focus)
             struct vfs_node *root = vfs_get_drive_root(d);
             char label[40];
             if (root && vfs_volume_label(root, label, sizeof label) == 0 && label[0]) {
-                uint32_t ll = (uint32_t)strlen(label), o = 2;
+                const char *shown = fo_volume_label_shown(label);
+                uint32_t ll = (uint32_t)strlen(shown), o = 2;
                 nm[o++] = ' '; nm[o++] = '(';
                 if (ll > 40) ll = 40;
-                memcpy(nm + o, label, ll); o += ll;
+                memcpy(nm + o, shown, ll); o += ll;
                 nm[o++] = ')'; nm[o] = 0;
             }
             push(x, nm, DRIVE_FLAG, 0);

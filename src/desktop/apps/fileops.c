@@ -487,3 +487,9 @@ int fo_recycle_has_items(void)
     s_recycle_full = any;
     return any;
 }
+
+const char *fo_volume_label_shown(const char *label)
+{
+    if (ieq(label, "BLACKBOX")) return "Journaux syst\xc3\xa8me";
+    return label;
+}

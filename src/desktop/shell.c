@@ -42,7 +42,7 @@
 
 enum {
     PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_THISPC, PA_DOCS, PA_DL, PA_PICS, PA_MUSIC,
-    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_COUNT
+    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_COUNT
 };
 
 static const struct pin {
@@ -63,6 +63,7 @@ static const struct pin {
     { "Corbeille",              FI_TRASH,    "C:\\Recycle" },
     { "Galerie de contr\xc3\xb4les", FI_APPS, NULL },
     { "Param\xc3\xa8tres",       FI_SETTINGS, NULL },
+    { "Gestionnaire des t\xc3\xa2" "ches", FI_TASKMGR, NULL },
 };
 
 /* pinned on the taskbar */
@@ -79,6 +80,7 @@ static void launch(int pa)
         break;
     case PA_GALLERY: gallery_open(); break;
     case PA_SETTINGS: settings_open(-1); break;
+    case PA_TASKMGR: taskmgr_open(); break;
     default: explorer_open(pins[pa].path); break;
     }
 }

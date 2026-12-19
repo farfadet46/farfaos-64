@@ -66,3 +66,8 @@ int fo_recycle_origin(const char *name, char *out, uint32_t cap);
 int fo_recycle_has_items(void);
 /* The same, from what the last operation left (cheap: for drawing). */
 int fo_recycle_full_cached(void);
+
+/* The name shown for a volume label: X: is the "BLACKBOX" partition, where
+ * the system keeps its logs and crash reports; FarfaOS shows it as
+ * "Journaux système". */
+const char *fo_volume_label_shown(const char *label);

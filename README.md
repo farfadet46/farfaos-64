@@ -26,6 +26,10 @@
 >   horaire, **clavier français AZERTY** avec AltGr et accents ^ ¨), Stockage, À propos. Réglages enregistrés dans
 >   le registre (`HKLM\SOFTWARE\FarfaOS`).
 >
+> - **Gestionnaire des tâches** (`src/desktop/apps/taskmgr.c`, Ctrl+Maj+Échap) : Applications (basculer, fermer),
+>   Processus (PID, état, threads, part du processeur, fin de tâche), Performances (processeur et mémoire sur une
+>   minute). **Fenêtres redimensionnables** par leurs bords et leurs coins.
+>
 > Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
 
 <div align="center">

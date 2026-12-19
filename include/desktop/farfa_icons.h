@@ -31,6 +31,8 @@ enum {
     FI_F_VIDEOS,
     FI_F_DL,
     FI_F_3D,
+    FI_TASKMGR,
+    FI_CLOCK,
     FI_COUNT
 };
 

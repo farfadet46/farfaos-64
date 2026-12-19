@@ -188,6 +188,7 @@ int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
 #define APPK_EXPLORER 1
 #define APPK_BROWSER  2
 #define APPK_SETTINGS 3
+#define APPK_TASKMGR  4
 void appwin_set_kind(int h, int kind);
 int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
 
@@ -200,6 +201,7 @@ int  app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms);
 /* ---- the FarfaOS apps ---- */
 void explorer_open(const char *path);     /* NULL: "Ce PC" */
 void browser_open(const char *url);       /* NULL: home page */
+void taskmgr_open(void);                  /* Gestionnaire des tâches (one window) */
 
 /* Monotonic milliseconds (for double clicks and timers). */
 uint64_t app_now_ms(void);

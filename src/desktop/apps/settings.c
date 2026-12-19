@@ -720,7 +720,7 @@ static void page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_
         t[0] = d; t[1] = ':'; t[2] = 0;
         char label[40];
         if (root && vfs_volume_label(root, label, sizeof label) == 0 && label[0]) {
-            cat(t, sizeof t, " ("); cat(t, sizeof t, label); cat(t, sizeof t, ")");
+            cat(t, sizeof t, " ("); cat(t, sizeof t, fo_volume_label_shown(label)); cat(t, sizeof t, ")");
         } else if (d == 'C') {
             cat(t, sizeof t, " (Syst\xc3\xa8me)");
         }

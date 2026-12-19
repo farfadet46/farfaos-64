@@ -24,6 +24,9 @@
 #include "desktop/terminal.h"
 #include "desktop/gallery.h"
 #include "desktop/appwin.h"
+
+/* Nanoseconds the compositor spent halted waiting for input (see taskmgr.c). */
+uint64_t g_compositor_halt_ns;
 #include "desktop/desktop.h"
 #include "registry.h"
 #include "main/main_internal.h"
@@ -552,7 +555,14 @@ void compositor_run(void)
                  * nothing to do", and it runs up to max_batch times per frame,
                  * where a predicate sample plus two RDTSC reads would be a
                  * per-frame cost for time that is not idle (todo/02-kernel-core/TODO-26-power-management.md section 2). */
-                __asm__ volatile ("sti; hlt");
+                {
+                    /* FarfaOS: time spent halted here is charged to this
+                     * thread by the tick accounting; the task manager takes
+                     * it back out so the processor graph shows real work. */
+                    uint64_t h0 = mono_ns();
+                    __asm__ volatile ("sti; hlt");
+                    __atomic_fetch_add(&g_compositor_halt_ns, mono_ns() - h0, __ATOMIC_RELAXED);
+                }
                 /* Re-read the merged cursor (same source-merge as above) */
                 if (virtio_input_available()) {
                     (void)virtio_input_get_state();

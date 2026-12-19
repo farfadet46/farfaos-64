@@ -640,7 +640,7 @@ static void dlg_rect(const app_dialog_t *d, int32_t cw, int32_t ch, int32_t *x, 
 {
     int32_t dw = DLG_W < cw - 20 ? DLG_W : cw - 20;
     int lines = app_text_wrap(NULL, 0, 0, dw - 48, d->text, 14, 0, 0, 20);
-    int32_t dh = 64 + lines * 20 + (d->field_on ? 44 : 0) + 64;
+    int32_t dh = 64 + lines * 20 + (d->field_on ? 44 : 0) + 84;
     *w = dw; *h = dh;
     *x = (cw - dw) / 2;
     *y = (ch - dh) / 2;

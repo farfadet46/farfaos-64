@@ -28,6 +28,7 @@
 #include "desktop/terminal.h"
 #include "ui_access.h"
 #include "kernel/drivers/framebuffer.h"
+#include "cursor.h"
 #include "kernel/drivers/keyboard.h"
 #include "kernel/input.h"
 #include "kernel/ipc/pgroup.h"
@@ -2362,6 +2363,13 @@ static int input_dispatch_core(struct key_event ev,
         if (shell_handle_key(&ev))
             return 1;
 
+        /* Ctrl+Maj+Échap: the Gestionnaire des tâches, whatever has focus. */
+        if (ev.pressed && !ev.extended && ev.scancode == 0x01u &&
+            (ev.modifiers & MOD_CTRL) && (ev.modifiers & MOD_SHIFT)) {
+            taskmgr_open();
+            return 1;
+        }
+
         /* Live desktop: never let a queued key cross a window focus, control
          * focus, or textbox caret transition, or leak when no window has focus
          * (except degraded boot console fallback when boot terminal_open()
@@ -3321,6 +3329,72 @@ uint8_t wm_test_get_last_buttons(void)
 }
 #endif
 
+/* ---- FarfaOS: resizing a window by its edges and corners ----
+ * A press in the WM_RESIZE_MARGIN band of a resizable, non-maximized window
+ * starts a resize; moves apply it live (at most every 30 ms), the release
+ * applies the last size and saves the placement. */
+#define RZ_L 1u
+#define RZ_R 2u
+#define RZ_T 4u
+#define RZ_B 8u
+#define RZ_MIN_W 320u
+#define RZ_MIN_H 180u
+
+static int      s_rz_handle = -1;
+static uint32_t s_rz_gen, s_rz_edges;
+static int32_t  s_rz_mx, s_rz_my, s_rz_x, s_rz_y;
+static uint32_t s_rz_w, s_rz_h;
+static uint64_t s_rz_last_ns;
+
+static uint32_t wm_edges_at(const struct wm_window *w, int32_t mx, int32_t my)
+{
+    if (!(w->flags & WM_FLAG_RESIZABLE) || (w->flags & (WM_FLAG_MAXIMIZED | WM_FLAG_MINIMIZED)))
+        return 0;
+    int32_t M = WM_RESIZE_MARGIN, ow = (int32_t)outer_width(w), oh = (int32_t)outer_height(w);
+    uint32_t e = 0;
+    if (mx >= w->x && mx < w->x + M) e |= RZ_L;
+    if (mx >= w->x + ow - M && mx < w->x + ow) e |= RZ_R;
+    if (my >= w->y && my < w->y + M) e |= RZ_T;
+    if (my >= w->y + oh - M && my < w->y + oh) e |= RZ_B;
+    return e;
+}
+
+static cursor_shape_t wm_edges_cursor(uint32_t e);
+
+static void wm_resize_step(int32_t mx, int32_t my, int final)
+{
+    struct wm_window *w = &windows[s_rz_handle];
+    if (!w->active || w->closing || w->generation != s_rz_gen) { s_rz_handle = -1; return; }
+    uint64_t now = wm_now_ns();
+    if (!final && now - s_rz_last_ns < 30000000ull) return;
+    int32_t dx = mx - s_rz_mx, dy = my - s_rz_my;
+    int64_t nw = (int64_t)s_rz_w, nh = (int64_t)s_rz_h;
+    if (s_rz_edges & RZ_R) nw += dx;
+    if (s_rz_edges & RZ_L) nw -= dx;
+    if (s_rz_edges & RZ_B) nh += dy;
+    if (s_rz_edges & RZ_T) nh -= dy;
+    int64_t maxw = (int64_t)fb_get_width(), maxh = (int64_t)fb_get_height();
+    if (nw < RZ_MIN_W) nw = RZ_MIN_W;
+    if (nh < RZ_MIN_H) nh = RZ_MIN_H;
+    if (nw > maxw) nw = maxw;
+    if (nh > maxh) nh = maxh;
+    int32_t nx = (s_rz_edges & RZ_L) ? s_rz_x + (int32_t)((int64_t)s_rz_w - nw) : s_rz_x;
+    int32_t ny = (s_rz_edges & RZ_T) ? s_rz_y + (int32_t)((int64_t)s_rz_h - nh) : s_rz_y;
+    if (ny < 0) { nh += ny; ny = 0; }
+    s_rz_last_ns = now;
+    if ((uint32_t)nw != w->width || (uint32_t)nh != w->height)
+        wm_resize_window(s_rz_handle, (uint32_t)nw, (uint32_t)nh);
+    if (nx != w->x || ny != w->y)
+        wm_move_window(s_rz_handle, nx, ny);
+    if (final && !(w->flags & (WM_FLAG_MAXIMIZED | WM_FLAG_MINIMIZED | WM_FLAG_DIALOG))) {
+        char title_copy[64];
+        str_copy(title_copy, w->title, WM_TITLE_MAX);
+        wm_persist_window_state(title_copy, WM_STATE_RESTORED, 0u, w->x, w->y, w->width, w->height);
+    }
+    w->acrylic_dirty = 1;
+    mark_dirty();
+}
+
 /* Returns 1 when the event was delivered to a window's controls, 0 when it was not. */
 static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t event_ns)
 {
@@ -3338,6 +3412,13 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
     s_wm_test_last_buttons = buttons;
 #endif
     prev_buttons = buttons;
+
+    /* A resize in progress takes every move until the button is released. */
+    if (s_rz_handle >= 0) {
+        if (left_held || left_released) wm_resize_step(mx, my, !left_held);
+        if (!left_held) s_rz_handle = -1;
+        return 1;
+    }
 
     /* Cancel a pending titlebar double-click candidate on ANY pointer movement
      * while the button is held or at release, independent of whether a drag
@@ -3542,6 +3623,22 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
                 return delivered;
             }
 
+            /* An edge or a corner: resize. */
+            {
+                uint32_t e = wm_edges_at(w, mx, my);
+                if (e) {
+                    reset_dblclick_state();
+                    s_rz_handle = handle;
+                    s_rz_gen = w->generation;
+                    s_rz_edges = e;
+                    s_rz_mx = mx; s_rz_my = my;
+                    s_rz_x = w->x; s_rz_y = w->y;
+                    s_rz_w = w->width; s_rz_h = w->height;
+                    s_rz_last_ns = 0;
+                    return 1;
+                }
+            }
+
             /* Title bar click: double-click within 300 ms toggles maximize/restore
              * on maximize-eligible windows; single click (and rapid clicks on
              * non-maximizable movable windows like dialogs) starts drag when
@@ -3648,9 +3745,19 @@ void wm_handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
 
 #include "cursor.h"
 
+static cursor_shape_t wm_edges_cursor(uint32_t e)
+{
+    if ((e & (RZ_T | RZ_L)) == (RZ_T | RZ_L) || (e & (RZ_B | RZ_R)) == (RZ_B | RZ_R)) return CURSOR_RESIZE_NWSE;
+    if ((e & (RZ_T | RZ_R)) == (RZ_T | RZ_R) || (e & (RZ_B | RZ_L)) == (RZ_B | RZ_L)) return CURSOR_RESIZE_NESW;
+    if (e & (RZ_T | RZ_B)) return CURSOR_RESIZE_NS;
+    return CURSOR_RESIZE_EW;
+}
+
 cursor_shape_t wm_get_cursor_context(int32_t mx, int32_t my)
 {
     uint32_t i;
+
+    if (s_rz_handle >= 0) return wm_edges_cursor(s_rz_edges);
 
     /* If any window is being dragged, show move cursor */
     for (i = 0; i < WM_MAX_WINDOWS; i++) {
