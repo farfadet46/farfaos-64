@@ -30,6 +30,11 @@
 >   Processus (PID, état, threads, part du processeur, fin de tâche), Performances (processeur et mémoire sur une
 >   minute). **Fenêtres redimensionnables** par leurs bords et leurs coins.
 >
+> - **Registre enregistré sur le disque** (les ruches `C:\Impossible\System\Config\Registry\*.hive` sont relues au
+>   démarrage), **presse-papiers** partagé (`src/desktop/clipboard.c` : champs de texte avec sélection, texte des
+>   pages web, chemins de l'Explorateur, collage dans l'invite de commandes), et choix des fenêtres ouvertes au
+>   démarrage (Paramètres > Système).
+>
 > Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
 
 <div align="center">

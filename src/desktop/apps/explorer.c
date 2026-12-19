@@ -22,6 +22,7 @@
 #include "desktop/fileops.h"
 #include "desktop/wm.h"
 #include "desktop/desktop.h"
+#include "desktop/clipboard.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/mm/heap.h"
 #include "kernel/sched/task.h"
@@ -52,7 +53,7 @@ struct ex_entry {
 enum {
     CMD_NONE = -1, CMD_NEWDIR = 1, CMD_CUT, CMD_COPY, CMD_PASTE, CMD_RENAME, CMD_DELETE,
     CMD_DELETE_FOR_GOOD, CMD_RESTORE, CMD_EMPTY, CMD_OPEN, CMD_PROPS, CMD_REFRESH, CMD_SELALL,
-    CMD_WALLPAPER,
+    CMD_WALLPAPER, CMD_COPYPATH,
 };
 
 enum { OP_COPY, OP_MOVE, OP_RECYCLE, OP_DELETE, OP_RESTORE, OP_EMPTY };
@@ -99,6 +100,7 @@ struct explorer {
     int              drag_thumb;      /* scrollbar drag */
     int32_t          drag_off;
     int              addr_was_focused;
+    int              addr_drag;
     int              load_failed;
     int              recycle_full;
     uint32_t         seen_gen;        /* s_fs_gen when last loaded */
@@ -677,6 +679,7 @@ static int can(const struct explorer *x, int cmd)
     case CMD_PROPS:   return real || c;
     case CMD_SELALL:  return x->n != 0;
     case CMD_REFRESH: return 1;
+    case CMD_COPYPATH: return c != 0 || real;
     case CMD_WALLPAPER: return real && !rec && c == 1 && x->sel >= 0 && x->ent[x->sel].type == VFS_FILE &&
                                ext_is(x->ent[x->sel].name, "jpg jpeg png bmp");
     default:          return 0;
@@ -1228,6 +1231,26 @@ static void do_cmd(struct explorer *x, int cmd)
                         "Cette action ne peut pas \xc3\xaatre annul\xc3\xa9" "e.", "Vider", "Annuler", 1);
         break;
     case CMD_PROPS: show_props(x); break;
+    case CMD_COPYPATH: {
+        /* the selected paths, one per line (the folder itself if nothing is selected) */
+        char (*p)[FO_PATH_MAX];
+        uint32_t n = selected_paths(x, &p);
+        if (!n) { clipboard_set_text(x->path, (uint32_t)strlen(x->path)); kfree(p); set_status(x, "Chemin copi\xc3\xa9."); break; }
+        char *t = kmalloc(n * (FO_PATH_MAX + 2));
+        if (t) {
+            uint32_t o = 0;
+            for (uint32_t i = 0; i < n; i++) {
+                uint32_t l = (uint32_t)strlen(p[i]);
+                memcpy(t + o, p[i], l); o += l;
+                if (i + 1 < n) { t[o++] = '\r'; t[o++] = '\n'; }
+            }
+            clipboard_set_text(t, o);
+            kfree(t);
+            set_status(x, n > 1 ? "Chemins copi\xc3\xa9s." : "Chemin copi\xc3\xa9.");
+        }
+        kfree(p);
+        break;
+    }
     case CMD_WALLPAPER: {
         char p[EX_PATH_MAX];
         child_path(x, &x->ent[x->sel], p);
@@ -1270,6 +1293,7 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
             ITEM(CMD_COPY, "Copier", APP_ICON(ICON_COPY), 0, "Ctrl+C");
             if (s_clip.n) ITEM(CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 0, "Ctrl+V");
             if (can(x, CMD_WALLPAPER)) ITEM(CMD_WALLPAPER, "D\xc3\xa9" "finir comme arri\xc3\xa8re-plan", APP_ICON(ICON_GRID), 0, NULL);
+            ITEM(CMD_COPYPATH, "Copier le chemin d'acc\xc3\xa8s", APP_ICON(ICON_LINK), 0, "Ctrl+Maj+C");
             ITEM(CMD_RENAME, "Renommer", 0, 1, "F2");
             ITEM(CMD_DELETE, "Supprimer", APP_ICON(ICON_DELETE), 0, "Suppr");
             if (x->path[0] && lc(x->path[0]) == 'c')
@@ -1364,6 +1388,12 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         appwin_invalidate(h);
     }
 
+    if (x->addr_drag) {                                /* selecting in the address bar */
+        if (buttons & 1) { app_field_drag(&x->addr, cx - 148); appwin_invalidate(h); }
+        else x->addr_drag = 0;
+        return;
+    }
+
     /* scrollbar dragging */
     int ly = EX_TOP + EX_HEAD_H, lh = list_h(h), ch = content_h(x);
     if (x->drag_thumb) {
@@ -1411,7 +1441,7 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         int was = x->addr_was_focused;
         x->addr.focused = 1;
         if (!x->path[0]) app_field_set(&x->addr, "");
-        if (was) app_field_click(&x->addr, cx - 148);
+        if (was) { app_field_click(&x->addr, cx - 148); x->addr_drag = 1; }
         else x->addr.select_all = 1;                   /* first click: select all, like the browser */
         appwin_invalidate(h);
         return;
@@ -1508,6 +1538,7 @@ static int ex_key(int h, void *ctx, const appkey_t *k)
     }
     if (ctrl_key(k, 'l')) { x->addr.focused = 1; x->addr.select_all = 1; return 1; }
     if (ctrl_key(k, 'a')) { do_cmd(x, CMD_SELALL); return 1; }
+    if (ctrl_key(k, 'c') && (k->mods & AK_MOD_SHIFT)) { do_cmd(x, CMD_COPYPATH); return 1; }
     if (ctrl_key(k, 'c')) { do_cmd(x, CMD_COPY); return 1; }
     if (ctrl_key(k, 'x')) { do_cmd(x, CMD_CUT); return 1; }
     if (ctrl_key(k, 'v')) { do_cmd(x, CMD_PASTE); return 1; }

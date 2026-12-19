@@ -121,7 +121,9 @@ typedef struct {
     char     text[APP_FIELD_MAX];
     uint32_t len, caret, scroll_px;
     int      focused;
-    int      select_all;      /* next printable key replaces everything */
+    int      select_all;      /* everything is selected (the next key replaces it) */
+    uint32_t anchor;          /* the other end of the selection (caret is one end) */
+    int      has_sel;         /* anchor..caret is selected */
 } app_field_t;
 
 void app_field_set(app_field_t *f, const char *s);
@@ -131,6 +133,12 @@ void app_field_paint(app_canvas_t *c, app_field_t *f, int32_t x, int32_t y, int3
                      const char *placeholder);
 /* Put the caret under client x (relative to the field's left edge). */
 void app_field_click(app_field_t *f, int32_t rel_x);
+/* The pointer moved with the button held after a click: select up to it. */
+void app_field_drag(app_field_t *f, int32_t rel_x);
+/* Keys: Shift+arrows/Home/End select, Ctrl+A/C/X/V. These two do the copy
+ * and the paste (the shared clipboard); 1 if something was done. */
+int  app_field_copy(const app_field_t *f);
+int  app_field_paste(app_field_t *f);
 
 /* Word-wrapped text (UTF-8, '\n' starts a line). With c NULL nothing is
  * drawn. Returns the number of lines. */

@@ -6,6 +6,8 @@
 #include "desktop/appwin.h"
 #include "desktop/wm.h"
 #include "desktop/farfa_icons.h"
+#include "desktop/clipboard.h"
+#include "kernel/mm/heap.h"
 #include "font_mgr.h"
 #include "kernel/timer.h"
 #include "kernel/sched/spinlock.h"
@@ -393,6 +395,7 @@ void app_field_set(app_field_t *f, const char *s)
     memcpy(f->text, s, n);
     f->text[n] = 0;
     f->len = n; f->caret = n; f->scroll_px = 0; f->select_all = 0;
+    f->anchor = n; f->has_sel = 0;
 }
 
 static uint32_t prev_char(const app_field_t *f, uint32_t i)
@@ -411,48 +414,147 @@ static uint32_t next_char(const app_field_t *f, uint32_t i)
     return i;
 }
 
+/* The selected bytes [*a, *b), 0 when nothing is selected. */
+static int field_sel(const app_field_t *f, uint32_t *a, uint32_t *b)
+{
+    if (f->select_all && f->len) { *a = 0; *b = f->len; return 1; }
+    if (!f->has_sel || f->anchor == f->caret) return 0;
+    *a = f->anchor < f->caret ? f->anchor : f->caret;
+    *b = f->anchor < f->caret ? f->caret : f->anchor;
+    if (*b > f->len) *b = f->len;
+    return *a < *b;
+}
+
+static void field_clear_sel(app_field_t *f) { f->select_all = 0; f->has_sel = 0; f->anchor = f->caret; }
+
+/* Delete the selection; 1 if there was one. */
+static int field_cut_sel(app_field_t *f)
+{
+    uint32_t a, b;
+    if (!field_sel(f, &a, &b)) { field_clear_sel(f); return 0; }
+    memmove(f->text + a, f->text + b, f->len - b + 1);
+    f->len -= b - a;
+    f->caret = a;
+    field_clear_sel(f);
+    return 1;
+}
+
+static void field_insert(app_field_t *f, const char *s, uint32_t n)
+{
+    field_cut_sel(f);
+    if (f->len + n >= APP_FIELD_MAX) {
+        n = APP_FIELD_MAX - 1 - f->len;
+        while (n && ((unsigned char)s[n] & 0xC0) == 0x80) n--;
+    }
+    if (!n) return;
+    memmove(f->text + f->caret + n, f->text + f->caret, f->len - f->caret + 1);
+    memcpy(f->text + f->caret, s, n);
+    f->caret += n;
+    f->len += n;
+    f->anchor = f->caret;
+}
+
+/* Move the caret; with Shift the selection follows. */
+static void field_move(app_field_t *f, uint32_t to, int shift)
+{
+    if (shift) {
+        if (f->select_all) { f->select_all = 0; f->anchor = 0; f->caret = f->len; f->has_sel = 1; }
+        if (!f->has_sel) { f->anchor = f->caret; f->has_sel = 1; }
+        f->caret = to;
+    } else {
+        uint32_t a, b;
+        int had = field_sel(f, &a, &b);
+        field_clear_sel(f);
+        f->caret = to;
+        (void)had;
+    }
+}
+
+int app_field_copy(const app_field_t *f)
+{
+    uint32_t a, b;
+    if (!field_sel(f, &a, &b)) return 0;
+    clipboard_set_text(f->text + a, b - a);
+    return 1;
+}
+
+int app_field_paste(app_field_t *f)
+{
+    uint32_t n = clipboard_text_len();
+    if (!n) return 0;
+    char *buf = kmalloc(APP_FIELD_MAX);
+    if (!buf) return 0;
+    clipboard_get_text(buf, APP_FIELD_MAX);
+    /* one line: line breaks and tabs become spaces, other control bytes go */
+    uint32_t o = 0;
+    for (uint32_t i = 0; buf[i]; i++) {
+        unsigned char c = (unsigned char)buf[i];
+        if (c == '\r' && buf[i + 1] == '\n') continue;
+        if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+        else if (c < 32 || c == 0x7F) continue;
+        buf[o++] = (char)c;
+    }
+    field_insert(f, buf, o);
+    kfree(buf);
+    return 1;
+}
+
 int app_field_key(app_field_t *f, const appkey_t *k)
 {
+    int shift = (k->mods & AK_MOD_SHIFT) != 0;
     switch (k->code) {
-    case AK_ENTER: f->select_all = 0; return 2;
-    case AK_LEFT: f->select_all = 0; f->caret = prev_char(f, f->caret); return 1;
-    case AK_RIGHT: f->select_all = 0; f->caret = next_char(f, f->caret); return 1;
-    case AK_HOME: f->select_all = 0; f->caret = 0; return 1;
-    case AK_END: f->select_all = 0; f->caret = f->len; return 1;
+    case AK_ENTER: field_clear_sel(f); return 2;
+    case AK_LEFT: {
+        uint32_t a, b;
+        if (!shift && field_sel(f, &a, &b)) { field_move(f, a, 0); return 1; }
+        field_move(f, prev_char(f, f->caret), shift);
+        return 1;
+    }
+    case AK_RIGHT: {
+        uint32_t a, b;
+        if (!shift && field_sel(f, &a, &b)) { field_move(f, b, 0); return 1; }
+        field_move(f, next_char(f, f->caret), shift);
+        return 1;
+    }
+    case AK_HOME: field_move(f, 0, shift); return 1;
+    case AK_END: field_move(f, f->len, shift); return 1;
     case AK_BACKSPACE:
-        if (f->select_all) { app_field_set(f, ""); return 1; }
+        if (field_cut_sel(f)) return 1;
         if (f->caret) {
             uint32_t p = prev_char(f, f->caret);
             memmove(f->text + p, f->text + f->caret, f->len - f->caret + 1);
             f->len -= f->caret - p; f->caret = p;
         }
+        f->anchor = f->caret;
         return 1;
     case AK_DELETE:
-        if (f->select_all) { app_field_set(f, ""); return 1; }
+        if (field_cut_sel(f)) return 1;
         if (f->caret < f->len) {
             uint32_t n = next_char(f, f->caret);
             memmove(f->text + f->caret, f->text + n, f->len - n + 1);
             f->len -= n - f->caret;
         }
         return 1;
-    case AK_CHAR:
-        if ((k->mods & AK_MOD_CTRL) || k->ch == 1) {
-            if (k->ch == 'a' || k->ch == 'A' || k->ch == 1) { f->select_all = 1; f->caret = f->len; return 1; }
+    case AK_CHAR: {
+        /* Ctrl+letter arrives as its control code (Ctrl+A = 1) */
+        char c = k->ch;
+        int ctrl = (k->mods & AK_MOD_CTRL) || ((unsigned char)c >= 1 && (unsigned char)c <= 26);
+        if (ctrl) {
+            char l = ((unsigned char)c >= 1 && (unsigned char)c <= 26) ? (char)('a' + c - 1) :
+                     (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
+            if (l == 'a') { f->select_all = 0; f->has_sel = 1; f->anchor = 0; f->caret = f->len; if (!f->len) f->has_sel = 0; return 1; }
+            if (l == 'c') { app_field_copy(f); return 1; }
+            if (l == 'x') { if (app_field_copy(f)) field_cut_sel(f); return 1; }
+            if (l == 'v') { app_field_paste(f); return 1; }
             return 0;
         }
-        if ((unsigned char)k->ch < 32) return 0;
-        if (f->select_all) app_field_set(f, "");
-        {
-            char u[4];
-            uint32_t n = app_key_utf8(k->ch, u);
-            if (!n) return 0;
-            if (f->len + n >= APP_FIELD_MAX) return 1;
-            memmove(f->text + f->caret + n, f->text + f->caret, f->len - f->caret + 1);
-            memcpy(f->text + f->caret, u, n);
-            f->caret += n;
-            f->len += n;
-        }
+        if ((unsigned char)c < 32) return 0;
+        char u[4];
+        uint32_t n = app_key_utf8(c, u);
+        if (!n) return 0;
+        field_insert(f, u, n);
         return 1;
+    }
     default:
         return 0;
     }
@@ -483,23 +585,42 @@ void app_field_paint(app_canvas_t *c, app_field_t *f, int32_t x, int32_t y, int3
     int cx = prefix_w(f, f->caret);
     if (cx - (int)f->scroll_px > (int)in.w - 4) f->scroll_px = (uint32_t)(cx - (int)in.w + 4);
     if (cx < (int)f->scroll_px) f->scroll_px = (uint32_t)cx;
-    if (f->select_all && f->len)
-        app_fill(&in, -(int)f->scroll_px, 2, prefix_w(f, f->len), (int)in.h - 4, AW_SEL);
+    uint32_t sa, sb;
+    int sel = field_sel(f, &sa, &sb);
+    if (sel) {
+        int xa = prefix_w(f, sa), xb = prefix_w(f, sb);
+        app_fill(&in, xa - (int)f->scroll_px, 2, xb - xa, (int)in.h - 4, AW_SEL);
+    }
     app_text(&in, -(int)f->scroll_px, ty, f->text, 14, 0, AW_TEXT);
     if (f->focused && !f->select_all) app_fill(&in, cx - (int)f->scroll_px, 3, 1, (int)in.h - 6, AW_TEXT);
 }
 
-void app_field_click(app_field_t *f, int32_t rel_x)
+static uint32_t field_pos(const app_field_t *f, int32_t rel_x)
 {
     int32_t target = rel_x - 8 + (int32_t)f->scroll_px;
     uint32_t i = 0;
-    f->select_all = 0;
     while (i < f->len) {
         uint32_t n = next_char(f, i);
-        if (prefix_w(f, n) > target + 3) break;
+        int32_t wi = prefix_w(f, i), wn = prefix_w(f, n);
+        if ((wi + wn) / 2 > target) break;
         i = n;
     }
-    f->caret = i;
+    return i;
+}
+
+void app_field_click(app_field_t *f, int32_t rel_x)
+{
+    f->select_all = 0;
+    f->caret = field_pos(f, rel_x);
+    f->anchor = f->caret;
+    f->has_sel = 0;
+}
+
+void app_field_drag(app_field_t *f, int32_t rel_x)
+{
+    if (f->select_all) { f->select_all = 0; f->anchor = 0; }
+    f->caret = field_pos(f, rel_x);
+    f->has_sel = f->caret != f->anchor;
 }
 
 /* ------------------------------------------------------------ wrapped text */

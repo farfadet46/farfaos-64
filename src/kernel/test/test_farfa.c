@@ -4,6 +4,7 @@
 #include "kernel/test/test.h"
 #include "desktop/fileops.h"
 #include "desktop/appwin.h"
+#include "desktop/clipboard.h"
 #include "kernel/drivers/keyboard.h"
 #include "kernel/input.h"
 #include "kernel/fs/vfs.h"
@@ -125,8 +126,57 @@ static void test_key_utf8(void)
     TEST_ASSERT_EQ(app_key_utf8((char)0x81, u), 0, "arrow codes are not characters");
 }
 
+static appkey_t key(int code, char ch, uint32_t mods)
+{
+    appkey_t k;
+    k.code = code; k.ch = ch; k.mods = mods;
+    return k;
+}
+
+static void test_clipboard_fields(void)
+{
+    char buf[64];
+    TEST_ASSERT_EQ(clipboard_set_text("bonjour", 7), 0, "set the clipboard");
+    TEST_ASSERT(clipboard_get_text(buf, sizeof buf) == 7 && !strcmp(buf, "bonjour"), "read it back");
+    TEST_ASSERT(clipboard_get_text(buf, 4) == 7 && !strcmp(buf, "bon"), "a short buffer gets the start");
+    clipboard_set_text("\xc3\xa9t\xc3\xa9", 5);
+    TEST_ASSERT(clipboard_get_text(buf, 2) == 5 && buf[0] == 0, "never half a UTF-8 character");
+
+    app_field_t f;
+    memset(&f, 0, sizeof f);
+    app_field_set(&f, "abcdef");
+    appkey_t k = key(AK_LEFT, 0, AK_MOD_SHIFT);
+    app_field_key(&f, &k); app_field_key(&f, &k);
+    k = key(AK_CHAR, 3, AK_MOD_CTRL);                                  /* Ctrl+C */
+    app_field_key(&f, &k);
+    TEST_ASSERT(clipboard_get_text(buf, sizeof buf) == 2 && !strcmp(buf, "ef"), "Shift+Left twice selects ef");
+    k = key(AK_CHAR, 24, AK_MOD_CTRL);                                 /* Ctrl+X */
+    app_field_key(&f, &k);
+    TEST_ASSERT(!strcmp(f.text, "abcd") && f.caret == 4, "Ctrl+X cuts it");
+    k = key(AK_HOME, 0, 0);
+    app_field_key(&f, &k);
+    k = key(AK_CHAR, 22, AK_MOD_CTRL);                                 /* Ctrl+V */
+    app_field_key(&f, &k);
+    TEST_ASSERT(!strcmp(f.text, "efabcd"), "Ctrl+V pastes at the caret");
+    clipboard_set_text("x\r\ny\tz", 6);
+    k = key(AK_CHAR, 1, AK_MOD_CTRL);                                  /* Ctrl+A */
+    app_field_key(&f, &k);
+    k = key(AK_CHAR, 22, AK_MOD_CTRL);
+    app_field_key(&f, &k);
+    TEST_ASSERT(!strcmp(f.text, "x y z"), "a paste replaces the selection, on one line");
+    k = key(AK_CHAR, (char)0xE9, 0);
+    app_field_key(&f, &k);
+    TEST_ASSERT(!strcmp(f.text, "x y z\xc3\xa9"), "typing a French letter inserts UTF-8");
+    k = key(AK_BACKSPACE, 0, 0);
+    app_field_key(&f, &k);
+    TEST_ASSERT(!strcmp(f.text, "x y z"), "Backspace removes the whole character");
+    clipboard_clear();
+    TEST_ASSERT_EQ(clipboard_text_len(), 0, "cleared");
+}
+
 void test_register_farfa(void)
 {
+    test_suite_register_cat("FarfaOS clipboard", test_clipboard_fields, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS fileops paths", test_fileops_paths, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS fileops disk", test_fileops_disk, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS keyboard FR", test_keyboard_fr, TEST_CAT_DESKTOP);

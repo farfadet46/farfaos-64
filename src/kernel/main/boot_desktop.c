@@ -59,6 +59,7 @@
 #include "cursor.h"
 #include "desktop/desktop.h"
 #include "desktop/terminal.h"
+#include "desktop/farfa_settings.h"
 #include "desktop/gallery.h"
 #include "desktop/controls.h"
 #include "kernel/fs/vfs.h"
@@ -884,8 +885,14 @@ void boot_phase3(void)
                  "Heap pressure: %u%% used -- risk of silent exhaustion", pct);
     }
 
+    /* FarfaOS: which windows open at start is a choice in Paramètres
+     * (Système > Au démarrage); a test boot keeps the stock set. */
+    int start_welcome = g_boot_info.config.test || farfa_get_dword("StartWelcome", 0);
+    int start_terminal = g_boot_info.config.test || farfa_get_dword("StartTerminal", 0);
+    int start_gallery = g_boot_info.config.test || farfa_get_dword("StartGallery", 0);
+
     /* --- Demo window --- */
-    {
+    if (start_welcome) {
         int demo = wm_create_window("Bienvenue", 100, 80, 460, 300,
                                      WM_DEFAULT_FLAGS);
         if (demo >= 0) {
@@ -949,9 +956,21 @@ void boot_phase3(void)
         }
     }
 
-    /* --- Terminal + Gallery --- */
+    /* --- Terminal + Gallery ---
+     * cmd.exe starts at every boot and writes to the terminal window, so the
+     * window is always made; unless asked for, it starts minimized (its
+     * taskbar button brings it back). */
     terminal_open();
-    gallery_open();
+    if (terminal_is_open()) {
+        /* the window manager remembers a minimized window (registry): undo
+         * that when the terminal is asked for */
+        int th = terminal_get_handle();
+        int minimized = (wm_get_window_flags(th) & WM_FLAG_MINIMIZED) != 0;
+        if (!start_terminal && !minimized) wm_minimize(th);
+        else if (start_terminal && minimized) wm_restore(th);
+    }
+    if (start_gallery)
+        gallery_open();
 
     /* Firmware-table inventory JSON publish to X:\Diag\firmware-
      * tables.json runs BEFORE task_create + scheduler_enable so its

@@ -193,8 +193,14 @@ static void reg_put_theme(const char *name, const char *value)
 
 void farfa_settings_apply(void)
 {
-    /* The test suite expects the stock behaviour (US keys, UTC). */
+    /* The test suite expects the stock behaviour (US keys, UTC, a registry
+     * that starts from its defaults). */
     if (g_boot_info.config.test) return;
+    /* FarfaOS: the registry is kept on disk. Its hive files
+     * (C:\Impossible\System\Config\Registry\*.hive) are read back now; from
+     * here on the compositor saves a changed hive within a few seconds, and
+     * shutting down or restarting saves them all. */
+    registry_load_hives();
     uint32_t acc = farfa_get_dword("AccentColor", farfa_accents[0]);
     aw_accent = acc | 0xFF000000u;
     keyboard_set_layout((int)farfa_get_dword("KeyboardLayout", KB_LAYOUT_FR));
@@ -220,7 +226,7 @@ struct zone { int32_t x, y, w, h; int id; };
 
 enum {
     Z_NONE = 0, Z_NAV = 1, Z_REBOOT = 20, Z_SHUTDOWN, Z_NETTEST, Z_TZ_MINUS, Z_TZ_PLUS,
-    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
+    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_START = 30, Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
 };
 
 static const struct { const char *file, *label; } wallpapers[ST_WP_MAX] = {
@@ -423,6 +429,20 @@ static void radio(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, in
     zone(st, x, y, w, 36, id);
 }
 
+/* An on/off switch with its label; returns the width taken. */
+static int32_t toggle(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, const char *label,
+                      int on, int id)
+{
+    int32_t tw = app_text_w(label, 14, 0), w = 44 + 12 + tw + 16;
+    if (st->hover == id) app_round(c, x - 8, y - 6, w, 32, 4, AW_HOVER);
+    app_round(c, x, y, 40, 20, 10, on ? AW_ACCENT : 0xFF5A5A5Au);
+    if (!on) app_round(c, x + 1, y + 1, 38, 18, 9, AW_CARD);
+    app_round(c, on ? x + 23 : x + 4, y + 4, 12, 12, 6, on ? 0xFF000000u : AW_TEXT2);
+    app_text(c, x + 52, y + 2, label, 14, 0, AW_TEXT);
+    zone(st, x - 8, y - 6, w, 32, id);
+    return w;
+}
+
 static void section(app_canvas_t *c, int32_t x, int32_t y, const char *t)
 {
     app_text(c, x, y, t, 15, AF_BOLD, AW_TEXT);
@@ -435,6 +455,12 @@ static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
     { "Heure et langue",           FI_INFO },
     { "Stockage",                  FI_DRIVE },
     { "\xc3\x80 propos",           FI_INFO },
+};
+
+static const struct { const char *key, *label; } start_items[3] = {
+    { "StartWelcome",  "La fen\xc3\xaatre Bienvenue" },
+    { "StartTerminal", "L'invite de commandes" },
+    { "StartGallery",  "La galerie de contr\xc3\xb4les" },
 };
 
 static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
@@ -483,6 +509,13 @@ static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t
     y += 30;
     button(st, c, x, y, "Red\xc3\xa9marrer", Z_REBOOT, 0, 1);
     button(st, c, x + 150, y, "Arr\xc3\xaater", Z_SHUTDOWN, 0, 1);
+    y += 52;
+    section(c, x, y, "Au d\xc3\xa9marrage, ouvrir");
+    y += 34;
+    int32_t tx = x + 8;
+    for (int i = 0; i < 3; i++)
+        tx += toggle(st, c, tx, y, start_items[i].label, (int)farfa_get_dword(start_items[i].key, 0),
+                     Z_START + i) + 16;
 }
 
 static int current_wallpaper(void)
@@ -871,6 +904,11 @@ static void click(struct settings *st, int id)
         keyboard_set_layout(id - Z_KB);
         farfa_set_dword("KeyboardLayout", (uint32_t)(id - Z_KB));
         st->kb_field.focused = 1;
+        return;
+    }
+    if (id >= Z_START && id < Z_START + 3) {
+        const char *k = start_items[id - Z_START].key;
+        farfa_set_dword(k, farfa_get_dword(k, 0) ? 0 : 1);
         return;
     }
     if (id >= Z_DRIVE && id < Z_DRIVE + 26) {

@@ -24,6 +24,8 @@
 #include "desktop/controls.h"
 #include "desktop/gallery.h"
 #include "desktop/appwin.h"
+#include "desktop/clipboard.h"
+#include "kernel/mm/heap.h"
 #include "desktop/shell.h"
 #include "desktop/terminal.h"
 #include "ui_access.h"
@@ -2413,6 +2415,21 @@ static int input_dispatch_core(struct key_event ev,
             if (has_target &&
                 target_term_session_gen != terminal_get_input_session_gen())
                 return 0;
+            /* FarfaOS: Ctrl+V pastes the clipboard into the command line
+             * (ASCII only, as typed keys: a line break runs the line). */
+            if (ev.pressed && ev.ascii == 22) {
+                char *buf = kmalloc(4097);
+                if (buf) {
+                    clipboard_get_text(buf, 4097);
+                    for (uint32_t k = 0; buf[k]; k++) {
+                        unsigned char ch = (unsigned char)buf[k];
+                        if (ch == '\t') ch = ' ';
+                        if (ch == '\n' || (ch >= 32 && ch < 0x7F)) (void)terminal_key_input((char)ch);
+                    }
+                    kfree(buf);
+                }
+                return 1;
+            }
             if (ev.pressed && ev.ascii != 0)
                 return wm_deliver_terminal_char(ev.ascii, inout_reserved, damage_seq);
             return 0;

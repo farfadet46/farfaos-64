@@ -18,6 +18,7 @@
 
 #include "desktop/appwin.h"
 #include "desktop/html.h"
+#include "desktop/clipboard.h"
 #include "desktop/wm.h"
 #include "kernel/net/http.h"
 #include "kernel/fs/vfs.h"
@@ -71,7 +72,17 @@ struct browser {
     uint8_t          prev_buttons;
     int              drag_thumb;
     int32_t          drag_off;
+    /* text selected on the page: from (fragment, byte) a to b */
+    int              has_sel, selecting, sel_moved;
+    uint32_t         sa_f, sa_o, sb_f, sb_o;
+    int              press_link;      /* a link pressed: followed on release if not dragged */
+    int32_t          press_x, press_y;
+    int              addr_drag;
+    app_menu_t       menu;
+    int              menu_link;
 };
+
+enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK };
 
 struct br_req {
     struct browser *b;
@@ -454,6 +465,7 @@ static void ensure_layout(struct browser *b)
     int32_t w = (int32_t)wm_get_client_width(b->h) - 14;
     if (b->have_doc && b->doc.width != w) {
         html_layout(&b->doc, w, measure);
+        b->has_sel = 0;                 /* the fragments changed */
         clamp_scroll(b);
     }
 }
@@ -467,6 +479,8 @@ static void br_tick(int h, void *ctx)
     b->done = NULL;
     spin_unlock_irqrestore(&b->lock, irq);
     if (!res) return;
+    b->has_sel = 0;
+    b->selecting = 0;
     if (b->have_doc) html_free(&b->doc);
     memcpy(&b->doc, &res->doc, sizeof b->doc);
     b->have_doc = 1;
@@ -487,6 +501,101 @@ static void br_tick(int h, void *ctx)
     set_status(b, res->err ? "Erreur de chargement." : "Termin\xc3\xa9");
     kfree(res);
     appwin_invalidate(h);
+}
+
+/* ------------------------------------------------------------- selection */
+
+/* 1 if (f1,o1) comes before (f2,o2) in reading order */
+static int pos_before(uint32_t f1, uint32_t o1, uint32_t f2, uint32_t o2)
+{
+    return f1 < f2 || (f1 == f2 && o1 < o2);
+}
+
+static void sel_range(const struct browser *b, uint32_t *f1, uint32_t *o1, uint32_t *f2, uint32_t *o2)
+{
+    if (pos_before(b->sb_f, b->sb_o, b->sa_f, b->sa_o)) {
+        *f1 = b->sb_f; *o1 = b->sb_o; *f2 = b->sa_f; *o2 = b->sa_o;
+    } else {
+        *f1 = b->sa_f; *o1 = b->sa_o; *f2 = b->sb_f; *o2 = b->sb_o;
+    }
+}
+
+/* The byte in fragment f under page x. */
+static uint32_t frag_offset(const struct browser *b, const struct html_frag *f, int32_t x)
+{
+    const char *t = b->doc.pool + f->off;
+    uint32_t i = 0;
+    while (i < f->len) {
+        uint32_t n = i + 1;
+        while (n < f->len && ((unsigned char)t[n] & 0xC0) == 0x80) n++;
+        int wi = measure(t, i, f->size, f->flags), wn = measure(t, n, f->size, f->flags);
+        if (f->x + (wi + wn) / 2 > x) break;
+        i = n;
+    }
+    return i;
+}
+
+/* The text position under a page point (page coordinates). */
+static void pos_at(const struct browser *b, int32_t px, int32_t py, uint32_t *fo, uint32_t *oo)
+{
+    uint32_t n = b->doc.nfrags;
+    *fo = 0; *oo = 0;
+    if (!n) return;
+    int32_t best = -1;
+    for (uint32_t i = 0; i < n; i++) {
+        const struct html_frag *f = &b->doc.frags[i];
+        if (f->flags & HF_RULE) continue;
+        if (py < f->y) {                        /* above this line: its start (or the end before) */
+            if (best < 0) { *fo = i; *oo = 0; return; }
+            break;
+        }
+        if (py < f->y + f->h) {                 /* on this line */
+            if (px < f->x) { if (best < 0 || b->doc.frags[best].y != f->y) { *fo = i; *oo = 0; return; } break; }
+            best = (int32_t)i;
+            if (px < f->x + f->w) { *fo = i; *oo = frag_offset(b, f, px); return; }
+            continue;
+        }
+        best = (int32_t)i;
+    }
+    if (best >= 0) { *fo = (uint32_t)best; *oo = b->doc.frags[best].len; }
+}
+
+/* The selected text (heap, NUL-terminated); line breaks where lines change. */
+static char *sel_text(const struct browser *b, uint32_t *out_len)
+{
+    uint32_t f1, o1, f2, o2;
+    sel_range(b, &f1, &o1, &f2, &o2);
+    uint32_t cap = 64;
+    for (uint32_t i = f1; i <= f2 && i < b->doc.nfrags; i++) cap += b->doc.frags[i].len + 2;
+    char *t = kmalloc(cap);
+    if (!t) return NULL;
+    uint32_t o = 0;
+    for (uint32_t i = f1; i <= f2 && i < b->doc.nfrags; i++) {
+        const struct html_frag *f = &b->doc.frags[i];
+        if (f->flags & HF_RULE) continue;
+        uint32_t s0 = i == f1 ? o1 : 0, s1 = i == f2 ? o2 : f->len;
+        if (s1 > f->len) s1 = f->len;
+        if (i > f1 && f->y > b->doc.frags[i - 1].y) {
+            while (o && t[o - 1] == ' ') o--;
+            t[o++] = '\n';
+        }
+        if (s1 > s0) { memcpy(t + o, b->doc.pool + f->off + s0, s1 - s0); o += s1 - s0; }
+    }
+    t[o] = 0;
+    *out_len = o;
+    return t;
+}
+
+static int copy_selection(struct browser *b)
+{
+    if (!b->has_sel || !b->have_doc) return 0;
+    uint32_t n;
+    char *t = sel_text(b, &n);
+    if (!t) return 0;
+    if (n) clipboard_set_text(t, n);
+    kfree(t);
+    if (n) set_status(b, "Texte copi\xc3\xa9.");
+    return n != 0;
 }
 
 static void br_paint(int h, void *ctx)
@@ -511,6 +620,18 @@ static void br_paint(int h, void *ctx)
             uint32_t len = f->len < sizeof buf - 1 ? f->len : sizeof buf - 1;
             memcpy(buf, b->doc.pool + f->off, len);
             buf[len] = 0;
+            if (b->has_sel) {
+                uint32_t f1, o1, f2, o2;
+                sel_range(b, &f1, &o1, &f2, &o2);
+                if (i >= f1 && i <= f2) {
+                    uint32_t s0 = i == f1 ? o1 : 0, s1 = i == f2 ? o2 : f->len;
+                    if (s1 > f->len) s1 = f->len;
+                    if (s1 > s0) {
+                        int xa = measure(buf, s0, f->size, f->flags), xb = measure(buf, s1, f->size, f->flags);
+                        app_fill(&pg, f->x + xa, y, xb - xa, f->h, 0xFFB3D7FFu);
+                    }
+                }
+            }
             uint32_t col = (f->flags & HF_LINK) ? PAGE_LINK : (f->flags & (HF_DIM | HF_MARK)) ? PAGE_DIM : PAGE_TEXT;
             int af = ((f->flags & HF_BOLD) ? AF_BOLD : 0) | ((f->flags & HF_MONO) ? AF_MONO : 0);
             int ty = y + f->h - app_text_h(f->size, af) - 2;
@@ -550,6 +671,7 @@ static void br_paint(int h, void *ctx)
         !resolve(b->url, b->doc.links[b->hover_link], linkbuf, sizeof linkbuf))
         st = linkbuf;
     app_text_fit(&c, 12, H - BR_STATUS_H + 4, W - 24, st, 13, 0, AW_TEXT2);
+    app_menu_paint(&c, &b->menu);
 }
 
 /* ------------------------------------------------------------------- input */
@@ -577,13 +699,46 @@ static void follow(struct browser *b, int link)
     navigate(b, u, 1);
 }
 
+static void do_menu(struct browser *b, int id)
+{
+    char u[BR_URL_MAX];
+    switch (id) {
+    case BM_COPY: copy_selection(b); break;
+    case BM_COPY_LINK:
+        if (b->menu_link >= 0 && (uint32_t)b->menu_link < b->doc.nlinks &&
+            !resolve(b->url, b->doc.links[b->menu_link], u, sizeof u)) {
+            clipboard_set_text(u, (uint32_t)strlen(u));
+            set_status(b, "Adresse du lien copi\xc3\xa9" "e.");
+        }
+        break;
+    case BM_SELALL:
+        if (b->have_doc && b->doc.nfrags) {
+            b->has_sel = 1;
+            b->sa_f = 0; b->sa_o = 0;
+            b->sb_f = b->doc.nfrags - 1; b->sb_o = b->doc.frags[b->doc.nfrags - 1].len;
+        }
+        break;
+    case BM_RELOAD: navigate(b, b->url, 0); break;
+    case BM_BACK: go_back(b); break;
+    default: break;
+    }
+}
+
 static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
 {
     struct browser *b = ctx;
     int pressed = (buttons & 1) && !(b->prev_buttons & 1);
     int released = !(buttons & 1) && (b->prev_buttons & 1);
+    int rpressed = (buttons & 2) && !(b->prev_buttons & 2);
     b->prev_buttons = buttons;
     int W = (int)wm_get_client_width(h);
+    if (b->menu.open) {
+        int hv = b->menu.hover;
+        int r = app_menu_mouse(&b->menu, cx, cy, pressed || rpressed);
+        if (r >= 0) do_menu(b, r);
+        if (r != APP_MENU_NONE || hv != b->menu.hover) appwin_invalidate(h);
+        return;
+    }
     int hb = -1;
     if (cy >= 8 && cy < 36) for (int i = 0; i < 4; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
     int hl = link_at(b, cx, cy);
@@ -602,6 +757,46 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         }
         return;
     }
+    if (b->addr_drag) {                                   /* selecting in the address bar */
+        if (buttons & 1) { app_field_drag(&b->addr, cx - 148); appwin_invalidate(h); }
+        else b->addr_drag = 0;
+        return;
+    }
+    if (b->selecting) {                                   /* selecting on the page */
+        int32_t dx = cx - b->press_x, dy = cy - b->press_y;
+        if (dx * dx + dy * dy > 16) b->sel_moved = 1;
+        if (b->sel_moved && b->have_doc) {
+            if (cy < BR_TOOL_H) { b->scroll -= 20; clamp_scroll(b); }          /* scroll while dragging */
+            else if (cy >= BR_TOOL_H + vh) { b->scroll += 20; clamp_scroll(b); }
+            pos_at(b, cx, cy - BR_TOOL_H + b->scroll, &b->sb_f, &b->sb_o);
+            b->has_sel = pos_before(b->sa_f, b->sa_o, b->sb_f, b->sb_o) || pos_before(b->sb_f, b->sb_o, b->sa_f, b->sa_o);
+            appwin_invalidate(h);
+        }
+        if (!(buttons & 1)) {
+            b->selecting = 0;
+            if (!b->sel_moved && b->press_link >= 0) follow(b, b->press_link);
+            appwin_invalidate(h);
+        }
+        return;
+    }
+    if (rpressed) {
+        int in_page = cy >= BR_TOOL_H && cy < BR_TOOL_H + vh;
+        if (!in_page) return;
+        b->addr.focused = 0;
+        b->menu_link = hl;
+        app_menu_item_t it[6];
+        int n = 0;
+        it[n++] = (app_menu_item_t){ "Copier", BM_COPY, (uint8_t)b->has_sel, 0, APP_ICON(ICON_COPY), "Ctrl+C" };
+        if (hl >= 0)
+            it[n++] = (app_menu_item_t){ "Copier l'adresse du lien", BM_COPY_LINK, 1, 0, APP_ICON(ICON_LINK), NULL };
+        it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", BM_SELALL, (uint8_t)(b->have_doc && b->doc.nfrags), 0,
+                                      APP_ICON(ICON_CHECK), "Ctrl+A" };
+        it[n++] = (app_menu_item_t){ "Pr\xc3\xa9" "c\xc3\xa9" "dent", BM_BACK, (uint8_t)(b->nback > 0), 1, APP_ICON(ICON_BACK), "Alt+Gauche" };
+        it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
+        app_menu_show(&b->menu, cx, cy, it, n, W, (int32_t)wm_get_client_height(h));
+        appwin_invalidate(h);
+        return;
+    }
     if (!pressed) return;
     int was_focused = b->addr.focused;
     b->addr.focused = 0;
@@ -615,7 +810,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     if (cy >= 8 && cy < 36 && cx >= 148 && cx < W - 12) {
         b->addr.focused = 1;
         if (!was_focused) b->addr.select_all = 1;
-        else app_field_click(&b->addr, cx - 148);
+        else { app_field_click(&b->addr, cx - 148); b->addr_drag = 1; }
         appwin_invalidate(h);
         return;
     }
@@ -627,13 +822,33 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         appwin_invalidate(h);
         return;
     }
-    if (hl >= 0) follow(b, hl);
+    if (cy >= BR_TOOL_H && cy < BR_TOOL_H + vh && b->have_doc) {
+        /* a press on the page starts a selection; on a link, a click without
+         * dragging follows it */
+        b->has_sel = 0;
+        b->selecting = 1;
+        b->sel_moved = 0;
+        b->press_link = hl;
+        b->press_x = cx; b->press_y = cy;
+        pos_at(b, cx, cy - BR_TOOL_H + b->scroll, &b->sa_f, &b->sa_o);
+        b->sb_f = b->sa_f; b->sb_o = b->sa_o;
+    }
     appwin_invalidate(h);
 }
 
 static int br_key(int h, void *ctx, const appkey_t *k)
 {
     struct browser *b = ctx;
+    if (b->menu.open) {
+        int r = app_menu_key(&b->menu, k);
+        if (r >= 0) do_menu(b, r);
+        return 1;
+    }
+    if (!b->addr.focused && k->code == AK_CHAR) {
+        if (k->ch == 3 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'c' || k->ch == 'C'))) { copy_selection(b); return 1; }
+        if (k->ch == 1 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'a' || k->ch == 'A'))) { do_menu(b, BM_SELALL); return 1; }
+        if (k->ch == 12) { b->addr.focused = 1; b->addr.select_all = 1; return 1; }       /* Ctrl+L */
+    }
     if ((k->code == AK_CHAR && (k->mods & AK_MOD_CTRL) && (k->ch == 'l' || k->ch == 'L'))) {
         b->addr.focused = 1;
         b->addr.select_all = 1;
@@ -708,6 +923,7 @@ void browser_open(const char *url)
     b->lock = (spinlock_t)SPINLOCK_INIT;
     b->hover_btn = -1;
     b->hover_link = -1;
+    b->press_link = -1;
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
     appwin_set_kind(h, APPK_BROWSER);
     navigate(b, url ? url : BR_HOME, 0);
