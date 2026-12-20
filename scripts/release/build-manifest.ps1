@@ -62,7 +62,7 @@ usage:
 
   build mode:
     --Out PATH      Output path (default: build/artifacts/manifest.json).
-    --Format FORMAT One of raw|usb|vhd|vhdx|vdi|iso|qcow2|ova|recovery|installer
+    --Format FORMAT One of raw|usb|vhd|vhdx|iso|qcow2|ova|recovery|installer
                     (default: raw).
 
   check mode:
@@ -367,7 +367,7 @@ function Invoke-CmdBuild {
         }
     }
 
-    $allowedFormats = @('raw', 'usb', 'vhd', 'vhdx', 'vdi', 'iso', 'qcow2', 'ova', 'recovery', 'installer')
+    $allowedFormats = @('raw', 'usb', 'vhd', 'vhdx', 'iso', 'qcow2', 'ova', 'recovery', 'installer')
     if ($allowedFormats -notcontains $format) {
         Write-Err "invalid --Format: $format"
         exit 2
@@ -441,7 +441,6 @@ function Invoke-CmdBuild {
         $vmImagePath = switch ($format) {
             'vhd'   { 'build/release/disk.vhd' }
             'vhdx'  { 'build/release/disk.vhdx' }
-            'vdi'   { 'build/release/disk.vdi' }
             'qcow2' { 'build/release/disk.qcow2' }
             default { '' }
         }
@@ -468,7 +467,7 @@ function Invoke-CmdBuild {
             }
         }
         if (-not $sub) {
-            $sub = if (@('vhdx', 'vdi', 'qcow2') -contains $vmFormat) { 'dynamic' } else { '' }
+            $sub = if (@('vhdx', 'qcow2') -contains $vmFormat) { 'dynamic' } else { '' }
         }
         $vmSubformat = $sub
         # Block size: cluster-size at top level, or format-specific.block-size.
@@ -481,7 +480,6 @@ function Invoke-CmdBuild {
                 if (-not $bs -and $fsi.PSObject.Properties['cluster_size']) { $bs = [int64] $fsi.cluster_size }
             }
         }
-        if (-not $bs -and $vmFormat -eq 'vdi') { $bs = 1048576 }
         $vmBlockSize = $bs
     } elseif ($vmImagePath) {
         Write-Err "missing --vm-image / conventional VM image: $vmImagePath"
@@ -783,7 +781,7 @@ function Invoke-CmdCheck {
         Add-CheckError "manifest_version must be 1 (this is the v1 packaging gate; got: $manifestVersion)"
     }
 
-    $allowedFormats = @('raw', 'usb', 'vhd', 'vhdx', 'vdi', 'iso', 'qcow2', 'ova', 'recovery', 'installer')
+    $allowedFormats = @('raw', 'usb', 'vhd', 'vhdx', 'iso', 'qcow2', 'ova', 'recovery', 'installer')
     $artifactFormat = Get-MapValue $m 'artifact_format'
     if ($allowedFormats -notcontains $artifactFormat) {
         Add-CheckError "artifact_format must be one of $($allowedFormats -join ', ') (got: $artifactFormat)"
@@ -893,7 +891,7 @@ function Invoke-CmdCheck {
         Add-CheckError "entries must be an array"
     } else {
         $entriesList = @($entries)
-        $espFormats = @('raw', 'usb', 'vhd', 'vhdx', 'vdi', 'qcow2', 'ova', 'installer', 'recovery')
+        $espFormats = @('raw', 'usb', 'vhd', 'vhdx', 'qcow2', 'ova', 'installer', 'recovery')
         $requiredNames = @('bootloader', 'kernel')
         if ($espFormats -contains $artifactFormat) { $requiredNames += 'boot_config' }
         foreach ($req in $requiredNames) {
@@ -996,7 +994,7 @@ function Invoke-CmdCheck {
         if (-not (($vm -is [System.Collections.IDictionary]) -or ($vm -is [System.Management.Automation.PSCustomObject]))) {
             Add-CheckError "vm_image_metadata must be an object when present (got: $vm)"
         } else {
-            $vmFmts = @('vhd', 'vhdx', 'vdi', 'qcow2')
+            $vmFmts = @('vhd', 'vhdx', 'qcow2')
             $vmSubs = @('dynamic', 'fixed', '')
             $f = Get-MapValue $vm 'format'
             if ($vmFmts -notcontains $f) {

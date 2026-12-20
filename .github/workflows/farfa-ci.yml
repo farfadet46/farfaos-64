@@ -31,11 +31,29 @@
 
 name: FarfaOS 64 CI
 
+# paths-ignore : un commit qui ne touche que la documentation ou les visuels
+# (README, docs/, captures d'ecran de resources/brand/, ...) ne change pas le
+# code compile - inutile de relancer un build complet de ~20 minutes pour ca.
+# Des qu'un fichier hors ignore est touche, la CI tourne normalement.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+      - 'docs/**'
+      - 'todo/**'
+      - 'gh-pages/**'
+      - 'resources/brand/**'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+      - 'docs/**'
+      - 'todo/**'
+      - 'gh-pages/**'
+      - 'resources/brand/**'
   workflow_dispatch:
     inputs:
       upload_disk_image:

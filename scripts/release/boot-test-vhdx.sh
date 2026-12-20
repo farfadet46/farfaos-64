@@ -2,7 +2,7 @@
 # boot-test-vhdx.sh -- boot the VHDX release artifact in QEMU and assert it
 # reaches userspace within a fixed timeout.
 #
-# Owner: VHD/VHDX/VDI conversion + validation feature in
+# Owner: VHD/VHDX conversion + validation feature in
 # todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md.
 #
 # Pattern follows scripts/test-smoke.sh (same OVMF + AHCI + serial-grep

@@ -122,8 +122,8 @@ esac
 # UUID derivation with a value that no manifest can describe with the same
 # seed, producing a deterministic-but-orphan disk image.
 case "$FORMAT" in
-    raw|usb|vhd|vhdx|vdi|iso|qcow2|ova|recovery|installer) ;;
-    *) err "invalid --format: $FORMAT (must be one of: raw, usb, vhd, vhdx, vdi, iso, qcow2, ova, recovery, installer)"; exit 2 ;;
+    raw|usb|vhd|vhdx|iso|qcow2|ova|recovery|installer) ;;
+    *) err "invalid --format: $FORMAT (must be one of: raw, usb, vhd, vhdx, iso, qcow2, ova, recovery, installer)"; exit 2 ;;
 esac
 
 for f in "$BL_PATH" "$KR_PATH" "$BOOT_CONF"; do

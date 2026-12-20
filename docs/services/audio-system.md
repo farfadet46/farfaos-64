@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-01-audio-system.md sources=include/kernel/sched/syscall.h,include/registry.h,include/kernel/mm/pmm.h,scripts/machines/run-vbox.sh reviewed=2026-09-29 order=1 -->
+<!-- docs: covers=todo/10-platform-services/TODO-01-audio-system.md sources=include/kernel/sched/syscall.h,include/registry.h,include/kernel/mm/pmm.h reviewed=2026-09-29 order=1 -->
 # Audio System and Media Player
 
 ## What is it?
@@ -7,7 +7,7 @@ The audio system is the software half of sound on FarfaOS 64: one kernel audio A
 
 ## How does it work?
 
-**Today.** Nothing in `src/` or `include/` plays audio. No sound card driver exists: the [Audio Drivers](../hardware/audio-drivers.md) roadmap that owns AC97, Intel HDA, VirtIO Sound and USB Audio is entirely open. The QEMU and VirtualBox launch scripts do not attach a sound device; [`run-vbox.sh`](../../scripts/machines/run-vbox.sh) passes `--audio-driver none`.
+**Today.** Nothing in `src/` or `include/` plays audio. No sound card driver exists: the [Audio Drivers](../hardware/audio-drivers.md) roadmap that owns AC97, Intel HDA, VirtIO Sound and USB Audio is entirely open. The QEMU launch scripts do not attach a sound device.
 
 **Planned design.** The plan is layered so each piece can be tested on its own:
 

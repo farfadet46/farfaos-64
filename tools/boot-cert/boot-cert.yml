@@ -8,7 +8,6 @@ version: 1
 platform_classes:
   - qemu-whpx
   - qemu-tcg
-  - virtualbox
   - hyperv
   - baremetal-desktop-sata
   - baremetal-laptop-nvme
@@ -26,7 +25,7 @@ rows:
     feature: boot_info ABI handoff valid + magic/version accepted
     owner_todo: TODO-01
     gate_kind: boot
-    platforms: [qemu-whpx, qemu-tcg, virtualbox, hyperv]
+    platforms: [qemu-whpx, qemu-tcg, hyperv]
     required_for: { nightly: [qemu-whpx, qemu-tcg], rc: [qemu-whpx], stable: [qemu-whpx] }
     automation_level: auto
     source_artifact: boot-cert-results.json
@@ -98,7 +97,7 @@ rows:
     feature: SMP AP bring-up + CPU boot sequencing
     owner_todo: TODO-09
     gate_kind: boot
-    platforms: [qemu-whpx, virtualbox]
+    platforms: [qemu-whpx]
     required_for: { nightly: [qemu-whpx], stable: [qemu-whpx] }
     automation_level: auto
     source_artifact: boot-cert-results.json

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # to-vhdx.sh -- convert build/release/disk.img to Hyper-V dynamic VHDX.
 #
-# Pipeline owner: VHD/VHDX/VDI conversion + validation feature in
+# Pipeline owner: VHD/VHDX conversion + validation feature in
 # todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md.
 # Full release pipeline (compression, signing, multi-format wrap) lives in
 # todo/15-installer-release/TODO-01-release-artifacts.md.

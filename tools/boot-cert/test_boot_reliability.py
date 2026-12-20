@@ -187,7 +187,7 @@ rel_raises("zero requested iterations -> raises (no vacuous pass)", 0, 0, [])
 try:
     import yaml
     matrix = yaml.safe_load(open(os.path.join(HERE, "boot-cert.yml"), encoding="utf-8"))
-    vm_classes = {"qemu-whpx", "qemu-tcg", "virtualbox", "hyperv"}
+    vm_classes = {"qemu-whpx", "qemu-tcg", "hyperv"}
     declared = set(matrix.get("platform_classes", []))
     mapped = set(br.LAUNCHERS)
     check("every VM platform_class in matrix has a launcher registry entry",
@@ -338,13 +338,13 @@ rc = br.run_reliability(mk_args(launcher_cmd=["bash", _MOCK_SKIP], warm=0,
                                 allow_skip=True, out=os.path.join(_MOCK_DIR, "out-skip2")))
 check("all-skip with --allow-skip -> 0", rc == 0)
 
-# Exit-code-only launcher (VBox platform, accepts=set()): no serial captured,
-# verdict comes from the exit code. A mock exiting 1 must classify fail.
-rc = br.run_reliability(mk_args(platform="virtualbox",
+# Failing launcher: no pass marker on serial, verdict must be fail.
+# A mock exiting 1 must classify fail.
+rc = br.run_reliability(mk_args(
                                 launcher_cmd=["bash", _MOCK_VBOX_FAIL],
                                 cold=1, warm=0,
-                                out=os.path.join(_MOCK_DIR, "out-vbox")))
-relv2 = json.load(open(os.path.join(_MOCK_DIR, "out-vbox", "reliability.json"),
+                                out=os.path.join(_MOCK_DIR, "out-fail")))
+relv2 = json.load(open(os.path.join(_MOCK_DIR, "out-fail", "reliability.json"),
                       encoding="utf-8"))
 check("exit-code-only launcher fail (exit 1) -> fail", relv2["iterations"][0]["status"] == "fail" and rc == 1)
 

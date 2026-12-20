@@ -12,10 +12,10 @@
 # un tag du meme format ; le tag est alors cree sur le commit declencheur.
 #
 # Le pipeline build, teste en QEMU headless (scripts/test.sh), reconstruit au
-# propre, convertit l'image en VDI, genere SHA256SUMS et publie la GitHub
+# propre, genere SHA256SUMS et publie la GitHub
 # Release avec les fichiers suivants :
-#   system-disk.img, system-disk.vdi, SHA256SUMS,
-#   farfaos-64-<version>.zip (img + vdi + guides QEMU/VirtualBox + build.log)
+#   system-disk.img, SHA256SUMS,
+#   farfaos-64-<version>.zip (img + guide QEMU + build.log)
 #
 # Aucun secret requis en plus du GITHUB_TOKEN fourni par GitHub Actions
 # (permission « contents: write » ci-dessous).
@@ -110,12 +110,10 @@ jobs:
       - name: Rebuild clean pour l'image publiee
         run: bash scripts/build.sh clean
 
-      - name: Convert to VDI and verify images
+      - name: Verify disk image
         run: |
           test -s build/system-disk.img
-          qemu-img convert -f raw -O vdi build/system-disk.img build/system-disk.vdi
-          qemu-img compare -f raw -F vdi build/system-disk.img build/system-disk.vdi
-          ls -lh build/system-disk.img build/system-disk.vdi
+          ls -lh build/system-disk.img
 
       - name: Package archive and checksums
         id: package
@@ -127,18 +125,14 @@ jobs:
           RELEASE_DIR="build/release"
           mkdir -p "$RELEASE_DIR"
           cp build/system-disk.img "$RELEASE_DIR/system-disk.img"
-          cp build/system-disk.vdi "$RELEASE_DIR/system-disk.vdi"
           cp docs/getting-started/qemu.md "$RELEASE_DIR/QEMU-Setup-Guide.md"
-          cp docs/getting-started/virtualbox.md "$RELEASE_DIR/VirtualBox-Setup-Guide.md"
           cp build/build.log "$RELEASE_DIR/build.log"
-          (cd "$RELEASE_DIR" && sha256sum system-disk.img system-disk.vdi > SHA256SUMS)
+          (cd "$RELEASE_DIR" && sha256sum system-disk.img > SHA256SUMS)
           cat "$RELEASE_DIR/SHA256SUMS"
           (cd build && zip -9 -j "$ZIP_NAME" \
             release/system-disk.img \
-            release/system-disk.vdi \
             release/SHA256SUMS \
             release/QEMU-Setup-Guide.md \
-            release/VirtualBox-Setup-Guide.md \
             release/build.log)
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
           echo "zip_path=build/$ZIP_NAME" >> "$GITHUB_OUTPUT"
@@ -166,8 +160,7 @@ jobs:
             echo "| Fichier | Description |"
             echo "|---|---|"
             echo "| \`system-disk.img\` | Image disque GPT brute — QEMU ou cle USB |"
-            echo "| \`system-disk.vdi\` | Format natif VirtualBox — import direct |"
-            echo "| \`$ZIP_NAME\` | img + vdi + guides + build.log |"
+            echo "| \`$ZIP_NAME\` | img + guide QEMU + build.log |"
             echo "| \`SHA256SUMS\` | Empreintes SHA-256 des images (\`sha256sum -c SHA256SUMS\`) |"
             echo ""
             echo "### Build"
@@ -206,6 +199,5 @@ jobs:
           gh release create "$TAG" \
             "$ZIP_PATH" \
             build/release/system-disk.img \
-            build/release/system-disk.vdi \
             build/release/SHA256SUMS \
             "${ARGS[@]}"

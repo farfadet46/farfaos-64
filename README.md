@@ -31,9 +31,8 @@
 La dernière version est sur la page [Releases](https://github.com/farfadet46/farfaos-64/releases). Chaque release contient :
 
 - **`system-disk.img`** — image disque GPT brute, pour QEMU (`make run-only` depuis les sources, ou le guide dans l'archive) ou une clé USB ;
-- **`system-disk.vdi`** — format natif VirtualBox, import direct ;
 - **`SHA256SUMS`** — empreintes SHA-256 des images, à vérifier avec `sha256sum -c SHA256SUMS` ;
-- une archive `.zip` regroupant images, guides QEMU/VirtualBox et journal de build.
+- une archive `.zip` regroupant images, guide QEMU et journal de build.
 
 Les releases sont publiées depuis un tag `farfa-vX.Y.Z` (workflow [`.github/workflows/farfa-release.yml`](.github/workflows/farfa-release.yml) : build complet, tests QEMU headless, reconstruction au propre, puis publication). La CI de chaque commit ([`farfa-ci.yml`](.github/workflows/farfa-ci.yml)) se limite à la compilation complète (pas de boot QEMU) ; les tests headless (`bash scripts/test.sh`, soit `make test`) se lancent en local et bloquent la publication d'une release. Le lint complet (`scripts/lint.sh`) n'est pas encore une gate CI : les contrôles documentaires, eux, passent (`python3 scripts/site/build.py --check`, avec `project.json` aligné sur le fork) — reste à valider le lint complet en CI avant de le réactiver dans `farfa-ci.yml`.
 
@@ -152,7 +151,7 @@ Always build through `scripts/build.sh`, never raw `make`. A good build ends wit
 
 ### Try the demo
 
-Download the newest FarfaOS 64 archive from the [Releases](https://github.com/farfadet46/farfaos-64/releases) page and follow the [QEMU guide](docs/getting-started/qemu.md). The archive holds a raw GPT `system-disk.img` for QEMU or a USB stick, a `system-disk.vdi` for [VirtualBox](docs/getting-started/virtualbox.md), and `SHA256SUMS` to verify the images (`sha256sum -c SHA256SUMS`).
+Download the newest FarfaOS 64 archive from the [Releases](https://github.com/farfadet46/farfaos-64/releases) page and follow the [QEMU guide](docs/getting-started/qemu.md). The archive holds a raw GPT `system-disk.img` for QEMU or a USB stick, and `SHA256SUMS` to verify the images (`sha256sum -c SHA256SUMS`).
 
 Releases are published from `farfa-v*` tags: the image is built, tested headless in QEMU (`scripts/test.sh`), rebuilt clean and checksummed before publication. It is a pre-alpha preview — give the VM 2 GB of RAM and UEFI firmware without Secure Boot.
 
@@ -211,7 +210,6 @@ Memory flows from the physical page allocator through the page tables to `kmallo
 | QEMU (KVM or TCG) | `bash scripts/build.sh run` for everyday iteration |
 | Unit tests | `bash scripts/test.sh`, or one category with `SUITE=mm` |
 | Boot smoke matrix | `bash scripts/test-smoke-matrix.sh` boots TCG and KVM at 1 and 2 CPUs |
-| VirtualBox | A 64-bit EFI VM, or `scripts/machines/run-vbox.bat` on Windows |
 | Real hardware | Write `build/system-disk.img` to USB with `bash scripts/deploy/write-usb.sh` |
 
 Install the local git hooks (lint on commit, line counts and README sync after commit) with `bash scripts/install-hooks.sh`. Serial output lands in `build/serial.log`. The full launcher matrix is in the [machine matrix](docs/infrastructure/machine-matrix.md), and local git hooks are covered in [local CI hooks](docs/infrastructure/development-tooling.md#local-ci-hooks).

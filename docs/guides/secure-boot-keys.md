@@ -174,7 +174,6 @@ Use the standard runners:
 
 ```
 scripts\machines\run-qemu-kvm.bat    # QEMU/KVM (Windows, fast)
-scripts\machines\run-vbox.bat        # VirtualBox
 ```
 
 ---

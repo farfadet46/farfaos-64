@@ -55,7 +55,6 @@ Related wrappers:
   bash scripts/debug.sh                QEMU + GDB with kernel symbols.
   scripts/machines/run-qemu-kvm.sh     KVM-forced launch.
   scripts/machines/run-qemu-tcg.sh     TCG-forced launch.
-  scripts/machines/run-vbox.sh         VirtualBox.
 
 EOF
 }

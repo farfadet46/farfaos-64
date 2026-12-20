@@ -381,27 +381,17 @@ check_runtime() {
             "-"
     fi
 
-    # qemu-img (needed by release.yml VDI conversion)
+    # qemu-img (needed by the VHDX release conversion)
     if need_cmd qemu-img; then
         record runtime pass "qemu-img" \
             "Installed" \
             "-"
     else
         record runtime warn "qemu-img" \
-            "Not installed; release.yml VDI conversion would fail locally" \
+            "Not installed; the VHDX release conversion would fail locally" \
             "Install qemu-utils (Debian/Ubuntu) or qemu-img (Fedora/Arch)."
     fi
 
-    # VBoxManage (optional; only needed for VirtualBox scenarios)
-    if need_cmd VBoxManage; then
-        record runtime pass "VBoxManage" \
-            "Installed (VirtualBox scenarios available)" \
-            "-"
-    else
-        record runtime skip "VBoxManage" \
-            "Not installed; VirtualBox scenarios skipped. Optional." \
-            "-"
-    fi
 }
 
 check_host_profile() {

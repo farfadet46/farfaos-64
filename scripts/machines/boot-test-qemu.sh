@@ -8,7 +8,7 @@
 # This is the standardized raw-QEMU launcher primitive the boot-reliability
 # gate (tools/boot-cert/boot_reliability.py) drives N cold + M warm times.
 # It mirrors the --disk/--timeout/exit-code contract of the per-format
-# launchers (scripts/release/boot-test-vhdx.sh, boot-test-vbox.sh) so the
+# launchers (scripts/release/boot-test-vhdx.sh) so the
 # reliability gate's launcher registry can invoke any of them uniformly.
 # It factors the previously-inline raw leg of scripts/ci/boot-matrix.sh into
 # a reusable form; the OVMF + AHCI + serial-grep discipline matches

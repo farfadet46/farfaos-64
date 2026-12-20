@@ -4,10 +4,10 @@
 # Owner: CI Boot Matrix for Every Artifact section in
 # todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md.
 #
-# Runs six boot configurations and reports a single PASS/SKIP/FAIL
+# Runs five boot configurations and reports a single PASS/SKIP/FAIL
 # summary. Each configuration delegates to an existing per-format
-# boot-test script (test-smoke.sh / boot-test-iso.sh / boot-test-vhdx.sh
-# / boot-test-vbox.sh) plus an inline USB-loopback driver and an inline
+# boot-test script (test-smoke.sh / boot-test-iso.sh / boot-test-vhdx.sh)
+# plus an inline USB-loopback driver and an inline
 # WHPX-Windows-only delegator. Per-configuration stripped serial logs
 # land under build/ci/<config>.log so failures can be triaged without
 # re-running the entire matrix.
@@ -17,14 +17,13 @@
 #   1 -- one or more configurations FAILED
 #
 # Skipped configurations do NOT count as a failure: if the host lacks
-# VBoxManage, lacks losetup, or lacks /dev/kvm we still want the matrix
+# losetup, or lacks /dev/kvm we still want the matrix
 # to report on the configurations it CAN run. CI gate is the absence
 # of FAIL, not the presence of all-PASS.
 #
 # Cross-platform:
-#   Linux dev host / WSL2: raw (KVM-or-TCG), iso, vhdx all run; vdi
-#     and usb-loop SKIP when their tools (VBoxManage, losetup+root)
-#     are absent.
+#   Linux dev host / WSL2: raw (KVM-or-TCG), iso, vhdx all run; usb-loop
+#     SKIPs when its tools (losetup+root) are absent.
 #   WHPX leg: ALWAYS SKIPs today. The Hyper-V/WHPX VHDX boot is a
 #     placeholder pending a Windows-side non-interactive runner
 #     (scripts/machines/boot-test-whpx.ps1, not yet written) with
@@ -67,9 +66,8 @@ Configurations (run sequentially):
   1. raw          QEMU raw disk boot (KVM-or-TCG)        -> inline driver
   2. iso          QEMU ISO boot                          -> scripts/release/boot-test-iso.sh
   3. vhdx         QEMU VHDX boot (KVM/TCG)               -> scripts/release/boot-test-vhdx.sh
-  4. vdi          VirtualBox VDI boot                    -> scripts/release/boot-test-vbox.sh
-  5. whpx         Hyper-V/WHPX VHDX boot (always SKIP)   -> blocked: needs scripts/machines/boot-test-whpx.ps1
-  6. usb-loop     USB image loopback boot (losetup+qemu) -> inline driver
+  4. whpx         Hyper-V/WHPX VHDX boot (always SKIP)   -> blocked: needs scripts/machines/boot-test-whpx.ps1
+  5. usb-loop     USB image loopback boot (losetup+qemu) -> inline driver
 
 Exit 0 if all run configurations PASS; 1 if any FAIL. SKIP results
 do not fail the matrix.
@@ -220,19 +218,7 @@ else
     note "[vhdx] SKIP (missing $VHDX_PATH)"
 fi
 
-# ---- 4. VirtualBox VDI boot ----------------------------------------------
-VDI_PATH="build/release/disk.vdi"
-if [ -f "$VDI_PATH" ] && command -v VBoxManage >/dev/null 2>&1; then
-    run_config "vdi" "bash scripts/release/boot-test-vbox.sh --disk $VDI_PATH"
-elif [ ! -f "$VDI_PATH" ]; then
-    RESULTS+=("vdi|SKIP|missing $VDI_PATH (run scripts/release/to-vdi.sh)")
-    note "[vdi] SKIP (missing $VDI_PATH)"
-else
-    RESULTS+=("vdi|SKIP|VBoxManage not on PATH (install VirtualBox)")
-    note "[vdi] SKIP (VBoxManage absent)"
-fi
-
-# ---- 5. Hyper-V WHPX VHDX boot (Windows-only) ----------------------------
+# ---- 4. Hyper-V WHPX VHDX boot (Windows-only) ----------------------------
 # The CI-boot-matrix feature list explicitly calls for "Hyper-V VHDX
 # boot under WHPX". Linux + KVM/TCG cannot exercise the WHPX
 # accelerator, and CLAUDE.md documents WHPX-specific behavior (PAT/MSR
@@ -257,7 +243,7 @@ fi
 RESULTS+=("whpx|SKIP|no Windows VHDX-WHPX runner yet (see TODO follow-up: scripts/machines/boot-test-whpx.ps1)")
 note "[whpx] SKIP (Windows runner not yet wired)"
 
-# ---- 6. USB-loopback boot -------------------------------------------------
+# ---- 5. USB-loopback boot -------------------------------------------------
 # losetup needs CAP_SYS_ADMIN (typically root). When it's not available
 # we SKIP cleanly. The boot itself is a re-run of the same OVMF + AHCI
 # QEMU pattern as test-smoke.sh, but pointing at the loop device instead

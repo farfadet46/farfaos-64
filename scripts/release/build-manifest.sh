@@ -39,7 +39,7 @@ usage:
 
   build mode:
     --out PATH      Output path (default: build/artifacts/manifest.json).
-    --format FORMAT One of raw|usb|vhd|vhdx|vdi|iso|qcow2|ova|recovery|installer
+    --format FORMAT One of raw|usb|vhd|vhdx|iso|qcow2|ova|recovery|installer
                     (default: raw).
 
   check mode:
@@ -157,7 +157,7 @@ cmd_build() {
     done
 
     case "$format" in
-        raw|usb|vhd|vhdx|vdi|iso|qcow2|ova|recovery|installer) ;;
+        raw|usb|vhd|vhdx|iso|qcow2|ova|recovery|installer) ;;
         *) err "invalid --format: $format"; exit 2 ;;
     esac
 
@@ -235,7 +235,7 @@ cmd_build() {
 
     # vm_image_metadata: derive from --vm-image PATH when supplied OR from
     # the conventional build/release/disk.<ext> location when --format names
-    # a VM-container format (vhd / vhdx / vdi / qcow2 / ova). The field is
+    # a VM-container format (vhd / vhdx / qcow2 / ova). The field is
     # OPTIONAL in v1 (additive top-level field per schema policy) -- a
     # raw/usb/iso manifest skips it entirely.
     local vm_format="" vm_subformat="" vm_block_size_bytes="" vm_virtual_size_bytes=""
@@ -243,7 +243,6 @@ cmd_build() {
         case "$format" in
             vhd)   vm_image_path="build/release/disk.vhd"   ;;
             vhdx)  vm_image_path="build/release/disk.vhdx"  ;;
-            vdi)   vm_image_path="build/release/disk.vdi"   ;;
             qcow2) vm_image_path="build/release/disk.qcow2" ;;
         esac
     fi
@@ -266,12 +265,9 @@ m = json.load(sys.stdin)
 fmt = {"vpc": "vhd"}.get(m["format"], m["format"])
 vsz = m.get("virtual-size", 0)
 fsi = m.get("format-specific", {}).get("data", {})
-sub = fsi.get("subformat", "dynamic" if fmt in ("vhdx", "vdi", "qcow2") else "")
-# VHDX + qcow2 expose container block size as top-level cluster-size; VDI
-# does not surface it, so we default to the 1 MiB block VDI ships with.
+sub = fsi.get("subformat", "dynamic" if fmt in ("vhdx", "qcow2") else "")
+# VHDX + qcow2 expose container block size as top-level cluster-size.
 bs = m.get("cluster-size") or fsi.get("block-size") or fsi.get("cluster_size")
-if not bs and fmt == "vdi":
-    bs = 1048576
 print("\t".join((fmt, sub, str(bs or 0), str(vsz))))
 ')"
         IFS=$'\t' read -r vm_format vm_subformat vm_block_size_bytes vm_virtual_size_bytes <<< "$vm_fields"
@@ -339,7 +335,7 @@ m = {
 }
 
 # partition_map: format-aware. Disk artifacts (raw / usb / vhd / vhdx /
-# vdi / qcow2 / ova / installer / recovery) carry a full GPT layout
+# qcow2 / ova / installer / recovery) carry a full GPT layout
 # (ESP + BlackBox + IXFS); ISO artifacts only carry the El Torito ESP
 # image inside ISO9660 -- no GPT, no BlackBox, no IXFS. Emitting the
 # full disk partition_map for an iso would tell downstream consumers
@@ -470,7 +466,7 @@ if m["manifest_version"] != 1:
     errors.append(f"manifest_version must be 1 (this is the v1 packaging gate; got: {m['manifest_version']!r})")
 
 # Enum: artifact_format.
-ALLOWED_FORMATS = {"raw", "usb", "vhd", "vhdx", "vdi", "iso", "qcow2", "ova", "recovery", "installer"}
+ALLOWED_FORMATS = {"raw", "usb", "vhd", "vhdx", "iso", "qcow2", "ova", "recovery", "installer"}
 if m["artifact_format"] not in ALLOWED_FORMATS:
     errors.append(f"artifact_format must be one of {sorted(ALLOWED_FORMATS)} (got: {m['artifact_format']!r})")
 
@@ -611,7 +607,7 @@ else:
     # so check mode must enforce the same required-entry set or a hand-
     # crafted manifest could pass `check` and fail `verify-esp` -- two
     # official gates disagreeing about what a valid manifest looks like.
-    ESP_FORMATS = {"raw", "usb", "vhd", "vhdx", "vdi", "qcow2", "ova", "installer", "recovery"}
+    ESP_FORMATS = {"raw", "usb", "vhd", "vhdx", "qcow2", "ova", "installer", "recovery"}
     required_names = ["bootloader", "kernel"]
     if m.get("artifact_format") in ESP_FORMATS:
         required_names.append("boot_config")
@@ -693,7 +689,7 @@ if "manifest_seed" in m:
 # layer. When present, every subfield is structurally validated; consumers
 # unaware of the field MUST skip it (per schema policy "additive optional
 # top-level field with documented ignore semantics").
-VM_IMAGE_FORMATS = {"vhd", "vhdx", "vdi", "qcow2"}
+VM_IMAGE_FORMATS = {"vhd", "vhdx", "qcow2"}
 VM_IMAGE_SUBFORMATS = {"dynamic", "fixed", ""}  # "" allowed for forward compat
 if "vm_image_metadata" in m:
     v = m["vm_image_metadata"]

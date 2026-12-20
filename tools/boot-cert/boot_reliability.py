@@ -10,7 +10,7 @@ to a flake decision (stable tier tolerates 0 flakes), and emits:
   * one result.schema.json object per iteration (the frozen S1 single-run shape)
   * one reliability.schema.json aggregate (S2) the S9 release gate consumes.
 
-The launcher registry standardizes QEMU WHPX/TCG, VirtualBox, and Hyper-V behind
+The launcher registry standardizes QEMU WHPX/TCG and Hyper-V behind
 the uniform --disk/--timeout/exit-code contract the per-format launchers already
 use (scripts/release/boot-test-*.sh, scripts/machines/boot-test-qemu.sh). The
 Windows-side WHPX/Hyper-V live runner is owned by TODO-06 (boot-test-whpx.ps1);
@@ -104,9 +104,8 @@ TIER_FLAKE_THRESHOLD = {"nightly": 1, "rc": 1, "stable": 0}
 # Linux-host self-driver yet). `accepts` is the subset of the OPTIONAL
 # standardized flags the launcher understands ("serial-out", "vars",
 # "screenshot"); _run_once appends only those, so a launcher that classifies
-# internally (boot-test-vbox.sh, which captures serial via its own pipe and
-# does NOT take --serial-out) is driven by its exit code alone instead of being
-# handed an arg it rejects with usage rc=2. `caps` advertises which artifacts
+# internally is driven by its exit code alone instead of being handed an
+# arg it rejects with usage rc=2. `caps` advertises which artifacts
 # the launcher can capture. `cold_warm` = honors the --vars firmware NVRAM axis.
 # `blocked` names the owner of a not-yet-available live runner.
 LAUNCHERS = {
@@ -127,15 +126,6 @@ LAUNCHERS = {
         "caps": {"serial": True, "screenshot": True, "blackbox": True},
         "cold_warm": True,
         "blocked": "TODO-06 boot-test-whpx.ps1",
-    },
-    "virtualbox": {
-        # boot-test-vbox.sh self-classifies (exit 0 pass / 1 fail / 3 skip) and
-        # captures serial through its own pipe -- it accepts only --disk/--timeout.
-        "launcher": ["bash", "scripts/release/boot-test-vbox.sh"],
-        "accepts": set(),
-        "caps": {"serial": True, "screenshot": False, "blackbox": True},
-        "cold_warm": False,  # VBox harness manages its own throwaway VM state
-        "blocked": None,
     },
     "hyperv": {
         "launcher": None,

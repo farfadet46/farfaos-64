@@ -27,7 +27,7 @@ tmp_out="$(mktemp)"
 tmp_err="$(mktemp)"
 trap 'rm -f "$tmp_out" "$tmp_err"' EXIT
 
-echo "[1/4] Help text shows 6 configurations"
+echo "[1/4] Help text shows 5 configurations"
 set +e
 bash scripts/ci/boot-matrix.sh --help >"$tmp_out" 2>&1
 rc=$?
@@ -36,7 +36,6 @@ set -e
 grep -q "raw " "$tmp_out" && pass "raw config listed" || fail "raw missing"
 grep -q "iso " "$tmp_out" && pass "iso config listed" || fail "iso missing"
 grep -q "vhdx " "$tmp_out" && pass "vhdx config listed" || fail "vhdx missing"
-grep -q "vdi " "$tmp_out" && pass "vdi config listed" || fail "vdi missing"
 grep -q "whpx " "$tmp_out" && pass "whpx config listed" || fail "whpx missing"
 grep -q "usb-loop " "$tmp_out" && pass "usb-loop config listed" || fail "usb-loop missing"
 

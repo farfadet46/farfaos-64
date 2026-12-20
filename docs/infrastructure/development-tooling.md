@@ -285,7 +285,6 @@ scripts/machines/
 ├── run-qemu-tcg.{sh,bat}      TCG-forced (slow, portable)
 ├── run-qemu-1cpu.bat          Single-CPU bisect profile (WHPX)
 ├── run-qemu.ps1               Windows QEMU launcher (underlying .bat dispatch)
-├── run-vbox.{sh,ps1,bat}      VirtualBox
 ├── reset-qemu-nvram.{bat,ps1} Clear OVMF_VARS for fresh firmware state
 ├── storage/                   AHCI / VirtIO / NVMe / USB storage scenarios
 └── fs/                        Filesystem-specific harnesses
@@ -648,7 +647,6 @@ The full launcher matrix -- with accelerator semantics, artifact paths, debugger
 | `scripts/machines/run-qemu-tcg.sh/.bat`   | TCG-forced (deterministic, slow, portable)                 |
 | `scripts/machines/run-qemu-1cpu.bat`      | Single-CPU profile for bisecting SMP bugs                  |
 | `scripts/machines/run-qemu.ps1`           | Windows PowerShell QEMU launcher (accel, smp, test flags)  |
-| `scripts/machines/run-vbox.sh/.ps1/.bat`  | VirtualBox (raw -> VDI conversion on each run)             |
 | `scripts/debug/kernel/run-secureboot.bat`        | Secure Boot (TCG + q35 + SMM + pflash; see matrix)         |
 | `scripts/machines/reset-qemu-nvram.*`     | Clear OVMF_VARS (fresh EFI variable state)                 |
 | `scripts/machines/storage/`               | AHCI / VirtIO / NVMe / USB storage scenarios               |
@@ -1233,7 +1231,7 @@ Read-only health check. Does not build the OS, does not mutate the repo. Runs ~3
 | wrappers | Every canonical wrapper (`build.sh`, `test.sh`, `lint.sh`, `run-qemu.sh`, `debug.sh`, `test-smoke.sh`, `install-hooks.sh`, `setup.sh`) exists and `--help` exits 0 within 5s. |
 | hooks | Reads `core.hooksPath` from git once, NUL-delimited with its scope (`git config -z --show-scope --get`), and verifies it is `.githooks` (a value from another scope or file is named with a remedy that works there); reports the pre-push build/test step through `bash scripts/install-hooks.sh --pre-push-state`; confirms `.githooks/{pre-commit,prepare-commit-msg,commit-msg,post-commit,pre-push}` are executable. |
 | workflows | `.github/workflows/{build,release,pages,labeler,stale}.yml` parse as valid YAML; `build.yml` invokes `bash scripts/build.sh` and `bash scripts/test.sh`. |
-| runtime | `/dev/kvm` availability (writable = fast KVM path, unwritable = TCG warn); `qemu-img` present; `VBoxManage` optional; host profile classified against the supported-host matrix tier. |
+| runtime | `/dev/kvm` availability (writable = fast KVM path, unwritable = TCG warn); `qemu-img` present; host profile classified against the supported-host matrix tier. |
 | docs | `development-tooling.md` anchors this doctor references still resolve; `machine-matrix.md` and `boot-info-fields.md` exist. |
 
 Usage:
@@ -1294,7 +1292,6 @@ scripts/
 │   ├── run-qemu-tcg.{sh,bat}
 │   ├── run-qemu-1cpu.bat
 │   ├── run-qemu.ps1
-│   ├── run-vbox.{sh,ps1,bat}
 │   ├── reset-qemu-nvram.{bat,ps1}
 │   ├── storage/             ← AHCI / VirtIO / NVMe / USB scenarios
 │   └── fs/                  ← Filesystem-specific harnesses

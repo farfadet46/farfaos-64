@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/15-installer-release/TODO-02-unattended-install.md sources=src/installer/.gitkeep,scripts/release/build-iso.sh,scripts/machines/run-qemu-kvm.sh,scripts/machines/run-vbox.sh,include/kernel/boot_info.h reviewed=2026-09-29 order=4 -->
+<!-- docs: covers=todo/15-installer-release/TODO-02-unattended-install.md sources=src/installer/.gitkeep,scripts/release/build-iso.sh,scripts/machines/run-qemu-kvm.sh,include/kernel/boot_info.h reviewed=2026-09-29 order=4 -->
 # Unattended Installation and Deployment
 
 ## What is it?
@@ -7,7 +7,7 @@ This roadmap plans hands-off installation for fleets and virtual machines: an `a
 
 ## How does it work?
 
-**Today.** There is no installer to automate. `src/installer/` holds only a placeholder, and the release ISO built by [`build-iso.sh`](../../scripts/release/build-iso.sh) carries the boot partition only, so it boots the kernel but installs nothing (see [Installer and ISO Build](../services/installer-iso.md)). Developers start virtual machines with the launchers in `scripts/machines/`, such as [`run-qemu-kvm.sh`](../../scripts/machines/run-qemu-kvm.sh) and [`run-vbox.sh`](../../scripts/machines/run-vbox.sh), which boot a prebuilt disk image rather than provisioning a fresh install. The boot handoff already has a `cmdline` field in [`boot_info.h`](../../include/kernel/boot_info.h), which section 1 plans to use for an `answer=<path>` token.
+**Today.** There is no installer to automate. `src/installer/` holds only a placeholder, and the release ISO built by [`build-iso.sh`](../../scripts/release/build-iso.sh) carries the boot partition only, so it boots the kernel but installs nothing (see [Installer and ISO Build](../services/installer-iso.md)). Developers start virtual machines with the launchers in `scripts/machines/`, such as [`run-qemu-kvm.sh`](../../scripts/machines/run-qemu-kvm.sh), which boot a prebuilt disk image rather than provisioning a fresh install. The boot handoff already has a `cmdline` field in [`boot_info.h`](../../include/kernel/boot_info.h), which section 1 plans to use for an `answer=<path>` token.
 
 **Planned design.**
 

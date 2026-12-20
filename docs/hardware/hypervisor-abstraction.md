@@ -39,7 +39,7 @@ flowchart TD
 
 ## How do I use it?
 
-Run the image under VirtualBox or QEMU as described in [Running in VirtualBox](../getting-started/virtualbox.md) and [Running in QEMU](../getting-started/qemu.md); when the guest pointer device is present, the pointer reports absolute positions and the boot log names the driver that took it. The detection checks run in the `x86` category ([`test_cpu_security.c`](../../src/kernel/test/test_cpu_security.c)):
+Run the image under QEMU as described in [Running in QEMU](../getting-started/qemu.md); when the guest pointer device is present, the pointer reports absolute positions and the boot log names the driver that took it. The detection checks run in the `x86` category ([`test_cpu_security.c`](../../src/kernel/test/test_cpu_security.c)):
 
 ```bash
 bash scripts/test.sh SUITE=x86
@@ -60,7 +60,6 @@ Windows 11 runs a separate set of guest drivers per hypervisor (VirtualBox Guest
 ## See also
 
 - [Hypervisor abstraction roadmap](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md)
-- [Running in VirtualBox](../getting-started/virtualbox.md)
 - [VM Boot Testing](../guides/vm-boot-testing.md)
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [Input System](input-system.md)

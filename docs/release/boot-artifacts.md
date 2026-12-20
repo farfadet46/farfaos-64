@@ -14,7 +14,6 @@ This is the **operator handbook** for every FarfaOS 64 release artifact: how to 
 | usb           | `bash scripts/release/build-image.sh` (same artifact as raw release) | `sudo bash scripts/deploy/write-usb.sh` (then physical boot)            | `build/release/disk.img`     |
 | vhd           | `qemu-img convert -f raw -O vpc build/release/disk.img build/release/disk.vhd` (manual) | manual: Hyper-V or `qemu-system-x86_64 -drive format=vpc`               | `build/release/disk.vhd`     |
 | vhdx          | `bash scripts/release/to-vhdx.sh`                                    | `bash scripts/release/boot-test-vhdx.sh`                                | `build/release/disk.vhdx`    |
-| vdi           | `bash scripts/release/to-vdi.sh`                                     | `bash scripts/release/boot-test-vbox.sh` (requires VBoxManage)          | `build/release/disk.vdi`     |
 | iso           | `bash scripts/release/build-iso.sh`                                  | `bash scripts/release/boot-test-iso.sh`                                 | `build/release/disk.iso`     |
 | ova           | (release-pipeline owner)                                             | (release-pipeline owner)                                                | `build/release/disk.ova`     |
 
@@ -83,14 +82,6 @@ qemu-img convert -f raw -O vpc build/release/disk.img build/release/disk.vhd
 qemu-img info build/release/disk.vhd                                      # verify format=vpc + virtual size
 ```
 
-### VDI (VirtualBox)
-
-```bash
-bash scripts/release/build-image.sh           # prerequisite: produces build/release/disk.img
-bash scripts/release/to-vdi.sh                # qemu-img convert -O vdi -> build/release/disk.vdi
-bash scripts/release/boot-test-vbox.sh        # requires VBoxManage on PATH; SKIPs cleanly otherwise
-```
-
 ### Hybrid ISO (UEFI El Torito)
 
 ```bash
@@ -103,13 +94,12 @@ ISO carries the ESP only; the kernel does not yet have an ISO9660 driver to moun
 
 ## Offline verification (`bootimg inspect`)
 
-The offline artifact inspector parses any release artifact (raw / VHD / VHDX / VDI / ISO) without booting it and reports a structured PASS/FAIL.
+The offline artifact inspector parses any release artifact (raw / VHD / VHDX / ISO) without booting it and reports a structured PASS/FAIL.
 
 ```bash
 python3 tools/bootimg/bootimg.py inspect build/release/disk.img
 python3 tools/bootimg/bootimg.py inspect build/release/disk.iso
 python3 tools/bootimg/bootimg.py inspect build/release/disk.vhdx
-python3 tools/bootimg/bootimg.py inspect build/release/disk.vdi
 ```
 
 Sidecar manifest (when the image was not built with `--manifest`):
@@ -138,23 +128,22 @@ Once host Ed25519 lands, the manifest `.sig` flow will append: build-time signin
 Use this list when cutting a release. Every line maps either to an automated gate already wired or to a manual visual check the operator must perform.
 
 - [ ] Clean build: `bash scripts/build.sh clean && bash scripts/build.sh` -> `=== BUILD OK ===`.
-- [ ] All artifacts built: `bash scripts/release/build-image.sh && bash scripts/release/to-vhdx.sh && bash scripts/release/to-vdi.sh && bash scripts/release/build-iso.sh`.
+- [ ] All artifacts built: `bash scripts/release/build-image.sh && bash scripts/release/to-vhdx.sh && bash scripts/release/build-iso.sh`.
 - [ ] Per-format manifests present + valid (each `--format` produces its own `artifact_uuid` + per-format VM metadata where applicable; check-mode rejects malformed):
     ```bash
-    for fmt in raw iso vhdx vdi; do
+    for fmt in raw iso vhdx; do
       bash scripts/release/build-manifest.sh build --format "$fmt" --out "build/artifacts/manifest-${fmt}.json"
       bash scripts/release/build-manifest.sh check "build/artifacts/manifest-${fmt}.json"
     done
     ```
-- [ ] Per-artifact SHA-256 computed: `for f in build/release/disk.{img,vhdx,vdi,iso}; do sha256sum "$f"; done`.
-- [ ] Boot matrix run: `bash scripts/ci/boot-matrix.sh` -> `BOOT MATRIX: PASS` with the configurations the host can run (raw, vhdx always; iso, vdi, whpx, usb-loop SKIP cleanly when their tool/host requirement is unmet).
+- [ ] Per-artifact SHA-256 computed: `for f in build/release/disk.{img,vhdx,iso}; do sha256sum "$f"; done`.
+- [ ] Boot matrix run: `bash scripts/ci/boot-matrix.sh` -> `BOOT MATRIX: PASS` with the configurations the host can run (raw, vhdx always; iso, whpx, usb-loop SKIP cleanly when their tool/host requirement is unmet).
 - [ ] Per-config logs reviewed under `build/ci/<config>.log` (no unexpected `[FAIL]` or `[ERROR]` lines, even on PASS).
 - [ ] Offline inspector clean against each release artifact (each artifact paired with its per-format manifest; expect exit 0 on all):
     ```bash
     python3 tools/bootimg/bootimg.py inspect build/release/disk.img  --manifest build/artifacts/manifest-raw.json
     python3 tools/bootimg/bootimg.py inspect build/release/disk.iso  --manifest build/artifacts/manifest-iso.json
     python3 tools/bootimg/bootimg.py inspect build/release/disk.vhdx --manifest build/artifacts/manifest-vhdx.json
-    python3 tools/bootimg/bootimg.py inspect build/release/disk.vdi  --manifest build/artifacts/manifest-vdi.json
     ```
 - [ ] Rollback test: previous-release `disk.img` still inspects clean against its own historical manifest; on a host with Secure Boot enabled, the kernel's degraded-trust klog surfaces the same posture as the current release.
 - [ ] Release notes mention every blocker still tracked in TODO files (host Ed25519 in [crypto primitives](../../todo/09-desktop-shell/TODO-07-cng-crypto.md); Windows VHDX-WHPX runner in [CI Boot Matrix](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#9-ci-boot-matrix-for-every-artifact)).
@@ -166,11 +155,10 @@ The boot matrix configurations map 1:1 to release-checklist artifact-format cove
 | `raw`              | `build/system-disk.img` (dev image)       | release `build/release/disk.img` is validated offline via `bootimg inspect` + the `vhdx` leg below (same content via `qemu-img convert`). Direct release-raw boot coverage is open work; see [CI Boot Matrix](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#9-ci-boot-matrix-for-every-artifact). |
 | `iso`              | `build/release/disk.iso`                  | direct                                                                  |
 | `vhdx`             | `build/release/disk.vhdx`                 | direct (sibling of release `disk.img`; produced by `to-vhdx.sh` from it) |
-| `vdi`              | `build/release/disk.vdi`                  | direct (best-effort -- SKIPs when VBoxManage absent)                    |
 | `whpx`             | `build/release/disk.vhdx` on Windows      | always SKIP today; pending Windows runner                               |
 | `usb-loop`         | `build/system-disk.img` via loop device   | dev image again; release-image USB validation is the bare-metal manual gate at the bottom of this checklist. |
 
-> **Coverage caveat:** the matrix `raw` and `usb-loop` legs both boot the dev image (`build/system-disk.img`), NOT the release image. The release image is exercised by the matrix only indirectly via the `vhdx` leg (which `to-vhdx.sh` derives from `build/release/disk.img`) and the `iso` / `vdi` legs (which derive from it via `build-iso.sh` / `to-vdi.sh`). Direct release-raw boot coverage in the matrix is tracked as open work in the same TODO section that owns the matrix.
+> **Coverage caveat:** the matrix `raw` and `usb-loop` legs both boot the dev image (`build/system-disk.img`), NOT the release image. The release image is exercised by the matrix only indirectly via the `vhdx` leg (which `to-vhdx.sh` derives from `build/release/disk.img`) and the `iso` leg (which derives from it via `build-iso.sh`). Direct release-raw boot coverage in the matrix is tracked as open work in the same TODO section that owns the matrix.
 
 ## Troubleshooting
 

@@ -3,7 +3,7 @@
 
 > Schema owner: [Boot Artifact Matrix and Manifest Format](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#1-boot-artifact-matrix-and-manifest-format). Production pipeline owner: [Disk Image, USB & Release Artifacts](../../todo/15-installer-release/TODO-01-release-artifacts.md). Bootloader-side verification owner: [Artifact Signing and Manifest Verification](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#7-artifact-signing-and-manifest-verification). Offline inspector owner: [Offline Artifact Inspector](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#8-offline-artifact-inspector).
 
-This document is the canonical schema for the **boot artifact manifest** -- a JSON file every FarfaOS 64 release artifact (raw / USB / VHD / VHDX / VDI / ISO / qcow2 / OVA / recovery / installer) ships alongside. The manifest pins the contents the bootloader must verify at load: file hashes, partition map, ABI version, Secure Boot status, media role, and an artifact UUID. The release-pipeline tooling produces it; the bootloader-side verifier consumes it; the offline inspector round-trips it.
+This document is the canonical schema for the **boot artifact manifest** -- a JSON file every FarfaOS 64 release artifact (raw / USB / VHD / VHDX / ISO / qcow2 / OVA / recovery / installer) ships alongside. The manifest pins the contents the bootloader must verify at load: file hashes, partition map, ABI version, Secure Boot status, media role, and an artifact UUID. The release-pipeline tooling produces it; the bootloader-side verifier consumes it; the offline inspector round-trips it.
 
 ## Supported artifact formats
 
@@ -13,7 +13,6 @@ This document is the canonical schema for the **boot artifact manifest** -- a JS
 | `usb`     | `.img`        | Same as `raw`; written via `scripts/deploy/write-usb.sh`.         |
 | `vhd`     | `.vhd`        | Hyper-V legacy fixed-size virtual hard disk.                      |
 | `vhdx`    | `.vhdx`       | Hyper-V modern virtual hard disk.                                 |
-| `vdi`     | `.vdi`        | VirtualBox virtual disk image.                                    |
 | `iso`     | `.iso`        | Hybrid UEFI El Torito ISO (no BIOS boot record). Legacy BIOS boot is **unsupported**: the ISO carries no BIOS El Torito entry, so a BIOS-only host's firmware refuses to boot the medium. Adding BIOS boot support would belong to a future TODO under `01-boot-platform/`. |
 | `qcow2`   | `.qcow2`      | QEMU native sparse format.                                        |
 | `ova`     | `.ova`        | OVF appliance bundle (tar of OVF descriptor + virtual disks).     |
@@ -43,7 +42,7 @@ The bootloader verifier and packaging gate REJECT manifests missing any of the f
 | `toolchain_version`    | string (opt.)         | One-line concatenation of `clang --version | ld.lld --version | nasm -v` first lines. Captures the toolchain identity that produced the binaries. Optional in v1; consumers use it to verify the building host matches an audited toolchain. |
 | `source_sha`           | string (40-hex, opt.) | `git rev-parse HEAD` of the source tree at build time, or the literal string `unknown` when git metadata is unavailable. |
 | `manifest_seed`        | string (opt.)         | `<source_sha>\|<artifact_format>`. Same string the deterministic-disk-image producer feeds into UUID v5 partition GUID derivation; binding it into the manifest lets a verifier reconstruct the GUID values without re-running the producer. |
-| `vm_image_metadata`    | object (opt.)         | VM-container layer description (VHD/VHDX/VDI/qcow2). Subfields: `format` (one of `vhd`, `vhdx`, `vdi`, `qcow2`), `subformat` (`dynamic` or `fixed`), `block_size_bytes` (uint64), `virtual_size_bytes` (uint64). Absent on raw / usb / iso manifests. When `artifact_format` is a VM-container format, `vm_image_metadata.format` MUST match it. |
+| `vm_image_metadata`    | object (opt.)         | VM-container layer description (VHD/VHDX/qcow2). Subfields: `format` (one of `vhd`, `vhdx`, `qcow2`), `subformat` (`dynamic` or `fixed`), `block_size_bytes` (uint64), `virtual_size_bytes` (uint64). Absent on raw / usb / iso manifests. When `artifact_format` is a VM-container format, `vm_image_metadata.format` MUST match it. |
 
 The `bootloader_sha256` and `kernel_sha256` fields are denormalized so the verifier does not need to walk `entries[]` for the two most-common-checked artifacts. The packaging gate enforces that they match the corresponding `entries[]` row before producing the manifest.
 
@@ -51,7 +50,7 @@ The `bootloader_sha256` and `kernel_sha256` fields are denormalized so the verif
 
 Each `partition_map[i]` object describes one logical partition the bootloader expects. The map's semantics depend on `artifact_format`:
 
-- **GPT-backed disk formats** (`raw`, `usb`, `vhd`, `vhdx`, `vdi`, `qcow2`, `ova`, `installer`, `recovery`): `partition_map[]` carries the full ESP + BlackBox + IXFS layout (3 entries today). Mismatch against the on-disk GPT triggers `boot_fatal()` under `require_manifest=1`. The bootloader-side verifier owns the cross-check against the on-disk GPT (it is the only consumer with access to the raw disk at load time); the packaging gate validates structural shape only.
+- **GPT-backed disk formats** (`raw`, `usb`, `vhd`, `vhdx`, `qcow2`, `ova`, `installer`, `recovery`): `partition_map[]` carries the full ESP + BlackBox + IXFS layout (3 entries today). Mismatch against the on-disk GPT triggers `boot_fatal()` under `require_manifest=1`. The bootloader-side verifier owns the cross-check against the on-disk GPT (it is the only consumer with access to the raw disk at load time); the packaging gate validates structural shape only.
 - **`iso` format**: `partition_map[]` carries a single `ESP` row describing the El Torito UEFI boot image embedded in the ISO9660 volume (the ISO has no GPT at the medium level). Bootloader-side GPT cross-check is **skipped** for ISO; the verifier instead reads the El Torito boot image's FAT directly. The packaging gate still validates the row's structural shape.
 
 | Field                    | Type                | Description                                                       |
@@ -73,7 +72,7 @@ Each `partition_map[i]` object describes one logical partition the bootloader ex
 Each `entries[i]` object describes one boot-platform-relevant file inside the artifact. Required entries vary by `artifact_format`:
 
 - All formats: `bootloader`, `kernel` (each appears exactly once with `optional: false`).
-- ESP-bearing disk formats (`raw`, `usb`, `vhd`, `vhdx`, `vdi`, `qcow2`, `ova`, `installer`, `recovery`): also `boot_config` (the ESP `boot.conf`; both `verify-esp.sh --manifest` and `build-manifest.sh check` fail closed when this row is absent for these formats).
+- ESP-bearing disk formats (`raw`, `usb`, `vhd`, `vhdx`, `qcow2`, `ova`, `installer`, `recovery`): also `boot_config` (the ESP `boot.conf`; both `verify-esp.sh --manifest` and `build-manifest.sh check` fail closed when this row is absent for these formats).
 - `iso`: `boot_config` is recommended but not required at the manifest level (the El Torito UEFI image inside the ISO carries its own boot.conf path; cross-check is owned by [`§4 Hybrid ISO / El Torito UEFI Boot`](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#4-hybrid-iso--el-torito-uefi-boot)).
 
 Optional entries (included when the subsystem is shipped): `boot_entries`, `blackbox_skeleton`, `recovery_payloads`.

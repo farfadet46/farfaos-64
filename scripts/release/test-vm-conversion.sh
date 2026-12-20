@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# test-vm-conversion.sh -- host-side regression harness for the VHDX/VDI
+# test-vm-conversion.sh -- host-side regression harness for the VHDX
 # conversion + manifest pipeline.
 #
-# Owner: VHD/VHDX/VDI conversion + validation feature in
+# Owner: VHD/VHDX conversion + validation feature in
 # todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md.
 #
-# Exercises (no boot test -- that's owned by boot-test-vhdx.sh / boot-test-vbox.sh):
+# Exercises (no boot test -- that's owned by boot-test-vhdx.sh):
 #   1. to-vhdx.sh produces a VHDX with byte-identical raw content.
 #   2. qemu-img info reports format=vhdx + cluster-size matching --block-size.
-#   3. to-vdi.sh produces a VDI with byte-identical raw content.
-#   4. build-manifest.sh build --format vhdx populates vm_image_metadata.
-#   5. build-manifest.sh build --format vdi populates vm_image_metadata.
-#   6. build-manifest.sh check rejects vm_image_metadata.format outside enum.
-#   7. build-manifest.sh check rejects vm_image_metadata.format/artifact_format mismatch.
-#   8. build-manifest.sh build --format raw OMITS vm_image_metadata.
+#   3. build-manifest.sh build --format vhdx populates vm_image_metadata.
+#   4. build-manifest.sh check rejects vm_image_metadata.format outside enum.
+#   5. build-manifest.sh check rejects vm_image_metadata.format/artifact_format mismatch.
+#   6. build-manifest.sh build --format raw OMITS vm_image_metadata.
 
 set -euo pipefail
 
@@ -59,22 +57,11 @@ else
     bad "info wrong (format=$fmt cluster-size=$cs)"
 fi
 
-note "[3] to-vdi.sh produces VDI with byte-identical raw content"
-if bash scripts/release/to-vdi.sh --in "$TMPDIR/disk.img" --out "$TMPDIR/disk.vdi" >/dev/null 2>&1; then
-    if qemu-img compare -f raw -F vdi "$TMPDIR/disk.img" "$TMPDIR/disk.vdi" >/dev/null 2>&1; then
-        ok "VDI byte-content matches source raw"
-    else
-        bad "qemu-img compare reported drift between raw and VDI"
-    fi
-else
-    bad "to-vdi.sh failed"
-fi
-
 # Use --vm-image with the TMPDIR-staged artifacts so the harness never
 # touches the canonical build/release/ paths (parallel runs and concurrent
 # release builds must not see staged artifacts vanish under them).
 
-note "[4] build-manifest.sh build --format vhdx populates vm_image_metadata"
+note "[3] build-manifest.sh build --format vhdx populates vm_image_metadata"
 bash scripts/release/build-manifest.sh build --out "$TMPDIR/m_vhdx.json" \
     --format vhdx --vm-image "$TMPDIR/disk.vhdx" >/dev/null 2>&1
 expected_vhdx='{"format": "vhdx", "subformat": "dynamic", "block_size_bytes": 4194304, "virtual_size_bytes": 536870912}'
@@ -85,18 +72,7 @@ else
     bad "vhdx vm_image_metadata wrong: $got_vhdx"
 fi
 
-note "[5] build-manifest.sh build --format vdi populates vm_image_metadata"
-bash scripts/release/build-manifest.sh build --out "$TMPDIR/m_vdi.json" \
-    --format vdi --vm-image "$TMPDIR/disk.vdi" >/dev/null 2>&1
-expected_vdi='{"format": "vdi", "subformat": "dynamic", "block_size_bytes": 1048576, "virtual_size_bytes": 536870912}'
-got_vdi="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])).get("vm_image_metadata"), sort_keys=False))' "$TMPDIR/m_vdi.json")"
-if [ "$got_vdi" = "$expected_vdi" ]; then
-    ok "vdi vm_image_metadata correct"
-else
-    bad "vdi vm_image_metadata wrong: $got_vdi"
-fi
-
-note "[6] build-manifest.sh check rejects vm_image_metadata.format outside enum"
+note "[4] build-manifest.sh check rejects vm_image_metadata.format outside enum"
 python3 -c '
 import json, sys
 p = sys.argv[1]
@@ -114,12 +90,12 @@ else
     bad "should have rejected; got rc=$rc"
 fi
 
-note "[7] build-manifest.sh check rejects vm_image_metadata.format vs artifact_format mismatch"
+note "[5] build-manifest.sh check rejects vm_image_metadata.format vs artifact_format mismatch"
 python3 -c '
 import json, sys
 p = sys.argv[1]
 with open(p) as f: m = json.load(f)
-m["vm_image_metadata"]["format"] = "vdi"
+m["vm_image_metadata"]["format"] = "qcow2"
 with open(p + ".mismatch", "w") as f: json.dump(m, f)
 ' "$TMPDIR/m_vhdx.json"
 set +e
@@ -132,7 +108,7 @@ else
     bad "should have rejected; got rc=$rc"
 fi
 
-note "[8] build-manifest.sh build --format raw omits vm_image_metadata"
+note "[6] build-manifest.sh build --format raw omits vm_image_metadata"
 bash scripts/release/build-manifest.sh build --out "$TMPDIR/m_raw.json" --format raw >/dev/null 2>&1
 has_field="$(python3 -c 'import json,sys; print("vm_image_metadata" in json.load(open(sys.argv[1])))' "$TMPDIR/m_raw.json")"
 if [ "$has_field" = "False" ]; then
@@ -141,7 +117,7 @@ else
     bad "raw manifest should not contain vm_image_metadata"
 fi
 
-note "[9] check rejects zero block_size_bytes / virtual_size_bytes"
+note "[7] check rejects zero block_size_bytes / virtual_size_bytes"
 # Hand-craft a manifest that claims to be a VHDX but reports zeros for the
 # size fields. Pre-fix check accepted any non-negative uint64; post-fix
 # requires positive values to fail closed on broken qemu-img extraction.
