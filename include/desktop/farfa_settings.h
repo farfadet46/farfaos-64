@@ -1,18 +1,19 @@
 /* ============================================================================
  * farfa_settings.h -- FarfaOS settings and the "Paramètres" window
  *
- * Settings live in C:\Impossible\System\Config\farfaos.ini; at start they
- * are copied where the rest of the system reads them (the wallpaper into
- * HKLM\SYSTEM\Theme, the time zone into the clock).
+ * Settings live in HKLM\SOFTWARE\FarfaOS\Settings, persisted in the
+ * SOFTWARE hive; at start the hives are loaded and the values applied where
+ * the rest of the system reads them (the wallpaper into HKLM\SYSTEM\Theme,
+ * the time zone into the clock).
  * ============================================================================ */
 
 #pragma once
 
 #include "kernel/types.h"
 
-/* The registry of this kernel lives in memory only, so the settings are kept
- * in a file of their own, read at each start. */
-#define FARFA_INI "C:\\Impossible\\System\\Config\\farfaos.ini"
+/* The registry key holding every FarfaOS setting (REG_SZ and REG_DWORD
+ * values). Its hive is loaded at desktop start by farfa_settings_apply(). */
+#define FARFA_SETTINGS_KEY "SOFTWARE\\FarfaOS\\Settings"
 
 /* Read every setting and apply it (desktop start, before the wallpaper loads). */
 void     farfa_settings_apply(void);

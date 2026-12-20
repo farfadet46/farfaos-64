@@ -50,135 +50,82 @@ const char *const farfa_accent_names[FARFA_ACCENTS] = {
     "Bleu FarfaOS", "Ciel", "Lavande", "Orchid\xc3\xa9\x65", "Rose", "Corail", "Ambre", "Menthe",
 };
 
-/* The settings file: "Name=Value" lines. The registry of this kernel lives in
- * memory only (its hives are not loaded at boot), so FarfaOS keeps its own
- * file and puts the values back at each start. */
-#define INI_MAX   24
-#define INI_NAME  32
-#define INI_VAL   160
+/* The settings store: HKLM\SOFTWARE\FarfaOS\Settings, in the persisted
+ * registry (the SOFTWARE hive). String settings are REG_SZ values, numeric
+ * ones REG_DWORD. The hives are loaded once by farfa_settings_apply() before
+ * the desktop reads anything; until then the key is simply absent and every
+ * get falls back to its default, exactly as on a first boot. */
+#define SET_STR_MAX 160
 
-static struct { char name[INI_NAME]; char val[INI_VAL]; } s_ini[INI_MAX];
-static int s_ini_n = -1;                   /* -1: not read yet */
-
-static void ini_load(void)
+static int farfa_settings_key_open(int writable, HKEY *out)
 {
-    if (s_ini_n >= 0) return;
-    s_ini_n = 0;
-    struct vfs_node *f = vfs_open(FARFA_INI, VFS_O_READ);
-    if (!f) return;
-    char *buf = kmalloc(8192);
-    int n = buf ? vfs_read(f, 0, 8191, (uint8_t *)buf) : -1;
-    vfs_close(f);
-    if (n <= 0) { kfree(buf); return; }
-    buf[n] = 0;
-    for (char *p = buf; *p && s_ini_n < INI_MAX; ) {
-        char *e = p;
-        while (*e && *e != '\n') e++;
-        char *eq = p;
-        while (eq < e && *eq != '=') eq++;
-        if (eq < e && eq > p && eq - p < INI_NAME) {
-            uint32_t nl = (uint32_t)(eq - p), vl = (uint32_t)(e - eq - 1);
-            if (vl && eq[vl] == '\r') vl--;
-            if (vl >= INI_VAL) vl = INI_VAL - 1;
-            memcpy(s_ini[s_ini_n].name, p, nl); s_ini[s_ini_n].name[nl] = 0;
-            memcpy(s_ini[s_ini_n].val, eq + 1, vl); s_ini[s_ini_n].val[vl] = 0;
-            s_ini_n++;
-        }
-        p = *e ? e + 1 : e;
-    }
-    kfree(buf);
-}
-
-static void ini_save(void)
-{
-    char *buf = kmalloc(INI_MAX * (INI_NAME + INI_VAL + 2) + 64);
-    if (!buf) return;
-    uint32_t o = 0;
-    const char *hdr = "; FarfaOS 64 : reglages (Parametres)\n";
-    while (*hdr) buf[o++] = *hdr++;
-    for (int i = 0; i < s_ini_n; i++) {
-        for (const char *p = s_ini[i].name; *p; p++) buf[o++] = *p;
-        buf[o++] = '=';
-        for (const char *p = s_ini[i].val; *p; p++) buf[o++] = *p;
-        buf[o++] = '\n';
-    }
-    struct vfs_stat st;
-    if (vfs_stat(FARFA_INI, &st) != 0) (void)vfs_create(FARFA_INI, VFS_FILE);
-    struct vfs_node *f = vfs_open(FARFA_INI, VFS_O_WRITE | VFS_O_TRUNC);
-    if (f) {
-        if (vfs_write(f, 0, o, (const uint8_t *)buf) != (int)o)
-            klog(LOG_WARN, "settings", "cannot write %s", FARFA_INI);
-        vfs_flush(f);
-        vfs_close(f);
-    } else {
-        klog(LOG_WARN, "settings", "cannot open %s", FARFA_INI);
-    }
-    kfree(buf);
+    if (writable)
+        return RegCreateKeyEx(HKEY_LOCAL_MACHINE, FARFA_SETTINGS_KEY, 0, NULL, 0,
+                              KEY_ALL_ACCESS, NULL, out, NULL) == ERROR_SUCCESS;
+    return RegOpenKeyEx(HKEY_LOCAL_MACHINE, FARFA_SETTINGS_KEY, 0, KEY_READ, out) == ERROR_SUCCESS;
 }
 
 int farfa_get_str(const char *name, char *out, uint32_t cap)
 {
-    ini_load();
-    for (int i = 0; i < s_ini_n; i++)
-        if (!strcmp(s_ini[i].name, name)) {
-            uint32_t l = (uint32_t)strlen(s_ini[i].val);
-            if (l >= cap) l = cap - 1;
-            memcpy(out, s_ini[i].val, l);
-            out[l] = 0;
-            return 1;
-        }
-    return 0;
+    char tmp[SET_STR_MAX];
+    HKEY k;
+    int ok;
+    uint32_t l;
+    if (!cap) return 0;
+    out[0] = 0;
+    if (!farfa_settings_key_open(0, &k)) return 0;
+    ok = RegGetString(k, name, tmp, sizeof tmp) == ERROR_SUCCESS;
+    RegCloseKey(k);
+    if (!ok) return 0;
+    l = (uint32_t)strlen(tmp);
+    if (l >= cap) l = cap - 1;
+    memcpy(out, tmp, l);
+    out[l] = 0;
+    return 1;
 }
 
 void farfa_set_str(const char *name, const char *value)
 {
-    ini_load();
-    int i;
-    for (i = 0; i < s_ini_n; i++) if (!strcmp(s_ini[i].name, name)) break;
-    if (i == s_ini_n) {
-        if (s_ini_n == INI_MAX || strlen(name) >= INI_NAME) return;
-        memcpy(s_ini[i].name, name, strlen(name) + 1);
-        s_ini_n++;
+    char tmp[SET_STR_MAX];
+    uint32_t l = (uint32_t)strlen(value), i;
+    HKEY k;
+    for (i = 0; i < l && i < SET_STR_MAX - 1; i++)
+        if (value[i] == '\n' || value[i] == '\r') break;
+    l = i;
+    memcpy(tmp, value, l);
+    tmp[l] = 0;
+    if (!farfa_settings_key_open(1, &k)) {
+        klog(LOG_WARN, "settings", "cannot open %s", FARFA_SETTINGS_KEY);
+        return;
     }
-    uint32_t l = (uint32_t)strlen(value);
-    if (l >= INI_VAL) l = INI_VAL - 1;
-    for (uint32_t k = 0; k < l; k++) if (value[k] == '\n' || value[k] == '\r') l = k;
-    memcpy(s_ini[i].val, value, l);
-    s_ini[i].val[l] = 0;
-    ini_save();
+    if (RegSetString(k, name, tmp) != ERROR_SUCCESS)
+        klog(LOG_WARN, "settings", "cannot write %s", name);
+    RegCloseKey(k);
 }
 
 uint32_t farfa_get_dword(const char *name, uint32_t def)
 {
-    char v[24];
-    if (!farfa_get_str(name, v, sizeof v)) return def;
-    int neg = v[0] == '-';
-    uint64_t r = 0;
-    const char *p = v + neg;
-    if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
-        for (p += 2; *p; p++) {
-            char c = *p;
-            int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 :
-                    c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
-            if (d < 0) return def;
-            r = r * 16 + (uint64_t)d;
-        }
-    } else {
-        if (!*p) return def;
-        for (; *p; p++) { if (*p < '0' || *p > '9') return def; r = r * 10 + (uint64_t)(*p - '0'); }
+    uint32_t v;
+    HKEY k;
+    if (!farfa_settings_key_open(0, &k)) return def;
+    if (RegGetDword(k, name, &v) != ERROR_SUCCESS) {
+        RegCloseKey(k);
+        return def;
     }
-    return neg ? (uint32_t)(-(int64_t)r) : (uint32_t)r;
+    RegCloseKey(k);
+    return v;
 }
 
 void farfa_set_dword(const char *name, uint32_t value)
 {
-    char v[24], t[12];
-    static const char hx[] = "0123456789ABCDEF";
-    v[0] = '0'; v[1] = 'x';
-    for (int i = 0; i < 8; i++) t[i] = hx[(value >> (28 - 4 * i)) & 15];
-    memcpy(v + 2, t, 8);
-    v[10] = 0;
-    farfa_set_str(name, v);
+    HKEY k;
+    if (!farfa_settings_key_open(1, &k)) {
+        klog(LOG_WARN, "settings", "cannot open %s", FARFA_SETTINGS_KEY);
+        return;
+    }
+    if (RegSetDword(k, name, value) != ERROR_SUCCESS)
+        klog(LOG_WARN, "settings", "cannot write %s", name);
+    RegCloseKey(k);
 }
 
 static void reg_put_theme(const char *name, const char *value)
