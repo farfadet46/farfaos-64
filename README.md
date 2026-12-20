@@ -5,7 +5,7 @@
 
 # FarfaOS 64
 
-**Un fork francophone d'[FarfaOS 64](https://github.com/farfadet46/farfaos-64), aux couleurs de [FarfaOS](https://github.com/farfadet46/FARFAOS)** (le système 32 bits d'origine) : bureau à barre centrée en français, Explorateur de fichiers, navigateur web, Bloc-notes, Gestionnaire des tâches, et une pile réseau TCP/DNS/HTTP portée dans le noyau 64 bits.
+**Un systeme d'exploitation basé sur le travail d'impossible-OS, aux couleurs de [FarfaOS](https://github.com/farfadet46/FARFAOS)** (le système 32 bits d'origine) : bureau à barre centrée en français, Explorateur de fichiers, navigateur web, Bloc-notes, Gestionnaire des tâches, et une pile réseau TCP/DNS/HTTP portée dans le noyau 64 bits.
 
 [![CI](https://github.com/farfadet46/farfaos-64/actions/workflows/farfa-ci.yml/badge.svg?branch=main)](https://github.com/farfadet46/farfaos-64/actions/workflows/farfa-ci.yml)
 [![Release](https://github.com/farfadet46/farfaos-64/actions/workflows/farfa-release.yml/badge.svg)](https://github.com/farfadet46/farfaos-64/actions/workflows/farfa-release.yml)
