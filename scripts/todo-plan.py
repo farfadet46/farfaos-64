@@ -831,6 +831,18 @@ def staged_tree(root: Path):
                                capture_output=True, timeout=BUILD_TIMEOUT_S, check=True).stdout
         subprocess.run(["git", "-C", str(root), "checkout-index", "-z", "--stdin", "--prefix=" + tmp.name + "/"],
                        input=names, capture_output=True, timeout=BUILD_TIMEOUT_S, check=True)
+        # The export sits wherever TMPDIR points (/tmp on most hosts), outside
+        # the repository, and the graph build probes git history from it
+        # (corpus_history_id, collect_git_timestamps): outside a repository
+        # those probes fail, and whether the failure is read as the stable
+        # "no-repo" answer or as an indeterminate error depends on git's
+        # localised message text, so a French locale refused every staged
+        # commit. Point the export's .git at the real git dir, as
+        # .githooks/lib/staged-tree.sh does, so the export is a worktree root
+        # over the same object store and the history it reads is the real one.
+        git_dir = subprocess.run(["git", "-C", str(root), "rev-parse", "--absolute-git-dir"],
+                                 capture_output=True, text=True, timeout=BUILD_TIMEOUT_S, check=True).stdout.strip()
+        Path(tmp.name, ".git").write_text(f"gitdir: {git_dir}\n", encoding="utf-8")
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
         tmp.cleanup()
         raise PlanError(f"the git index could not be read: {exc}") from None
@@ -1081,9 +1093,11 @@ def main(argv=None) -> int:
             print(f"todo-plan: {exc}", file=sys.stderr)
             return 2
         root = Path(staged_dir.name)
-        # The export is not a repository. A hook in a linked worktree exports GIT_DIR, and the graph build
-        # would then read the real repository's history from the export's directory and refuse the build as
-        # "the corpus git history moved" (2026-11-11). The index has been read; the build gets a plain shell.
+        # The export's .git file (see staged_tree) already names the real git dir. A hook in a linked
+        # worktree additionally exports GIT_DIR/GIT_INDEX_FILE, which would override that pointer and have
+        # the graph build read the real repository's history with the real worktree's paths from the
+        # export's directory, refusing the build as "the corpus git history moved" (2026-11-11). The index
+        # has been read; the build gets a plain shell and discovers the repository through the export.
         for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX"):
             os.environ.pop(name, None)
     path = root / PLAN_REL

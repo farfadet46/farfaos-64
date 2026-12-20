@@ -389,6 +389,13 @@ def staged_root(repo):
                                capture_output=True, timeout=GIT_TIMEOUT, check=True).stdout
         subprocess.run(["git", "-C", str(repo), "checkout-index", "-z", "--stdin", f"--prefix={tmp.name}/"],
                        input=names, capture_output=True, timeout=GIT_TIMEOUT, check=True)
+        # Same staged-export problem as todo-plan.staged_tree: the snapshot may
+        # sit outside the repository (TMPDIR), and the graph build probes git
+        # history from it. Point its .git at the real git dir so the snapshot
+        # is a worktree root over the same object store.
+        git_dir = subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"],
+                                 capture_output=True, text=True, timeout=GIT_TIMEOUT, check=True).stdout.strip()
+        pathlib.Path(tmp.name, ".git").write_text(f"gitdir: {git_dir}\n", encoding="utf-8")
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
         tmp.cleanup()
         raise ReportError(f"the git index could not be read: {exc}") from None
