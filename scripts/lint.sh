@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# lint.sh -- Code style linter for Impossible OS
+# lint.sh -- Code style linter for FarfaOS 64
 #
 # Checks all C source and header files against the project's coding standards.
 # Uses grep and awk for pattern matching (no external dependencies).
@@ -174,7 +174,7 @@ for line in sys.stdin:
 case "${1:-}" in
     -h|--help)
         cat <<'EOF'
-Impossible OS -- code style linter
+FarfaOS 64 -- code style linter
 
 Usage:
   bash scripts/lint.sh                    Lint full repo (default scope)
@@ -278,7 +278,7 @@ if [ ${#FILES[@]} -eq 0 ]; then
 fi
 
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- Code Style Linter${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- Code Style Linter${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo -e "  ${DIM}Checking ${#FILES[@]} files...${NC}"
 echo ""

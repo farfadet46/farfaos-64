@@ -38,7 +38,7 @@ CADENCE="${OVERNIGHT_CADENCE:-$HOME/cadence/bin/cadence}"
 if [ -x "$CADENCE" ]; then
   # deadline: 50 s, inside supervisor.py's 60 s wait on this script.
   if (cd "$(dirname "$CADENCE")/.." && timeout 50 "$CADENCE" telegram say --from oliver-grant \
-        "Impossible OS run ($LEVEL)"$'\n\n'"$MESSAGE ($STAMP)") >/dev/null 2>&1; then
+        "FarfaOS 64 run ($LEVEL)"$'\n\n'"$MESSAGE ($STAMP)") >/dev/null 2>&1; then
     echo "notify: sent by Oliver on Telegram"
   else
     echo "notify: Oliver's Telegram send failed (ignored)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-qemu-kvm.sh -- Launch Impossible OS under QEMU with KVM acceleration
+# run-qemu-kvm.sh -- Launch FarfaOS 64 under QEMU with KVM acceleration
 #
 # Purpose: Forces QEMU to use KVM hardware acceleration. This makes the
 #          OS detect a KVM hypervisor via CPUID and select LAPIC as
@@ -74,7 +74,7 @@ fi
 cp "$OVMF_VARS" "$OVMF_VARS_CP"
 
 echo "══════════════════════════════════════════════════"
-echo "  Impossible OS -- QEMU KVM (Hardware Accelerated)"
+echo "  FarfaOS 64 -- QEMU KVM (Hardware Accelerated)"
 echo "══════════════════════════════════════════════════"
 echo "  Accelerator : KVM"
 echo "  Resolution  : ${XRES}×${YRES}"

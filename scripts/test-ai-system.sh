@@ -815,7 +815,7 @@ check_copilot_retired() {
 # ============================================================================
 # Run all checks
 # ============================================================================
-[ "$QUIET" = "0" ] && echo -e "${CYAN}Impossible OS -- AI workflow regression pack${NC}"
+[ "$QUIET" = "0" ] && echo -e "${CYAN}FarfaOS 64 -- AI workflow regression pack${NC}"
 [ "$QUIET" = "0" ] && echo -e "${DIM}Covering TODO-02 §1-§8 doctrine, catalog, hierarchy, and policy surfaces.${NC}"
 
 if [ "$ZERO_TRAILERS_ONLY" = 1 ]; then

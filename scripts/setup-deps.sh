@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# setup-deps.sh -- Install all system dependencies for building Impossible OS
+# setup-deps.sh -- Install all system dependencies for building FarfaOS 64
 #
 # Detects the Linux distribution and installs the required packages.
 # Idempotent: running twice changes nothing.
@@ -39,7 +39,7 @@ detect_distro() {
 
 DISTRO=$(detect_distro)
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- Dependency Installer${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- Dependency Installer${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo ""
 

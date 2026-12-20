@@ -387,7 +387,7 @@ IXFS_PART_BYTES=$(( (IXFS_LBA_LAST - IXFS_LBA_FIRST + 1) * SECTOR ))
 "$IXFS_TOOL" \
     -o "$OUT_IMG" \
     -s "$IXFS_PART_BYTES" \
-    -l "Impossible OS" \
+    -l "FarfaOS 64" \
     --offset $(( IXFS_LBA_FIRST * SECTOR )) \
     --populate "$SYSROOT_STAGE" >/dev/null
 

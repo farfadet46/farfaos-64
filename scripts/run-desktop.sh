@@ -141,16 +141,16 @@ install_shortcuts() {
   [ -n "$desktop" ] || { echo "could not find the Windows desktop folder" >&2; return 1; }
   if ! icons="$(install_icons)"; then
     icons=""
-    echo "the Impossible OS icons could not be made (needs rsvg-convert and python3): using the WSL icon" >&2
+    echo "the FarfaOS 64 icons could not be made (needs rsvg-convert and python3): using the WSL icon" >&2
   fi
   local verb name tip args
   for verb in watch start stop "${TERMINAL_ENGINES[@]/#/terminal-}"; do
     args="$verb"
     case "$verb" in
-      watch) name="Impossible OS - Watch run"; tip="Attach to the Impossible OS run (detach: Ctrl-b d)" ;;
-      start) name="Impossible OS - Start run"; tip="Start or resume the Impossible OS run, then attach" ;;
-      stop)  name="Impossible OS - Stop run";  tip="Stop the Impossible OS run (asks first)" ;;
-      terminal-*) args="terminal ${verb#terminal-}"; name="Impossible OS Terminal ($(terminal_label "${verb#terminal-}"))"
+      watch) name="FarfaOS 64 - Watch run"; tip="Attach to the FarfaOS 64 run (detach: Ctrl-b d)" ;;
+      start) name="FarfaOS 64 - Start run"; tip="Start or resume the FarfaOS 64 run, then attach" ;;
+      stop)  name="FarfaOS 64 - Stop run";  tip="Stop the FarfaOS 64 run (asks first)" ;;
+      terminal-*) args="terminal ${verb#terminal-}"; name="FarfaOS 64 Terminal ($(terminal_label "${verb#terminal-}"))"
                   tip="Open or attach to your own session beside the run (detach: Ctrl-b d)" ;;
     esac
     if [ -n "$icons" ]; then icon="$icons\\impossible-os-$verb.ico,0"; else icon='%SystemRoot%\System32\wsl.exe,0'; fi

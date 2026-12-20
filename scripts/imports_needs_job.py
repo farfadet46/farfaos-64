@@ -895,7 +895,7 @@ def render_units(
     path_line = f"Environment={_escape_systemd_env_value(f'PATH={Path.home()}/.local/bin:{Path.home()}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin')}"
     service = "\n".join([
         "[Unit]",
-        "Description=Impossible OS automatic program and SDK needs filing job",
+        "Description=FarfaOS 64 automatic program and SDK needs filing job",
         "",
         "[Service]",
         "Type=oneshot",
@@ -906,7 +906,7 @@ def render_units(
     ])
     timer = "\n".join([
         "[Unit]",
-        "Description=Run Impossible OS needs filing job every 3 minutes",
+        "Description=Run FarfaOS 64 needs filing job every 3 minutes",
         "",
         "[Timer]",
         "OnBootSec=1min",

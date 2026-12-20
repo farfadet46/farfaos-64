@@ -13,7 +13,7 @@ override TODO_GRAPH_MD := $(value TODO_GRAPH_MD)
 export TODO_GRAPH_MD
 
 # ============================================================================
-# Impossible OS — Root Makefile
+# FarfaOS 64 — Root Makefile
 # Target: x86-64, UEFI/GPT/ESP only (alt-boot policy = unsupported)
 # ============================================================================
 
@@ -561,7 +561,7 @@ GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_
 # graph -- ORDERED ahead of compilation, which a sibling prerequisite never was
 # under -j. Keeping both would run the 0.835s check twice per build.
 all: _increment_build assets kernel userland uefi-boot boot-info-abi post16-manifest system-disk
-	@echo "[VERSION] Impossible OS v$(VERSION_RAW).$(BUILD_NUMBER) ($(GIT_BRANCH)@$(GIT_HASH), $(BUILD_TIME))"
+	@echo "[VERSION] FarfaOS 64 v$(VERSION_RAW).$(BUILD_NUMBER) ($(GIT_BRANCH)@$(GIT_HASH), $(BUILD_TIME))"
 
 ## assets: Unified asset pipeline — validate + generate headers + populate sysroot
 assets: validate-assets os-logo bsod-icon boot-font sysroot-fonts sysroot-wallpapers sysroot-cursors sysroot-icons
@@ -1190,7 +1190,7 @@ $(SYSROOT)/.dirs-stamp:
 	@mkdir -p $(SYSROOT)/Recycle
 	@mkdir -p "$(SYSROOT)/Program Files"
 	@mkdir -p $(SYSROOT)/tests
-	@echo -n "Hello from Impossible OS!" > $(SYSROOT)/hello.txt
+	@echo -n "Hello from FarfaOS 64!" > $(SYSROOT)/hello.txt
 	@echo -n "IXFS root filesystem" > $(SYSROOT)/readme.txt
 	@touch $@
 	@echo "[SYSROOT] Directory tree created"
@@ -1521,10 +1521,10 @@ $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
 	@mkdir -p $(BUILD_DIR)/sysroot/Impossible/System/Logs/Serial
 	@cp $(BUILD_DIR)/kernel.sym $(BUILD_DIR)/sysroot/Impossible/System/kernel.sym
 	. $@.new.info && $(BUILD_DIR)/tools/mkfs-ixfs \
-		-o $@.new -s $$IXFS_SIZE -l "Impossible OS" \
+		-o $@.new -s $$IXFS_SIZE -l "FarfaOS 64" \
 		--offset $$IXFS_OFFSET --populate $(BUILD_DIR)/sysroot
 	. $@.new.info && $(BUILD_DIR)/tools/mkfs-ixfs \
-		-o $@.new -s $$IXFS_B_SIZE -l "Impossible OS" \
+		-o $@.new -s $$IXFS_B_SIZE -l "FarfaOS 64" \
 		--offset $$IXFS_B_OFFSET --populate $(BUILD_DIR)/sysroot
 	@# Step 4: Recovery partition (FAT32, so the firmware can later load the
 	@# recovery.exe UEFI app). Populated now with kernel.bak = the last

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-shim.sh -- Clone and build rhboot/shim v16.1 with Impossible OS VENDOR_CERT_FILE.
+# build-shim.sh -- Clone and build rhboot/shim v16.1 with FarfaOS 64 VENDOR_CERT_FILE.
 #
 # Usage:
 #   bash scripts/build-shim.sh
@@ -23,7 +23,7 @@ MOK_CER="$REPO_ROOT/keys/MOK.cer"
 SHIM_VERSION="16.1"
 SHIM_URL="https://github.com/rhboot/shim.git"
 
-echo "[SHIM] Building rhboot/shim v${SHIM_VERSION} with Impossible OS MOK.cer"
+echo "[SHIM] Building rhboot/shim v${SHIM_VERSION} with FarfaOS 64 MOK.cer"
 
 # Check prerequisites
 if [ ! -f "$MOK_CER" ]; then

@@ -96,7 +96,7 @@ _VERSION_PROBE_TIMEOUT_S = 5.0
 _PSES_DISCOVERY_TIMEOUT_S = 8.0
 _INITIALIZE_TIMEOUT_S = 30.0
 
-_HOST_NAME = "Impossible OS LSP-MCP Bridge"
+_HOST_NAME = "FarfaOS 64 LSP-MCP Bridge"
 _HOST_PROFILE_ID = "io.impossible.lsp-mcp-bridge"
 _HOST_VERSION = "1.0"
 _LOG_LEVEL = "Normal"

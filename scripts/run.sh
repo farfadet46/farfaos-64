@@ -79,7 +79,7 @@ install_autostart() {
   tmp="$(mktemp "$unit.XXXXXX")" || { echo "note: could not write the boot service, so it was not updated"; return 0; }
   {
     echo "[Unit]"
-    echo "Description=Impossible OS run: resume at boot if it was live"
+    echo "Description=FarfaOS 64 run: resume at boot if it was live"
     echo "After=default.target"
     echo "# An interrupted resume is retried with a growing delay, at most ten times an hour."
     echo "StartLimitIntervalSec=3600"

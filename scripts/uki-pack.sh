@@ -72,10 +72,10 @@ done
 OSREL="$(mktemp "${TMPDIR:-/tmp}/uki-osrel.XXXXXX")"
 trap 'rm -f "$OSREL"' EXIT
 cat > "$OSREL" <<'OSEOF'
-NAME="Impossible OS"
+NAME="FarfaOS 64"
 ID=impossible-os
 VERSION_ID="0.1"
-PRETTY_NAME="Impossible OS (UKI)"
+PRETTY_NAME="FarfaOS 64 (UKI)"
 OSEOF
 
 ARGS=(

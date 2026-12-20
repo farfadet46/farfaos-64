@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What Impossible OS imports from the repositories beside it (todo/imports.json).
+"""What FarfaOS 64 imports from the repositories beside it (todo/imports.json).
 
     python3 scripts/imports.py --check    lint Check 42: judges the git index
     python3 scripts/imports.py --list     every source and where it is imported
@@ -1110,7 +1110,7 @@ def _propose_locked(root, name, title, *, gdir):
                         proposal = outside(
                             "gh", "pr", "create", "--repo", f"rizonesoft/{source['repository']}",
                             "--head", resumed["branch"], "--base", "main", "--title", title,
-                            "--body", f"Changed in Impossible OS ({source['path']}), from {source['commit'][:12]}.",
+                            "--body", f"Changed in FarfaOS 64 ({source['path']}), from {source['commit'][:12]}.",
                             cwd=root,
                         ).splitlines()[-1]
                         _save_pending_proposal({**resumed, "proposal": proposal})
@@ -1142,7 +1142,7 @@ def _propose_locked(root, name, title, *, gdir):
             _save_pending_proposal(pending_rec)
             outside("git", "-C", there, "push", "-q", "origin", branch, env=here)
             proposal = outside("gh", "pr", "create", "--repo", f"rizonesoft/{source['repository']}", "--head", branch, "--base", "main", "--title", title,
-                               "--body", f"Changed in Impossible OS ({source['path']}), from {source['commit'][:12]}.", cwd=there).splitlines()[-1]
+                               "--body", f"Changed in FarfaOS 64 ({source['path']}), from {source['commit'][:12]}.", cwd=there).splitlines()[-1]
             _save_pending_proposal({**pending_rec, "proposal": proposal})
         # Re-acquire short ledger lock to reload the latest effective ledger and merge ONLY this source's open entry.
         with _ledger_tx_lock(root, gdir=gdir):

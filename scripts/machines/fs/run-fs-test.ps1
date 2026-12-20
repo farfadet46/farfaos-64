@@ -1,4 +1,4 @@
-# run-fs-test.ps1 -- Launch Impossible OS with a filesystem test disk
+# run-fs-test.ps1 -- Launch FarfaOS 64 with a filesystem test disk
 #
 # Attaches a test disk image on AHCI port 1 alongside the system disk
 # on port 0. The kernel auto-detects the filesystem and runs self-tests
@@ -50,7 +50,7 @@ $SERIAL_LOG  = Join-Path $BuildDir "test-disks\$Disk-serial.log"
 
 # --- Build (optional) ---
 if ($Build) {
-    Write-Host "Building Impossible OS in WSL2..." -ForegroundColor Yellow
+    Write-Host "Building FarfaOS 64 in WSL2..." -ForegroundColor Yellow
     & wsl.exe bash -c "cd '$WSL_PROJECT' && bash scripts/build.sh"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Build failed!" -ForegroundColor Red
@@ -108,7 +108,7 @@ if (-not (Get-Command $QEMU -ErrorAction SilentlyContinue)) {
 $diskSizeMB = [math]::Round((Get-Item $TEST_DISK).Length / 1MB, 1)
 $diskLabel  = $Disk.ToUpper()
 Write-Host '' -ForegroundColor Cyan
-Write-Host '  Impossible OS - Filesystem Test' -ForegroundColor Cyan
+Write-Host '  FarfaOS 64 - Filesystem Test' -ForegroundColor Cyan
 Write-Host '  ================================' -ForegroundColor Cyan
 Write-Host "  Filesystem:  $diskLabel" -ForegroundColor White
 Write-Host "  Test disk:   $TEST_DISK ($diskSizeMB MiB)" -ForegroundColor DarkGray

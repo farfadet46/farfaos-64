@@ -719,7 +719,7 @@ static void test_nt_volume_facts_of_c(void)
     TEST_ASSERT_EQ(vi->VolumeSerialNumber, info.serial, "its serial is the superblock's");
     TEST_ASSERT_EQ(vi->VolumeCreationTime, filetime_from_unix_seconds_checked(info.created_unix),
                    "and so is its creation time");
-    TEST_ASSERT(vi->VolumeLabelLength == 26u && vi->VolumeLabel[0] == 'I' && vi->VolumeLabel[12] == 'S',
+    TEST_ASSERT(vi->VolumeLabelLength == 20u && vi->VolumeLabel[0] == 'F' && vi->VolumeLabel[9] == '4',
                 "its label is the one mkfs gave it");
     __builtin_memset(vb, 0xAB, sizeof(vb));
     TEST_ASSERT_EQ((uint64_t)ssdt_dispatch(SSDT_NtQueryVolumeInformationFile, (uint64_t)dh, (uint64_t)&iosb,
@@ -727,8 +727,8 @@ static void test_nt_volume_facts_of_c(void)
                                            __builtin_offsetof(FILE_FS_VOLUME_INFORMATION, VolumeLabel) + 6u,
                                            FileFsVolumeInformation, 0),
                    (uint64_t)STATUS_BUFFER_OVERFLOW, "a buffer short of the label is an overflow");
-    TEST_ASSERT(vi->VolumeLabelLength == 26u && vi->VolumeLabel[0] == 'I' && vi->VolumeLabel[1] == 'm' &&
-                    vi->VolumeLabel[2] == 'p',
+    TEST_ASSERT(vi->VolumeLabelLength == 20u && vi->VolumeLabel[0] == 'F' && vi->VolumeLabel[1] == 'a' &&
+                    vi->VolumeLabel[2] == 'r',
                 "that names the whole label's length, and writes its first three letters");
     TEST_ASSERT_EQ(iosb.Information, (uint64_t)(__builtin_offsetof(FILE_FS_VOLUME_INFORMATION, VolumeLabel) + 6u),
                    "and replies with what fit");

@@ -69,7 +69,7 @@ if [ ! -f "$KERNEL" ]; then
 fi
 
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- Size Report${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- Size Report${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo ""
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# write-usb.sh -- Write Impossible OS to a USB flash drive (Linux/WSL)
+# write-usb.sh -- Write FarfaOS 64 to a USB flash drive (Linux/WSL)
 #
 # Writes the raw system-disk.img directly to a USB block device.
 # The image already contains a GPT partition table with EFI + System + Logs.
@@ -88,7 +88,7 @@ IMG_SIZE=$(stat -c%s "$DISK_IMG")
 IMG_SIZE_MB=$((IMG_SIZE / 1048576))
 
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- USB Writer (Linux)${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- USB Writer (Linux)${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo ""
 echo -e "  ${DIM}Image: $DISK_IMG (${IMG_SIZE_MB} MB)${NC}"
@@ -205,7 +205,7 @@ done
 
 # ---- Unmount any mounted partitions ----
 echo ""
-echo -e "${CYAN}Writing Impossible OS to USB...${NC}"
+echo -e "${CYAN}Writing FarfaOS 64 to USB...${NC}"
 echo ""
 
 echo -e "  ${DIM}[1/4] Unmounting partitions on $TARGET_DEV...${NC}"
@@ -314,5 +314,5 @@ echo -e "  ${CYAN}To boot:${NC}"
 echo -e "  ${DIM}1. Insert USB into target machine${NC}"
 echo -e "  ${DIM}2. Enter BIOS/UEFI boot menu (usually F12, F2, or Del)${NC}"
 echo -e "  ${DIM}3. Select the USB drive (UEFI mode)${NC}"
-echo -e "  ${DIM}4. Impossible OS should boot!${NC}"
+echo -e "  ${DIM}4. FarfaOS 64 should boot!${NC}"
 echo ""

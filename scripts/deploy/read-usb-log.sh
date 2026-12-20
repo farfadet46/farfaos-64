@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# read-usb-log.sh -- Read boot logs from Impossible OS USB drive
+# read-usb-log.sh -- Read boot logs from FarfaOS 64 USB drive
 #
 # After booting on real hardware, the Logs partition (3rd partition)
 # contains debug.log and hardware information. This script mounts it
@@ -32,7 +32,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- USB Log Reader${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- USB Log Reader${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo ""
 
@@ -109,7 +109,7 @@ echo -e "  ${DIM}Mounting read-only...${NC}"
 
 if ! mount -t vfat -o ro "$LOGS_PART" "$MOUNT_DIR" 2>/dev/null; then
     echo -e "${RED}✗ Failed to mount $LOGS_PART${NC}"
-    echo -e "${YELLOW}  Is this an Impossible OS USB drive?${NC}"
+    echo -e "${YELLOW}  Is this an FarfaOS 64 USB drive?${NC}"
     rmdir "$MOUNT_DIR" 2>/dev/null || true
     exit 1
 fi

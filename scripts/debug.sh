@@ -111,7 +111,7 @@ cat >> "$GDB_INIT" << 'GDBEOF'
 
 echo \n
 echo ╔══════════════════════════════════════════════════╗\n
-echo ║  GDB connected to Impossible OS kernel          ║\n
+echo ║  GDB connected to FarfaOS 64 kernel          ║\n
 echo ║                                                  ║\n
 echo ║  Type 'c' to continue booting                   ║\n
 echo ║  Type 'bt' for backtrace                        ║\n
@@ -123,7 +123,7 @@ GDBEOF
 
 # ---- Banner ----
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- GDB Debug Session${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- GDB Debug Session${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo ""
 echo -e "  ${DIM}Kernel:  $KERNEL_ELF${NC}"

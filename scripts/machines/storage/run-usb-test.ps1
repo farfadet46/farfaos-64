@@ -1,4 +1,4 @@
-# run-usb-test.ps1 -- Launch Impossible OS with xHCI + USB mass storage test disk
+# run-usb-test.ps1 -- Launch FarfaOS 64 with xHCI + USB mass storage test disk
 #
 # Attaches a 64 MiB FAT32 USB disk via an emulated xHCI controller alongside
 # the regular AHCI system disk. Use this to develop and test the xHCI + USB MSC
@@ -44,7 +44,7 @@ $VARS_DEST   = Join-Path $env:TEMP "OVMF_VARS_4M_usb.fd"
 
 # --- Build (optional) ---
 if ($Build) {
-    Write-Host "Building Impossible OS in WSL2..." -ForegroundColor Yellow
+    Write-Host "Building FarfaOS 64 in WSL2..." -ForegroundColor Yellow
     & wsl.exe bash -c "cd '$WSL_PROJECT' && bash scripts/build.sh"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Build failed!" -ForegroundColor Red
@@ -97,7 +97,7 @@ if (-not (Get-Command $QEMU -ErrorAction SilentlyContinue)) {
 # --- Display test info ---
 $diskSizeMB = [math]::Round((Get-Item $USB_DISK).Length / 1MB, 1)
 Write-Host '' -ForegroundColor Cyan
-Write-Host '  Impossible OS - USB xHCI Test' -ForegroundColor Cyan
+Write-Host '  FarfaOS 64 - USB xHCI Test' -ForegroundColor Cyan
 Write-Host '  ==============================' -ForegroundColor Cyan
 Write-Host "  USB disk:    $USB_DISK ($diskSizeMB MiB, FAT32)" -ForegroundColor DarkGray
 Write-Host "  Controller:  xHCI (qemu-xhci)" -ForegroundColor DarkGray

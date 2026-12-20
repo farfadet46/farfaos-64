@@ -575,7 +575,7 @@ PYEOF
 emit_prose() {
     echo ""
     echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-    echo -e "${CYAN}  Impossible OS -- Tooling Doctor${NC}"
+    echo -e "${CYAN}  FarfaOS 64 -- Tooling Doctor${NC}"
     echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
     echo ""
     local last_group=""
