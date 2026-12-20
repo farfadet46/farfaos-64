@@ -332,7 +332,7 @@ Color Picker is developed in its own repository and proved on Windows. This sect
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                                       | 🐧 Linux                            | 🚀 FarfaOS 64                                                  |
+| ⭐  | Feature                                           | 🪟 Win11                                       | 🐧 Linux                            | 🚀 FarfaOS 64                                                     |
 | --- | ------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
 | 💎  | Calendar with recurring events + ICS export       | ✅ Outlook/Calendar (RRULE, ICS import/export) | ✅ GNOME Calendar / KOrganizer      | ⬜ §1 -- daily/weekly/monthly/yearly RRULE, RFC 5545 ICS          |
 | 💎  | Sticky Notes with always-on-top restore           | ✅ Sticky Notes (syncs OneDrive)               | ✅ KNotes / GNOME Notes             | ⬜ §2 -- colored WM_FLAG_ALWAYS_ON_TOP windows, Registry persist, |

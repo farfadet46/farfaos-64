@@ -283,7 +283,7 @@ The quick settings Airplane mode tile needs one owner that switches every radio 
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                                                           | 🐧 Linux                                            | 🚀 FarfaOS 64                                                 |
+| ⭐  | Feature                                        | 🪟 Win11                                                           | 🐧 Linux                                            | 🚀 FarfaOS 64                                                    |
 | --- | ---------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- | ---------------------------------------------------------------- |
 | ⭐  | WiFi driver vtable                             | ❌ NDIS 6.x miniport DDI --                                        | ❌ `mac80211` + `cfg80211` -- two-layer             | ⬜ §1 -- 7-function vtable, `wifi_manager.c` singleton, no       |
 | 💎  | Realtek RTL8188/8192 USB WiFi                  | ✅ `rtwlane.sys` inbox; some via WU                                | ✅ `rtl8xxxu.c`; embedded firmware; USB bulk        | ⬜ §4 -- firmware embed, USB control upload,                     |

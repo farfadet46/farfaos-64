@@ -66,7 +66,7 @@ title: "TODO-09 -- C/C++ Compiler & SDK"
 | 1   | SDK C headers (`impossible.h` + subsystem headers)        | `[Sonnet]` | TODO-08 §5        | ⭐   |
 | 2   | SDK GUI headers (`window.h`, `gdi.h`, `controls.h`, etc.) | `[Sonnet]` | TODO-08 §10–11,13 | 💎   |
 | 3   | SDK import libraries (`kernel32.lib`, `user32.lib`, etc.) | `[Sonnet]` | §1–2              | 💎   |
-| 4   | Cross-compile TCC for FarfaOS 64                       | `[Opus]`   | §1–3, TODO-08 §4  | 💎   |
+| 4   | Cross-compile TCC for FarfaOS 64                          | `[Opus]`   | §1–3, TODO-08 §4  | 💎   |
 | 5   | Install TCC on OS disk image                              | `[Sonnet]` | §4                | 💎   |
 | 6   | TCC self-hosting tests                                    | `[Sonnet]` | §5                | 💎   |
 | 7   | TCC IxUI integration                                      | `[Sonnet]` | §6, TODO-08 §13   | ⭐   |
@@ -291,7 +291,7 @@ Packages the SDK for host cross-compilation and pre-installs it on the OS disk i
 ## OS Comparison
 
 
-| ⭐  | Feature                                              | 🪟 Win11                         | 🐧 Linux                    | 🚀 FarfaOS 64                              |
+| ⭐  | Feature                                              | 🪟 Win11                         | 🐧 Linux                    | 🚀 FarfaOS 64                                 |
 | --- | ---------------------------------------------------- | -------------------------------- | --------------------------- | --------------------------------------------- |
 | 💎  | Native C compiler on OS                              | ✅ MSVC                          | ✅ GCC/Clang                | ⬜ TCC natively, self-hosting                 |
 | 💎  | GCC/Clang C++ compiler                               | ✅ MSVC C++                      | ✅ GCC/Clang                | ⬜ §11 -- (long-term, )                       |

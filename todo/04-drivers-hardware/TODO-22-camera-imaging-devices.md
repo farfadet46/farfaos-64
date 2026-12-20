@@ -103,7 +103,7 @@ title: "TODO-22 -- Camera, Video Capture & Imaging Devices"
 
 ## OS Comparison
 
-| Priority  | Feature          | Windows             | Linux         | FarfaOS 64 |
+| Priority  | Feature          | Windows             | Linux         | FarfaOS 64    |
 | --------- | ---------------- | ------------------- | ------------- | ------------- |
 | Parity    | UVC webcam       | usbvideo.sys        | uvcvideo      | TODO-22 §2-§3 |
 | Parity    | Privacy controls | Camera Frame Server | v4l2 controls | TODO-22 §4    |

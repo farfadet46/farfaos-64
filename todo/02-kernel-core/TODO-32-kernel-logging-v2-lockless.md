@@ -219,7 +219,7 @@ Ship v2 alongside v1 behind a build-time flag (`KLOG_V2=1`) until benchmarks pro
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                    | 🐧 Linux                                  | 🚀 FarfaOS 64               |
+| ⭐  | Feature                           | 🪟 Win11                    | 🐧 Linux                                  | 🚀 FarfaOS 64                  |
 | --- | --------------------------------- | --------------------------- | ----------------------------------------- | ------------------------------ |
 | ⭐  | Lockless per-CPU enqueue          | ⚠️ ETW per-CPU, ring-lock   | ⚠️ printk 5.10+ lockless, one shared ring | ⬜ §1, §2 (SPSC)               |
 | ⭐  | Fail-proof FATAL guarantee        | ⚠️ ETW can drop hi-rate     | ⚠️ printk_emergency only                  | ⬜ §4 (dedicated emergency)    |

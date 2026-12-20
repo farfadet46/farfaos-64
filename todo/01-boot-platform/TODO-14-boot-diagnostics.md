@@ -752,7 +752,7 @@ Two earlier drafts of this paragraph were wrong and both errors are recorded her
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                  | 🐧 Linux                  | 🚀 FarfaOS 64                     |
+| ⭐  | Feature                    | 🪟 Win11                  | 🐧 Linux                  | 🚀 FarfaOS 64                        |
 | --- | -------------------------- | ------------------------- | ------------------------- | ------------------------------------ |
 | 💎  | Boot POST codes            | ✅ Firmware boot mgr      | ✅ BIOS POST codes        | ✅ §1 §3 POST port 80 + FB hex       |
 | 💎  | Named boot progress        | ✅ ETW boot trace         | ✅ dmesg systemd-analyze  | ✅ §2 serial STAGE ms lines          |

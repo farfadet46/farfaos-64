@@ -3506,7 +3506,7 @@ A closed section is never opened again, so an unfinished item in it happens only
 
 ## OS Comparison
 
-| ⭐  | Feature                                                               | 🪟 Win11                | 🐧 Linux                            | 🚀 FarfaOS 64                                                                 |
+| ⭐  | Feature                                                               | 🪟 Win11                | 🐧 Linux                            | 🚀 FarfaOS 64                                                                    |
 | --- | --------------------------------------------------------------------- | ----------------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
 | 💎  | Structured ownership metadata                                         | ⚠️ CODEOWNERS           | ✅ MAINTAINERS + get_maintainer.pl  | ✅ §1 frontmatter on 223/223 TODOs (§5)                                          |
 | ⭐  | Cross-file dependency graph                                           | ❌ Project boards (DB)  | ❌ Ad hoc cover letters             | ✅ §2 generator + JSON cache (0.4s)                                              |

@@ -348,7 +348,7 @@ Provides the cross-compilation toolchain for targeting FarfaOS 64 from a host Li
 ## OS Comparison
 
 
-| ⭐  | Feature                                                 | 🪟 Win11                 | 🐧 Linux                      | 🚀 FarfaOS 64                               |
+| ⭐  | Feature                                                 | 🪟 Win11                 | 🐧 Linux                      | 🚀 FarfaOS 64                                  |
 | --- | ------------------------------------------------------- | ------------------------ | ----------------------------- | ---------------------------------------------- |
 | 💎  | Console API                                             | ✅ Win32                 | ✅ POSIX tty                  | ⬜ routes to terminal emulator                 |
 | 💎  | Process management                                      | ✅ Win32                 | ✅ `fork`/`waitpid`           | ⬜ wraps native task scheduler                 |

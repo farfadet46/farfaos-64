@@ -206,7 +206,7 @@ The shell and the Win32 icon APIs need one path that returns an application's ic
 ## OS Comparison
 
 
-| ⭐  | Feature                         | 🪟 Win11                                         | 🐧 Linux                                                          | 🚀 FarfaOS 64                                                        |
+| ⭐  | Feature                         | 🪟 Win11                                         | 🐧 Linux                                                          | 🚀 FarfaOS 64                                                           |
 | --- | ------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | 💎  | Extension-to-app mapping        | ✅ Win32 HKCR; Shell `ShellExecuteEx`; prog_id   | ✅ XDG MIME types (`xdg-open`, `mimeapps.list`);                  | ⬜ §1 -- `RegGetValue(HKCR, ...)` prog_id chain; `icon_for_extension()` |
 | 💎  | First-boot default associations | ✅ Windows ships with all default                | ✅ Distro ships `mimeapps.list`; `update-mime-database` on        | ⬜ §2 -- `FileAssocsInit` guard flag; 12-entry static                   |

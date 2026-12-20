@@ -267,7 +267,7 @@ Every display gets its own taskbar, as in Windows 11 (filed when the parity inve
 ## OS Comparison
 
 
-| ⭐  | Feature             | 🪟 Win11                                                                | 🐧 Linux                                                | 🚀 FarfaOS 64                                            |
+| ⭐  | Feature             | 🪟 Win11                                                                | 🐧 Linux                                                | 🚀 FarfaOS 64                                               |
 | --- | ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
 | 💎  | Window list         | ✅ Centred icon buttons, running indicator pills,                       | ✅ GNOME dash-to-panel, KDE task manager;               | ⬜ §1 -- `taskbar_entry_t` 64-slot array; indicator pill    |
 | 💎  | Button context menu | ✅ Right-click taskbar button → window                                  | ✅ KDE right-click task; GNOME extension;               | ⬜ §2 -- uses `context_menu_show()` (TODO-09 §1); virtual   |

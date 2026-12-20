@@ -248,7 +248,7 @@ The Network location in File Explorer has nothing to show: there is no discovery
 ## OS Comparison
 
 
-| ⭐  | Feature                                     | 🪟 Win11                                             | 🐧 Linux                                            | 🚀 FarfaOS 64                                                        |
+| ⭐  | Feature                                     | 🪟 Win11                                             | 🐧 Linux                                            | 🚀 FarfaOS 64                                                           |
 | --- | ------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | 💎  | FTP client                                  | ✅ `ftp.exe` CLI; File Explorer `ftp://`;            | ✅ `ftp`/`lftp`; File Manager `ftp://` via          | ⬜ §1 -- `ftp_session_t` API; PASV mode; binary/ASCII                   |
 | 💎  | FTP shell + GUI                             | ✅ `ftp.exe` interactive; Windows Explorer drag-drop | ✅ `ftp`/`lftp` interactive; GNOME/KDE file manager | ⬜ §2 -- glob matching; `wget ftp://` anonymous                         |

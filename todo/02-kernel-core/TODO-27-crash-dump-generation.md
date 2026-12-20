@@ -362,7 +362,7 @@ Windows 11 exposes multiple crash-dump settings (small, kernel, complete, automa
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11        | 🐧 Linux         | 🚀 FarfaOS 64 |
+| ⭐  | Feature                 | 🪟 Win11        | 🐧 Linux         | 🚀 FarfaOS 64    |
 | --- | ----------------------- | --------------- | ---------------- | ---------------- |
 | 💎  | Text panic log          | ✅ Event log    | ✅ dmesg journal | ✅ crashdump.log |
 | 💎  | STOP bugcheck codes     | ✅ Full codes   | ❌ OOPS differs  | ✅ Done §1       |
@@ -376,7 +376,7 @@ Windows 11 exposes multiple crash-dump settings (small, kernel, complete, automa
 | 💎  | Dump archive rotate     | ✅ Minidump dir | ⚠️ distro        | ⬜ §8            |
 | 💎  | WinDbg open same file   | ✅ Yes          | ❌ ELF no        | ⬜ §5            |
 | 💎  | LZ4 compression         | ❌ Xpress       | ✅ makedumpfile  | ⬜ §6            |
-| ⭐  | FarfaOS 64Info stream | ❌ None         | ❌ None          | ✅ Done §4       |
+| ⭐  | FarfaOS 64Info stream   | ❌ None         | ❌ None          | ✅ Done §4       |
 | ⭐  | dmpanalyze compare      | ❌ Portal       | ❌ None          | ⬜ §9            |
 | 💎  | Active memory dump      | ✅ Win10+       | ❌ None          | ⬜ §6            |
 | 💎  | Automatic memory dump   | ✅ Pagefile     | ❌ N/A           | ⬜ §10 doc       |

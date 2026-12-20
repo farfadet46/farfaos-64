@@ -183,7 +183,7 @@ Browser is developed in its own repository and proved on Windows. This section b
 ## OS Comparison
 
 
-| ⭐  | Feature                                     | 🪟 Win11                            | 🐧 Linux                         | 🚀 FarfaOS 64                        |
+| ⭐  | Feature                                     | 🪟 Win11                            | 🐧 Linux                         | 🚀 FarfaOS 64                           |
 | --- | ------------------------------------------- | ----------------------------------- | -------------------------------- | --------------------------------------- |
 | 💎  | HTTP/HTTPS page fetch                       | ✅ Edge/WebView2                    | ✅ Firefox/Chrome                | ⬜ `https_get()`                        |
 | 💎  | HTML renderer                               | ✅ Blink engine                     | ✅ Gecko/Blink                   | ⬜ custom or NetSurf port               |

@@ -311,7 +311,7 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
 ## OS Comparison
 
 
-| ⭐  | Feature                               | 🪟 Win11                              | 🐧 Linux                                     | 🚀 FarfaOS 64                                                      |
+| ⭐  | Feature                               | 🪟 Win11                              | 🐧 Linux                                     | 🚀 FarfaOS 64                                                         |
 | --- | ------------------------------------- | ------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | ARM64 (AArch64) port                  | ✅ Windows 11 ARM runs natively       | ✅ Linux ARM64 is tier-1; ships              | ⬜ §3 -- §6; research spike first; ARM64                              |
 | 💎  | RISC-V port                           | ✅ Windows on RISC-V: announced but   | ✅ Linux RISC-V is tier-2; mainline          | ⬜ §4 -- RV64GC second port; shared arch                              |

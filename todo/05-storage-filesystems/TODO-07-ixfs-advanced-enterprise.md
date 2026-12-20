@@ -406,7 +406,7 @@ Shipped under the boot section's rounds 50 to 56 and reviewed here from now on: 
 ## OS Comparison
 
 
-| ⭐  | Feature                                                  | 🪟 Win11                                                       | 🐧 Linux                                                                    | 🚀 FarfaOS 64                                                             |
+| ⭐  | Feature                                                  | 🪟 Win11                                                       | 🐧 Linux                                                                    | 🚀 FarfaOS 64                                                                |
 | --- | -------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 💎  | Sparse files                                             | ✅ NTFS sparse; `FSCTL_SET_SPARSE`; `DeviceIoControl`          | ✅ All major FS; `lseek(SEEK_HOLE/DATA)`; `fallocate(FALLOC_FL_PUNCH_HOLE)` | ⬜ §1 -- hole extent type in extent                                          |
 | ⭐  | Real-time journal-batched TRIM + SSD auto-detect         | ⚠️ NTFS TRIM: scheduled once/week by                           | ⚠️ `ext4` `discard` mount flag real-time,                                   | ⬜ §2 -- batched in txn commit, coalesced,                                   |

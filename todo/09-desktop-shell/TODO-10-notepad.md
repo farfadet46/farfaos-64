@@ -113,7 +113,7 @@ title: "TODO-10 -- Notepad Text Editor"
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                                 | 🐧 Linux                                    | 🚀 FarfaOS 64                                                     |
+| ⭐  | Feature                                            | 🪟 Win11                                                 | 🐧 Linux                                    | 🚀 FarfaOS 64                                                        |
 | --- | -------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
 | ⭐  | Gap buffer                                         | ✅ Notepad: undisclosed internal (likely piece           | ✅ gedit: piece table; Kate: custom         | ⬜ §1 -- `⭐` explicit gap buffer design                             |
 | 💎  | Text rendering                                     | ✅ Notepad: hardware-accelerated Direct2D rendering; GDI | ✅ gedit/Kate: Pango + Cairo; GLib;         | ⬜ §2 -- `ttf_draw_string()` per line; software rasterizer           |

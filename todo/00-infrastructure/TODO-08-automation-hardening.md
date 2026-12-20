@@ -2093,7 +2093,7 @@ The runner batches several sections' fixes into one commit per round, so every s
 
 ## OS Comparison
 
-| ⭐  | Feature                                 | 🪟 Win11    | 🐧 Linux       | 🚀 FarfaOS 64                                        |
+| ⭐  | Feature                                 | 🪟 Win11    | 🐧 Linux       | 🚀 FarfaOS 64                                           |
 | --- | --------------------------------------- | ----------- | -------------- | ------------------------------------------------------- |
 | 💎  | Cross-tool MCP server set               | ❌ N/A      | ❌ N/A         | ✅ §1 (Claude+Codex shared)                             |
 | 💎  | Hook + skill manifest                   | ❌ N/A      | ❌ N/A         | ✅ §7 (MANIFEST + audit)                                |

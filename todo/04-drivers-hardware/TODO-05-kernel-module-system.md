@@ -195,7 +195,7 @@ PnP syscalls (`NtPlugPlayControl`, device-enumeration) are exposed through the n
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                                                   | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                         |
+| ⭐  | Feature                                           | 🪟 Win11                                                   | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                            |
 | --- | ------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Kernel symbol export table                        | ✅ `HAL.dll` + `ntoskrnl.exe` export tables                | ✅ `EXPORT_SYMBOL` → `.kallsyms`; `ksym_lookup` via       | ⬜ §1 -- `EXPORT_SYMBOL` → `.ksymtab` linker section,                    |
 | 💎  | Loadable kernel module                            | ✅ `.sys` PE/COFF loaded by I/O                            | ✅ `insmod`/`modprobe`; ELF `.ko` with relocations        | ⬜ §4 -- `ET_REL` ELF loader, 4 reloc                                    |

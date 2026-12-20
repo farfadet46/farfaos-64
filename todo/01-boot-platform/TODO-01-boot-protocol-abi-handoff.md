@@ -1318,7 +1318,7 @@ Found while closing §29, across two rounds of its review. `pmm_mark_region_used
 
 ## OS Comparison
 
-| ⭐  | Feature                               | 🪟 Win11                                     | 🐧 Linux                                | 🚀 FarfaOS 64                                  |
+| ⭐  | Feature                               | 🪟 Win11                                     | 🐧 Linux                                | 🚀 FarfaOS 64                                     |
 | --- | ------------------------------------- | -------------------------------------------- | --------------------------------------- | ------------------------------------------------- |
 | 💎  | Versioned loader/kernel ABI           | ✅ LPB + extensions                          | ✅ boot_params + kernel_info            | ✅ §1-§8 full: contract + manifest + drift detect |
 | 💎  | Typed initrd and module handoff       | ✅ ramdisk + boot drivers                    | ✅ initrd + initramfs                   | ✅ §4 ABI + §5 producer/consumer shipped          |

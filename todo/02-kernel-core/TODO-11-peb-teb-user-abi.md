@@ -750,7 +750,7 @@ A 2-CPU `SUITE=exec` run halted at the FIRST user-mode binary with `[CRIT] sched
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11                  | 🐧 Linux                 | 🚀 FarfaOS 64                |
+| ⭐  | Feature                     | 🪟 Win11                  | 🐧 Linux                 | 🚀 FarfaOS 64                   |
 | --- | --------------------------- | ------------------------- | ------------------------ | ------------------------------- |
 | 💎  | Per-process env block       | ✅ PEB at gs:[0x60]       | ❌ argv/envp on stack    | ✅ §2+§5 PEB allocated          |
 | 💎  | Per-thread block (TEB)      | ✅ TEB at gs:[0x30]       | ⚠️ glibc pthread TLS     | ⚠️ §1+§6 task-level (-> §15)    |

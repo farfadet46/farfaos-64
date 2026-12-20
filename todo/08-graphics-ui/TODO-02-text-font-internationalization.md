@@ -407,7 +407,7 @@ A later pack adds, renames or retires families. The slot it arrives in is the up
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                 | 🚀 FarfaOS 64     |
+| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                 | 🚀 FarfaOS 64        |
 | --- | --------------------------------- | ----------------------- | ------------------------ | -------------------- |
 | 💎  | Font catalog + enumeration        | ✅ DirectWrite catalog  | ✅ Fontconfig + toolkit  | ⬜ Planned - §1      |
 | 💎  | Fallback + emoji/color fonts      | ✅ DirectWrite fallback | ✅ HarfBuzz/Pango stacks | ⬜ Planned - §2      |

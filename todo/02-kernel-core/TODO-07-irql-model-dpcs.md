@@ -714,7 +714,7 @@ Found during the TODO-26 §2 review (2026-09-04, adversarial + consistency legs 
 
 ## OS Comparison
 
-| ⭐  | Feature                        | 🪟 Win11                     | 🐧 Linux                      | 🚀 FarfaOS 64               |
+| ⭐  | Feature                        | 🪟 Win11                     | 🐧 Linux                      | 🚀 FarfaOS 64                  |
 | --- | ------------------------------ | ---------------------------- | ----------------------------- | ------------------------------ |
 | 💎  | IRQL / preemption levels       | ✅ KIRQL (PASSIVE→HIGH)      | ✅ preempt/softirq/hardirq    | ✅ §1-§3 done                  |
 | 💎  | DPC bottom-half queue          | ✅ KDPC at DISPATCH_LEVEL    | ✅ softirq/tasklet/NAPI       | ✅ §4-§6                       |

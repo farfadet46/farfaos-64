@@ -453,7 +453,7 @@ The list is drawn at one font pixel per screen pixel (`vpd_puts_scaled` scales n
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11                   | 🐧 Linux                   | 🚀 FarfaOS 64          |
+| ⭐  | Feature                 | 🪟 Win11                   | 🐧 Linux                   | 🚀 FarfaOS 64             |
 | --- | ----------------------- | -------------------------- | -------------------------- | ------------------------- |
 | 💎  | Boot progress visual    | ✅ Spinning dots           | ✅ Plymouth splash         | ✅ §4 §7 VPD bars timing  |
 | ⭐  | Pre-splash diagnostics  | ❌ Black screen            | ⚠️ fbcon (if compiled in)  | ✅ §3 §4 micro-font Tier1 |

@@ -1589,7 +1589,7 @@ Section 16 (Move XSAVE / FPU State Ownership from `struct task` to `struct threa
 ## OS Comparison
 
 
-| ⭐  | Feature                      | 🪟 Win11              | 🐧 Linux                   | 🚀 FarfaOS 64          |
+| ⭐  | Feature                      | 🪟 Win11              | 🐧 Linux                   | 🚀 FarfaOS 64             |
 | --- | ---------------------------- | --------------------- | -------------------------- | ------------------------- |
 | 💎  | O(1) priority queues         | ✅ 32 levels          | ✅ 40 nice levels          | ⬜ §1 40-level bsf        |
 | 💎  | Starvation prevention        | ✅ priority boost     | ✅ priority decay          | ⬜ §2 ticks_waiting aging |

@@ -406,7 +406,7 @@ Programs built with the SDK toolchain are reproducible (no timestamps), so an ex
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11           | 🐧 Linux             | 🚀 FarfaOS 64     |
+| ⭐  | Feature                           | 🪟 Win11           | 🐧 Linux             | 🚀 FarfaOS 64        |
 | --- | --------------------------------- | ------------------ | -------------------- | -------------------- |
 | 💎  | Games, tools and media programs   | ✅ Inbox and Store | ✅ Per desktop       | ⬜ Planned -- §3-§23 |
 | ⭐  | One source for the OS and Windows | ❌                 | ⚠️ Toolkit dependent | ⬜ Planned -- §1-§23 |

@@ -246,7 +246,7 @@ Bismuth is the bitmap font of Impossible Fonts: ten pixel cells and all 256 char
 ## OS Comparison
 
 
-| ⭐  | Feature           | 🪟 Win11                                             | 🐧 Linux                                                 | 🚀 FarfaOS 64                                                          |
+| ⭐  | Feature           | 🪟 Win11                                             | 🐧 Linux                                                 | 🚀 FarfaOS 64                                                             |
 | --- | ----------------- | ---------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ⭐  | Cell grid         | ✅ Windows Terminal: full Unicode, unlimited         | ✅ GNOME Terminal/Alacritty: full Unicode, unlimited     | ⬜ §1 -- `⭐` PMM flat-array ring buffer                                  |
 | 💎  | ANSI/VT100 parser | ✅ Windows Terminal: VT220+; Sixel; iTerm2           | ✅ libvte/Alacritty: near-complete VT220; full 256-color | ⬜ §3 -- 16-color + SGR + cursor                                          |

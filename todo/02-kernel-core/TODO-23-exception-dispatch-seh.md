@@ -842,7 +842,7 @@ TWO findings from the `00-infrastructure/TODO-03` section 11 review that belong 
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11               | 🐧 Linux            | 🚀 FarfaOS 64                                             |
+| ⭐  | Feature                       | 🪟 Win11               | 🐧 Linux            | 🚀 FarfaOS 64                                                |
 | --- | ----------------------------- | ---------------------- | ------------------- | ------------------------------------------------------------ |
 | 💎  | EXCEPTION_RECORD/CONTEXT      | ✅ ntdll               | ❌                  | ✅ §1 `except.h`                                             |
 | 💎  | #PF user/kernel triage        | ✅                     | ✅                  | ✅ §2 triage+dispatch                                        |

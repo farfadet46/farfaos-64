@@ -165,7 +165,7 @@ Poll PS/2 keyboard data port (0x60) for 2 seconds during early boot. F8 key dete
 ## OS Comparison
 
 
-| ⭐  | Feature                      | 🪟 Win11                                           | 🐧 Linux                                                                      | 🚀 FarfaOS 64                                                      |
+| ⭐  | Feature                      | 🪟 Win11                                           | 🐧 Linux                                                                      | 🚀 FarfaOS 64                                                         |
 | --- | ---------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Graphical boot splash        | ✅ `winload.exe` boot animation; progress spinner; | ✅ Plymouth daemon; themed spinner; distro                                    | ⬜ §1 -- arc ring spinner + `boot_splash_progress(pct)`               |
 | ⭐  | Build pipeline               | ✅ Logo baked into `winload.exe` binary            | ✅ Plymouth compiles SVG/PNG into initrd                                      | ⬜ §3 -- canonical logo via the `os_logo.h` pipeline, same pattern as |

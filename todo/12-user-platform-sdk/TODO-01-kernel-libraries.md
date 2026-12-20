@@ -291,7 +291,7 @@ title: "TODO-01 -- Kernel Embedded Libraries"
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                         | 🐧 Linux                        | 🚀 FarfaOS 64                                          |
+| ⭐  | Feature                                            | 🪟 Win11                         | 🐧 Linux                        | 🚀 FarfaOS 64                                             |
 | --- | -------------------------------------------------- | -------------------------------- | ------------------------------- | --------------------------------------------------------- |
 | 💎  | Freestanding string/printf libc                    | ✅ ntdll CRT subset              | ✅ kernel/lib/string.c + printk | ⬜ §1 -- `include/libc/string.h` consolidation            |
 | 💎  | Full software math library                         | ✅ MSVC CRT `libcmt`             | ✅ kernel/lib/math.c + libm     | ⬜ §2 -- extends existing `kmath.h`; all trig/exp/log     |

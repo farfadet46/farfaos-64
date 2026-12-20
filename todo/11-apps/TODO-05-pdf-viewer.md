@@ -53,29 +53,29 @@ title: "TODO-05 -- PDF Viewer"
 
 ## Implementation Order
 
-| Step | Section                                   | 💎/⭐ | Dependency                             |
-| ---- | ----------------------------------------- | ----- | -------------------------------------- |
-| 1    | PDF Structure Parser                      | 💎    | VFS file load                          |
-| 2    | Page Tree Traversal                       | 💎    | §1 object resolver                     |
-| 3    | Stream Decompression                      | 💎    | §2 stream refs, miniz `D02T03 §4`      |
-| 4    | Content Stream Renderer                   | 💎    | §3 decompressed streams, TTF font_mgr  |
-| 5    | Image Rendering                           | 💎    | §3, `image_load_mem`                   |
-| 6    | PDF Viewer UI                             | 💎    | §4 + §5 page surface, controls.h, wm.h |
-| 7    | Text Search                               | ⭐    | §4 text operator cache                 |
-| 8    | Continuous Scroll View (Stretch)          | ⭐    | §6 stable UI                           |
-| 9    | File Association                          | 💎    | §6 app exists, TODO-02 §1              |
-| 10   | Recto Source Import and Provenance        | ⭐    | --                                     |
-| 11   | C++23 User-Mode Runtime                   | 💎    | --                                     |
-| 12   | Recto Platform Seam                       | ⭐    | §10, §11                               |
+| Step | Section                                | 💎/⭐ | Dependency                             |
+| ---- | -------------------------------------- | ----- | -------------------------------------- |
+| 1    | PDF Structure Parser                   | 💎    | VFS file load                          |
+| 2    | Page Tree Traversal                    | 💎    | §1 object resolver                     |
+| 3    | Stream Decompression                   | 💎    | §2 stream refs, miniz `D02T03 §4`      |
+| 4    | Content Stream Renderer                | 💎    | §3 decompressed streams, TTF font_mgr  |
+| 5    | Image Rendering                        | 💎    | §3, `image_load_mem`                   |
+| 6    | PDF Viewer UI                          | 💎    | §4 + §5 page surface, controls.h, wm.h |
+| 7    | Text Search                            | ⭐    | §4 text operator cache                 |
+| 8    | Continuous Scroll View (Stretch)       | ⭐    | §6 stable UI                           |
+| 9    | File Association                       | 💎    | §6 app exists, TODO-02 §1              |
+| 10   | Recto Source Import and Provenance     | ⭐    | --                                     |
+| 11   | C++23 User-Mode Runtime                | 💎    | --                                     |
+| 12   | Recto Platform Seam                    | ⭐    | §10, §11                               |
 | 13   | Recto PDF Engine on FarfaOS 64         | 💎    | §12                                    |
 | 14   | Recto UI Backend on FarfaOS 64 Engines | ⭐    | §12, D08 T18 §6,§7,§12,§24             |
 | 15   | Recto App on FarfaOS 64                | 💎    | §13, §14, D08 T19 §17,§22              |
-| 16   | OCR Provider                              | 💎    | §13                                    |
-| 17   | Convert and Organize Features             | 💎    | §15                                    |
-| 18   | System Integration                        | 💎    | §15, D08 T18 §19,§20                   |
-| 19   | Packaging and Updates                     | 💎    | §15                                    |
+| 16   | OCR Provider                           | 💎    | §13                                    |
+| 17   | Convert and Organize Features          | 💎    | §15                                    |
+| 18   | System Integration                     | 💎    | §15, D08 T18 §19,§20                   |
+| 19   | Packaging and Updates                  | 💎    | §15                                    |
 | 20   | Recto Conformance on FarfaOS 64        | ⭐    | §13, §15                               |
-| 21   | Recto Transfer to the SDK Build           | ⭐    | §10, D11 T15 §21,§22,§23               |
+| 21   | Recto Transfer to the SDK Build        | ⭐    | §10, D11 T15 §21,§22,§23               |
 
 ---
 
@@ -481,7 +481,7 @@ The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-desi
 
 ## OS Comparison
 
-| ⭐  | Feature                                         | 🪟 Win11                      | 🐧 Linux            | 🚀 FarfaOS 64       |
+| ⭐  | Feature                                         | 🪟 Win11                      | 🐧 Linux            | 🚀 FarfaOS 64          |
 | --- | ----------------------------------------------- | ----------------------------- | ------------------- | ---------------------- |
 | 💎  | Built-in PDF reading                            | ✅ Edge PDF viewer            | ✅ Evince, Okular   | ⬜ Planned -- §13, §15 |
 | 💎  | Text search and selection                       | ✅ Edge                       | ✅ Evince           | ⬜ Planned -- §15      |

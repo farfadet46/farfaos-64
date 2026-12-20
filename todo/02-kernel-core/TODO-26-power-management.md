@@ -1723,63 +1723,63 @@ Quick settings and the brightness overlay call `brightness_set()`, but nothing i
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11        | 🐧 Linux          | 🚀 FarfaOS 64 |
-| --- | --------------------------------- | --------------- | ----------------- | ---------------- |
-| 💎  | S5 ACPI shutdown                  | ✅ Full         | ✅ Full           | ✅ Done §1       |
-| 💎  | ACPI S-state discovery            | ✅ ACPI.sys     | ✅ acpi_sleep     | ✅ Done §1       |
-| 💎  | PM1 fixed-event SCI               | ✅ ACPI.sys     | ✅ acpi_sci       | ✅ Done §1       |
-| 💎  | C1 idle / HLT                     | ✅ Full         | ✅ cpuidle        | ⬜ §2            |
-| 💎  | S3 suspend RAM                    | ✅ Full         | ✅ sleep          | ⬜ §3            |
-| 💎  | Stop-the-world CPU rendezvous     | ✅ KeIpiGeneric | ✅ stop_machine   | ✅ Done §26      |
-| 💎  | Stop-the-world fault injection    | ✅ Internal     | ✅ ftrace stress  | ⬜ §27           |
-| 💎  | Hibernation image format codec    | ✅ hiberfil.sys | ✅ swsusp image   | ✅ Done §4       |
-| 💎  | S4 hibernate disk                 | ✅ Full         | ✅ swsusp         | ⬜ §28           |
-| 💎  | Fast startup hiberboot            | ✅ Default      | ❌ None           | ⬜ §11           |
-| 💎  | ACPI EC discovery + transactions  | ✅ Full         | ✅ acpi_ec        | ✅ Done §5       |
-| 💎  | ACPI EC enabled for real traffic  | ✅ Full         | ✅ acpi_ec        | ⬜ §5 + §24      |
-| 💎  | ACPI EC event (QR_EC) dispatch    | ✅ Full         | ✅ acpi_ec query  | ⬜ §5 + §24      |
-| 💎  | Battery `_BIX` / `_BST`           | ✅ Full         | ✅ upower         | ⬜ §6            |
-| 💎  | Power/sleep button events         | ✅ Full         | ✅ logind         | ✅ Done §7       |
-| 💎  | Lid-close events                  | ✅ Full         | ✅ logind         | ⬜ §31           |
-| 💎  | PCI D-states D0--D3hot            | ✅ Full         | ✅ PCI PM         | ✅ Done §8       |
-| 💎  | PCI D3cold via ACPI `_PS0`/`_PS3` | ✅ Full         | ✅ pci_pm_d3cold  | ⬜ §34           |
-| 💎  | PM capability + PMCSR integrity   | ✅ Full         | ✅ pci_pm_init    | ✅ Done §8       |
-| 💎  | Driver sleep wake callbacks       | ✅ WDM          | ✅ pm_ops         | ✅ Registry §9   |
-| 💎  | Driver query veto power           | ✅ QUERY_POWER  | ✅ prepare        | ⬜ §17           |
-| 💎  | Runtime idle PoFx RPM             | ✅ PoFx         | ✅ runtime_pm     | ⬜ §12           |
-| 💎  | Power requests tracking           | ✅ powercfg     | ⚠️ wake_lock      | ⬜ §13           |
-| 💎  | Wake source lastwake              | ✅ powercfg     | ⚠️ dmesg          | ⬜ §13           |
-| 💎  | ACPI thermal zones                | ✅ ACPI.sys     | ✅ thermal        | ⬜ §14           |
-| 💎  | Passive active cooling            | ✅ Full         | ✅ step_wise      | ⬜ §14           |
-| 💎  | CPU DVFS cpufreq                  | ✅ PPM HWP      | ✅ cpufreq        | ⬜ §15           |
-| 💎  | CPU idle C-states                 | ✅ PPM          | ✅ menu teo       | ⬜ §16           |
-| 💎  | Connected standby S0ix            | ✅ Modern       | ⚠️ Partial        | ⬜ §37           |
-| 💎  | S0ix firmware advertisement       | ✅ FADT DSM     | ✅ FADT DSM       | ✅ §10           |
-| 💎  | MWAIT C-state hint selection      | ✅ PPM          | ✅ intel_idle     | ⚠️ §10 §37       |
-| 💎  | mem_sleep s2idle deep             | ✅ S0 idle      | ✅ sysfs          | ⬜ §21           |
-| 💎  | powercfg CLI surface              | ✅ 50 cmds      | ⚠️ systemctl      | ⬜ §18           |
-| 💎  | Power Options GUI                 | ✅ powercpl     | ⚠️ GNOME basic    | ⬜ §18           |
-| ⭐  | Energy aware scheduling           | ⚠️ HW ITD       | ✅ EAS ARM        | ⬜ §19           |
-| ⭐  | Battery wear tray hint            | ❌ Settings     | ❌ CLI only       | ⬜ §6            |
-| ⭐  | batteryreport plain text          | ✅ HTML         | ❌ None           | ⬜ §18           |
-| ⭐  | energy audit trace                | ✅ Full         | ❌ None           | ⬜ §13           |
-| ⭐  | sleepstudy DRIPS report           | ✅ Full         | ❌ None           | ⬜ §18           |
-| 💎  | PoFx F-states components          | ✅ Per Fx       | ❌ Device only    | ⬜ §12           |
-| 💎  | Directed PoFx DRIPS               | ✅ PoFx v3      | ❌ None           | ⬜ §35           |
-| 💎  | USB suspend U1 U2 LPM             | ✅ Full         | ✅ autosuspend    | ⬜ §12           |
-| 💎  | NVMe APST idle states             | ✅ On           | ✅ sysfs          | ⬜ §12           |
-| 💎  | PCIe ASPM L1 substates            | ✅ Plans        | ✅ pcie_aspm      | ⬜ §23           |
-| 💎  | SATA ALPM link power              | ✅ HIPM         | ✅ sysfs          | ⬜ §12           |
-| 💎  | NIC ARP NS offload S0ix           | ✅ NDIS         | ⚠️ Firmware       | ⬜ §36           |
-| 💎  | Smart charge 80 percent           | ✅ OEM          | ⚠️ TLP            | ⬜ §6            |
-| 💎  | RAPL power cap sysfs              | ✅ Internal     | ✅ powercap       | ⬜ §15           |
-| 💎  | AMD P-State EPP                   | ✅ Driver       | ✅ amd_pstate     | ⬜ §15           |
-| 💎  | Energy Saver adaptive             | ✅ Win11        | ⚠️ profiles       | ⬜ §18           |
-| ⭐  | Human presence HPD wake           | ✅ Platform     | ❌ None           | ⬜ §32           |
-| 💎  | HID-idle QoS throttle (fg-only)   | ✅ 25H2         | ❌ None           | ⬜ §22           |
-| 💎  | ACPI GPE block dispatch           | ✅ ACPI.sys     | ✅ acpi_ev_gpe    | ⬜ §24           |
-| 💎  | ACPI table extent validation      | ✅ ACPI.sys     | ✅ acpi_tb_verify | ✅ Done §38      |
-| 💎  | RSDP v2 extended checksum         | ✅ ACPI.sys     | ✅ acpi_tb_check  | ⬜ §39           |
+| ⭐  | Feature                           | 🪟 Win11        | 🐧 Linux          | 🚀 FarfaOS 64  |
+| --- | --------------------------------- | --------------- | ----------------- | -------------- |
+| 💎  | S5 ACPI shutdown                  | ✅ Full         | ✅ Full           | ✅ Done §1     |
+| 💎  | ACPI S-state discovery            | ✅ ACPI.sys     | ✅ acpi_sleep     | ✅ Done §1     |
+| 💎  | PM1 fixed-event SCI               | ✅ ACPI.sys     | ✅ acpi_sci       | ✅ Done §1     |
+| 💎  | C1 idle / HLT                     | ✅ Full         | ✅ cpuidle        | ⬜ §2          |
+| 💎  | S3 suspend RAM                    | ✅ Full         | ✅ sleep          | ⬜ §3          |
+| 💎  | Stop-the-world CPU rendezvous     | ✅ KeIpiGeneric | ✅ stop_machine   | ✅ Done §26    |
+| 💎  | Stop-the-world fault injection    | ✅ Internal     | ✅ ftrace stress  | ⬜ §27         |
+| 💎  | Hibernation image format codec    | ✅ hiberfil.sys | ✅ swsusp image   | ✅ Done §4     |
+| 💎  | S4 hibernate disk                 | ✅ Full         | ✅ swsusp         | ⬜ §28         |
+| 💎  | Fast startup hiberboot            | ✅ Default      | ❌ None           | ⬜ §11         |
+| 💎  | ACPI EC discovery + transactions  | ✅ Full         | ✅ acpi_ec        | ✅ Done §5     |
+| 💎  | ACPI EC enabled for real traffic  | ✅ Full         | ✅ acpi_ec        | ⬜ §5 + §24    |
+| 💎  | ACPI EC event (QR_EC) dispatch    | ✅ Full         | ✅ acpi_ec query  | ⬜ §5 + §24    |
+| 💎  | Battery `_BIX` / `_BST`           | ✅ Full         | ✅ upower         | ⬜ §6          |
+| 💎  | Power/sleep button events         | ✅ Full         | ✅ logind         | ✅ Done §7     |
+| 💎  | Lid-close events                  | ✅ Full         | ✅ logind         | ⬜ §31         |
+| 💎  | PCI D-states D0--D3hot            | ✅ Full         | ✅ PCI PM         | ✅ Done §8     |
+| 💎  | PCI D3cold via ACPI `_PS0`/`_PS3` | ✅ Full         | ✅ pci_pm_d3cold  | ⬜ §34         |
+| 💎  | PM capability + PMCSR integrity   | ✅ Full         | ✅ pci_pm_init    | ✅ Done §8     |
+| 💎  | Driver sleep wake callbacks       | ✅ WDM          | ✅ pm_ops         | ✅ Registry §9 |
+| 💎  | Driver query veto power           | ✅ QUERY_POWER  | ✅ prepare        | ⬜ §17         |
+| 💎  | Runtime idle PoFx RPM             | ✅ PoFx         | ✅ runtime_pm     | ⬜ §12         |
+| 💎  | Power requests tracking           | ✅ powercfg     | ⚠️ wake_lock      | ⬜ §13         |
+| 💎  | Wake source lastwake              | ✅ powercfg     | ⚠️ dmesg          | ⬜ §13         |
+| 💎  | ACPI thermal zones                | ✅ ACPI.sys     | ✅ thermal        | ⬜ §14         |
+| 💎  | Passive active cooling            | ✅ Full         | ✅ step_wise      | ⬜ §14         |
+| 💎  | CPU DVFS cpufreq                  | ✅ PPM HWP      | ✅ cpufreq        | ⬜ §15         |
+| 💎  | CPU idle C-states                 | ✅ PPM          | ✅ menu teo       | ⬜ §16         |
+| 💎  | Connected standby S0ix            | ✅ Modern       | ⚠️ Partial        | ⬜ §37         |
+| 💎  | S0ix firmware advertisement       | ✅ FADT DSM     | ✅ FADT DSM       | ✅ §10         |
+| 💎  | MWAIT C-state hint selection      | ✅ PPM          | ✅ intel_idle     | ⚠️ §10 §37     |
+| 💎  | mem_sleep s2idle deep             | ✅ S0 idle      | ✅ sysfs          | ⬜ §21         |
+| 💎  | powercfg CLI surface              | ✅ 50 cmds      | ⚠️ systemctl      | ⬜ §18         |
+| 💎  | Power Options GUI                 | ✅ powercpl     | ⚠️ GNOME basic    | ⬜ §18         |
+| ⭐  | Energy aware scheduling           | ⚠️ HW ITD       | ✅ EAS ARM        | ⬜ §19         |
+| ⭐  | Battery wear tray hint            | ❌ Settings     | ❌ CLI only       | ⬜ §6          |
+| ⭐  | batteryreport plain text          | ✅ HTML         | ❌ None           | ⬜ §18         |
+| ⭐  | energy audit trace                | ✅ Full         | ❌ None           | ⬜ §13         |
+| ⭐  | sleepstudy DRIPS report           | ✅ Full         | ❌ None           | ⬜ §18         |
+| 💎  | PoFx F-states components          | ✅ Per Fx       | ❌ Device only    | ⬜ §12         |
+| 💎  | Directed PoFx DRIPS               | ✅ PoFx v3      | ❌ None           | ⬜ §35         |
+| 💎  | USB suspend U1 U2 LPM             | ✅ Full         | ✅ autosuspend    | ⬜ §12         |
+| 💎  | NVMe APST idle states             | ✅ On           | ✅ sysfs          | ⬜ §12         |
+| 💎  | PCIe ASPM L1 substates            | ✅ Plans        | ✅ pcie_aspm      | ⬜ §23         |
+| 💎  | SATA ALPM link power              | ✅ HIPM         | ✅ sysfs          | ⬜ §12         |
+| 💎  | NIC ARP NS offload S0ix           | ✅ NDIS         | ⚠️ Firmware       | ⬜ §36         |
+| 💎  | Smart charge 80 percent           | ✅ OEM          | ⚠️ TLP            | ⬜ §6          |
+| 💎  | RAPL power cap sysfs              | ✅ Internal     | ✅ powercap       | ⬜ §15         |
+| 💎  | AMD P-State EPP                   | ✅ Driver       | ✅ amd_pstate     | ⬜ §15         |
+| 💎  | Energy Saver adaptive             | ✅ Win11        | ⚠️ profiles       | ⬜ §18         |
+| ⭐  | Human presence HPD wake           | ✅ Platform     | ❌ None           | ⬜ §32         |
+| 💎  | HID-idle QoS throttle (fg-only)   | ✅ 25H2         | ❌ None           | ⬜ §22         |
+| 💎  | ACPI GPE block dispatch           | ✅ ACPI.sys     | ✅ acpi_ev_gpe    | ⬜ §24         |
+| 💎  | ACPI table extent validation      | ✅ ACPI.sys     | ✅ acpi_tb_verify | ✅ Done §38    |
+| 💎  | RSDP v2 extended checksum         | ✅ ACPI.sys     | ✅ acpi_tb_check  | ⬜ §39         |
 
 After §1 through §21, FarfaOS 64 reaches parity for laptop-grade power on real hardware: S-states, D-states, runtime idle including component F-states, USB LPM, NVMe APST, SATA ALPM, thermal, DVFS with HWP CPPC EPP RAPL, C-states, EC, battery with smart charging, power lid HPD events, driver callbacks with query veto, DFx for Modern Standby DRIPS, fast startup, Energy Saver, NIC offloads, power request tracking, and an explicit Linux `mem_sleep` vocabulary map for suspend diagnostics. Linux splits this across drivers, logind, upower, cpufreq, and cpufreq sysfs; Windows is the most integrated reference. FarfaOS 64 adds a software energy model on hybrid CPUs, HPD wake and lock policies Linux lacks, adaptive Energy Saver, and convenient battery wear plus plain-text `powercfg /batteryreport`.
 

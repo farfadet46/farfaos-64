@@ -163,7 +163,7 @@ What is this OS's own work stays here:
 ## OS Comparison
 
 
-| ⭐  | Feature                                          | 🪟 Win11                                   | 🐧 Linux                                             | 🚀 FarfaOS 64                                                      |
+| ⭐  | Feature                                          | 🪟 Win11                                   | 🐧 Linux                                             | 🚀 FarfaOS 64                                                         |
 | --- | ------------------------------------------------ | ------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Text-only HTML browser                           | ✅ Edge + IE legacy; `lynx`                | ✅ `w3m`, `lynx`, `elinks` text browsers             | ⬜ §1 -- kernel-native `http_get` → tag-strip →                       |
 | 💎  | HTML parser + DOM tree                           | ✅ Edge (Chromium Blink); IE (Trident);    | ✅ Firefox (Gecko), Chromium (Blink), WebKit;        | ⬜ §2 -- custom tokenizer; void-element auto-close; 20                |

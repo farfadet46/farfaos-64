@@ -266,7 +266,7 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
 ## OS Comparison
 
 
-| ⭐  | Feature                                   | 🪟 Win11                                    | 🐧 Linux                                        | 🚀 FarfaOS 64                                                              |
+| ⭐  | Feature                                   | 🪟 Win11                                    | 🐧 Linux                                        | 🚀 FarfaOS 64                                                                 |
 | --- | ----------------------------------------- | ------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | UEFI Secure Boot chain of trust           | ✅ Required for Win11; PK/KEK/db +          | ✅ shim + MOK (distro-signed); grub2            | ⬜ §3 -- PK/KEK/db hierarchy; `sbsign`; `TODO-01` shim                        |
 | 💎  | TPM 2.0 measured boot                     | ✅ Bitlocker PCR policy; Windows VSB        | ✅ IMA (Integrity Measurement Architecture) PCR | ⬜ §2 -- PCR 8–10 extended by bootloader                                      |

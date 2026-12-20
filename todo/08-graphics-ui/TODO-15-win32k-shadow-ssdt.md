@@ -70,7 +70,7 @@ title: "TODO-15 -- Win32k Shadow SSDT (NtGdi / NtUser)"
 | 💎  |  24   | USER multi-monitor and display                           | §1                                                     |  [ ]   |
 | 💎  |  25   | USER shell integration                                   | §7, §8                                                 |  [ ]   |
 | 💎  |  26   | GDI/USER DirectX and DXGI kernel integration             | §1, 04-drivers-hardware/TODO-17-gpu-display-drivers.md |  [ ]   |
-| ⭐  |  27   | FarfaOS 64 exclusive graphics extensions              | §2, §7, §8                                             |  [ ]   |
+| ⭐  |  27   | FarfaOS 64 exclusive graphics extensions                 | §2, §7, §8                                             |  [ ]   |
 | 💎  |  28   | Fonts that programs add: files, memory and private fonts | §1, D08 T02 §16                                        |  [ ]   |
 
 > 💎 = parity -- Windows GDI32/USER32 and Linux Xlib/Wayland both provide equivalent functionality.
@@ -530,7 +530,7 @@ Shadow Table 1 routing and syscall contract (parallel to kernel `TODO-05`): [`TO
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                        | 🐧 Linux                      | 🚀 FarfaOS 64                |
+| ⭐  | Feature                    | 🪟 Win11                        | 🐧 Linux                      | 🚀 FarfaOS 64                   |
 | --- | -------------------------- | ------------------------------- | ----------------------------- | ------------------------------- |
 | 💎  | Kernel GDI dispatch        | ✅ win32k.sys NtGdiXxx          | ❌ No kernel GDI (Mesa UMD)   | ⬜ §2–§6,§13–§17 -- GDI entries |
 | 💎  | Kernel USER dispatch       | ✅ win32k.sys NtUserXxx         | ❌ No kernel USER (Wayland)   | ⬜ §7–§12,§18–§25 -- USER       |

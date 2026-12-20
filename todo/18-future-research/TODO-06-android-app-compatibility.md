@@ -229,7 +229,7 @@ deferred).
 ## OS Comparison
 
 
-| ⭐  | Feature                           | 🪟 Win11                                 | 🐧 Linux                                        | 🚀 FarfaOS 64                                           |
+| ⭐  | Feature                           | 🪟 Win11                                 | 🐧 Linux                                        | 🚀 FarfaOS 64                                              |
 | --- | --------------------------------- | ---------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
 | ⭐  | Run Android apps on desktop       | ✅ WSA (deprecated); emulators common    | ✅ Waydroid; Anbox-class containers             | ⬜ §2 §4 VM-first guest; no host ART today                 |
 | ⭐  | Isolated Android from host kernel | ✅ Hyper-V VM boundary for WSA           | ✅ Namespaces; cgroups; (ARCVM VM trend)        | ⬜ §2 Option A; ImpossibleHV guest RAM                     |

@@ -1532,7 +1532,7 @@ Section 10 (Settings Inventory: Frame, System, Devices, Network and Personalizat
 
 ## OS Comparison
 
-| ⭐  | Feature                                 | 🪟 Win11                   | 🐧 Linux             | 🚀 FarfaOS 64     |
+| ⭐  | Feature                                 | 🪟 Win11                   | 🐧 Linux             | 🚀 FarfaOS 64        |
 | --- | --------------------------------------- | -------------------------- | -------------------- | -------------------- |
 | 💎  | Machine-readable UI tree                | ✅ UI Automation           | ✅ AT-SPI            | ⬜ Planned in T07 §1 |
 | 💎  | Published design measurements           | ⚠️ Partial design docs     | ⚠️ GNOME HIG, prose  | ⬜ Planned in §17    |

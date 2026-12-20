@@ -228,7 +228,7 @@ QEMU's QXL adapter (`-vga qxl`, the SPICE default) is what public testers pick w
 ## OS Comparison
 
 
-| ⭐  | Feature                                                | 🪟 Win11                                                            | 🐧 Linux                                             | 🚀 FarfaOS 64                                                                 |
+| ⭐  | Feature                                                | 🪟 Win11                                                            | 🐧 Linux                                             | 🚀 FarfaOS 64                                                                    |
 | --- | ------------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
 | ⭐  | Unified `display_device_t` vtable for all GPU backends | ❌ WDDM DDI is ABI-stable but                                       | ❌ DRM/KMS has a similar role                        | ⬜ §1 -- lean 7-function vtable; modules register                                |
 | 💎  | VMware/VMSVGA 2D FIFO acceleration + hardware cursor   | ✅ `vmswitch.sys` / `vm3dmp.sys` SVGA driver                        | ✅ `vmwgfx` DRM driver; FIFO commands;               | ⬜ §5 `RECT_FILL`/`RECT_COPY`/`UPDATE` FIFO, `DEFINE_CURSOR`, VirtualBox display |

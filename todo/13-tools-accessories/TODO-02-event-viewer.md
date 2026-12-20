@@ -102,11 +102,11 @@ Watch for new events and update the display.
 ## OS Comparison
 
 | ⭐  | Feature             | 🪟 Win11                | 🐧 Linux         | 🚀 FarfaOS 64 |
-| --- | ------------------- | ----------------------- | ---------------- | ---------------- |
-| 💎  | Event log viewer    | ✅ Event Viewer         | ✅ journalctl    | ⬜ §1–§2         |
-| 💎  | Level filtering     | ✅ Filter by type       | ✅ journalctl -p | ⬜ §1–§2         |
-| ⭐  | Built-in colour GUI | ⚠️ Separate MMC snap-in | ❌ CLI only      | ⬜ §2            |
-| ⭐  | Live tail in GUI    | ❌ Manual refresh       | ✅ journalctl -f | ⬜ §3            |
+| --- | ------------------- | ----------------------- | ---------------- | ------------- |
+| 💎  | Event log viewer    | ✅ Event Viewer         | ✅ journalctl    | ⬜ §1–§2      |
+| 💎  | Level filtering     | ✅ Filter by type       | ✅ journalctl -p | ⬜ §1–§2      |
+| ⭐  | Built-in colour GUI | ⚠️ Separate MMC snap-in | ❌ CLI only      | ⬜ §2         |
+| ⭐  | Live tail in GUI    | ❌ Manual refresh       | ✅ journalctl -f | ⬜ §3         |
 
 ---
 

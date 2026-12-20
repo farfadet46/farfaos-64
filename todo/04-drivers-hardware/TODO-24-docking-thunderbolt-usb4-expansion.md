@@ -100,8 +100,8 @@ title: "TODO-24 -- Docking, Thunderbolt, USB4 & External Expansion"
 ## OS Comparison
 
 | Priority  | Feature         | Windows                 | Linux                | FarfaOS 64 |
-| --------- | --------------- | ----------------------- | -------------------- | ------------- |
-| Parity    | Dock topology   | USB/TBT stack           | bolt/sysfs           | TODO-24       |
-| Parity    | TBT security    | Kernel DMA Protection   | thunderbolt security | TODO-24 §3    |
-| Exclusive | DMA risk report | Security Center partial | scattered            | TODO-24 §9    |
+| --------- | --------------- | ----------------------- | -------------------- | ---------- |
+| Parity    | Dock topology   | USB/TBT stack           | bolt/sysfs           | TODO-24    |
+| Parity    | TBT security    | Kernel DMA Protection   | thunderbolt security | TODO-24 §3 |
+| Exclusive | DMA risk report | Security Center partial | scattered            | TODO-24 §9 |
 

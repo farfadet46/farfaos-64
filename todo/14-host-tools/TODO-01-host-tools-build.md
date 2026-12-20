@@ -124,7 +124,7 @@ Found while writing the host-tools docs pages (`00-infrastructure/TODO-10` §26)
 
 ## OS Comparison
 
-| ⭐  | Feature         | 🪟 Win11           | 🐧 Linux          | 🚀 FarfaOS 64           |
+| ⭐  | Feature         | 🪟 Win11           | 🐧 Linux          | 🚀 FarfaOS 64              |
 | --- | --------------- | ------------------ | ----------------- | -------------------------- |
 | 💎  | Build system    | ✅ MSBuild / CMake | ✅ make / CMake   | ✅ §1 bash build script    |
 | ⭐  | Progress output | ❌ Verbose only    | ❌ Verbose only   | ✅ §1 colored progress bar |

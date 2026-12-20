@@ -197,7 +197,7 @@ TODO-05 §10 shipped the kernel-side counters + `wm_get_frame_stats()` reader. T
 
 ## OS Comparison
 
-| ⭐  | Feature                            | 🪟 Win11                                | 🐧 Linux                        | 🚀 FarfaOS 64                         |
+| ⭐  | Feature                            | 🪟 Win11                                | 🐧 Linux                        | 🚀 FarfaOS 64                            |
 | --- | ---------------------------------- | --------------------------------------- | ------------------------------- | ---------------------------------------- |
 | ⭐  | Late-phase kernel test hook        | ❌ Internal WTT only                    | ⚠️ KUnit late init only         | ⚠️ §1 planned                            |
 | ⭐  | Crash artifact bundle on test fail | ⚠️ ad hoc per team                      | ⚠️ ad hoc per team              | ⚠️ §2 planned (CI upload wired today)    |

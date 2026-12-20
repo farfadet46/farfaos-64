@@ -339,7 +339,7 @@ Per-user time limits, app blocking, and activity logging. Admin password require
 ## OS Comparison
 
 
-| ⭐  | Feature                                    | 🪟 Win11             | 🐧 Linux               | 🚀 FarfaOS 64                             |
+| ⭐  | Feature                                    | 🪟 Win11             | 🐧 Linux               | 🚀 FarfaOS 64                                |
 | --- | ------------------------------------------ | -------------------- | ---------------------- | -------------------------------------------- |
 | 💎  | Kernel debugger                            | ✅ WinDbg KD         | ✅ KGDB (GDB RSP)      | ⬜ GDB RSP on COM1                           |
 | 💎  | User-mode debugger with Win32 debug API    | ✅ WinDbg user       | ✅ GDB/ptrace          | ⬜ `debugger.exe` + INT3/DR*                 |

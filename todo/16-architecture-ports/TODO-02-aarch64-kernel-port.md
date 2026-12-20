@@ -172,7 +172,7 @@ Save/restore SIMD state on context switch.
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11               | 🐧 Linux                    | 🚀 FarfaOS 64               |
+| ⭐  | Feature                     | 🪟 Win11               | 🐧 Linux                    | 🚀 FarfaOS 64                  |
 | --- | --------------------------- | ---------------------- | --------------------------- | ------------------------------ |
 | 💎  | ARM64 kernel port           | ✅ Windows on ARM      | ✅ arch/arm64/              | ⬜ §1-§8 -- full AArch64 port  |
 | 💎  | GICv3 support               | ✅ HAL abstraction     | ✅ irqchip/gic-v3           | ⬜ §3 -- GICv3 driver          |

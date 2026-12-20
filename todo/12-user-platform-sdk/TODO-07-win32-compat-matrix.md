@@ -375,7 +375,7 @@ Modern Windows 11 apps (WinUI 3, Windows App SDK, and the .NET / C++ apps built 
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                                            | 🐧 Linux                                     | 🚀 FarfaOS 64                                                                |
+| ⭐  | Feature                                        | 🪟 Win11                                            | 🐧 Linux                                     | 🚀 FarfaOS 64                                                                   |
 | --- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
 | ⭐  | Win32 API coverage tracker                     | ✅ MSDN + Windows App Compat                        | ✅ Wine AppDB; ReactOS compat table          | ⬜ §1 -- per-function status in `win32-compat.md`; `compat-scan.sh`             |
 | ⭐  | `compat_stub` shmem counter + live report tool | ✅ ETW provider; `win32u!NtUser*` logging; AppVerif | ✅ Wine `WINEDEBUG=+relay`; strace           | ⬜ §1 -- shmem counter map; `win32compat report`                                |

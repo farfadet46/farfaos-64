@@ -249,7 +249,7 @@ int         env_expand_path(struct task *t, const char *templ,
 ## OS Comparison
 
 
-| ⭐  | Feature                                                      | 🪟 Win11                                                       | 🐧 Linux                                   | 🚀 FarfaOS 64                                 |
+| ⭐  | Feature                                                      | 🪟 Win11                                                       | 🐧 Linux                                   | 🚀 FarfaOS 64                                    |
 | --- | ------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
 | 💎  | Per-process `KEY=VALUE` environ array                        | ✅ `PEB->ProcessParameters->Environment` UTF-16 block          | ✅ `execve` `envp[]`; `environ` global     | ⬜ §1 -- `D02T22 `; `struct task` environ        |
 | 💎  | System default variables                                     | ✅ Registry `HKLM\SYSTEM\...\Environment` + `HKCU\Environment` | ✅ `/etc/environment` + PAM + `~/.profile` | ⬜ §2 -- `D02T22 `; same dual-hive Registry      |

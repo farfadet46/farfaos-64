@@ -160,7 +160,7 @@ Built in Impossible SDK, where the items of this section are kept in `docs/os-ro
 ## OS Comparison
 
 
-| ⭐  | Feature             | 🪟 Win11                                                 | 🐧 Linux                                                                | 🚀 FarfaOS 64                                                                |
+| ⭐  | Feature             | 🪟 Win11                                                 | 🐧 Linux                                                                | 🚀 FarfaOS 64                                                                   |
 | --- | ------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | 💎  | Checkbox            | ✅ WinUI3 `CheckBox`; BS_CHECKBOX; full state            | ✅ GTK `GtkCheckButton`; Qt `QCheckBox`; full                           | ⬜ §1 -- `gfx_fill_rounded_rect` + Fluent checkmark glyph                       |
 | 💎  | Radio button        | ✅ WinUI3 `RadioButton`; BS_RADIOBUTTON; `WM_COMMAND` on | ✅ GTK `GtkRadioButton`; `..._from_widget` group link                   | ⬜ §2 -- `gfx_fill_circle` outer ring + inner                                   |

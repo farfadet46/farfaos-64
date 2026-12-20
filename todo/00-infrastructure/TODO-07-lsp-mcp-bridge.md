@@ -1069,7 +1069,7 @@ Filed from §26's fourth adversarial round, as two High findings older than §26
 
 ## OS Comparison
 
-| ⭐  | Feature                                                           | 🪟 Win11                           | 🐧 Linux                             | 🚀 FarfaOS 64                        |
+| ⭐  | Feature                                                           | 🪟 Win11                           | 🐧 Linux                             | 🚀 FarfaOS 64                           |
 | --- | ----------------------------------------------------------------- | ---------------------------------- | ------------------------------------ | --------------------------------------- |
 | 💎  | C / C++ LSP for editors                                           | ✅ clangd in VS Code               | ✅ clangd in Emacs/Vim/Neovim        | ✅ clangd-19 + §2 MCP wrapper           |
 | 💎  | NASM LSP                                                          | ⚠️ asm-lsp via VS Code             | ✅ asm-lsp packaged                  | ✅ §3 asm-lsp NASM-pinned               |

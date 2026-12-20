@@ -718,7 +718,7 @@ Impossible Fonts is the system font pack: 262 static files, 35 families, one fla
 
 ## OS Comparison
 
-| ⭐  | Feature                            | 🪟 Win11                    | 🐧 Linux                     | 🚀 FarfaOS 64                    |
+| ⭐  | Feature                            | 🪟 Win11                    | 🐧 Linux                     | 🚀 FarfaOS 64                       |
 | --- | ---------------------------------- | --------------------------- | ---------------------------- | ----------------------------------- |
 | 💎  | PMM-safe render targets            | ✅ DComp/D2D surfaces       | ✅ Cairo/Skia surfaces       | ✅ Views, PMM and glass caches (§1) |
 | 💎  | Clip + transform state             | ✅ GDI/D2D state            | ✅ Cairo/Qt painter          | ✅ Clip and Q16 stack (§2)          |

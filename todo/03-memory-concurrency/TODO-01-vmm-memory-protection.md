@@ -534,7 +534,7 @@ Section 1's private-memory protect briefly installs the new (possibly more restr
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11              | 🐧 Linux              | 🚀 FarfaOS 64         |
+| ⭐  | Feature                 | 🪟 Win11              | 🐧 Linux              | 🚀 FarfaOS 64            |
 | --- | ----------------------- | --------------------- | --------------------- | ------------------------ |
 | 💎  | Page protection + guard | ✅ VirtualProtect     | ✅ mprotect(2)        | ⬜ §1 vmm_protect        |
 | 💎  | W^X enforcement         | ⚠️ DEP; RWX allowed   | ✅ NX enforced        | ⬜ §2 hard reject        |

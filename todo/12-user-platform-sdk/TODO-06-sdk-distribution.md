@@ -330,7 +330,7 @@ Filed 2026-11-21 from GitHub issue #5 (farfadet46/farfaos-64#5). The kernel stay
 ## OS Comparison
 
 
-| ⭐  | Feature                                    | 🪟 Win11                                   | 🐧 Linux                                          | 🚀 FarfaOS 64                                                             |
+| ⭐  | Feature                                    | 🪟 Win11                                   | 🐧 Linux                                          | 🚀 FarfaOS 64                                                                |
 | --- | ------------------------------------------ | ------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 💎  | SDK distribution                           | ✅ Windows SDK installer (GB-size); WinGet | ✅ `apt install build-essential`; distro packages | ⬜ §1 -- single-ZIP `impossible-os-sdk-{ver}.zip` with SHA-256; `make        |
 | ⭐  | Doc-comment → Markdown API reference       | ✅ MSDN auto-generated; WinRT metadata     | ✅ Doxygen; kernel-doc                            | ⬜ §2 -- `tools/gendoc.c` extracts `/ */` from                               |

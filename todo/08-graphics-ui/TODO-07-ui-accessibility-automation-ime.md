@@ -445,14 +445,14 @@ Section 1 (Semantic Node Tree, Roles, States, Values, and Action Descriptors) st
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                  | 🚀 FarfaOS 64 |
-| --- | --------------------------------- | ----------------------- | ------------------------- | ---------------- |
-| 💎  | Semantic accessibility tree       | ✅ UIA/MSAA bridge      | ✅ AT-SPI roles/states    | ⬜ Planned - §1  |
-| 💎  | Query + event provider API        | ✅ UIA providers/events | ✅ AT-SPI events          | ⬜ Planned - §2  |
-| 💎  | Inspect + screen-reader hooks     | ✅ Inspect/Narrator     | ✅ Orca + inspectors      | ⬜ Planned - §3  |
-| 💎  | IME + composition framework       | ✅ IMM/TSF              | ✅ IBus/fcitx toolkit     | ⬜ Planned - §4  |
-| 💎  | Win32/accessibility bridge        | ✅ USER32/Win32k        | ✅ toolkit + desktop glue | ⬜ Planned - §5  |
-| ⭐  | Deterministic semantic automation | ⚠️ UIA + app wrappers   | ⚠️ AT-SPI + app wrappers  | ⬜ Planned - §6  |
+| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                  | 🚀 FarfaOS 64   |
+| --- | --------------------------------- | ----------------------- | ------------------------- | --------------- |
+| 💎  | Semantic accessibility tree       | ✅ UIA/MSAA bridge      | ✅ AT-SPI roles/states    | ⬜ Planned - §1 |
+| 💎  | Query + event provider API        | ✅ UIA providers/events | ✅ AT-SPI events          | ⬜ Planned - §2 |
+| 💎  | Inspect + screen-reader hooks     | ✅ Inspect/Narrator     | ✅ Orca + inspectors      | ⬜ Planned - §3 |
+| 💎  | IME + composition framework       | ✅ IMM/TSF              | ✅ IBus/fcitx toolkit     | ⬜ Planned - §4 |
+| 💎  | Win32/accessibility bridge        | ✅ USER32/Win32k        | ✅ toolkit + desktop glue | ⬜ Planned - §5 |
+| ⭐  | Deterministic semantic automation | ⚠️ UIA + app wrappers   | ⚠️ AT-SPI + app wrappers  | ⬜ Planned - §6 |
 
 After §1-§5, FarfaOS 64 reaches parity with the semantics, automation, and IME layers exposed by modern Windows and Linux desktops. After §6, it gains a cleaner automation path that should be better for both accessibility tooling and regression tests.
 

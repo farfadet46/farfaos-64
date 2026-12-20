@@ -408,7 +408,7 @@ EIF is frozen (`todo/answers.md` Q163). Once the PE loader carries what EIF carr
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11                 | 🐧 Linux                 | 🚀 FarfaOS 64                                        |
+| ⭐  | Feature                 | 🪟 Win11                 | 🐧 Linux                 | 🚀 FarfaOS 64                                           |
 | --- | ----------------------- | ------------------------ | ------------------------ | ------------------------------------------------------- |
 | 💎  | Segment RWX pages       | ✅ PE section chars      | ✅ ELF p_flags           | ⬜ §2                                                   |
 | 💎  | ASLR                    | ✅ HighEntropyVA + reloc | ✅ PIE + mmap ASLR       | ⬜ §8 T17 §15                                           |

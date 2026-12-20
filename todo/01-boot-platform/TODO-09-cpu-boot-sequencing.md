@@ -479,7 +479,7 @@ From the stamped section 6:
 
 ## OS Comparison
 
-| ⭐  | Feature                   | 🪟 Win11                     | 🐧 Linux                  | 🚀 FarfaOS 64                |
+| ⭐  | Feature                   | 🪟 Win11                     | 🐧 Linux                  | 🚀 FarfaOS 64                   |
 | --- | ------------------------- | ---------------------------- | ------------------------- | ------------------------------- |
 | 💎  | EFER.NXE before NX pages  | ✅ Hal before paging         | ✅ cpu_init pre-paging    | ✅ §2 cpu_harden + log          |
 | 💎  | SMEP/SMAP BSP Phase 0     | ✅ Hal CR4 early             | ✅ setup_cr4 early        | ⚠️ §2 wired, T10 §2 gate        |

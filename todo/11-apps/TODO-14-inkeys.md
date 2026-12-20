@@ -44,8 +44,8 @@ title: "TODO-14 -- Inkeys Screen Annotation and Whiteboard"
 | 1    | Inkeys Source Import and Provenance | ⭐    | --                    |
 | 2    | Inkeys API Inventory                | ⭐    | §1, D12 T07 §1        |
 | 3    | Inkeys Compatibility Probes         | 💎    | §2, D12 T07 §8,§9,§13 |
-| 4    | Inkeys Build for FarfaOS 64      | 💎    | §1, D11 T05 §11       |
-| 5    | Inkeys App on FarfaOS 64         | 💎    | §3, §4, D10 T12 §4    |
+| 4    | Inkeys Build for FarfaOS 64         | 💎    | §1, D11 T05 §11       |
+| 5    | Inkeys App on FarfaOS 64            | 💎    | §3, §4, D10 T12 §4    |
 | 6    | Inkeys Conformance and Performance  | ⭐    | §5                    |
 
 ---
@@ -159,7 +159,7 @@ Inkeys is built from the imported tree with the project toolchain. Decision: cla
 
 ## OS Comparison
 
-| ⭐  | Feature                                 | 🪟 Win11                      | 🐧 Linux                 | 🚀 FarfaOS 64 |
+| ⭐  | Feature                                 | 🪟 Win11                      | 🐧 Linux                 | 🚀 FarfaOS 64    |
 | --- | --------------------------------------- | ----------------------------- | ------------------------ | ---------------- |
 | 💎  | Draw live over the desktop              | ⚠️ Snipping Tool Quick markup | ⚠️ Gromit-MPX, not inbox | ⬜ Planned -- §5 |
 | ⭐  | Full-screen whiteboard, inbox           | ❌ Separate Whiteboard app    | ❌ Not inbox             | ⬜ Planned -- §5 |

@@ -243,7 +243,7 @@ Windows DLL icon indices are zero-based positions, distinct from negative resour
 ## OS Comparison
 
 
-| ⭐  | Feature                    | 🪟 Win11                                                             | 🐧 Linux                                          | 🚀 FarfaOS 64                                                      |
+| ⭐  | Feature                    | 🪟 Win11                                                             | 🐧 Linux                                          | 🚀 FarfaOS 64                                                         |
 | --- | -------------------------- | -------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Shell icon index map       | ✅ shell32.dll + imageres.dll; full icon                             | ✅ XDG icon theme; `gtk_icon_theme_load_icon`; no | ✅ §1 30 Shell32 and 16 Imageres indices, five stock IDIs             |
 | 💎  | GDI device context         | ✅ Win32 GDI DC; GDI object                                          | ✅ Xlib `XCreateGC`; Cairo device contexts;       | ⬜ §2 -- 256-slot object table; `gfx_surface_t` backing               |

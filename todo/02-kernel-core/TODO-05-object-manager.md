@@ -613,7 +613,7 @@ Provide tagged reference tracking and optional per-handle event recording for di
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11               | 🐧 Linux            | 🚀 FarfaOS 64              |
+| ⭐  | Feature               | 🪟 Win11               | 🐧 Linux            | 🚀 FarfaOS 64                 |
 | --- | --------------------- | ---------------------- | ------------------- | ----------------------------- |
 | 💎  | Typed object header   | ✅ OBJECT_HEADER       | ✅ kobject + kref   | ✅ §1                         |
 | 💎  | Type descriptors      | ✅ OBJECT_TYPE hooks   | ✅ kobj_type        | ✅ §1                         |

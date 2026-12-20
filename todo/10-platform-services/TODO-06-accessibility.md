@@ -225,7 +225,7 @@ Magnifier is developed in its own repository and proved on Windows. This section
 ## OS Comparison
 
 
-| ⭐  | Feature                   | 🪟 Win11                                           | 🐧 Linux                                                                        | 🚀 FarfaOS 64                                                          |
+| ⭐  | Feature                   | 🪟 Win11                                           | 🐧 Linux                                                                        | 🚀 FarfaOS 64                                                             |
 | --- | ------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | 💎  | High contrast mode        | ✅ High Contrast themes (4 presets);               | ✅ GNOME/KDE high contrast theme; GTK                                           | ⬜ §1 -- `THEME_FLUENT_HIGH_CONTRAST` preset wired via `WM_THEME_CHANGED` |
 | 💎  | Large text / DPI override | ✅ Display Settings → Scale: 100–350%;             | ✅ GNOME: text-scaling-factor; KDE: Force Font                                  | ⬜ §2 -- `dpi_set_scale()` + `WM_DPI_CHANGED` broadcast; all              |

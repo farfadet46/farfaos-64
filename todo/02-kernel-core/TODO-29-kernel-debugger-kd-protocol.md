@@ -512,7 +512,7 @@ Register user-mode debug API entry points in the SSDT so debuggers can attach/de
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11   | 🐧 Linux        | 🚀 FarfaOS 64  |
+| ⭐  | Feature                  | 🪟 Win11   | 🐧 Linux        | 🚀 FarfaOS 64     |
 | --- | ------------------------ | ---------- | --------------- | ----------------- |
 | 💎  | KD serial stub           | ✅ kdcom   | ✅ KGDB serial  | ⬜ §1-§5          |
 | 💎  | WinDbg wire format       | ✅ Native  | ❌ GDB only     | ⬜ §3-§4          |

@@ -1023,7 +1023,7 @@ Each defect needs two or more sections to see: every section's own review passed
 
 ## OS Comparison
 
-| ⭐  | Feature                                               | 🪟 Win11                         | 🐧 Linux                            | 🚀 FarfaOS 64                                                                 |
+| ⭐  | Feature                                               | 🪟 Win11                         | 🐧 Linux                            | 🚀 FarfaOS 64                                                                    |
 | --- | ----------------------------------------------------- | -------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
 | 💎  | Structured boot entries                               | ✅ BCD store + bcdedit           | ✅ systemd-boot/GRUB BLS            | ✅ §1, §2 schema, parser and verified store                                      |
 | 💎  | BootNext one-shot read (firmware-layer)               | ✅ Firmware BootNext + BCD       | ✅ efibootmgr -n                    | ✅ Firmware fields read + OS-side ladder + live ESP store wiring                 |

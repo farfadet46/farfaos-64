@@ -211,7 +211,7 @@ Pool of 8 connections per host (`host:port` key). Reuse existing TCP (or TLS) co
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                                                             | 🐧 Linux                                                             | 🚀 FarfaOS 64                                               |
+| ⭐  | Feature                                        | 🪟 Win11                                                             | 🐧 Linux                                                             | 🚀 FarfaOS 64                                                  |
 | --- | ---------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
 | 💎  | URL parser                                     | ✅ `wininet.dll` `InternetCrackUrl()`; heap-based                    | ✅ glibc `getaddrinfo()`; various userspace URL                      | ✅ §1 HTTP and HTTPS in caller storage, IPv6 literals, no heap |
 | 💎  | HTTP GET                                       | ✅ `winhttp.dll` `WinHttpSendRequest()`; full redirect follow        | ✅ `libcurl`/`wget`/glibc; kernel HTTP via eBPF                      | ⬜ §2 -- kernel-native `http_get()`; no userspace DLL          |

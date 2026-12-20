@@ -100,9 +100,9 @@ The Start footer (user button left, power button right) and its menus are owned 
 ## OS Comparison
 
 | ⭐  | Feature             | 🪟 Win11    | 🐧 Linux (GNOME) | 🚀 FarfaOS 64 |
-| --- | ------------------- | ----------- | ---------------- | ---------------- |
-| 💎  | Desktop icon launch | ✅ Built-in | ✅ Nautilus      | ⬜ §1            |
-| 💎  | Desktop right-click | ✅ Built-in | ✅ Built-in      | ⬜ §2            |
-| 💎  | Taskbar state sync  | ✅ Built-in | ✅ Dash/Panel    | ⬜ §3            |
-| 💎  | Start menu launch   | ✅ Built-in | ✅ Activities    | ⬜ §4            |
-| 💎  | Power/restart       | ✅ Built-in | ✅ Built-in      | ⬜ §5            |
+| --- | ------------------- | ----------- | ---------------- | ------------- |
+| 💎  | Desktop icon launch | ✅ Built-in | ✅ Nautilus      | ⬜ §1         |
+| 💎  | Desktop right-click | ✅ Built-in | ✅ Built-in      | ⬜ §2         |
+| 💎  | Taskbar state sync  | ✅ Built-in | ✅ Dash/Panel    | ⬜ §3         |
+| 💎  | Start menu launch   | ✅ Built-in | ✅ Activities    | ⬜ §4         |
+| 💎  | Power/restart       | ✅ Built-in | ✅ Built-in      | ⬜ §5         |

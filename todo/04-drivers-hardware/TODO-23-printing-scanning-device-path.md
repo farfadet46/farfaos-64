@@ -97,8 +97,8 @@ title: "TODO-23 -- Printing, Scanning & Imaging Peripheral Device Path"
 ## OS Comparison
 
 | Priority | Feature      | Windows      | Linux         | FarfaOS 64 |
-| -------- | ------------ | ------------ | ------------- | ------------- |
-| Parity   | USB printer  | usbprint.sys | usblp/IPP     | TODO-23 §2    |
-| Parity   | IPP-over-USB | print stack  | ipp-usb       | TODO-23 §3    |
-| Parity   | Scanner path | WIA driver   | sane backends | TODO-23 §6    |
+| -------- | ------------ | ------------ | ------------- | ---------- |
+| Parity   | USB printer  | usbprint.sys | usblp/IPP     | TODO-23 §2 |
+| Parity   | IPP-over-USB | print stack  | ipp-usb       | TODO-23 §3 |
+| Parity   | Scanner path | WIA driver   | sane backends | TODO-23 §6 |
 

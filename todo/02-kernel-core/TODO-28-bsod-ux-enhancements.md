@@ -353,7 +353,7 @@ Windows shows "37% complete" during crash dump collection. When T27 implements b
 
 ## OS Comparison
 
-| ⭐  | Feature                             | 🪟 Win11      | 🐧 Linux      | 🚀 FarfaOS 64            |
+| ⭐  | Feature                             | 🪟 Win11      | 🐧 Linux      | 🚀 FarfaOS 64               |
 | --- | ----------------------------------- | ------------- | ------------- | --------------------------- |
 | 💎  | GUI panic UI                        | ✅ Black 2025 | ✅ DRM panic  | ⬜ §1 through §2 TTF        |
 | 💎  | Stop code text                      | ✅ Yes        | ✅ String     | ✅ today                    |

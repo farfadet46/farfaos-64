@@ -442,7 +442,7 @@ Firmware boot entry **`Boot####`** variables hold an **`EFI_LOAD_OPTION`**: attr
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11                      | 🐧 Linux                  | 🚀 FarfaOS 64               |
+| ⭐  | Feature                     | 🪟 Win11                      | 🐧 Linux                  | 🚀 FarfaOS 64                  |
 | --- | --------------------------- | ----------------------------- | ------------------------- | ------------------------------ |
 | 💎  | Boot device identification  | ✅ BCD + device path          | ✅ GRUB search command    | ✅ §1-§2 done                  |
 | 💎  | Multi-device fallback       | ⚠️ BCD recovery only          | ⚠️ GRUB menu only         | ✅ §5 cross-volume kernel scan |

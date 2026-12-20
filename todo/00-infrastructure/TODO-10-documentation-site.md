@@ -1532,7 +1532,7 @@ The site and `README.md` link Impossible SDK. Impossible Brand and Impossible Fo
 
 ## OS Comparison
 
-| ⭐  | Feature                          | 🪟 Win11                 | 🐧 Linux                   | 🚀 FarfaOS 64          |
+| ⭐  | Feature                          | 🪟 Win11                 | 🐧 Linux                   | 🚀 FarfaOS 64             |
 | --- | -------------------------------- | ------------------------ | -------------------------- | ------------------------- |
 | 💎  | Docs generated from in-tree text | ⚠️ Learn, separate repos | ✅ Sphinx `Documentation/` | ✅ §1 `docs/` to site     |
 | ⭐  | Build fails on dead doc links    | ❌ Not enforced          | ⚠️ Warnings only           | ✅ §1 Check 30 error      |

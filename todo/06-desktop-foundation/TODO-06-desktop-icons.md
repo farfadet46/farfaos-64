@@ -161,10 +161,10 @@ Per-icon context menu with standard actions.
 ## OS Comparison
 
 | ⭐  | Feature             | 🪟 Win11    | 🐧 Linux (GNOME) | 🚀 FarfaOS 64 |
-| --- | ------------------- | ----------- | ---------------- | ---------------- |
-| 💎  | Desktop icons       | ✅ Built-in | ✅ Nautilus      | ⬜ §1-§2         |
-| 💎  | Dynamic from folder | ✅ Built-in | ✅ ~/Desktop     | ⬜ §3            |
-| 💎  | Drag to reposition  | ✅ Built-in | ✅ Built-in      | ⬜ §4            |
-| 💎  | Shortcuts (.lnk)    | ✅ Built-in | ✅ .desktop      | ⬜ §5            |
-| 💎  | File type icons     | ✅ Registry | ✅ MIME          | ⬜ §6            |
-| 💎  | Icon context menu   | ✅ Built-in | ✅ Built-in      | ⬜ §7            |
+| --- | ------------------- | ----------- | ---------------- | ------------- |
+| 💎  | Desktop icons       | ✅ Built-in | ✅ Nautilus      | ⬜ §1-§2      |
+| 💎  | Dynamic from folder | ✅ Built-in | ✅ ~/Desktop     | ⬜ §3         |
+| 💎  | Drag to reposition  | ✅ Built-in | ✅ Built-in      | ⬜ §4         |
+| 💎  | Shortcuts (.lnk)    | ✅ Built-in | ✅ .desktop      | ⬜ §5         |
+| 💎  | File type icons     | ✅ Registry | ✅ MIME          | ⬜ §6         |
+| 💎  | Icon context menu   | ✅ Built-in | ✅ Built-in      | ⬜ §7         |

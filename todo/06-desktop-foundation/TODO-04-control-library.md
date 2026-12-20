@@ -117,10 +117,10 @@ Fix textbox rendering, horizontal scrolling, interior clipping, proportional cli
 ## OS Comparison
 
 | ⭐  | Feature             | 🪟 Win11    | 🐧 Linux (GTK) | 🚀 FarfaOS 64 |
-| --- | ------------------- | ----------- | -------------- | ---------------- |
-| 💎  | Checkbox/Radio      | ✅ Built-in | ✅ Built-in    | ⬜ §1            |
-| 💎  | Progress bar        | ✅ Built-in | ✅ Built-in    | ⬜ §2            |
-| 💎  | Listbox             | ✅ Built-in | ✅ Built-in    | ⬜ §3            |
-| 💎  | Combobox            | ✅ Built-in | ✅ Built-in    | ⬜ §4            |
-| 💎  | Context menu        | ✅ Built-in | ✅ Built-in    | ⬜ §5            |
-| 💎  | Textbox layout/clip | ✅ Built-in | ✅ Built-in    | ⬜ §6            |
+| --- | ------------------- | ----------- | -------------- | ------------- |
+| 💎  | Checkbox/Radio      | ✅ Built-in | ✅ Built-in    | ⬜ §1         |
+| 💎  | Progress bar        | ✅ Built-in | ✅ Built-in    | ⬜ §2         |
+| 💎  | Listbox             | ✅ Built-in | ✅ Built-in    | ⬜ §3         |
+| 💎  | Combobox            | ✅ Built-in | ✅ Built-in    | ⬜ §4         |
+| 💎  | Context menu        | ✅ Built-in | ✅ Built-in    | ⬜ §5         |
+| 💎  | Textbox layout/clip | ✅ Built-in | ✅ Built-in    | ⬜ §6         |

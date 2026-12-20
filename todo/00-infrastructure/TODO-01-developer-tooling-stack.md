@@ -659,7 +659,7 @@ One libFuzzer target and a checked-in seed corpus per parser, built from the ker
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11 projects         | 🐧 Linux projects           | 🚀 FarfaOS 64                                                                 |
+| ⭐  | Feature                       | 🪟 Win11 projects         | 🐧 Linux projects           | 🚀 FarfaOS 64                                                                    |
 | --- | ----------------------------- | ------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
 | 💎  | Bootstrap script              | ⚠️ WDK/HLK heavy setup    | ⚠️ Distro docs + scripts    | ✅ §1 -- setup.sh + --verify sentinel                                            |
 | 💎  | Reproducible host profiles    | ⚠️ EWDK/Dev Box or VMs    | ✅ Devcontainers common     | ✅ §2 matrix + .devcontainer + shim procedure                                    |

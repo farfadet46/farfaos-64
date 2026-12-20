@@ -254,7 +254,7 @@ From the stamped section 2:
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                          | 🐧 Linux                       | 🚀 FarfaOS 64                       |
+| ⭐  | Feature                    | 🪟 Win11                          | 🐧 Linux                       | 🚀 FarfaOS 64                          |
 | --- | -------------------------- | --------------------------------- | ------------------------------ | -------------------------------------- |
 | 💎  | Kernel CI engine           | ✅ ci.dll (CI/WDAC)               | ✅ IMA/EVM appraisal           | 🔄 §1-§2 ci_validate_image + policy    |
 | 💎  | Enforce/audit mode split   | ✅ WDAC audit vs enforce          | ✅ IMA log vs enforce          | 🔄 §1 explicit mode enum               |

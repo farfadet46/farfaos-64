@@ -588,7 +588,7 @@ The default `async_init=0` path (sequential, shipped + tested) is unaffected; al
 
 ## OS Comparison
 
-| ⭐  | Feature              | 🪟 Win11            | 🐧 Linux              | 🚀 FarfaOS 64         |
+| ⭐  | Feature              | 🪟 Win11            | 🐧 Linux              | 🚀 FarfaOS 64            |
 | --- | -------------------- | ------------------- | --------------------- | ------------------------ |
 | 💎  | Formal phase model   | ✅ Phase 0/1        | ✅ initcall levels    | ✅ §2--§5 4 phases       |
 | 💎  | Interrupts-off phase | ✅ Phase 0          | ✅ early start_kernel | ✅ §2 boot_phase0        |

@@ -321,7 +321,7 @@ Detect USB Bluetooth adapters (class `0xE0` subclass `0x01` protocol `0x01`). Se
 ## OS Comparison
 
 
-| ⭐  | Feature                                              | 🪟 Win11                                         | 🐧 Linux                                                 | 🚀 FarfaOS 64                                               |
+| ⭐  | Feature                                              | 🪟 Win11                                         | 🐧 Linux                                                 | 🚀 FarfaOS 64                                                  |
 | --- | ---------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------- |
 | 💎  | USB core abstraction (HCD-agnostic API)              | ✅ USBD (`usb_submit_urb` equivalent)            | ✅ `usb_submit_urb()` + `struct usb_hcd`                 | ⬜ §1 -- `usb_device_t`, `usb_hcd_ops_t` vtable                |
 | 💎  | USB string descriptors (device names)                | ✅ Automatic in PnP Manager                      | ✅ `usb_string()` in usb core                            | ⬜ §2 -- `usb_get_string_ascii()`, manufacturer/product/serial |

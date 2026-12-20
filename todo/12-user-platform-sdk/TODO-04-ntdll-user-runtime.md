@@ -422,7 +422,7 @@ Every Win32 process has a fully-functional user-mode runtime on startup: a proce
 ## OS Comparison
 
 
-| ⭐  | Feature                                  | 🪟 Win11                                                     | 🐧 Linux                                                    | 🚀 FarfaOS 64                                                     |
+| ⭐  | Feature                                  | 🪟 Win11                                                     | 🐧 Linux                                                    | 🚀 FarfaOS 64                                                        |
 | --- | ---------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
 | 💎  | User-mode heap                           | ✅ `ntdll!RtlAllocateHeap`; LFH + segment heap               | ✅ glibc `malloc` (ptmalloc)                                | ⬜ §2 -- free-list best-fit with coalescing; `HEAP_ZERO_MEMORY`      |
 | 💎  | PE DLL loader in user-mode ntdll         | ✅ `ntdll!LdrLoadDll`; full PEB LDR chain                    | ❌ Not applicable (ELF native)                              | ⬜ §3 -- full PEB LDR list; recursive                                |

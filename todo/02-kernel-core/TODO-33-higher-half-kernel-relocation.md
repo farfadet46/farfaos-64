@@ -2590,7 +2590,7 @@ Section 25 (Review follow-up: Per-Process PML4: Kernel High Shared, User Low Pri
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                 | 🐧 Linux                         | 🚀 FarfaOS 64                                                              |
+| ⭐  | Feature                           | 🪟 Win11                 | 🐧 Linux                         | 🚀 FarfaOS 64                                                                 |
 | --- | --------------------------------- | ------------------------ | -------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | Kernel in upper canonical half    | ✅ `0xFFFF800000000000`+ | ✅ `0xffffffff80000000` (-2 GiB) | ⚠️ §1 pins `0xffffffff80000000`; §2-§3 move it                                |
 | 💎  | Direct physmap of RAM (HHDM)      | ⚠️ PFN db + dynamic PTEs | ✅ `page_offset_base` physmap    | ✅ §2 HHDM (PML4 273-400); §9 walkers + §16 scratch route through it          |

@@ -242,7 +242,7 @@ Comprehensive USB input status in serial log.
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11               | 🐧 Linux             | 🚀 FarfaOS 64              |
+| ⭐  | Feature                  | 🪟 Win11               | 🐧 Linux             | 🚀 FarfaOS 64                 |
 | --- | ------------------------ | ---------------------- | -------------------- | ----------------------------- |
 | 💎  | USB HID interrupt EP     | ✅ usbxhci.sys         | ✅ xhci-hcd          | ✅ §1 Configure Endpoint      |
 | 💎  | USB keyboard in boot     | ✅ HID minidriver      | ✅ usbhid + usbkbd   | ✅ §3 boot-proto parse        |

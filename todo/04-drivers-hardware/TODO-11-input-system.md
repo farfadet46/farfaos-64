@@ -223,7 +223,7 @@ Sticky Keys activates after 5 rapid consecutive Shift presses (< 500 ms each); m
 ## OS Comparison
 
 
-| ⭐  | Feature                                     | 🪟 Win11                                                 | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                   |
+| ⭐  | Feature                                     | 🪟 Win11                                                 | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                      |
 | --- | ------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
 | 💎  | Intellimouse scroll wheel                   | ✅ `mouhid.sys`; `WM_MOUSEWHEEL`                         | ✅ `psmouse`; `INPUT_EV_REL` `REL_WHEEL`                  | ⬜ §6 -- magic init, 4-byte parser, `WM_SCROLL`                    |
 | 💎  | Explorer 5-button (ID 4) side/extra buttons | ✅ `mouhid.sys`; `WM_XBUTTONDOWN`; `XBUTTON1`/`XBUTTON2` | ✅ `psmouse` Explorer; `BTN_SIDE`/`BTN_EXTRA`             | ⬜ §7 -- second magic sequence, `MOUSE_BTN_SIDE`/`EXTRA`           |

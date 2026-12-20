@@ -88,7 +88,7 @@ The global hotkey table (Alt+F4, Win+D, Win+L, Win+arrows) is owned by `08-graph
 
 ## OS Comparison
 
-| ⭐  | Feature         | 🪟 Win11    | 🐧 Linux (GNOME) | 🚀 FarfaOS 64 |
+| ⭐  | Feature         | 🪟 Win11    | 🐧 Linux (GNOME) | 🚀 FarfaOS 64    |
 | --- | --------------- | ----------- | ---------------- | ---------------- |
 | 💎  | Min/Max/Restore | ✅ Built-in | ✅ Built-in      | ⬜ §1            |
 | 💎  | Edge resize     | ✅ Built-in | ✅ Built-in      | ⬜ §2            |

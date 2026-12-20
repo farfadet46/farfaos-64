@@ -83,19 +83,19 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
   - Parse `build/test-{timestamp}.log` for `TEST <name> PASS [<ms>ms]` / `TEST <name> FAIL [<ms>ms]` lines; exit code 0 if all PASS; exit code 1 on any FAIL
 - [ ] **Test matrix** (each test emits `TEST <name> PASS|FAIL [<ms>ms]`):
 
-| Test name        | What it checks                                                                   |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `kernel-init`    | Serial boot log contains all expected `[Phase N]` markers; no `[PANIC]`          |
-| `pmm-alloc-loop` | Alloc + free 1000 frames in a loop; no double-free, no leak                      |
-| `kmalloc-stress` | 500× `kmalloc` + `kfree` of random sizes (16–4096 bytes); heap intact            |
-| `fs-crud`        | Create, write 4 KiB, read back, verify hash, delete × 100 files                  |
-| `registry-rw`    | Write 50 registry keys; read back; delete; verify absent                         |
-| `network-dhcp`   | DHCP lease acquired within 10 s (requires QEMU user-mode networking)             |
+| Test name        | What it checks                                                                |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `kernel-init`    | Serial boot log contains all expected `[Phase N]` markers; no `[PANIC]`       |
+| `pmm-alloc-loop` | Alloc + free 1000 frames in a loop; no double-free, no leak                   |
+| `kmalloc-stress` | 500× `kmalloc` + `kfree` of random sizes (16–4096 bytes); heap intact         |
+| `fs-crud`        | Create, write 4 KiB, read back, verify hash, delete × 100 files               |
+| `registry-rw`    | Write 50 registry keys; read back; delete; verify absent                      |
+| `network-dhcp`   | DHCP lease acquired within 10 s (requires QEMU user-mode networking)          |
 | `network-dns`    | Resolve `farfaos-64.dev` via DNS (QEMU user-mode NAT)                         |
 | `network-http`   | `http_get("https://farfaos-64.dev/api/version?channel=dev", ...)` returns 200 |
-| `compositor-fps` | Render 100 compositor frames; measure via PIT tick delta; assert ≥ 60 FPS        |
-| `process-spawn`  | Spawn + exit 50 processes via `task_create`; verify all exit cleanly             |
-| `syscall-smoke`  | Call each syscall with valid args; none panic (smoke check, not coverage)        |
+| `compositor-fps` | Render 100 compositor frames; measure via PIT tick delta; assert ≥ 60 FPS     |
+| `process-spawn`  | Spawn + exit 50 processes via `task_create`; verify all exit cleanly          |
+| `syscall-smoke`  | Call each syscall with valid args; none panic (smoke check, not coverage)     |
 
 - [ ] **CI integration**: `scripts/run-tests.sh` is called by `.github/workflows/test.yml` on every push to `main`; workflow fails build if exit code ≠ 0; test log attached as workflow artifact
 - [ ] **Test programs**: each test is a small self-contained function in `tests/compat/regression/test_*.c`; linked into OS image for QA builds via a `regression_tests[]` table; triggered on-OS via `test run-all` shell command
@@ -334,7 +334,7 @@ Two public testers of the published image (2026-12-08) ran it under KVM at 7 vCP
 ## OS Comparison
 
 
-| ⭐  | Feature                                         | 🪟 Win11                                     | 🐧 Linux                                              | 🚀 FarfaOS 64                                                   |
+| ⭐  | Feature                                         | 🪟 Win11                                     | 🐧 Linux                                              | 🚀 FarfaOS 64                                                      |
 | --- | ----------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
 | 💎  | Automated regression tests in CI                | ✅ Internal Windows Test Lab (WTL);          | ✅ `kselftest`, LTP, KUnit; open public               | ⬜ §1 -- `run-tests.sh` 11-test matrix; `TEST PASS/FAIL`           |
 | 💎  | Hyper-V certification run                       | ✅ Internal HCK/HLK; WinHEC compliance       | ✅ `kvm_unit_tests`; virt-io CI                       | ⬜ §3 -- `hyperv-test.ps1`; Gen2 VM; 8 required                    |

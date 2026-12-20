@@ -274,13 +274,13 @@ and Cloudflare R2 -- no live server to maintain.
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                       | 🐧 Linux                                          | 🚀 FarfaOS 64                                                         |
+| ⭐  | Feature                                            | 🪟 Win11                                       | 🐧 Linux                                          | 🚀 FarfaOS 64                                                            |
 | --- | -------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Update manifest API with channels                  | ✅ Windows Update; WUfB; WSUS; channel         | ✅ APT/DNF repos; Flatpak remote; snap            | ⬜ §1 -- static JSON on GitHub Pages                                     |
 | 💎  | Package repository with install/search/upgrade     | ✅ MS Store; winget repo; Chocolatey           | ✅ APT/DNF/pacman/AUR; Flathub                    | ⬜ §4 -- `index.json` on R2; `ipkg search/install/update/upgrade`        |
 | ⭐  | Package CI submission pipeline                     | ✅ MS Store review (opaque); winget            | ✅ Debian NEW queue; AUR PRs;                     | ⬜ §5 -- GitHub PR + automated QEMU                                      |
 | ⭐  | Update delta packages                              | ✅ Express updates (CBS differential); WUfB    | ✅ apt delta (binary xdelta); rpm-ostree          | ⬜ §6 -- BLAKE2b-160 file diff; `make-delta.sh`; client                  |
-| ⭐  | Opt-in telemetry → public Grafana dashboard        | ⚠️ Windows: opt-out telemetry; non-public data | ✅ Ubuntu Popularity Contest (opt-in; public      | ⬜ §7 -- CF Worker + D1; `stats.farfaos-64.dev`                       |
+| ⭐  | Opt-in telemetry → public Grafana dashboard        | ⚠️ Windows: opt-out telemetry; non-public data | ✅ Ubuntu Popularity Contest (opt-in; public      | ⬜ §7 -- CF Worker + D1; `stats.farfaos-64.dev`                          |
 | ⭐  | Transparent public status page with auto-incidents | ✅ `windowsupdate.microsoft.com/` -- minimal   | ✅ Varies (Canonical status.ubuntu.com, etc.)     | ⬜ §8 -- GitHub Actions every 5 min                                      |
 | 💎  | Release promotion pipeline                         | ✅ Windows Insider rings; WUfB rings           | ✅ Debian unstable→testing→stable; Fedora Rawhide | ⬜ §3 -- `promote-release.sh`; `rollback-release.sh`; sign-off checklist |
 

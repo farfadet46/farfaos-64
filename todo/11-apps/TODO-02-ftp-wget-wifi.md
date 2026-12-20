@@ -192,7 +192,7 @@ FTP is developed in its own repository and proved on Windows. This section bring
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                           | 🐧 Linux                   | 🚀 FarfaOS 64                        |
+| ⭐  | Feature                                        | 🪟 Win11                           | 🐧 Linux                   | 🚀 FarfaOS 64                           |
 | --- | ---------------------------------------------- | ---------------------------------- | -------------------------- | --------------------------------------- |
 | 💎  | FTP client                                     | ✅ `ftp.exe` built-in              | ✅ `ftp`/`lftp`            | ⬜ `ftp` shell command + PASV/RETR/STOR |
 | 💎  | `wget` file downloader                         | ❌ Not built-in (requires install) | ✅ Built-in                | ⬜ built-in with `-O/-q/-c/-r` flags    |

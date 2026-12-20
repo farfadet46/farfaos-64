@@ -1595,7 +1595,7 @@ The loader now copies any log whose record chain it can prove, up to a 1 MiB rea
 
 ## OS Comparison
 
-| ⭐  | Feature                                       | Windows                             | Linux                                             | FarfaOS 64                                                                    |
+| ⭐  | Feature                                       | Windows                             | Linux                                             | FarfaOS 64                                                                       |
 | --- | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
 | 💎  | TPM2 command transport (TIS/CRB)              | tpm.sys TIS/CRB                     | tpm_tis/tpm_crb drivers                           | ✅ §2 burst-chunked TIS + CRB                                                    |
 | 💎  | Secure Boot PCR integration                   | Measured Boot                       | IMA/TPM tools                                     | ⚠️ §5 structural SB var reconcile                                                |

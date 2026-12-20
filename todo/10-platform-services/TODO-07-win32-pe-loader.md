@@ -373,7 +373,7 @@ PE32+ is the native program format and EIF is frozen (`todo/answers.md` Q163). E
 ## OS Comparison
 
 
-| ⭐  | Feature                                                              | 🪟 Win11                                                                         | 🐧 Linux                                                                   | 🚀 FarfaOS 64                                                              |
+| ⭐  | Feature                                                              | 🪟 Win11                                                                         | 🐧 Linux                                                                   | 🚀 FarfaOS 64                                                                 |
 | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | ⭐  | Ring-3 execution via `SYSCALL`/`SYSRET` with correct STAR/LSTAR MSRs | ✅ `SYSCALL`/`SYSRET`; `KiSystemCall64` entry; `SWAPGS`; per-CPU                 | ✅ `SYSCALL`/`SYSRET`; `entry_SYSCALL_64`; per-CPU `rsp_scratch`; `swapgs` | ⬜ §1 -- `[Opus]` STAR reorder + `SWAPGS`                                     |
 | ⭐  | Windows x64 syscall ABI                                              | ✅ `NtUserCall*`; `NtCreateFile`; HANDLE objects; kernel                         | ✅ `int 0x80`/`SYSCALL`; RDI/RSI/RDX/RCX; fd integers                      | ⬜ §2 -- `⭐` native Win32 ABI --                                             |

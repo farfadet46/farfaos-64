@@ -1033,7 +1033,7 @@ From the stamped section 11:
 
 ## OS Comparison
 
-| ⭐  | Feature                | 🪟 Win11         | 🐧 Linux             | 🚀 FarfaOS 64             |
+| ⭐  | Feature                | 🪟 Win11         | 🐧 Linux             | 🚀 FarfaOS 64                |
 | --- | ---------------------- | ---------------- | -------------------- | ---------------------------- |
 | 💎  | NX on data PTEs        | ✅ Long time     | ✅ Long time         | ✅ Done §1                   |
 | 💎  | SMEP SMAP CR4          | ✅ Win8 / 10     | ✅ 3.x / 3.20        | ⏳ §2 partial                |

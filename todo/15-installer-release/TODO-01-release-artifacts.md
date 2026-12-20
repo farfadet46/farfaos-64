@@ -348,7 +348,7 @@ The permissive licenses this project vendors under (BSD-2-Clause, MIT, CC0-1.0, 
 ## OS Comparison
 
 
-| ⭐  | Feature                                                 | 🪟 Win11                                                                        | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                          |
+| ⭐  | Feature                                                 | 🪟 Win11                                                                        | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                             |
 | --- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
 | 💎  | `MAJOR.MINOR.BUILD` versioning baked into OS + registry | ✅ `10.0.22000`; `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`            | ✅ `/etc/os-release`; kernel `uname -r`                   | ⬜ §1 `OS_VERSION_STRING`; `winver.exe`; in `HKLM\...\Impossible\Version` |
 | 💎  | Compressed disk image with SHA-256                      | ✅ Windows ISO (no zstd); WinGet                                                | ✅ `xz`/`zstd` compressed images (Fedora, Arch)           | ⬜ §2 -- `zstd -T0 -9` + SHA-256                                          |

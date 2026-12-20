@@ -333,7 +333,7 @@ Prevent a security update from being rolled back to an older, vulnerable slot. F
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                 | 🚀 FarfaOS 64            |
+| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                 | 🚀 FarfaOS 64               |
 | --- | ------------------------ | ------------------------- | ------------------------ | --------------------------- |
 | 💎  | Dual-slot boot           | ⚠️ Automatic Repair only  | ⚠️ systemd-boot assess   | 🟦 §1-§3 select+mount       |
 | 💎  | Boot failure counting    | ✅ 2-attempt detection    | ✅ systemd tries counter | 🟦 §4 pre-EBS tries++       |

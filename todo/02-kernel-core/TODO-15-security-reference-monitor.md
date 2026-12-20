@@ -907,7 +907,7 @@ AppContainer is the primary process sandboxing mechanism in modern Windows (used
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11     | 🐧 Linux          | 🚀 FarfaOS 64        |
+| ⭐  | Feature                     | 🪟 Win11     | 🐧 Linux          | 🚀 FarfaOS 64           |
 | --- | --------------------------- | ------------ | ----------------- | ----------------------- |
 | 💎  | Token-based identity        | ✅ Full      | ⚠️ UID/GID only   | 🟡 ACCESS_TOKEN §4      |
 | 💎  | DACL access check           | ✅ Full      | ⚠️ POSIX perms    | ⬜ §5                   |

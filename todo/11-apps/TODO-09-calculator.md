@@ -137,7 +137,7 @@ Calculator is developed in its own repository and proved on Windows. This sectio
 ## OS Comparison
 
 
-| ⭐  | Feature                                                       | 🪟 Win11                                   | 🐧 Linux                        | 🚀 FarfaOS 64                                        |
+| ⭐  | Feature                                                       | 🪟 Win11                                   | 🐧 Linux                        | 🚀 FarfaOS 64                                           |
 | --- | ------------------------------------------------------------- | ------------------------------------------ | ------------------------------- | ------------------------------------------------------- |
 | 💎  | Standard two-operand arithmetic + rounded-rect button grid    | ✅ Windows Calculator                      | ✅ GNOME Calculator / KCalc     | ⬜ §1–§2 -- `gfx_fill_rounded_rect`, hover/press states |
 | 💎  | Memory register                                               | ✅ Windows Calculator                      | ✅ GNOME Calculator             | ⬜ §3 -- single double register, M indicator            |

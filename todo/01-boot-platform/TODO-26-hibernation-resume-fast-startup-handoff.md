@@ -255,7 +255,7 @@ title: "TODO-26 -- Hibernation Resume & Fast Startup Boot Handoff"
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11                   | 🐧 Linux                  | 🚀 FarfaOS 64              |
+| ⭐  | Feature                  | 🪟 Win11                   | 🐧 Linux                  | 🚀 FarfaOS 64                 |
 | --- | ------------------------ | -------------------------- | ------------------------- | ----------------------------- |
 | 💎  | S4 resume selection      | ✅ hiberfil.sys + winload  | ✅ `resume=` kernel param | ⬜ Planned §1-§6              |
 | 💎  | Fast startup             | ✅ hybrid boot (hiberboot) | ⚠️ limited distro support | ⬜ Planned §7                 |

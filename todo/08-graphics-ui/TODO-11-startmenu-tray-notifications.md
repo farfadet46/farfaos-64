@@ -306,7 +306,7 @@ What a card does in the center of §6, measured in `docs/design/inventory/flyout
 ## OS Comparison
 
 
-| ⭐  | Feature                 | 🪟 Win11                                                          | 🐧 Linux                                               | 🚀 FarfaOS 64                                                              |
+| ⭐  | Feature                 | 🪟 Win11                                                          | 🐧 Linux                                               | 🚀 FarfaOS 64                                                                 |
 | --- | ----------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | 💎  | Start Menu data loading | ✅ Start Menu from Start layout                                   | ✅ GNOME App Grid from `.desktop`                      | ⬜ §1 -- VFS scan of `C:\Impossible\Bin\` +                                   |
 | 💎  | Start Menu interaction  | ✅ Win key toggle; click launch;                                  | ✅ GNOME Activities overlay; KDE Kickoff;              | ⬜ §2 -- `task_exec()` launch; dual `anim_mgr` tween                          |

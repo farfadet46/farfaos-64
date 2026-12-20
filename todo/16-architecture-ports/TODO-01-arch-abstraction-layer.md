@@ -138,7 +138,7 @@ Full regression test across all platforms.
 
 ## OS Comparison
 
-| ⭐  | Feature                             | 🪟 Win11            | 🐧 Linux                  | 🚀 FarfaOS 64                     |
+| ⭐  | Feature                             | 🪟 Win11            | 🐧 Linux                  | 🚀 FarfaOS 64                        |
 | --- | ----------------------------------- | ------------------- | ------------------------- | ------------------------------------ |
 | 💎  | Multi-arch source tree              | ✅ HAL + arch/ dirs | ✅ arch/ per architecture | ⬜ §1-§2 -- hal.h + arch/            |
 | 💎  | Build-time arch select              | ✅ Build config     | ✅ `ARCH=` make variable  | ⬜ §3 -- `ARCH=` in Makefile         |

@@ -388,7 +388,7 @@ The `methods` record of the GPU tier lists COM interface methods by interface: d
 
 ## OS Comparison
 
-| ⭐  | Feature                      | 🪟 Win11  | 🐧 Linux | 🚀 FarfaOS 64    |
+| ⭐  | Feature                      | 🪟 Win11  | 🐧 Linux | 🚀 FarfaOS 64       |
 | --- | ---------------------------- | --------- | -------- | ------------------- |
 | 💎  | Win32 functions for programs | ✅ Native | ⚠️ Wine  | ⬜ Planned -- §1-§9 |
 | ⭐  | Every program's needs listed | ❌        | ❌       | ⬜ Planned -- §1-§9 |

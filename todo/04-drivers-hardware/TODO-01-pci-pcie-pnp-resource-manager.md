@@ -118,9 +118,9 @@ title: "TODO-01 -- PCI/PCIe, PnP & Resource Manager"
 ## OS Comparison
 
 | Priority  | Feature         | Windows              | Linux       | FarfaOS 64 |
-| --------- | --------------- | -------------------- | ----------- | ------------- |
-| Parity    | PnP device tree | PnP Manager          | driver core | TODO-01       |
-| Parity    | PCI resources   | PnP/ACPI arbiter     | pci core    | TODO-01 §3    |
-| Parity    | Hot-plug        | PCI bus driver       | pciehp      | TODO-01 §7    |
-| Exclusive | Conflict report | Device Manager codes | dmesg/sysfs | TODO-01 §9    |
+| --------- | --------------- | -------------------- | ----------- | ---------- |
+| Parity    | PnP device tree | PnP Manager          | driver core | TODO-01    |
+| Parity    | PCI resources   | PnP/ACPI arbiter     | pci core    | TODO-01 §3 |
+| Parity    | Hot-plug        | PCI bus driver       | pciehp      | TODO-01 §7 |
+| Exclusive | Conflict report | Device Manager codes | dmesg/sysfs | TODO-01 §9 |
 

@@ -262,7 +262,7 @@ Found by the Codex adversarial review of the host-tools docs pages (`00-infrastr
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11               | 🐧 Linux              | 🚀 FarfaOS 64                 |
+| ⭐  | Feature               | 🪟 Win11               | 🐧 Linux              | 🚀 FarfaOS 64                    |
 | --- | --------------------- | ---------------------- | --------------------- | -------------------------------- |
 | 💎  | Recovery partition    | ✅ WinRE partition     | ⚠️ Optional initramfs | 🟦 §1 34M read-only FAT32        |
 | 💎  | Filesystem repair     | ✅ chkdsk in WinRE     | ✅ fsck in initramfs  | ✅ §3 ixfs_fsck (snapshot-aware) |

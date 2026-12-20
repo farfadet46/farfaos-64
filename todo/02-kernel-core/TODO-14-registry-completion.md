@@ -1057,7 +1057,7 @@ Section 14 (Registry SMP Synchronization) stopped its review chain (the spiral d
 
 ## OS Comparison
 
-| ⭐  | Feature                               | 🪟 Win11                     | 🐧 Linux                          | 🚀 FarfaOS 64                                        |
+| ⭐  | Feature                               | 🪟 Win11                     | 🐧 Linux                          | 🚀 FarfaOS 64                                           |
 | --- | ------------------------------------- | ---------------------------- | --------------------------------- | ------------------------------------------------------- |
 | 💎  | Hierarchical typed key/value store    | ✅ Full                      | ⚠️ dconf (GNOME), ini files       | ✅ Done -- `reg_key_t` tree                             |
 | 💎  | Win32 `RegXxx` API                    | ✅ Native                    | ❌ N/A                            | ✅ Done -- complete native API                          |

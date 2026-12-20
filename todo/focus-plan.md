@@ -286,4 +286,4 @@ Memory is used only when touched, a full PC makes room, compresses and then uses
 | [ ]  | `D03 T05 §8`  | Compressed Memory (zRAM-style)                                                                | none  |    11 |
 | [ ]  | `D03 T05 §1`  | COW `fork()`                                                                                  | none  |    13 |
 
-<!-- track: end sha256=bd57b1191d126c0d502b58a2d6bd23a49afb0eb70effc70b34c696737b366278 -->
+<!-- track: end sha256=0b79bd18678eef65773f8c7e710b473207f9182b028df5294403dacd7559a703 -->

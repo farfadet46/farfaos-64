@@ -1070,7 +1070,7 @@ Section 25's review reached IXFS, the NT file path and the PMM through the batch
 
 ## OS Comparison
 
-| ⭐  | Feature                | 🪟 Win11                                        | 🐧 Linux                                 | 🚀 FarfaOS 64                         |
+| ⭐  | Feature                | 🪟 Win11                                        | 🐧 Linux                                 | 🚀 FarfaOS 64                            |
 | --- | ---------------------- | ----------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
 | 💎  | ELF bounds             | ✅ PE header + SizeOfImage check                | ✅ GRUB ELF phdr bounds                  | ✅ §1 phdr+seg+overlap+32M cap           |
 | 💎  | EBS retry              | ✅ bootmgr bounded retry loop                   | ✅ efi-stub retry on map stale           | ✅ §2 N=4 bounded + map refresh          |

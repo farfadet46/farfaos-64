@@ -45,7 +45,7 @@ title: "TODO-16 -- FarfaOS Office"
 | 1    | Office Source Import and Provenance | ⭐    | --                                |
 | 2    | Office Boundary Check on Import     | ⭐    | §1, D11 T15 §1                    |
 | 3    | Office Build with the SDK Toolchain | 💎    | §2, D11 T15 §2,§22,§23            |
-| 4    | Office App on FarfaOS 64         | 💎    | §3, D10 T13 §1,§2,§3, D03 T06 §16 |
+| 4    | Office App on FarfaOS 64            | 💎    | §3, D10 T13 §1,§2,§3, D03 T06 §16 |
 | 5    | Office Conformance and Performance  | ⭐    | §4                                |
 
 ---
@@ -140,7 +140,7 @@ Office is built from the imported tree with the pinned SDK toolchain (`toolchain
 
 ## OS Comparison
 
-| ⭐  | Feature                                | 🪟 Win11                 | 🐧 Linux                   | 🚀 FarfaOS 64 |
+| ⭐  | Feature                                | 🪟 Win11                 | 🐧 Linux                   | 🚀 FarfaOS 64    |
 | --- | -------------------------------------- | ------------------------ | -------------------------- | ---------------- |
 | 💎  | Office suite bundled in the image      | ❌ Store or subscription | ⚠️ LibreOffice, per distro | ⬜ Planned -- §4 |
 | ⭐  | Same source and hash on Windows and OS | ❌ Separate builds       | ❌ Per distro build        | ⬜ Planned -- §3 |

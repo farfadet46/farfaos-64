@@ -548,7 +548,7 @@ The native file services round 1 shipped an append test that opened the file at 
 
 ## OS Comparison
 
-| ⭐  | Feature                                       | 🪟 Win11                                            | 🐧 Linux                                            | 🚀 FarfaOS 64                            |
+| ⭐  | Feature                                       | 🪟 Win11                                            | 🐧 Linux                                            | 🚀 FarfaOS 64                               |
 | --- | --------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- | ------------------------------------------- |
 | 💎  | Slab/kmalloc fault injection                  | ⚠️ DV Low-Resources (heavy)                         | ✅ `failslab` + fail-nth                            | ✅ §1 `kmalloc_fail_countdown`              |
 | 💎  | Multi-allocator fault injection               | ⚠️ DV LRS (coarse)                                  | ✅ `failslab` + `fail_page_alloc` + `fail_usercopy` | ✅ §6 pmm/vmm/copy_user countdowns          |

@@ -439,7 +439,7 @@ UKI (Unified Kernel Image, single signed PE containing kernel + cmdline + `.init
 
 ## OS Comparison
 
-| ⭐  | Feature                                | 🪟 Win11                                | 🐧 Linux                      | 🚀 FarfaOS 64                                                      |
+| ⭐  | Feature                                | 🪟 Win11                                | 🐧 Linux                      | 🚀 FarfaOS 64                                                         |
 | --- | -------------------------------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------- |
 | 💎  | USB / raw disk image                   | ✅ Media Creation Tool                  | ✅ distro raw images          | ✅ §2 build-image.sh + verify                                         |
 | 💎  | ISO UEFI boot (El Torito)              | ✅ Windows ISO                          | ✅ distro hybrid ISO          | ✅ §4 build-iso.sh + boot-test                                        |

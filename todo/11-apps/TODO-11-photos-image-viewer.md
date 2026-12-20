@@ -209,7 +209,7 @@ Photos is developed in its own repository and proved on Windows. This section br
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                            | 🐧 Linux                              | 🚀 FarfaOS 64                                          |
+| ⭐  | Feature                                           | 🪟 Win11                            | 🐧 Linux                              | 🚀 FarfaOS 64                                             |
 | --- | ------------------------------------------------- | ----------------------------------- | ------------------------------------- | --------------------------------------------------------- |
 | 💎  | JPEG/PNG/BMP/GIF image display                    | ✅ Photos (stb_image-like decoders) | ✅ eog / gwenview                     | ⬜ §1 -- `image_load` + `gfx_blit` shipped; no viewer yet |
 | 💎  | Fit-to-window with aspect-ratio letterbox         | ✅ Photos (auto-fit on open)        | ✅ eog / feh                          | ⬜ §1 -- `IMAGE_FIT_FIT` + centered blit on               |

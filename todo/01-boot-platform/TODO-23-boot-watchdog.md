@@ -245,7 +245,7 @@ From `01-boot-platform/TODO-03` section 25 round 29 (2026-12-02):
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11            | 🐧 Linux               | 🚀 FarfaOS 64                                                   |
+| ⭐  | Feature                  | 🪟 Win11            | 🐧 Linux               | 🚀 FarfaOS 64                                                      |
 | --- | ------------------------ | ------------------- | ---------------------- | ------------------------------------------------------------------ |
 | 💎  | Boot hang detection      | ✅ Boot watchdog    | ✅ systemd watchdog    | ⚠️ §5 WDAT coarse; §1-§3 NMI deferred                              |
 | 💎  | Hardware watchdog        | ✅ ACPI WDT driver  | ✅ iTCO_wdt driver     | ⚠️ §5 WDAT I/O only; §7 iTCO + MEM-GAS parked on the image ceiling |

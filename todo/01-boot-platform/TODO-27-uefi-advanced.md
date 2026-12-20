@@ -340,7 +340,7 @@ The post-ship adversarial review of [TODO-07 §24](TODO-07-boot-entry-store-menu
 
 ## OS Comparison
 
-| ⭐  | Feature                   | 🪟 Win11                   | 🐧 Linux                    | 🚀 FarfaOS 64                       |
+| ⭐  | Feature                   | 🪟 Win11                   | 🐧 Linux                    | 🚀 FarfaOS 64                          |
 | --- | ------------------------- | -------------------------- | --------------------------- | -------------------------------------- |
 | ⭐  | In-bootloader OS menu     | ❌ Separate BCD/bootmgr    | ❌ GRUB is separate         | ✅ §1 detect + chainload menu          |
 | ⭐  | Firmware update advisor   | ⚠️ silent WU push only     | ⚠️ fwupd writes flash       | ✅ §2 read-only LVFS; no UpdateCapsule |

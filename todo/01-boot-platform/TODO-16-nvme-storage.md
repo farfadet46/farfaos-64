@@ -253,7 +253,7 @@ Boot-disk data-integrity gaps found in gap audit: the driver acknowledges durabl
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                  | 🚀 FarfaOS 64               |
+| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                  | 🚀 FarfaOS 64                  |
 | --- | ------------------------ | ------------------------- | ------------------------- | ------------------------------ |
 | 💎  | NVMe discovery           | ✅ stornvme.sys           | ✅ nvme.ko                | ✅ §1 BAR UC MMIO map          |
 | 💎  | NVMe I/O path            | ✅ Multi queue MSI IRQ    | ✅ Multi queue MSI IRQ    | ✅ §3 one poll queue pair      |

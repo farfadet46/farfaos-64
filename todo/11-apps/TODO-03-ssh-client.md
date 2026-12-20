@@ -163,7 +163,7 @@ SSH is developed in its own repository and proved on Windows. This section bring
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                         | 🐧 Linux                  | 🚀 FarfaOS 64                                                |
+| ⭐  | Feature                                            | 🪟 Win11                                         | 🐧 Linux                  | 🚀 FarfaOS 64                                                   |
 | --- | -------------------------------------------------- | ------------------------------------------------ | ------------------------- | --------------------------------------------------------------- |
 | 💎  | SSH2 transport -- ChaCha20-Poly1305 + RFC 4253 KDF | ✅ OpenSSH via `ssh.exe`                         | ✅ OpenSSH                | ⬜ §1 -- monocypher crypto; RFC 4253 section 7.2 key derivation |
 | 💎  | Password + pubkey (Ed25519) auth                   | ✅ OpenSSH                                       | ✅ OpenSSH                | ⬜ §2 -- Ed25519 auto-generate on first use                     |

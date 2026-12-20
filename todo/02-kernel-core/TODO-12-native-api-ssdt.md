@@ -3386,7 +3386,7 @@ Split out of section 51 on 2026-12-18 by its last plan pass (2026-12-18 12:47), 
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                          | 🐧 Linux                                 | 🚀 FarfaOS 64                                                            |
+| ⭐  | Feature                    | 🪟 Win11                          | 🐧 Linux                                 | 🚀 FarfaOS 64                                                               |
 | --- | -------------------------- | --------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
 | 💎  | SYSCALL/SYSRET fast path   | ✅ KiSystemCall64+LSTAR           | ✅ entry_SYSCALL_64                      | ✅ §2 LSTAR + SYSRET enabled                                                |
 | 💎  | Typed failure return       | ✅ NTSTATUS on all NtXxx          | ✅ -ERRNO signed                         | ✅ §1 NTSTATUS + 66 codes                                                   |

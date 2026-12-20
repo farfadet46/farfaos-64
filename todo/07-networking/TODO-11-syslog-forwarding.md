@@ -75,7 +75,7 @@ title: "TODO-11 -- Remote Syslog Forwarding (RFC 5424)"
 
 ## OS Comparison
 
-| ⭐  | Feature         | 🪟 Win11        | 🐧 Linux            | 🚀 FarfaOS 64                |
+| ⭐  | Feature         | 🪟 Win11        | 🐧 Linux            | 🚀 FarfaOS 64                   |
 | --- | --------------- | --------------- | ------------------- | ------------------------------- |
 | 💎  | Remote syslog   | ✅ WEF          | ✅ rsyslog/journald | ⬜ §1–§2                        |
 | 💎  | RFC 5424 format | ⚠️ Custom ETW   | ✅ rsyslog          | ⬜ §1                           |

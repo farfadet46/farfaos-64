@@ -787,7 +787,7 @@ Filed 2026-11-07 from 00-infrastructure/TODO-04 §56 (its `Accepted:` stamp name
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11                      | 🐧 Linux                   | 🚀 FarfaOS 64                                                         |
+| ⭐  | Feature                       | 🪟 Win11                      | 🐧 Linux                   | 🚀 FarfaOS 64                                                            |
 | --- | ----------------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Per-process CWD               | ✅ SetCurrentDirectory        | ✅ chdir / getcwd          | ✅ §1 cwd + Nt syscalls                                                  |
 | 💎  | STD handle pre-wiring         | ✅ CreateProcess inherit      | ✅ fd 0/1/2 via fork       | ⬜ §2                                                                    |

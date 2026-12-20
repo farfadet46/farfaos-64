@@ -46,7 +46,7 @@ title: "TODO-17 -- Isotone"
 | 1    | Isotone Source Import and Provenance | ⭐    | --                                |
 | 2    | Isotone Boundary Check on Import     | ⭐    | §1, D11 T15 §1                    |
 | 3    | Isotone Build with the SDK Toolchain | 💎    | §2, D11 T15 §2,§22,§23            |
-| 4    | Isotone App on FarfaOS 64         | 💎    | §3, D10 T13 §1,§2,§3, D03 T06 §16 |
+| 4    | Isotone App on FarfaOS 64            | 💎    | §3, D10 T13 §1,§2,§3, D03 T06 §16 |
 | 5    | Isotone Canvas on the GPU Tier       | 💎    | §4, D10 T13 §7,§8                 |
 | 6    | Isotone Conformance and Performance  | ⭐    | §4, §5                            |
 
@@ -161,7 +161,7 @@ This section runs Isotone on its CPU path, which every GPU feature has; §5 adds
 
 ## OS Comparison
 
-| ⭐  | Feature                                | 🪟 Win11            | 🐧 Linux            | 🚀 FarfaOS 64 |
+| ⭐  | Feature                                | 🪟 Win11            | 🐧 Linux            | 🚀 FarfaOS 64    |
 | --- | -------------------------------------- | ------------------- | ------------------- | ---------------- |
 | 💎  | Layered canvas app in the image        | ⚠️ Paint, no layers | ❌ Not inbox        | ⬜ Planned -- §4 |
 | ⭐  | Same source and hash on Windows and OS | ❌ Separate builds  | ❌ Per distro build | ⬜ Planned -- §3 |

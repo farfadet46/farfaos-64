@@ -200,7 +200,7 @@ Mail is developed in its own repository and proved on Windows. This section brin
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                              | 🐧 Linux                        | 🚀 FarfaOS 64                                               |
+| ⭐  | Feature                                        | 🪟 Win11                              | 🐧 Linux                        | 🚀 FarfaOS 64                                                  |
 | --- | ---------------------------------------------- | ------------------------------------- | ------------------------------- | -------------------------------------------------------------- |
 | 💎  | SMTP + STARTTLS                                | ✅ Outlook / New Outlook              | ✅ Thunderbird / Evolution      | ⬜ §1 -- EHLO + STARTTLS + AUTH                                |
 | 💎  | POP3 over TLS                                  | ✅ Outlook                            | ✅ Thunderbird                  | ⬜ §2 -- USER/PASS/STAT/LIST/RETR/DELE                         |

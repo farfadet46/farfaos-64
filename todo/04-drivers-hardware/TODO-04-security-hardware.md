@@ -211,7 +211,7 @@ Enable Intel Control-flow Enforcement Technology for user mode. Set `CR4.CET` an
 ## OS Comparison
 
 
-| ⭐  | Feature                                                   | 🪟 Win11                                                    | 🐧 Linux                                                       | 🚀 FarfaOS 64                                                              |
+| ⭐  | Feature                                                   | 🪟 Win11                                                    | 🐧 Linux                                                       | 🚀 FarfaOS 64                                                                 |
 | --- | --------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | Hardware RNG (`RDRAND`/`RDSEED`) + CSPRNG fallback        | ✅ `BCryptGenRandom`; CNG uses RDRAND; SP800-90A            | ✅ `arch_get_random_{long,seed}`; ChaCha20 DRNG in kernel      | ⬜ §2 -- `hwrng_read()`, 10× retry, ChaCha20 fallback,                        |
 | 💎  | IOMMU/VT-d DMA isolation -- default-deny policy           | ✅ VBS + IOMMU; Kernel DMA                                  | ✅ `intel_iommu=on`; 4-level page tables; default-deny         | ⬜ §4 -- DMAR/IVRS parse, 4-level IOMMU PT,                                   |

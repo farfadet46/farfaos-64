@@ -847,7 +847,7 @@ Section 1 (Minimize / Maximize / Restore) tracks out-of-lease follow-up items he
 ## OS Comparison
 
 
-| ⭐  | Feature                     | 🪟 Win11                                                              | 🐧 Linux                                                           | 🚀 FarfaOS 64                                                               |
+| ⭐  | Feature                     | 🪟 Win11                                                              | 🐧 Linux                                                           | 🚀 FarfaOS 64                                                                  |
 | --- | --------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | 💎  | Min/max/restore             | ✅ DWM animated; `WM_SYSCOMMAND SC_MINIMIZE/MAXIMIZE/RESTORE`; window | ✅ Mutter/KWin animated; window state via                          | ⬜ §1 `WM_FLAG_MINIMIZED/MAXIMIZED`, `saved_x/y/w/h`, Registry `{title}\State` |
 | 💎  | Frosted title bar           | ✅ DWM Mica material; `DWMWA_USE_IMMERSIVE_DARK_MODE`; Fluent         | ⚠️ KDE Breeze blur titlebar; GNOME                                 | ⬜ §2 -- `frame` glass on the active title bar; 10 px glyph                    |

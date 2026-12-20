@@ -281,7 +281,7 @@ This file's preamble records anonymous pipes as "already complete" and the basel
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                                           | 🐧 Linux                                             | 🚀 FarfaOS 64                                                         |
+| ⭐  | Feature                                            | 🪟 Win11                                                           | 🐧 Linux                                             | 🚀 FarfaOS 64                                                            |
 | --- | -------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Named pipes -- byte/message, duplex                | ✅ NPFS; `CreateNamedPipe`; message + byte                         | ✅ `mkfifo(3)` / `open(O_RDWR)`; byte only;          | ⬜ §1 -- NPFS, `NtCreateNamedPipeFile`, byte + message,                  |
 | 💎  | Overlapped I/O + multiple pipe instances           | ✅ `dwMaxInstances`; `FILE_FLAG_OVERLAPPED`; `GetOverlappedResult` | ❌ No named pipe instances; `O_NONBLOCK`             | ⬜ §2 -- `dwMaxInstances`, `irp_t`, `FILE_FLAG_OVERLAPPED`               |

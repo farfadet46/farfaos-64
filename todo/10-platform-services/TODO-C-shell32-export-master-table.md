@@ -562,7 +562,7 @@ Microsoft does not publish one MSDN page per `shell32.dll` export. Use two layer
 
 ## OS Comparison
 
-| ⭐  | Feature                             | 🪟 Win11                             | 🐧 Linux                       | 🚀 FarfaOS 64                                             |
+| ⭐  | Feature                             | 🪟 Win11                             | 🐧 Linux                       | 🚀 FarfaOS 64                                                |
 | --- | ----------------------------------- | ------------------------------------ | ------------------------------ | ------------------------------------------------------------ |
 | 💎  | Shell paths + icons (`shell32.dll`) | shell32 `SH*` APIs + icon index maps | `xdg-user-dir` + desktop files | Tier 1 rows; icon index kernel maps stay per `TODO-14` Notes |
 

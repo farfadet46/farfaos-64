@@ -103,7 +103,7 @@ Prevent terminal text from rendering outside its window bounds during compositor
 
 ## OS Comparison
 
-| ⭐  | Feature            | 🪟 Win11     | 🐧 Linux (Wayland) | 🚀 FarfaOS 64     |
+| ⭐  | Feature            | 🪟 Win11     | 🐧 Linux (Wayland) | 🚀 FarfaOS 64        |
 | --- | ------------------ | ------------ | ------------------ | -------------------- |
 | 💎  | Dirty rect compose | ✅ DWM       | ✅ Compositor      | ⬜ §1-§3             |
 | ⭐  | VSync              | ✅ D3D       | ✅ DRM             | ⬜ §4 Bochs VGA      |

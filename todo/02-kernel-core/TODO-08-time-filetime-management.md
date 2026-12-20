@@ -803,7 +803,7 @@ Section 22 (Every Processor Starts) stopped its review chain (the spiral detecto
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11                 | 🐧 Linux                  | 🚀 FarfaOS 64           |
+| ⭐  | Feature               | 🪟 Win11                 | 🐧 Linux                  | 🚀 FarfaOS 64              |
 | --- | --------------------- | ------------------------ | ------------------------- | -------------------------- |
 | 💎  | 100 ns wall time      | ✅ FILETIME API          | ⚠️ timespec, diff epoch   | ✅ §1,§5,§6 done           |
 | 💎  | Monotonic counter     | ✅ QPC via TSC/HPET      | ✅ CLOCK_MONOTONIC vDSO   | ✅ §2/§4/§18, AP-sync §3   |

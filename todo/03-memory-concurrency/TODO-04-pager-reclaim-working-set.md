@@ -189,7 +189,7 @@ Wire the pager to the APIs and telemetry surfaces that make policy visible and d
 
 ## OS Comparison
 
-| ⭐  | Feature                               | 🪟 Win11                        | 🐧 Linux                          | 🚀 FarfaOS 64 |
+| ⭐  | Feature                               | 🪟 Win11                        | 🐧 Linux                          | 🚀 FarfaOS 64    |
 | --- | ------------------------------------- | ------------------------------- | --------------------------------- | ---------------- |
 | 💎  | Pagefile / swap manager               | ✅ `pagefile.sys` managed       | ✅ swapfile or partition          | ⬜ Planned -- §1 |
 | 💎  | Working-set trim and residency        | ✅ min/max + trim APIs          | ⚠️ reclaim + `mlock` + `mincore`  | ⬜ Planned -- §2 |
