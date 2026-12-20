@@ -1,46 +1,67 @@
 <!-- FarfaOS 64 -->
-> **FarfaOS 64** est un fork d'Impossible OS par [farfadet46](https://github.com/farfadet46), aux couleurs de
-> [FarfaOS](https://github.com/farfadet46/FARFAOS) (le système 32 bits d'origine). Le code d'Impossible OS reste
-> sous licence GPL-3.0, (c) Rizonetech (Pty) Ltd ; tout ce qui suit décrit le projet d'origine.
->
-> Ajouté par le fork :
-> - **Réseau** : TCP (porté de FarfaOS), résolveur DNS, client HTTP/1.1, et correction du pilote RTL8139
->   (`src/kernel/net/tcp.c`, `dns.c`, `http.c`).
-> - **Style FarfaOS** : logo, fonds d'écran Lueur / Aurore / Crépuscule (`tools/farfaos/genbrand.py`),
->   barre des tâches centrée, menu Démarrer centré, interface en français, horloge 24 h, texte UTF-8.
->
-> - **Applications FarfaOS** (menu Démarrer) : **Explorateur de fichiers** et **Navigateur** web (HTTP, fichiers
->   locaux, moteur HTML maison `src/desktop/apps/html.c`), sur une petite couche « fenêtres d'application »
->   (`src/desktop/appwin.c`) ; molette de la souris (tablette virtio).
->
-> - **Barre des tâches et menu Démarrer façon maquette** (`src/desktop/shell.c`) : recherche (applications et
->   fichiers), grille « Épinglées », « Recommandés », utilisateur, arrêt / redémarrage, applications épinglées
->   avec indicateur, info-bulles, touche Windows ; icônes FarfaOS (`tools/farfaos/genicons64.py`).
->
-> - **Explorateur, gestion des fichiers** : Nouveau dossier, Couper / Copier / Coller, Renommer (F2), Supprimer
->   vers la **Corbeille** (avec Restaurer et Vider la corbeille), suppression définitive (Maj+Suppr), sélection
->   multiple (Ctrl / Maj + clic), menu du clic droit, Propriétés ; les copies tournent en tâche de fond
->   (`src/desktop/apps/fileops.c`).
-> - **Paramètres** (`src/desktop/apps/settings.c`) : Système, Personnalisation (fond d'écran changé à chaud,
->   ajustement, couleur d'accentuation), Réseau et Internet (adresses, test de connexion), Heure et langue (fuseau
->   horaire, **clavier français AZERTY** avec AltGr et accents ^ ¨), Stockage, À propos. Réglages enregistrés dans
->   le registre (`HKLM\SOFTWARE\FarfaOS`).
->
-> - **Gestionnaire des tâches** (`src/desktop/apps/taskmgr.c`, Ctrl+Maj+Échap) : Applications (basculer, fermer),
->   Processus (PID, état, threads, part du processeur, fin de tâche), Performances (processeur et mémoire sur une
->   minute). **Fenêtres redimensionnables** par leurs bords et leurs coins.
->
-> - **Registre enregistré sur le disque** (les ruches `C:\Impossible\System\Config\Registry\*.hive` sont relues au
->   démarrage), **presse-papiers** partagé (`src/desktop/clipboard.c` : champs de texte avec sélection, texte des
->   pages web, chemins de l'Explorateur, collage dans l'invite de commandes), et choix des fenêtres ouvertes au
->   démarrage (Paramètres > Système).
->
-> - **Bloc-notes** (`src/desktop/apps/notepad.c`) : éditeur de texte (UTF-8, fins de ligne Windows conservées,
->   numéros de ligne, annuler/rétablir, rechercher, aller à la ligne, indentation automatique, demande avant de
->   fermer un document modifié). L'Explorateur crée de nouveaux fichiers (clic droit ou bouton « Nouveau » :
->   dossier, document texte, page web) et ouvre les fichiers texte dans le Bloc-notes.
->
-> Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
+<div align="center">
+
+<img src="resources/logo/os_logo_128.png" alt="Logo FarfaOS 64" width="96">
+
+# FarfaOS 64
+
+**Un fork francophone d'[Impossible OS](https://github.com/rizonesoft/impossible-os), aux couleurs de [FarfaOS](https://github.com/farfadet46/FARFAOS)** (le système 32 bits d'origine) : bureau à barre centrée en français, Explorateur de fichiers, navigateur web, Bloc-notes, Gestionnaire des tâches, et une pile réseau TCP/DNS/HTTP portée dans le noyau 64 bits.
+
+[![CI](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-ci.yml/badge.svg?branch=main)](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-ci.yml)
+[![Release](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-release.yml/badge.svg)](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-release.yml)
+[![Latest release](https://img.shields.io/github/v/release/farfadet46/impossible-os?include_prereleases&sort=date&label=release)](https://github.com/farfadet46/impossible-os/releases)
+[![Last commit](https://img.shields.io/github/last-commit/farfadet46/impossible-os?label=last%20commit)](https://github.com/farfadet46/impossible-os/commits/main)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![x86-64](https://img.shields.io/badge/arch-x86--64-0078D4)](#architecture)
+[![UEFI](https://img.shields.io/badge/boot-UEFI-00979D)](docs/boot/boot-protocol.md)
+
+<br>
+
+<img src="resources/backgrounds/farfaos-lueur-clair.jpg" alt="Fond d'écran FarfaOS « Lueur »" width="860">
+
+<sub>Fond d'écran FarfaOS « Lueur » — existent aussi « Aurore » et « Crépuscule », en clair et en sombre (Paramètres › Personnalisation).</sub>
+
+</div>
+
+## Télécharger FarfaOS 64
+
+La dernière version est sur la page [Releases](https://github.com/farfadet46/impossible-os/releases). Chaque release contient :
+
+- **`system-disk.img`** — image disque GPT brute, pour QEMU (`make run-only` depuis les sources, ou le guide dans l'archive) ou une clé USB ;
+- **`system-disk.vdi`** — format natif VirtualBox, import direct ;
+- **`SHA256SUMS`** — empreintes SHA-256 des images, à vérifier avec `sha256sum -c SHA256SUMS` ;
+- une archive `.zip` regroupant images, guides QEMU/VirtualBox et journal de build.
+
+Les releases sont publiées depuis un tag `farfa-vX.Y.Z` (workflow [`.github/workflows/farfa-release.yml`](.github/workflows/farfa-release.yml) : build complet, tests QEMU headless, reconstruction au propre, puis publication). La CI de chaque commit ([`farfa-ci.yml`](.github/workflows/farfa-ci.yml)) se limite à la compilation complète (pas de boot QEMU) ; les tests headless (`bash scripts/test.sh`, soit `make test`) se lancent en local et bloquent la publication d'une release. Le lint complet upstream (`scripts/lint.sh`) n'est pas encore une gate sur ce fork : il suppose `project.json` et les liens de `docs/` adaptés à l'owner du fork, ce qui reste à faire.
+
+## Construire et lancer
+
+```bash
+git clone https://github.com/farfadet46/impossible-os.git
+cd impossible-os
+bash scripts/setup.sh          # installe la toolchain (clang-19, NASM, QEMU…)
+bash scripts/build.sh run      # build, puis démarrage dans QEMU
+bash scripts/build.sh          # build seul (image : build/system-disk.img)
+```
+
+## Ajouts FarfaOS 64
+
+- **Réseau** : TCP client (porté de FarfaOS), résolveur DNS, client HTTP/1.1, correction du pilote RTL8139 (`src/kernel/net/tcp.c`, `dns.c`, `http.c`, `url.c`).
+- **Style FarfaOS** : logo, fonds d'écran Lueur / Aurore / Crépuscule (`tools/farfaos/genbrand.py`), barre des tâches centrée, menu Démarrer centré façon maquette (`src/desktop/shell.c`) avec recherche, grille « Épinglées », « Recommandés » et applications épinglées ; interface en français, horloge 24 h, texte UTF-8, icônes FarfaOS (`tools/farfaos/genicons64.py`).
+- **Applications** (menu Démarrer), sur une couche « fenêtres d'application » (`src/desktop/appwin.c`) : **Explorateur de fichiers** (nouveau dossier/fichier, couper/copier/coller, renommer F2, Supprimer vers la **Corbeille** avec Restaurer/Vider, suppression définitive Maj+Suppr, sélection multiple, menu clic droit, Propriétés ; copies en tâche de fond — `src/desktop/apps/fileops.c`) et **Navigateur** web (HTTP, fichiers locaux, moteur HTML maison `src/desktop/apps/html.c`).
+- **Paramètres** (`src/desktop/apps/settings.c`) : Système, Personnalisation (fond d'écran à chaud, couleur d'accentuation), Réseau et Internet, Heure et langue (fuseau horaire, **clavier français AZERTY** avec AltGr et accents ^ ¨), Stockage, À propos.
+- **Gestionnaire des tâches** (`src/desktop/apps/taskmgr.c`, Ctrl+Maj+Échap) et **fenêtres redimensionnables** par les bords et les coins.
+- **Bloc-notes** (`src/desktop/apps/notepad.c`) : éditeur UTF-8 (fins de ligne Windows conservées, numéros de ligne, annuler/rétablir, rechercher, indentation automatique, confirmation avant fermeture d'un document modifié).
+- **Registre persisté sur disque** (`C:\Impossible\System\Config\Registry\*.hive`, relu au démarrage), **presse-papiers** partagé (`src/desktop/clipboard.c`), choix des fenêtres ouvertes au démarrage.
+- Molette de la souris (tablette virtio).
+
+Prochaines étapes : HTTPS (mbedTLS est fourni dans `src/libs/`, pas encore câblé au build), puis les autres applications FarfaOS.
+
+---
+
+## Le projet d'origine : Impossible OS
+
+> **FarfaOS 64** est un fork d'Impossible OS par [farfadet46](https://github.com/farfadet46). Le code d'Impossible OS reste sous licence GPL-3.0, (c) Rizonetech (Pty) Ltd ; tout ce qui suit décrit le projet d'origine.
 
 <div align="center">
 
@@ -59,11 +80,10 @@
 
 <p><strong>A 64-bit operating system built from scratch for modern x86-64 hardware.</strong><br>UEFI boot, an SMP kernel, a frosted-glass compositing desktop, and a native Win32 API. No Linux kernel, no borrowed foundations.</p>
 
-[![Build](https://github.com/rizonesoft/impossible-os/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/rizonesoft/impossible-os/actions/workflows/build.yml)
-[![Release](https://github.com/rizonesoft/impossible-os/actions/workflows/release.yml/badge.svg)](https://github.com/rizonesoft/impossible-os/actions/workflows/release.yml)
-[![Pages](https://github.com/rizonesoft/impossible-os/actions/workflows/pages.yml/badge.svg)](https://impossibleos.co/docs/)
-[![Latest release](https://img.shields.io/github/v/release/rizonesoft/impossible-os?include_prereleases&sort=date&label=release)](https://github.com/rizonesoft/impossible-os/releases)
-[![Last commit](https://img.shields.io/github/last-commit/rizonesoft/impossible-os?label=last%20commit)](https://github.com/rizonesoft/impossible-os/commits/main)
+[![Build](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-ci.yml/badge.svg?branch=main)](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-ci.yml)
+[![Release](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-release.yml/badge.svg)](https://github.com/farfadet46/impossible-os/actions/workflows/farfa-release.yml)
+[![Latest release](https://img.shields.io/github/v/release/farfadet46/impossible-os?include_prereleases&sort=date&label=release)](https://github.com/farfadet46/impossible-os/releases)
+[![Last commit](https://img.shields.io/github/last-commit/farfadet46/impossible-os?label=last%20commit)](https://github.com/farfadet46/impossible-os/commits/main)
 <br>
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![x86-64](https://img.shields.io/badge/arch-x86--64-0078D4)](#architecture)
@@ -73,8 +93,6 @@
 <!-- COUNT-BADGE:START (auto-generated by .githooks/post-commit from COUNT.md; do not hand-edit) -->
   <img src="https://img.shields.io/badge/lines-1%2C698%2C165-blueviolet" alt="Lines of Code" />
 <!-- COUNT-BADGE:END -->
-  <a href="https://www.paypal.com/donate/?hosted_button_id=YKAQFQPPNJEZQ"><img src="https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal" alt="Donate" /></a>
-  <a href="https://github.com/sponsors/rizonesoft"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&amp;logoColor=white" alt="Sponsor" /></a>
 
 <br>
 
@@ -137,7 +155,7 @@ Legend: ✅ shipped · 🚧 in progress · 📋 planned
 ## Quick start
 
 ```bash
-git clone https://github.com/rizonesoft/impossible-os.git
+git clone https://github.com/farfadet46/impossible-os.git
 cd impossible-os
 bash scripts/setup.sh          # install the toolchain and emulators
 bash scripts/build.sh run      # build, then boot in QEMU
@@ -172,12 +190,12 @@ Always build through `scripts/build.sh`, never raw `make`. A good build ends wit
 
 ### Try the demo
 
-Download the newest archive from the [Releases](https://github.com/rizonesoft/impossible-os/releases) page and follow the [QEMU guide](docs/getting-started/qemu.md). The archive holds a raw GPT `system-disk.img` for QEMU or a USB stick, and a `system-disk.vdi` for [VirtualBox](docs/getting-started/virtualbox.md). Use these guides rather than the copies inside the March archive, which are out of date.
+Download the newest FarfaOS 64 archive from the [Releases](https://github.com/farfadet46/impossible-os/releases) page and follow the [QEMU guide](docs/getting-started/qemu.md). The archive holds a raw GPT `system-disk.img` for QEMU or a USB stick, and a `system-disk.vdi` for [VirtualBox](docs/getting-started/virtualbox.md), plus `SHA256SUMS` to verify the images (`sha256sum -c SHA256SUMS`).
 
 > [!IMPORTANT]
-> **The March 2026 demo (`v26.3.18-alpha.821`) needs 1 CPU.** Use `-smp 1` in QEMU, or 1 vCPU in virt-manager. With 2 or more CPUs and an AHCI (SATA) disk it stops at "Timer: sleeping 1 second" ([issue 6](https://github.com/rizonesoft/impossible-os/issues/6)). Demos published after it are booted with 1, 2 and 4 CPUs before they are published.
+> **The March 2026 upstream demo (`v26.3.18-alpha.821`) needs 1 CPU.** Use `-smp 1` in QEMU, or 1 vCPU in virt-manager. With 2 or more CPUs and an AHCI (SATA) disk it stops at "Timer: sleeping 1 second" ([issue 6](https://github.com/rizonesoft/impossible-os/issues/6)). Demos published after it are booted with 1, 2 and 4 CPUs before they are published.
 
-A new demo of `main` is published every Sunday, but only when every check passes and the packaged image boots. The 5 newest are kept.
+FarfaOS 64 releases are published from `farfa-v*` tags (see [Télécharger FarfaOS 64](#télécharger-farfaos-64) above): the image is built, tested headless in QEMU (`scripts/test.sh`), rebuilt clean and checksummed before publication.
 
 ## Architecture
 

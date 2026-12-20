@@ -1,0 +1,211 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# FarfaOS 64 — Release depuis un tag « farfa-v* »
+#
+# Remplace l'ancien workflows/release.yml upstream (qui publiait aussi les
+# demos hebdomadaires « demo-* » d'Impossible OS, avec prunedage et gates
+# propres a Rizonetech).
+#
+# Publication :
+#   git tag farfa-v0.1.0
+#   git push origin farfa-v0.1.0
+# ou declenchement manuel (Actions > FarfaOS 64 Release > Run workflow) avec
+# un tag du meme format ; le tag est alors cree sur le commit declencheur.
+#
+# Le pipeline build, teste en QEMU headless (scripts/test.sh), reconstruit au
+# propre, convertit l'image en VDI, genere SHA256SUMS et publie la GitHub
+# Release avec les fichiers suivants :
+#   system-disk.img, system-disk.vdi, SHA256SUMS,
+#   farfaos-64-<version>.zip (img + vdi + guides QEMU/VirtualBox + build.log)
+#
+# Aucun secret requis en plus du GITHUB_TOKEN fourni par GitHub Actions
+# (permission « contents: write » ci-dessous).
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: FarfaOS 64 Release
+
+on:
+  push:
+    tags: ['farfa-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag a publier (format farfa-vX.Y.Z, suffixes -alpha/-beta/-rc acceptes)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Marquer comme pre-release'
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: farfa-release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: Build, test, package, publish
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/rizonesoft/impossible-os-ci@sha256:d5d684cc6bc2740e127b72c56189f9a424c800041db489844d1939e39b019176
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      options: --init --user 1001:1001
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historique complet pour les notes de version
+
+      - name: Resolve version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$GITHUB_REF_NAME"
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^farfa-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Tag invalide : '$TAG' (format attendu : farfa-vX.Y.Z)"
+            exit 1
+          fi
+          PRERELEASE=false
+          case "$TAG" in
+            *-alpha*|*-beta*|*-rc*|*-dev*) PRERELEASE=true ;;
+          esac
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_PRERELEASE" = "true" ]; then
+            PRERELEASE=true
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Version : $TAG (prerelease=$PRERELEASE)"
+
+      - name: Verify toolchain
+        run: bash scripts/setup.sh --verify
+
+      - name: Build
+        run: bash scripts/build.sh clean
+
+      - name: QEMU tests (gate de publication)
+        run: TIMEOUT=300 bash scripts/test.sh QUIET=1
+
+      - name: Rebuild clean pour l'image publiee
+        run: bash scripts/build.sh clean
+
+      - name: Convert to VDI and verify images
+        run: |
+          test -s build/system-disk.img
+          qemu-img convert -f raw -O vdi build/system-disk.img build/system-disk.vdi
+          qemu-img compare -f raw -F vdi build/system-disk.img build/system-disk.vdi
+          ls -lh build/system-disk.img build/system-disk.vdi
+
+      - name: Package archive and checksums
+        id: package
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          VERSION="${TAG#farfa-}"
+          ZIP_NAME="farfaos-64-${VERSION}.zip"
+          RELEASE_DIR="build/release"
+          mkdir -p "$RELEASE_DIR"
+          cp build/system-disk.img "$RELEASE_DIR/system-disk.img"
+          cp build/system-disk.vdi "$RELEASE_DIR/system-disk.vdi"
+          cp docs/getting-started/qemu.md "$RELEASE_DIR/QEMU-Setup-Guide.md"
+          cp docs/getting-started/virtualbox.md "$RELEASE_DIR/VirtualBox-Setup-Guide.md"
+          cp build/build.log "$RELEASE_DIR/build.log"
+          (cd "$RELEASE_DIR" && sha256sum system-disk.img system-disk.vdi > SHA256SUMS)
+          cat "$RELEASE_DIR/SHA256SUMS"
+          (cd build && zip -9 -j "$ZIP_NAME" \
+            release/system-disk.img \
+            release/system-disk.vdi \
+            release/SHA256SUMS \
+            release/QEMU-Setup-Guide.md \
+            release/VirtualBox-Setup-Guide.md \
+            release/build.log)
+          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          echo "zip_path=build/$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "build/$ZIP_NAME"
+
+      - name: Generate release notes
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          ZIP_NAME: ${{ steps.package.outputs.zip_name }}
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 --match 'farfa-v*' "${TAG}^" 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            BODY=$(git log -20 --pretty=format:"- %s (\`%h\`)" "$PREV_TAG..HEAD")
+            COUNT=$(git rev-list --count "$PREV_TAG..HEAD")
+          else
+            BODY=$(git log -20 --pretty=format:"- %s (\`%h\`)" HEAD)
+            COUNT=$(git rev-list --count HEAD)
+          fi
+          BUILD_COMMIT=$(git rev-parse --short HEAD)
+          {
+            echo "### FarfaOS 64 $TAG"
+            echo ""
+            echo "Build de FarfaOS 64 (fork francophone d'Impossible OS), compile, teste en QEMU headless puis reconstruit au propre avant publication. Image a l'essai : donnez-lui 2 Gio de RAM, un firmware UEFI sans Secure Boot, et suivez \`QEMU-Setup-Guide.md\` dans l'archive."
+            echo ""
+            echo "| Fichier | Description |"
+            echo "|---|---|"
+            echo "| \`system-disk.img\` | Image disque GPT brute — QEMU ou cle USB |"
+            echo "| \`system-disk.vdi\` | Format natif VirtualBox — import direct |"
+            echo "| \`$ZIP_NAME\` | img + vdi + guides + build.log |"
+            echo "| \`SHA256SUMS\` | Empreintes SHA-256 des images (\`sha256sum -c SHA256SUMS\`) |"
+            echo ""
+            echo "### Build"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| **Commit** | \`$BUILD_COMMIT\` |"
+            echo "| **Toolchain** | clang-19 / lld-19, NASM |"
+            echo ""
+            echo "### Changements"
+            echo ""
+            echo "$BODY"
+            if [ "$COUNT" -gt 20 ]; then
+              echo ""
+              echo "- ... et $(( COUNT - 20 )) commits supplementaires"
+            fi
+          } > build/RELEASE_NOTES.md
+          cat build/RELEASE_NOTES.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Une release existe deja pour $TAG — choisissez un nouveau numero de version."
+            exit 1
+          fi
+          ARGS=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+                --title "FarfaOS 64 ${TAG#farfa-}" --notes-file build/RELEASE_NOTES.md)
+          if [ "$PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+          gh release create "$TAG" \
+            "$ZIP_PATH" \
+            build/release/system-disk.img \
+            build/release/system-disk.vdi \
+            build/release/SHA256SUMS \
+            "${ARGS[@]}"

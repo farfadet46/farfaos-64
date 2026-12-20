@@ -1,0 +1,104 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# FarfaOS 64 — CI rapide (fork farfadet46/impossible-os)
+#
+# Remplace l'ancien workflows/build.yml upstream, qui etait couple a toute
+# l'infrastructure Rizonetech (image CI poussee dans leur namespace GHCR,
+# pack IA « overnight », drift du site impossibleos.co, timeout de 60 min).
+# Ici, volontairement simple et sans dependance aux secrets upstream :
+#
+#   1. le lint de style du projet (scripts/lint.sh, quelques secondes) ;
+#   2. un build complet qui doit produire build/system-disk.img
+#      (scripts/build.sh sort en erreur et termine sur « === BUILD FAILED === »
+#       des qu'une etape echoue).
+#
+# Les tests QEMU complets (scripts/test.sh / « make test ») restent a lancer
+# en local ; ils sont en revanche executes par farfa-release.yml avant une
+# publication.
+#
+# Toolchain : on reutilise l'image CI *publique* d'Impossible OS, epinglee par
+# digest (la meme que celle de l'ancien build.yml). Pour un toolchain 100 %
+# local, voir « bash scripts/setup.sh » dans le README.
+#
+# Workflows upstream desactives dans ce fork (historique git conserve,
+# re-activables si besoin) : build.yml (remplace par celui-ci), ci-image.yml
+# (pousse dans ghcr.io/rizonesoft/*, sans droits ici), release.yml (remplace
+# par farfa-release.yml ; il publiant aussi les demos hebdomadaires upstream),
+# pages.yml / docs-release.yml / site-live.yml / repo-metadata.yml /
+# linkcheck.yml (site impossibleos.co et metadonnees du repo upstream),
+# todo-graph.yml et visual-regression.yml (outillage amont, couteux en
+# minutes CI). Seuls labeler.yml et stale.yml sont conserves tels quels.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: FarfaOS 64 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      upload_disk_image:
+        description: 'Joindre build/system-disk.img en artefact telechargeable'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: farfa-ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Lint + build (compile et image disque)
+    runs-on: ubuntu-26.04
+    # Compilation seule : aucun boot QEMU. 30 min est un plafond de securite,
+    # pas un budget attendu.
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/rizonesoft/impossible-os-ci@sha256:d5d684cc6bc2740e127b72c56189f9a424c800041db489844d1939e39b019176
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      options: --init --user 1001:1001
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # build_info.h embarque le hash du commit
+
+      - name: Verify toolchain
+        run: bash scripts/setup.sh --verify
+
+      - name: Validate workflow YAML
+        run: |
+          python3 -c "import yaml, glob; [yaml.safe_load(open(f)) for f in sorted(glob.glob('.github/workflows/*.yml'))]; print('workflow YAML: OK')"
+
+      - name: Build
+        run: bash scripts/build.sh
+
+      - name: Check disk image
+        run: |
+          test -s build/system-disk.img
+          ls -lh build/system-disk.img
+          tail -n 5 build/build.log
+
+      - name: Upload disk image (manuel uniquement)
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_disk_image
+        uses: actions/upload-artifact@v4
+        with:
+          name: farfaos64-system-disk
+          path: build/system-disk.img
+          retention-days: 7
