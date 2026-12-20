@@ -774,7 +774,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     int vh = view_h(h), ch = b->have_doc ? b->doc.height : 0;
     if (b->drag_thumb) {
         if (released) b->drag_thumb = 0;
-        else if (ch > vh) {
+        else if (ch > vh && ch > 0) {
             int th = vh * vh / ch; if (th < 24) th = 24;
             b->scroll = (vh - th) > 0 ? (cy - BR_TOOL_H - b->drag_off) * (ch - vh) / (vh - th) : 0;
             clamp_scroll(b);

@@ -440,7 +440,7 @@ static void load_focus(struct explorer *x, const char *focus)
     x->seen_gen = s_fs_gen;
     x->recycle_full = fo_recycle_has_items();
     if (!x->path[0]) {                                         /* Ce PC */
-        for (char d = 'A'; d <= 'Z'; d++) {
+        for (int d = 'A'; d <= 'Z'; d++) {
             if (!vfs_is_mounted(d)) continue;
             char nm[64];
             nm[0] = d; nm[1] = ':';
