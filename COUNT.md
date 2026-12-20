@@ -1,4 +1,4 @@
-# 📊 FarfaOS 64 — Line Count
+# 📊 Impossible OS — Line Count
 
 > *Because nothing says "production-ready operating system" quite like obsessively counting
 > your own lines of code after every single commit. We could be fixing bugs, implementing
@@ -15,10 +15,10 @@
 
 |                       |   Files |      Lines |
 | --------------------- | ------: | ---------: |
-| **C sources** (`.c`)  |     543 |     510076 |
-| **Headers** (`.h`)    |     393 |      95544 |
+| **C sources** (`.c`)  |     561 |     526447 |
+| **Headers** (`.h`)    |     402 |      96248 |
 | **Assembly** (`.asm`) |      12 |       1595 |
-| **Subtotal**          | **948** | **607215** |
+| **Subtotal**          | **975** | **624290** |
 
 ## Host Tools
 
@@ -35,34 +35,34 @@
 | **Shell scripts** (`.sh`)         |     148 |     114972 |
 | **Batch scripts** (`.bat`)        |      74 |       1054 |
 | **PowerShell** (`.ps1`)           |      29 |       7494 |
-| **Python** (`.py`)                |     469 |     233591 |
+| **Python** (`.py`)                |     472 |     234312 |
 | **JavaScript** (`.js`)            |       5 |       2132 |
 | **Include fragments** (`.inc`)    |       7 |       3259 |
-| **Makefile**                      |       3 |       2453 |
+| **Makefile**                      |       3 |       2466 |
 | **Linker scripts** (`.ld`/`.lds`) |       3 |        219 |
-| **Subtotal**                      | **738** | **365174** |
+| **Subtotal**                      | **741** | **365908** |
 
 ## Documentation & Project Metadata
 
 |                             |   Files |      Lines |
 | --------------------------- | ------: | ---------: |
-| **Markdown** (`.md`)        |     728 |     189146 |
-| **JSON** (`.json`)          |      95 |      32305 |
-| **YAML** (`.yml`/`.yaml`)   |      18 |       2480 |
-| **HTML** (`.html`)          |      22 |       3545 |
+| **Markdown** (`.md`)        |     724 |     187524 |
+| **JSON** (`.json`)          |      95 |      32302 |
+| **YAML** (`.yml`/`.yaml`)   |      10 |        953 |
+| **HTML** (`.html`)          |      22 |       3544 |
 | **CSS** (`.css`)            |       1 |        491 |
 | **Config** (`.cfg`/`.conf`) |       2 |        113 |
-| **Subtotal**                | **866** | **228080** |
+| **Subtotal**                | **854** | **224927** |
 
 ## Grand Total
 
 |                                                      |    Files |       Lines |
 | ---------------------------------------------------- | -------: | ----------: |
-| **Core code + tooling**                              | **1718** |  **979565** |
-| **Supporting text + metadata**                       |  **866** |  **228080** |
-| **Written here**                                     | **2584** | **1207645** |
+| **Core code + tooling**                              | **1748** |  **997374** |
+| **Supporting text + metadata**                       |  **854** |  **224927** |
+| **Written here**                                     | **2602** | **1222301** |
 | **Vendored ([third-party](src/libs/PROVENANCE.md))** |      615 |      490520 |
-| **All lines in tree**                                | **3199** | **1698165** |
+| **All lines in tree**                                | **3217** | **1712821** |
 
 > Binary assets such as fonts, images, certificates, EFI blobs, and cursor resources are not line-counted.
 
@@ -75,17 +75,17 @@
 > Entire university courses teach that operating systems are a multi-decade, multi-hundred-
 > person endeavor. One developer apparently missed that lecture.*
 
-|                       |         Linux |     Windows |         FarfaOS 64 |
-| --------------------- | ------------: | ----------: | --------------------: |
-| **All lines in tree** |   ~28,000,000 | ~50,000,000 |             1,698,165 |
-| **Developers**        | ~1,000 active | ~5,000 peak |                     1 |
-| **Time span**         |      33 years |    40 years | 9 month(s), 18 day(s) |
+|                       |         Linux |     Windows | Impossible OS |
+| --------------------- | ------------: | ----------: | ------------: |
+| **All lines in tree** |   ~28,000,000 | ~50,000,000 |     1,712,821 |
+| **Developers**        | ~1,000 active | ~5,000 peak |             1 |
+| **Time span**         |      33 years |    40 years |        1 days |
 
-> At industry rates (10,000 LOC/developer/year -- COCOMO II), the 979,565 lines
-> written here imply **124 developers** working for **9 month(s), 18 day(s)**.
+> At industry rates (10,000 LOC/developer/year -- COCOMO II), the 997,374 lines
+> written here imply **36404 developers** working for **1 days**.
 >
-> *The "impossible" in FarfaOS 64 was supposed to be the name, not the development method.*
+> *The "impossible" in Impossible OS was supposed to be the name, not the development method.*
 
 ---
 
-*Last updated: 2026-12-19 20:48 · commit `855e18513`*
+*Last updated: 2026-12-20 12:21 · commit `e127764`*
