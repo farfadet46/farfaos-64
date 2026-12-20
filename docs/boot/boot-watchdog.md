@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-23-boot-watchdog.md sources=src/kernel/drivers/watchdog.c,include/kernel/drivers/watchdog.h,src/kernel/test/test_watchdog.c,src/kernel/main/boot_progress.c,src/kernel/main/boot_init.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_confirm.c,src/kernel/main/boot_desktop.c reviewed=2026-09-28 order=23 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-23-boot-watchdog.md sources=src/kernel/drivers/watchdog.c,include/kernel/drivers/watchdog.h,src/kernel/test/test_watchdog.c,src/kernel/main/boot_progress.c,src/kernel/main/boot_init.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_confirm.c,src/kernel/main/boot_desktop.c reviewed=2026-12-20T19:45 order=23 -->
 # Boot Watchdog
 
 ## What is it?

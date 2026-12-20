@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-06-security-accounts.md sources=include/kernel/csprng.h,src/kernel/csprng.c,include/kernel/security/token.h,src/kernel/security/token.c,src/kernel/security/privileges.c,include/kernel/fs/ixfs.h,src/kernel/fs/ixfs/ixfs_format.c,src/libs/monocypher/monocypher.h,src/kernel/registry.c,src/desktop/desktop.c reviewed=2026-12-20 order=12 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-06-security-accounts.md sources=include/kernel/csprng.h,src/kernel/csprng.c,include/kernel/security/token.h,src/kernel/security/token.c,src/kernel/security/privileges.c,include/kernel/fs/ixfs.h,src/kernel/fs/ixfs/ixfs_format.c,src/libs/monocypher/monocypher.h,src/kernel/registry.c,src/desktop/desktop.c reviewed=2026-12-20T19:45 order=12 -->
 # Security and User Accounts
 
 ## What is it?

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-14-boot-diagnostics.md sources=include/kernel/boot_progress.h,src/kernel/main/boot_progress.c,include/kernel/panic.h,src/kernel/panic.c,include/kernel/boot_load_status.h,src/kernel/main/boot_load_status.c,src/kernel/main.c,src/kernel/main/boot_desktop.c,src/kernel/main/boot_version.c,src/kernel/test/test_boot_diag.c,include/kernel/boot_probe.h,src/kernel/main/boot_storage.c reviewed=2026-12-20 order=14 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-14-boot-diagnostics.md sources=include/kernel/boot_progress.h,src/kernel/main/boot_progress.c,include/kernel/panic.h,src/kernel/panic.c,include/kernel/boot_load_status.h,src/kernel/main/boot_load_status.c,src/kernel/main.c,src/kernel/main/boot_desktop.c,src/kernel/main/boot_version.c,src/kernel/test/test_boot_diag.c,include/kernel/boot_probe.h,src/kernel/main/boot_storage.c reviewed=2026-12-20T19:45 order=14 -->
 # Boot Diagnostics
 
 ## What is it?

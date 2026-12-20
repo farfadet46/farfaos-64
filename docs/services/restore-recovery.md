@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-04-restore-recovery.md sources=include/kernel/klog.h,src/kernel/klog_disk.c,src/kernel/wer.c,src/kernel/panic.c,include/kernel/boot_recovery.h,src/kernel/main/boot_desktop.c,src/kernel/main/boot_storage.c,src/kernel/registry.c,include/kernel/fs/gpt.h,include/kernel/uefi_runtime.h reviewed=2026-09-29 order=4 -->
+<!-- docs: covers=todo/10-platform-services/TODO-04-restore-recovery.md sources=include/kernel/klog.h,src/kernel/klog_disk.c,src/kernel/wer.c,src/kernel/panic.c,include/kernel/boot_recovery.h,src/kernel/main/boot_desktop.c,src/kernel/main/boot_storage.c,src/kernel/registry.c,include/kernel/fs/gpt.h,include/kernel/uefi_runtime.h reviewed=2026-12-20T19:45 order=4 -->
 # System Restore, Recovery and Observability
 
 ## What is it?

@@ -18,3 +18,6 @@ int  shell_cursor(int32_t mx, int32_t my, cursor_shape_t *shape);
 /* Keys while the Start menu is open, and the Win key: 1 if used. */
 int  shell_handle_key(const struct key_event *ev);
 int  shell_menu_open(void);
+/* Open a file or folder with its app (what the Start menu does for a
+ * recent/search entry). Used by the desktop icons. */
+void shell_open_path(const char *path, int dir);

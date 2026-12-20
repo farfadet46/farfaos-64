@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/06-desktop-foundation/TODO-02-compositor-optimization.md sources=src/kernel/main/compositor.c,src/desktop/wm.c,include/desktop/wm.h,src/desktop/desktop.c,src/kernel/drivers/framebuffer.c reviewed=2026-12-20 order=2 -->
+<!-- docs: covers=todo/06-desktop-foundation/TODO-02-compositor-optimization.md sources=src/kernel/main/compositor.c,src/desktop/wm.c,include/desktop/wm.h,src/desktop/desktop.c,src/kernel/drivers/framebuffer.c reviewed=2026-12-20T19:45 order=2 -->
 # Desktop Compositor
 
 ## What is it?

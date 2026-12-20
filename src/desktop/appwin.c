@@ -302,11 +302,33 @@ void app_frame(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, uint
     app_fill(c, x + w - 1, y + 1, 1, h - 2, color);
 }
 
+/* FarfaOS: global text scale (percent, 100 = stock) from
+ * Parametres > Affichage. Applied here so every appwin canvas grows;
+ * the terminal grid and the shell/taskbar keep their own fonts. */
+static volatile int s_text_scale = 100;
+
+void app_set_text_scale(int percent)
+{
+    if (percent < 50) percent = 50;
+    if (percent > 300) percent = 300;
+    __atomic_store_n(&s_text_scale, percent, __ATOMIC_RELEASE);
+}
+
+int app_text_scale(void)
+{
+    return __atomic_load_n(&s_text_scale, __ATOMIC_ACQUIRE);
+}
+
 /* bold: bit 0 = bold, bit 1 = monospace (AF_BOLD / AF_MONO). */
 static ttf_font_t *font(int size, int bold)
 {
     int slot = (bold & AF_MONO) ? ((bold & AF_BOLD) ? FONT_MONO_BOLD : FONT_MONO)
                                 : ((bold & AF_BOLD) ? FONT_UI_BOLD : FONT_UI);
+    int pct = app_text_scale();
+    if (pct != 100) {
+        size = size * pct / 100;
+        if (size < 1) size = 1;
+    }
     return ttf_get(slot, size);
 }
 

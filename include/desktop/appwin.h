@@ -111,6 +111,9 @@ void app_frame(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t h, uint
 int  app_text(app_canvas_t *c, int32_t x, int32_t y, const char *s, int size, int bold, uint32_t color);
 int  app_text_w(const char *s, int size, int bold);
 int  app_text_h(int size, int bold);
+/* FarfaOS: global text scale in percent (100 = stock), seen by font(). */
+void app_set_text_scale(int percent);
+int  app_text_scale(void);
 /* Draw at most max_w pixels, ending with "…" when cut. */
 int  app_text_fit(app_canvas_t *c, int32_t x, int32_t y, int32_t max_w, const char *s, int size,
                   int bold, uint32_t color);

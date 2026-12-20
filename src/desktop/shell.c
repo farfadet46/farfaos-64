@@ -496,26 +496,45 @@ static int is_image_path(const char *path)
 }
 
 /* Open a file or folder found in the menu. */
+/* FarfaOS: default apps chosen in Parametres (REG_SZ values under
+ * HKLM\SOFTWARE\FarfaOS\Settings); absent/unknown value = stock routing. */
+static int default_app_is(const char *key, const char *want)
+{
+    char v[24];
+    v[0] = 0;
+    (void)farfa_get_str(key, v, sizeof v);
+    return !strcmp(v, want);
+}
+
+static void open_in_browser(const char *path)
+{
+    char url[280];
+    uint32_t n = (uint32_t)strlen(path);
+    if (n > sizeof url - 6) n = sizeof url - 6;
+    memcpy(url, "file:", 5);
+    memcpy(url + 5, path, n);
+    url[5 + n] = 0;
+    browser_open(url);
+}
+
 static void open_path(const char *path, int dir)
 {
     if (dir) { explorer_open(path); return; }
-    if (is_image_path(path)) { app_recent_add(path); imageview_open(path); return; }
+    if (is_image_path(path) && !default_app_is("DefautImage", "explorateur")) {
+        app_recent_add(path); imageview_open(path); return;
+    }
     {
-        /* web pages go to the browser, other text to the Bloc-notes */
+        /* routing by kind, with the Parametres defaults on top:
+         * text -> Bloc-notes, web pages -> Navigateur (stock) */
         const char *e = ext_of(path);
         int web = (e[0] | 0x20) == 'h' && (e[1] | 0x20) == 't' && (e[2] | 0x20) == 'm';
-        if (is_page(path) && !web) { app_recent_add(path); notepad_open(path); return; }
-    }
-    if (is_page(path)) {
-        char url[280];
-        memcpy(url, "file:", 5);
-        uint32_t n = (uint32_t)strlen(path);
-        if (n > sizeof url - 6) n = sizeof url - 6;
-        memcpy(url + 5, path, n);
-        url[5 + n] = 0;
-        app_recent_add(path);
-        browser_open(url);
-        return;
+        if (is_page(path) && !web) {
+            if (default_app_is("DefautTexte", "navigateur")) { app_recent_add(path); open_in_browser(path); return; }
+            if (!default_app_is("DefautTexte", "explorateur")) { app_recent_add(path); notepad_open(path); return; }
+        } else if (is_page(path)) {
+            if (default_app_is("DefautHtml", "blocnotes")) { app_recent_add(path); notepad_open(path); return; }
+            if (!default_app_is("DefautHtml", "explorateur")) { app_recent_add(path); open_in_browser(path); return; }
+        }
     }
     /* no app for it yet: show it in its folder */
     char d[260];
@@ -525,6 +544,11 @@ static void open_path(const char *path, int dir)
     for (uint32_t i = 0; i < n; i++) if (d[i] == '\\') cut = i;
     d[cut > 2 ? cut : 3] = 0;
     explorer_open(d);
+}
+
+void shell_open_path(const char *path, int dir)
+{
+    open_path(path, dir);
 }
 
 static void close_menu(void)

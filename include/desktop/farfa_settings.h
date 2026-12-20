@@ -29,6 +29,7 @@ extern const char *const farfa_accent_names[FARFA_ACCENTS];
 
 /* Pages of the Paramètres window. */
 enum {
-    SETP_SYSTEM, SETP_PERSO, SETP_NETWORK, SETP_TIME, SETP_STORAGE, SETP_ABOUT, SETP_COUNT
+    SETP_SYSTEM, SETP_PERSO, SETP_NETWORK, SETP_TIME, SETP_STORAGE,
+    SETP_AFFICHAGE, SETP_ABOUT, SETP_COUNT
 };
 void settings_open(int page);

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md sources=include/gfx.h,src/kernel/gfx/gfx_core.c,src/kernel/gfx/gfx_effects.c,src/kernel/gfx/gfx_blur.c,src/kernel/image_scale.c,src/desktop/desktop.c,src/kernel/image.c,include/kernel/image.h,src/kernel/icon_store.c,include/icon_store.h,src/kernel/drivers/cursor.c,src/kernel/ico.c,tools/irespack.c reviewed=2026-12-20 order=1 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md sources=include/gfx.h,src/kernel/gfx/gfx_core.c,src/kernel/gfx/gfx_effects.c,src/kernel/gfx/gfx_blur.c,src/kernel/image_scale.c,src/desktop/desktop.c,src/kernel/image.c,include/kernel/image.h,src/kernel/icon_store.c,include/icon_store.h,src/kernel/drivers/cursor.c,src/kernel/ico.c,tools/irespack.c reviewed=2026-12-20T19:45 order=1 -->
 # 2D Graphics and Visual Assets
 
 ## What is it?

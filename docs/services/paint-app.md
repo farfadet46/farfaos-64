@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-02-paint-app.md sources=src/desktop/desktop.c,include/gfx.h,include/kernel/image.h,src/kernel/image.c,src/kernel/image_scale.c,src/kernel/image_save.c,include/font_mgr.h,include/desktop/wm.h,include/desktop/controls.h reviewed=2026-12-20 order=2 -->
+<!-- docs: covers=todo/10-platform-services/TODO-02-paint-app.md sources=src/desktop/desktop.c,include/gfx.h,include/kernel/image.h,src/kernel/image.c,src/kernel/image_scale.c,src/kernel/image_save.c,include/font_mgr.h,include/desktop/wm.h,include/desktop/controls.h reviewed=2026-12-20T19:45 order=2 -->
 # Paint
 
 ## What is it?

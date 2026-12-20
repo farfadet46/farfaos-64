@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/18-future-research/TODO-05-ai-ml-runtime.md sources=Makefile,src/kernel/cpuid.c,src/kernel/gfx/gfx_simd_avx512.c,src/kernel/sched/task.c,include/kernel/sched/task.h,src/kernel/mm/memops_avx512.c,src/kernel/gfx/gfx_simd.c reviewed=2026-12-20 order=5 -->
+<!-- docs: covers=todo/18-future-research/TODO-05-ai-ml-runtime.md sources=Makefile,src/kernel/cpuid.c,src/kernel/gfx/gfx_simd_avx512.c,src/kernel/sched/task.c,include/kernel/sched/task.h,src/kernel/mm/memops_avx512.c,src/kernel/gfx/gfx_simd.c reviewed=2026-12-20T19:45 order=5 -->
 # AI and ML Native Inference Runtime
 
 ## What is it?

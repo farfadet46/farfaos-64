@@ -21,6 +21,7 @@
 #include "kernel/drivers/framebuffer.h"
 #include "kernel/net/net.h"
 #include "kernel/net/dns.h"
+#include "kernel/net/ntp_client.h"
 #include "kernel/net/tcp.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/mm/heap.h"
@@ -126,6 +127,8 @@ void farfa_set_dword(const char *name, uint32_t value)
     if (RegSetDword(k, name, value) != ERROR_SUCCESS)
         klog(LOG_WARN, "settings", "cannot write %s", name);
     RegCloseKey(k);
+    /* See farfa_set_str: persist immediately, hard power-off included. */
+    (void)registry_flush_checked();
 }
 
 static void reg_put_theme(const char *name, const char *value)
@@ -150,6 +153,7 @@ void farfa_settings_apply(void)
     registry_load_hives();
     uint32_t acc = farfa_get_dword("AccentColor", farfa_accents[0]);
     aw_accent = acc | 0xFF000000u;
+    app_set_text_scale((int)farfa_get_dword("TextScale", 100));
     keyboard_set_layout((int)farfa_get_dword("KeyboardLayout", KB_LAYOUT_FR));
     /* Paris time (winter) until a zone is chosen in Paramètres. */
     time_set_timezone((int16_t)(int32_t)farfa_get_dword("TimeZoneMinutes", 60));
@@ -173,7 +177,9 @@ struct zone { int32_t x, y, w, h; int id; };
 
 enum {
     Z_NONE = 0, Z_NAV = 1, Z_REBOOT = 20, Z_SHUTDOWN, Z_NETTEST, Z_TZ_MINUS, Z_TZ_PLUS,
-    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_START = 30, Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
+    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_START = 30, Z_CLK_HM = 33, Z_CLK_HP, Z_CLK_MM, Z_CLK_MP,
+    Z_DEF_TEXT, Z_DEF_IMAGE, Z_DEF_HTML, Z_NTP_SYNC = 50, Z_TXTSCALE,
+    Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
 };
 
 static const struct { const char *file, *label; } wallpapers[ST_WP_MAX] = {
@@ -401,14 +407,53 @@ static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
     { "R\xc3\xa9seau et Internet", FI_WEB },
     { "Heure et langue",           FI_INFO },
     { "Stockage",                  FI_DRIVE },
+    { "Affichage",                  FI_VIDEO },
     { "\xc3\x80 propos",           FI_INFO },
 };
 
-static const struct { const char *key, *label; } start_items[3] = {
+/* The prompt is deliberately absent: it is never pre-opened at boot any
+ * more (no window, no cmd.exe), whatever a leftover StartTerminal registry
+ * value says; Start > Terminal opens it on demand. */
+static const struct { const char *key, *label; } start_items[2] = {
     { "StartWelcome",  "La fen\xc3\xaatre Bienvenue" },
-    { "StartTerminal", "L'invite de commandes" },
     { "StartGallery",  "La galerie de contr\xc3\xb4les" },
 };
+
+/* Default apps chosen in the Systeme page, read by shell.c open_path();
+ * absent or unknown registry value = stock routing. */
+static const char *const def_text_opts[]   = { "blocnotes", "navigateur", "explorateur" };
+static const char *const def_text_labels[] = { "Bloc-notes", "Navigateur", "Explorateur" };
+static const char *const def_image_opts[]   = { "visionneuse", "explorateur" };
+static const char *const def_image_labels[] = { "Visionneuse", "Explorateur" };
+static const char *const def_html_opts[]   = { "navigateur", "blocnotes", "explorateur" };
+static const char *const def_html_labels[] = { "Navigateur", "Bloc-notes", "Explorateur" };
+
+static void def_row(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w,
+                    const char *label, const char *key,
+                    const char *const *opts, const char *const *labels, int nopts, int zone)
+{
+    char v[24];
+    const char *cur = labels[0];
+    int i;
+    v[0] = 0;
+    (void)farfa_get_str(key, v, sizeof v);
+    for (i = 0; i < nopts; i++)
+        if (!strcmp(v, opts[i])) cur = labels[i];
+    app_round(c, x, y, w, 40, 6, AW_CARD);
+    app_text(c, x + 16, y + 12, label, 15, 0, AW_TEXT);
+    button(st, c, x + w - 196, y + 5, cur, zone, 0, 1);
+}
+
+static void def_cycle(const char *key, const char *const *opts, int nopts)
+{
+    char v[24];
+    int cur = 0, i;
+    v[0] = 0;
+    (void)farfa_get_str(key, v, sizeof v);
+    for (i = 0; i < nopts; i++)
+        if (!strcmp(v, opts[i])) cur = i;
+    farfa_set_str(key, opts[(cur + 1) % nopts]);
+}
 
 static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
@@ -460,9 +505,17 @@ static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t
     section(c, x, y, "Au d\xc3\xa9marrage, ouvrir");
     y += 34;
     int32_t tx = x + 8;
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 2; i++)
         tx += toggle(st, c, tx, y, start_items[i].label, (int)farfa_get_dword(start_items[i].key, 0),
                      Z_START + i) + 16;
+    y += 34;
+    section(c, x, y, "Applications par d\xc3\xa9" "faut");
+    y += 30;
+    def_row(st, c, x, y, w, "Fichiers texte", "DefautTexte", def_text_opts, def_text_labels, 3, Z_DEF_TEXT);
+    y += 48;
+    def_row(st, c, x, y, w, "Images", "DefautImage", def_image_opts, def_image_labels, 2, Z_DEF_IMAGE);
+    y += 48;
+    def_row(st, c, x, y, w, "Pages Web", "DefautHtml", def_html_opts, def_html_labels, 3, Z_DEF_HTML);
 }
 
 static int current_wallpaper(void)
@@ -638,7 +691,7 @@ static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y
     static const char *days[] = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
     static const char *months[] = { "janvier", "f\xc3\xa9vrier", "mars", "avril", "mai", "juin", "juillet",
                                     "ao\xc3\xbbt", "septembre", "octobre", "novembre", "d\xc3\xa9\x63\x65mbre" };
-    app_round(c, x, y, w, 96, 8, AW_CARD);
+    app_round(c, x, y, w, 128, 8, AW_CARD);
     time_t now = time_now_local();
     if (now > 0) {
         struct datetime dt;
@@ -656,7 +709,40 @@ static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y
     } else {
         app_text(c, x + 24, y + 36, "L'horloge n'est pas encore r\xc3\xa9gl\xc3\xa9" "e.", 16, 0, AW_TEXT2);
     }
-    y += 112;
+    {
+        int can_set = time_now() > 0;
+        button(st, c, x + w - 300, y + 26, "-1 h", Z_CLK_HM, 0, can_set);
+        button(st, c, x + w - 224, y + 26, "+1 h", Z_CLK_HP, 0, can_set);
+        button(st, c, x + w - 300, y + 58, "-1 min", Z_CLK_MM, 0, can_set);
+        button(st, c, x + w - 224, y + 58, "+1 min", Z_CLK_MP, 0, can_set);
+        {
+            char ns[96];
+            char nb[8];
+            int nst = ntp_client_state();
+            ns[0] = 0;
+            if (nst == NTP_SYNCED) {
+                struct datetime d;
+                time_to_datetime((time_t)ntp_client_last_sync(),
+                                   (int16_t)timezone_total_bias(), &d);
+                cat(ns, sizeof ns, "NTP synchronis\xc3\xa9 le ");
+                u64s(d.day, nb); cat(ns, sizeof ns, nb); cat(ns, sizeof ns, "/");
+                u64s(d.month, nb); cat(ns, sizeof ns, nb); cat(ns, sizeof ns, " \xc3\xa0 ");
+                u64s(d.hour, nb); cat(ns, sizeof ns, nb); cat(ns, sizeof ns, ":");
+                if (d.minute < 10) cat(ns, sizeof ns, "0");
+                u64s(d.minute, nb); cat(ns, sizeof ns, nb);
+            } else if (nst == NTP_SYNCING) {
+                cat(ns, sizeof ns, "Synchronisation NTP en cours");
+            } else if (nst == NTP_OFFLINE) {
+                cat(ns, sizeof ns, "R\xc3\xa9seau hors ligne : NTP en attente");
+            } else {
+                cat(ns, sizeof ns, "NTP : pas encore synchronis\xc3\xa9");
+            }
+            app_text(c, x + 24, y + 71, "Session en cours. Au reboot : horloge RTC.", 12, 0, AW_TEXT3);
+            app_text(c, x + 24, y + 100, ns, 12, 0, AW_TEXT3);
+            button(st, c, x + w - 300, y + 94, "Synchro NTP", Z_NTP_SYNC, 0, nst != NTP_SYNCING);
+        }
+    }
+    y += 144;
     section(c, x, y, "Fuseau horaire");
     y += 30;
     int bias = timezone_total_bias();
@@ -744,6 +830,33 @@ static void page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_
     button(st, c, x + w - 120, y + 10, "Vider", Z_EMPTYBIN, 0, full);
 }
 
+/* FarfaOS: text size (accessibility). The scale lives in appwin font(),
+ * so every app canvas grows at once; saved in the registry at once. */
+static const int txt_scales[] = { 100, 125, 150, 200 };
+static const char *const txt_scale_labels[] = {
+    "Normale (100 %)", "Grande (125 %)", "Tr\xc3\xa8s grande (150 %)", "Maximum (200 %)"
+};
+
+static void page_affichage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    int cur = app_text_scale();
+    int idx = 0, i;
+    for (i = 0; i < 4; i++)
+        if (txt_scales[i] == cur) idx = i;
+    section(c, x, y, "Taille du texte");
+    y += 30;
+    app_round(c, x, y, w, 52, 6, AW_CARD);
+    app_text(c, x + 16, y + 9, "Texte des fen\xc3\xaatres", 15, 0, AW_TEXT);
+    app_text(c, x + 16, y + 30, "Appliqué partout, immédiatement.", 12, 0, AW_TEXT3);
+    button(st, c, x + w - 270, y + 10, txt_scale_labels[idx], Z_TXTSCALE, 0, 1);
+    y += 66;
+    app_text_wrap(c, x, y, w,
+                  "Si le texte vous semble petit à l'écran, choisissez "
+                  "une taille supérieure. Les fenêtres gardent leur "
+                  "taille : dans les vues très remplies, certains "
+                  "libellés peuvent être tronqués.", 13, 0, AW_TEXT3, 18);
+}
+
 static void page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     (void)st;
@@ -814,6 +927,7 @@ static void st_paint(int h, void *ctx)
     case SETP_NETWORK: page_network(st, &c, x, y, w); break;
     case SETP_TIME:    page_time(st, &c, x, y, w); break;
     case SETP_STORAGE: page_storage(st, &c, x, y, w); break;
+    case SETP_AFFICHAGE: page_affichage(st, &c, x, y, w); break;
     default:           page_about(st, &c, x, y, w); break;
     }
 }
@@ -826,6 +940,15 @@ static void set_tz(int m)
     if (m > 840) m = 840;
     time_set_timezone((int16_t)m);
     farfa_set_dword("TimeZoneMinutes", (uint32_t)m);
+}
+
+/* FarfaOS: manual clock adjustment of the running session (UTC delta;
+ * the RTC itself is re-read at boot, so under QEMU the host time wins
+ * again after a reboot). */
+static void clk_adj(int32_t delta_s)
+{
+    time_t now = time_now();
+    if (now > 0 && now + delta_s >= 0) time_set(now + delta_s);
 }
 
 static void click(struct settings *st, int id)
@@ -862,11 +985,14 @@ static void click(struct settings *st, int id)
         st->kb_field.focused = 1;
         return;
     }
-    if (id >= Z_START && id < Z_START + 3) {
+    if (id >= Z_START && id < Z_START + 2) {
         const char *k = start_items[id - Z_START].key;
         farfa_set_dword(k, farfa_get_dword(k, 0) ? 0 : 1);
         return;
     }
+    if (id == Z_DEF_TEXT)  { def_cycle("DefautTexte", def_text_opts, 3); return; }
+    if (id == Z_DEF_IMAGE) { def_cycle("DefautImage", def_image_opts, 2); return; }
+    if (id == Z_DEF_HTML)  { def_cycle("DefautHtml", def_html_opts, 3); return; }
     if (id >= Z_DRIVE && id < Z_DRIVE + 26) {
         char p[4] = { (char)('A' + id - Z_DRIVE), ':', '\\', 0 };
         explorer_open(p);
@@ -877,6 +1003,18 @@ static void click(struct settings *st, int id)
     case Z_SHUTDOWN: acpi_shutdown(); break;
     case Z_TZ_MINUS: set_tz(timezone_total_bias() - 30); break;
     case Z_TZ_PLUS: set_tz(timezone_total_bias() + 30); break;
+    case Z_CLK_HM: clk_adj(-3600); break;
+    case Z_CLK_HP: clk_adj(3600); break;
+    case Z_CLK_MM: clk_adj(-60); break;
+    case Z_CLK_MP: clk_adj(60); break;
+    case Z_NTP_SYNC: ntp_client_kick(); break;
+    case Z_TXTSCALE: {
+        int cur = app_text_scale(), idx = 0, i;
+        for (i = 0; i < 4; i++) if (txt_scales[i] == cur) idx = i;
+        farfa_set_dword("TextScale", (uint32_t)txt_scales[(idx + 1) % 4]);
+        app_set_text_scale(txt_scales[(idx + 1) % 4]);
+        break;
+    }
     case Z_KBFIELD: st->kb_field.focused = 1; break;
     case Z_EXPLORE_C: explorer_open(FO_RECYCLE); break;
     case Z_EMPTYBIN: explorer_open(FO_RECYCLE); break;      /* emptied there, after a question */
@@ -969,6 +1107,7 @@ void settings_open(int page)
     if (appwin_attach(h, &st_ops, st)) { wm_destroy_window(h); kfree(st); return; }
     appwin_set_kind(h, APPK_SETTINGS);
     s_open = st;
+    ntp_client_start();   /* FarfaOS: horloge NTP quand le reseau est la */
     wm_raise_window(h);
     wm_focus_window(h);
 }

@@ -6,6 +6,7 @@
 
 #include "kernel/net/net.h"
 #include "kernel/net/dns.h"
+#include "kernel/net/ntp_client.h"
 #include "kernel/klog.h"
 /* --- Memory helpers --- */
 static void udp_memcpy(void *dst, const void *src, uint64_t n)
@@ -43,6 +44,7 @@ void udp_handle(uint32_t src_ip, const void *data, uint32_t len)
     default:
         /* DNS answers come back to the query's ephemeral port. */
         (void)dns_udp_input(src_ip, ntohs(hdr->src_port), dst_port, payload, payload_len);
+        (void)ntp_udp_input(src_ip, ntohs(hdr->src_port), dst_port, payload, payload_len);
         break;
     }
 }

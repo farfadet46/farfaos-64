@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-02-file-associations-resources.md sources=src/kernel/icon_store.c,include/icon_store.h,src/desktop/desktop.c,include/font_mgr.h,src/kernel/gfx/gfx_text.c,include/registry.h,src/kernel/registry.c reviewed=2026-12-20 order=8 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-02-file-associations-resources.md sources=src/kernel/icon_store.c,include/icon_store.h,src/desktop/desktop.c,include/font_mgr.h,src/kernel/gfx/gfx_text.c,include/registry.h,src/kernel/registry.c reviewed=2026-12-20T19:45 order=8 -->
 # File Associations, Shortcuts and System Resources
 
 ## What is it?

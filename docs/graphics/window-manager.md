@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-08-window-manager.md sources=src/desktop/wm.c,include/desktop/wm.h,src/desktop/desktop.c,src/kernel/main/compositor.c,src/kernel/drivers/keyboard.c reviewed=2026-12-20 order=8 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-08-window-manager.md sources=src/desktop/wm.c,include/desktop/wm.h,src/desktop/desktop.c,src/kernel/main/compositor.c,src/kernel/drivers/keyboard.c reviewed=2026-12-20T19:45 order=8 -->
 # Window Manager Enhancements
 
 ## What is it?

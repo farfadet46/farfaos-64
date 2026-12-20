@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-10-notepad.md sources=include/font_mgr.h,include/kernel/fs/vfs.h,include/kernel/mm/pmm.h,include/desktop/controls.h,src/desktop/desktop.c reviewed=2026-12-20 order=16 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-10-notepad.md sources=include/font_mgr.h,include/kernel/fs/vfs.h,include/kernel/mm/pmm.h,include/desktop/controls.h,src/desktop/desktop.c reviewed=2026-12-20T19:45 order=16 -->
 # Notepad
 
 ## What is it?

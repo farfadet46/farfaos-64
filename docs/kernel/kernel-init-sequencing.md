@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-01-kernel-init-sequencing.md sources=src/kernel/main.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_storage.c,src/kernel/main/boot_desktop.c,src/kernel/main/boot_init.c,include/kernel/boot_init.h,src/kernel/main/boot_recovery.c,include/kernel/boot_recovery.h,src/kernel/main/boot_halt.c,src/kernel/boot_timing.c,src/kernel/test/test_boot_init.c reviewed=2026-12-20 order=1 -->
+<!-- docs: covers=todo/02-kernel-core/TODO-01-kernel-init-sequencing.md sources=src/kernel/main.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_storage.c,src/kernel/main/boot_desktop.c,src/kernel/main/boot_init.c,include/kernel/boot_init.h,src/kernel/main/boot_recovery.c,include/kernel/boot_recovery.h,src/kernel/main/boot_halt.c,src/kernel/boot_timing.c,src/kernel/test/test_boot_init.c reviewed=2026-12-20T19:45 order=1 -->
 # Kernel Init Sequencing
 
 ## What is it?

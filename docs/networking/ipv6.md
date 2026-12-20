@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/07-networking/TODO-04-ipv6-dual-stack.md sources=src/kernel/net/ethernet.c,src/kernel/net/ip.c,src/kernel/net/udp.c,include/kernel/net/net.h,user/cmd.c reviewed=2026-12-20 order=4 -->
+<!-- docs: covers=todo/07-networking/TODO-04-ipv6-dual-stack.md sources=src/kernel/net/ethernet.c,src/kernel/net/ip.c,src/kernel/net/udp.c,include/kernel/net/net.h,user/cmd.c reviewed=2026-12-20T19:45 order=4 -->
 # IPv6 Dual Stack
 
 ## What is it?

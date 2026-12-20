@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/18-future-research/TODO-02-hypervisor.md sources=src/kernel/cpuid.c,include/kernel/cpuid.h,src/kernel/cpuid_platform.c,include/kernel/msr.h,src/kernel/drivers/virtio reviewed=2026-09-30 order=2 -->
+<!-- docs: covers=todo/18-future-research/TODO-02-hypervisor.md sources=src/kernel/cpuid.c,include/kernel/cpuid.h,src/kernel/cpuid_platform.c,include/kernel/msr.h,src/kernel/drivers/virtio reviewed=2026-12-20T19:45 order=2 -->
 # Type-1 Hypervisor (ImpossibleHV)
 
 ## What is it?

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/07-networking/TODO-01-tcp-network-infrastructure.md sources=src/kernel/net/ethernet.c,src/kernel/net/arp.c,src/kernel/net/ip.c,src/kernel/net/icmp.c,src/kernel/net/udp.c,src/kernel/net/dhcp.c,include/kernel/net/net.h reviewed=2026-09-29 order=1 -->
+<!-- docs: covers=todo/07-networking/TODO-01-tcp-network-infrastructure.md sources=src/kernel/net/ethernet.c,src/kernel/net/arp.c,src/kernel/net/ip.c,src/kernel/net/icmp.c,src/kernel/net/udp.c,src/kernel/net/dhcp.c,include/kernel/net/net.h reviewed=2026-12-20T19:45 order=1 -->
 # TCP and Network Infrastructure
 
 ## What is it?

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-29-boot-perf-health-observability.md sources=src/kernel/boot_perf_budget.c,include/kernel/boot_perf_budget.h,src/kernel/main/boot_health.c,src/kernel/main/boot_trend.c,include/kernel/boot_trend.h,src/kernel/main/boot_desktop.c,src/kernel/smbios.c,src/kernel/drivers/mouse.c,src/kernel/uefi_config.c reviewed=2026-09-28 order=29 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-29-boot-perf-health-observability.md sources=src/kernel/boot_perf_budget.c,include/kernel/boot_perf_budget.h,src/kernel/main/boot_health.c,src/kernel/main/boot_trend.c,include/kernel/boot_trend.h,src/kernel/main/boot_desktop.c,src/kernel/smbios.c,src/kernel/drivers/mouse.c,src/kernel/uefi_config.c reviewed=2026-12-20T19:45 order=29 -->
 # Boot Performance and Health Observability
 
 ## What is it?

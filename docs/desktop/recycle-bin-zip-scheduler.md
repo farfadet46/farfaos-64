@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md sources=src/libs/miniz/miniz.h,src/libs/PROVENANCE.md,Makefile,include/kernel/fs/vfs.h,include/kernel/sched/workqueue.h,src/desktop/desktop.c,include/icon_store.h reviewed=2026-12-20 order=10 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md sources=src/libs/miniz/miniz.h,src/libs/PROVENANCE.md,Makefile,include/kernel/fs/vfs.h,include/kernel/sched/workqueue.h,src/desktop/desktop.c,include/icon_store.h reviewed=2026-12-20T19:45 order=10 -->
 # Recycle Bin, ZIP and Task Scheduler
 
 ## What is it?

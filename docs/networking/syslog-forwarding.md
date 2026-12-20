@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/07-networking/TODO-11-syslog-forwarding.md sources=include/kernel/klog.h,src/kernel/klog.c,src/kernel/klog_disk.c,src/kernel/net/udp.c reviewed=2026-09-29 order=11 -->
+<!-- docs: covers=todo/07-networking/TODO-11-syslog-forwarding.md sources=include/kernel/klog.h,src/kernel/klog.c,src/kernel/klog_disk.c,src/kernel/net/udp.c reviewed=2026-12-20T19:45 order=11 -->
 # Remote Syslog Forwarding
 
 ## What is it?

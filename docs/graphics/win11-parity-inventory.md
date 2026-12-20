@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-17-win11-parity-inventory.md sources=docs/design/tokens.json,docs/design/shell.md,docs/design/controls.md reviewed=2026-12-20 order=18 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-17-win11-parity-inventory.md sources=docs/design/tokens.json,docs/design/shell.md,docs/design/controls.md reviewed=2026-12-20T19:45 order=18 -->
 # Windows 11 Parity Inventory
 
 ## What is it?

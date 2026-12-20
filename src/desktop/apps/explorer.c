@@ -56,7 +56,7 @@ enum {
     CMD_WALLPAPER, CMD_COPYPATH, CMD_NEWMENU, CMD_NEWTXT, CMD_NEWHTML, CMD_EDIT,
 };
 
-enum { OP_COPY, OP_MOVE, OP_RECYCLE, OP_DELETE, OP_RESTORE, OP_EMPTY };
+enum { OP_COPY, OP_MOVE, OP_RECYCLE, OP_DELETE, OP_RESTORE, OP_EMPTY, OP_PROPS };
 enum { DLG_DELETE = 1, DLG_EMPTY, DLG_PROPS };
 
 struct explorer;
@@ -72,6 +72,9 @@ struct ex_job {
     int              handoff;         /* the worker and a closed window: the second one frees */
     int              failed;          /* items that could not be handled */
     int              first_err;
+    uint64_t         p_bytes;         /* OP_PROPS: recursive totals */
+    uint32_t         p_files, p_dirs;
+    int              p_multi;         /* OP_PROPS: several items selected */
 };
 
 struct explorer {
@@ -897,6 +900,43 @@ static void put_ref(struct explorer *x)
     }
 }
 
+/* OP_PROPS worker side: recursive size and counts of one path. */
+static void props_walk(struct ex_job *j, const char *path, int depth)
+{
+    struct vfs_stat st;
+    if (j->pr.cancel || depth > 32) return;
+    if (vfs_stat(path, &st)) return;
+    if (st.type != VFS_DIRECTORY) { j->p_bytes += st.size; j->p_files++; return; }
+    struct vfs_node *d = vfs_open_listed(path);
+    if (!d) return;
+    struct vfs_dirent *de = kmalloc(sizeof *de);
+    if (!de) { vfs_close(d); return; }
+    for (uint32_t i = 0; i < 100000 && !j->pr.cancel &&
+                        vfs_readdir_entry(d, i, de) == VFS_DIR_ENTRY; i++) {
+        if (!strcmp(de->name, ".") || !strcmp(de->name, "..") || de->no_file) continue;
+        char child[FO_PATH_MAX];
+        if (fo_join(path, de->name, child)) continue;
+        if (de->type == VFS_DIRECTORY) {
+            j->p_dirs++;
+            props_walk(j, child, depth + 1);
+        } else {
+            struct vfs_stat cst;
+            if (vfs_stat(child, &cst) == 0) { j->p_bytes += cst.size; j->p_files++; }
+        }
+    }
+    kfree(de);
+    vfs_close(d);
+}
+
+static void props_root(struct ex_job *j, const char *path)
+{
+    /* the selected item itself is not counted in p_files/p_dirs */
+    struct vfs_stat st;
+    if (vfs_stat(path, &st)) return;
+    if (st.type != VFS_DIRECTORY) { j->p_bytes += st.size; j->p_files++; return; }
+    props_walk(j, path, 1);
+}
+
 static void job_main(void *arg)
 {
     struct ex_job *j = arg;
@@ -909,6 +949,7 @@ static void job_main(void *arg)
         case OP_RECYCLE: rc = fo_recycle(j->paths[i], &j->pr); break;
         case OP_DELETE:  rc = fo_delete(j->paths[i], &j->pr); break;
         case OP_RESTORE: rc = fo_restore(fo_base(j->paths[i]), &j->pr); break;
+        case OP_PROPS:   props_root(j, j->paths[i]); rc = 0; break;
         default:         rc = fo_empty_recycle(&j->pr); break;
         }
         if (rc && rc != -ECANCELED) {
@@ -965,10 +1006,65 @@ static const char *err_text(int rc)
     }
 }
 
+/* OP_PROPS finished: write the totals into the open Propriétés dialog. */
+static void props_fill_result(struct explorer *x, struct ex_job *j)
+{
+    if (!x->dlg.open || x->dlg.id != DLG_PROPS) return;
+    char sz[24];
+    fmt_size(j->p_bytes, sz);
+    char *tp = strstr(x->dlg.text, j->p_multi ? "\nTaille totale : calcul" : "\nTaille : calcul");
+    if (!tp) return;
+    uint32_t o = (uint32_t)(tp - x->dlg.text);
+    if (j->p_multi) {
+        cat(x->dlg.text, sizeof x->dlg.text, &o, "\nTaille totale : ");
+        cat(x->dlg.text, sizeof x->dlg.text, &o, sz);
+        cat(x->dlg.text, sizeof x->dlg.text, &o, " (contenu des dossiers inclus)");
+    } else {
+        char a[48], b[48];
+        fmt_count(j->p_files, "fichier", "fichiers", a);
+        fmt_count(j->p_dirs, "dossier", "dossiers", b);
+        cat(x->dlg.text, sizeof x->dlg.text, &o, "\nTaille : ");
+        cat(x->dlg.text, sizeof x->dlg.text, &o, sz);
+        cat(x->dlg.text, sizeof x->dlg.text, &o, "\nContenu : ");
+        cat(x->dlg.text, sizeof x->dlg.text, &o, a);
+        cat(x->dlg.text, sizeof x->dlg.text, &o, ", ");
+        cat(x->dlg.text, sizeof x->dlg.text, &o, b);
+    }
+}
+
+static void props_unavailable(struct explorer *x, int multi)
+{
+    char *tp = strstr(x->dlg.text, multi ? "\nTaille totale : calcul" : "\nTaille : calcul");
+    if (!tp) return;
+    uint32_t o = (uint32_t)(tp - x->dlg.text);
+    cat(x->dlg.text, sizeof x->dlg.text, &o,
+        multi ? "\nTaille totale : calcul impossible pendant l'op\xc3\xa9ration en cours"
+              : "\nTaille : calcul impossible pendant l'op\xc3\xa9ration en cours");
+}
+
+static uint32_t selected_paths(struct explorer *x, char (**out)[FO_PATH_MAX]);
+
+static void props_kick(struct explorer *x, int multi)
+{
+    char (*p)[FO_PATH_MAX];
+    uint32_t n = selected_paths(x, &p);
+    if (!n) return;
+    start_job(x, OP_PROPS, p, n, NULL);
+    kfree(p);
+    if (x->job) x->job->p_multi = multi;
+}
+
 static void job_finish(struct explorer *x)
 {
     struct ex_job *j = x->job;
     x->job = NULL;
+    if (j->op == OP_PROPS) {   /* read-only: fill the dialog, no reload */
+        props_fill_result(x, j);
+        kfree(j->paths);
+        kfree(j);
+        appwin_invalidate(x->h);
+        return;
+    }
     char st[200];
     uint32_t o = 0;
     st[0] = 0;
@@ -1108,6 +1204,7 @@ static void show_props(struct explorer *x)
 {
     char t[320];
     uint32_t o = 0;
+    int need_walk = 0, multi = 0;
     t[0] = 0;
     uint32_t c = sel_count(x);
     const char *title = "Propri\xc3\xa9t\xc3\xa9s";
@@ -1127,21 +1224,9 @@ static void show_props(struct explorer *x)
             cat(t, sizeof t, &o, "\nTaille : ");
             cat(t, sizeof t, &o, sz);
         } else if (e->type == VFS_DIRECTORY) {
-            struct vfs_node *d = vfs_open_listed(p);
-            uint32_t items = 0;
-            if (d) {
-                struct vfs_dirent *de = kmalloc(sizeof *de);
-                if (de) {
-                    for (uint32_t i = 0; i < 100000 && vfs_readdir_entry(d, i, de) == VFS_DIR_ENTRY; i++)
-                        if (strcmp(de->name, ".") && strcmp(de->name, "..")) items++;
-                    kfree(de);
-                }
-                vfs_close(d);
-            }
-            char a[48];
-            fmt_count(items, "\xc3\xa9l\xc3\xa9ment", "\xc3\xa9l\xc3\xa9ments", a);
-            cat(t, sizeof t, &o, "\nContenu : ");
-            cat(t, sizeof t, &o, a);
+            need_walk = 1;   /* recursive size, computed on the job worker */
+            cat(t, sizeof t, &o, "\nTaille : calcul\xe2\x80\xa6");
+            cat(t, sizeof t, &o, "\nContenu : calcul\xe2\x80\xa6");
         } else {
             struct vfs_node *root = vfs_get_drive_root(e->name[0]);
             struct vfs_volume_info vi;
@@ -1165,15 +1250,30 @@ static void show_props(struct explorer *x)
         cat(t, sizeof t, &o, " s\xc3\xa9lectionn\xc3\xa9s");
         fmt_count(nd, "dossier", "dossiers", a);
         cat(t, sizeof t, &o, " (dont "); cat(t, sizeof t, &o, a); cat(t, sizeof t, &o, ")");
-        fmt_size(total, sz);
-        cat(t, sizeof t, &o, "\nTaille des fichiers : ");
-        cat(t, sizeof t, &o, sz);
+        if (nd) {
+            need_walk = 1;
+            multi = 1;
+            cat(t, sizeof t, &o, "\nTaille totale : calcul\xe2\x80\xa6");
+        } else {
+            fmt_size(total, sz);
+            cat(t, sizeof t, &o, "\nTaille totale : ");
+            cat(t, sizeof t, &o, sz);
+        }
     } else {
         title = x->path;
         folder_summary(x);
         cat(t, sizeof t, &o, x->status);
     }
     app_dialog_show(&x->dlg, DLG_PROPS, title, t, NULL, "Fermer", 0);
+    if (need_walk) {
+        if (busy(x)) {
+            props_unavailable(x, multi);
+        } else {
+            props_kick(x, multi);
+            if (!x->job) props_unavailable(x, multi);
+        }
+        appwin_invalidate(x->h);
+    }
 }
 
 static void do_cmd(struct explorer *x, int cmd)

@@ -13,12 +13,16 @@
  *
  * Keyboard: Ctrl+L / F6 address bar, Alt+Left / Alt+Right / Backspace
  * history, F5 reload, arrows / Page Up / Page Down / Space / Home / End
- * scrolling.
+ * scrolling. Ctrl+F finds text in the page (F3 / Shift+F3 steps through
+ * the matches), Ctrl+D bookmarks the page, Ctrl+H lists the history.
+ * Bookmarks and history persist as text files in
+ * C:\Users\Default\Navigateur\ (favoris.txt, historique.txt).
  * ============================================================================ */
 
 #include "desktop/appwin.h"
 #include "desktop/html.h"
 #include "desktop/clipboard.h"
+#include "desktop/fileops.h"
 #include "desktop/wm.h"
 #include "kernel/net/http.h"
 #include "kernel/fs/vfs.h"
@@ -35,6 +39,13 @@
 #define BR_STATUS_H  24
 #define BR_BODY_MAX  (4u << 20)
 #define BR_HOME      "about:accueil"
+#define BR_FIND_H    34
+#define BR_ADDR_X    216
+#define BR_FAV_MAX   32
+#define BR_HIST_MAX  60
+#define BR_DATA_DIR  "C:\\Users\\Default\\Navigateur"
+#define BR_FAV_FILE  BR_DATA_DIR "\\favoris.txt"
+#define BR_HIST_FILE BR_DATA_DIR "\\historique.txt"
 
 #define PAGE_BG      0xFFFFFFFFu
 #define PAGE_TEXT    0xFF1A1A1Au
@@ -80,9 +91,18 @@ struct browser {
     int              addr_drag;
     app_menu_t       menu;
     int              menu_link;
+    /* find-in-page bar (Ctrl+F): query field + matches in the doc */
+    app_field_t      find;
+    int              find_open, find_drag;
+    uint32_t        *fm_frag, *fm_off;   /* match: fragment, offset in it */
+    uint32_t         nfm, fm_cap, fm_cur;
 };
 
-enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK };
+enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK, BM_FIND, BM_FAV_TOGGLE };
+#define BM_FAV_BASE  100
+#define BM_HIST_BASE 200
+
+static void find_clear(struct browser *b);   /* defined with the find bar */
 
 struct br_req {
     struct browser *b;
@@ -200,10 +220,13 @@ static int resolve(const char *base, const char *href, char *out, uint32_t cap)
 
 /* ------------------------------------------------------------- built-in pages */
 
-static const char home_page[] =
+static const char home_top[] =
     "<html><head><title>Accueil</title></head><body>"
     "<center><h1>Navigateur FarfaOS</h1>"
     "<p>Tapez une adresse ou des mots \xc3\xa0 chercher dans la barre du haut.</p></center>"
+    "<p>Raccourcis : Ctrl+F chercher dans la page, Ctrl+D favori, Ctrl+H historique.</p>";
+
+static const char home_bottom[] =
     "<h3>Sites qui marchent sans HTTPS</h3><ul>"
     "<li><a href=\"http://frogfind.com/\">FrogFind</a> : moteur de recherche pour navigateurs simples</li>"
     "<li><a href=\"http://68k.news/\">68k.news</a> : l'actualit\xc3\xa9 en pages l\xc3\xa9g\xc3\xa8res</li>"
@@ -294,6 +317,222 @@ static int read_file(const char *path, char **out, uint32_t *len)
     return 0;
 }
 
+/* ------------------------------------------------------- favoris et historique */
+/* Persisted as plain text, one "url<TAB>title" per line, so the lists stay
+ * readable -- and fixable -- in the Bloc-notes:
+ * C:\Users\Default\Navigateur\favoris.txt and historique.txt.
+ * Loaded once per boot and only touched on the compositor thread (like the
+ * rest of the app state); every change rewrites the whole file, the way the
+ * Corbeille rewrites its index. The home page is built on the fetch worker,
+ * so it re-reads the files directly instead of sharing these arrays. */
+
+struct br_link {
+    char url[BR_URL_MAX];
+    char title[128];
+};
+
+static struct br_link *s_fav, *s_hist;
+static int s_nfav, s_nhist, s_data_loaded;
+
+static void br_copy_field(char *dst, uint32_t cap, const char *src, uint32_t n)
+{
+    uint32_t o = 0;
+    for (uint32_t i = 0; i < n && o + 1 < cap; i++) {
+        char c = src[i];
+        if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+        dst[o++] = c;
+    }
+    dst[o] = 0;
+}
+
+static int br_load_file(const char *path, struct br_link *arr, int max)
+{
+    char *buf = NULL;
+    uint32_t len = 0;
+    if (read_file(path, &buf, &len)) return 0;
+    int n = 0;
+    char *p = buf;
+    while (*p && n < max) {
+        char *eol = strchr(p, '\n');
+        char *end = eol ? eol : p + strlen(p);
+        if (end > p && end[-1] == '\r') end--;
+        if (end > p && *p != '#') {
+            char *tab = NULL;
+            for (char *q = p; q < end; q++)
+                if (*q == '\t') { tab = q; break; }
+            br_copy_field(arr[n].url, sizeof arr[n].url, p, (uint32_t)((tab ? tab : end) - p));
+            arr[n].title[0] = 0;
+            if (tab)
+                br_copy_field(arr[n].title, sizeof arr[n].title, tab + 1,
+                              (uint32_t)(end - tab - 1));
+            if (arr[n].url[0]) n++;
+        }
+        if (!eol) break;
+        p = eol + 1;
+    }
+    kfree(buf);
+    return n;
+}
+
+static void br_save_file(const char *path, const struct br_link *arr, int n)
+{
+    uint32_t cap = 64;
+    for (int i = 0; i < n; i++)
+        cap += (uint32_t)strlen(arr[i].url) + (uint32_t)strlen(arr[i].title) + 2;
+    char *buf = kmalloc(cap);
+    if (!buf) return;
+    uint32_t o = 0;
+#define BADD(t) do { const char *s_ = (t); uint32_t l_ = (uint32_t)strlen(s_); \
+                       if (o + l_ < cap) { memcpy(buf + o, s_, l_); o += l_; } } while (0)
+    BADD("# FarfaOS Navigateur\n");
+    for (int i = 0; i < n; i++) {
+        BADD(arr[i].url);
+        if (arr[i].title[0]) { BADD("\t"); BADD(arr[i].title); }
+        BADD("\n");
+    }
+#undef BADD
+    buf[o] = 0;
+    (void)vfs_mkdir_listed(BR_DATA_DIR);
+    if (!fo_exists(path) && vfs_create(path, VFS_FILE) < 0) { kfree(buf); return; }
+    struct vfs_node *f = vfs_open(path, VFS_O_WRITE | VFS_O_TRUNC);
+    if (!f) { kfree(buf); return; }
+    int w = vfs_write(f, 0, o, (const uint8_t *)buf);
+    vfs_flush(f);
+    vfs_close(f);
+    kfree(buf);
+    if (w != (int)o) klog(LOG_WARN, "browser", "cannot write %s", path);
+}
+
+static void br_data_ensure(void)
+{
+    if (s_data_loaded) return;
+    s_data_loaded = 1;
+    s_fav = kmalloc_zeroed(BR_FAV_MAX * sizeof *s_fav);
+    s_hist = kmalloc_zeroed(BR_HIST_MAX * sizeof *s_hist);
+    if (s_fav) s_nfav = br_load_file(BR_FAV_FILE, s_fav, BR_FAV_MAX);
+    if (s_hist) s_nhist = br_load_file(BR_HIST_FILE, s_hist, BR_HIST_MAX);
+}
+
+static int br_fav_index(const char *url)
+{
+    for (int i = 0; i < s_nfav; i++)
+        if (!strcmp(s_fav[i].url, url)) return i;
+    return -1;
+}
+
+/* 1 added, 0 removed, -1 impossible (internal page, full, or no memory) */
+static int br_fav_toggle(struct browser *b)
+{
+    br_data_ensure();
+    if (!s_fav || !b->url[0] || starts_ci(b->url, "about:")) return -1;
+    int i = br_fav_index(b->url);
+    if (i >= 0) {
+        memmove(&s_fav[i], &s_fav[i + 1], (uint32_t)(s_nfav - i - 1) * sizeof *s_fav);
+        s_nfav--;
+        br_save_file(BR_FAV_FILE, s_fav, s_nfav);
+        return 0;
+    }
+    if (s_nfav >= BR_FAV_MAX) return -1;
+    br_copy_field(s_fav[s_nfav].url, sizeof s_fav[s_nfav].url, b->url,
+                  (uint32_t)strlen(b->url));
+    s_fav[s_nfav].title[0] = 0;
+    if (b->have_doc && b->doc.title[0])
+        br_copy_field(s_fav[s_nfav].title, sizeof s_fav[s_nfav].title,
+                      b->doc.title, (uint32_t)strlen(b->doc.title));
+    s_nfav++;
+    br_save_file(BR_FAV_FILE, s_fav, s_nfav);
+    return 1;
+}
+
+static void br_hist_record(const char *url, const char *title)
+{
+    if (!url[0] || starts_ci(url, "about:")) return;
+    br_data_ensure();
+    if (!s_hist) return;
+    int i = -1;
+    for (int k = 0; k < s_nhist; k++)
+        if (!strcmp(s_hist[k].url, url)) { i = k; break; }
+    if (i > 0) {
+        memmove(&s_hist[1], &s_hist[0], (uint32_t)i * sizeof *s_hist);
+    } else if (i < 0) {
+        if (s_nhist == BR_HIST_MAX) s_nhist--;
+        memmove(&s_hist[1], &s_hist[0], (uint32_t)s_nhist * sizeof *s_hist);
+        s_nhist++;
+    }
+    /* i == 0: already at the front, only the title is refreshed */
+    br_copy_field(s_hist[0].url, sizeof s_hist[0].url, url, (uint32_t)strlen(url));
+    s_hist[0].title[0] = 0;
+    if (title[0])
+        br_copy_field(s_hist[0].title, sizeof s_hist[0].title, title,
+                      (uint32_t)strlen(title));
+    br_save_file(BR_HIST_FILE, s_hist, s_nhist);
+}
+
+/* The home page, with the bookmarks and the recent history read straight
+ * from their files (this runs on the fetch worker). */
+static void home_add(char *page, uint32_t cap, uint32_t *o, const char *t)
+{
+    uint32_t l = (uint32_t)strlen(t);
+    if (*o + l < cap) { memcpy(page + *o, t, l); *o += l; }
+}
+
+static void home_add_esc(char *page, uint32_t cap, uint32_t *o, const char *t, int attr)
+{
+    for (; *t; t++) {
+        const char *e = NULL;
+        char one[2] = { *t, 0 };
+        switch (*t) {
+        case '&':  e = "&amp;"; break;
+        case '<':  e = "&lt;"; break;
+        case '>':  e = "&gt;"; break;
+        case '"':  e = attr ? "&quot;" : "\""; break;
+        default: break;
+        }
+        home_add(page, cap, o, e ? e : one);
+    }
+}
+
+static void home_add_list(char *page, uint32_t cap, uint32_t *o,
+                          const struct br_link *arr, int n)
+{
+    for (int i = 0; i < n; i++) {
+        home_add(page, cap, o, "<li><a href=\"");
+        home_add_esc(page, cap, o, arr[i].url, 1);
+        home_add(page, cap, o, "\">");
+        home_add_esc(page, cap, o, arr[i].title[0] ? arr[i].title : arr[i].url, 0);
+        home_add(page, cap, o, "</a></li>");
+    }
+}
+
+static int make_home_page(struct html_doc *d)
+{
+    struct br_link *fav = kmalloc_zeroed(BR_FAV_MAX * sizeof *fav);
+    struct br_link *hist = kmalloc_zeroed(BR_HIST_MAX * sizeof *hist);
+    uint32_t cap = 128u << 10, o = 0;   /* 128 KiB: generous for both lists */
+    char *page = kmalloc(cap);
+    if (!page) { kfree(fav); kfree(hist); return -ENOMEM; }
+    int nfav = fav ? br_load_file(BR_FAV_FILE, fav, BR_FAV_MAX) : 0;
+    int nhist = hist ? br_load_file(BR_HIST_FILE, hist, BR_HIST_MAX) : 0;
+    home_add(page, cap, &o, home_top);
+    if (nfav) {
+        home_add(page, cap, &o, "<h3>Favoris</h3><ul>");
+        home_add_list(page, cap, &o, fav, nfav);
+        home_add(page, cap, &o, "</ul>");
+    }
+    if (nhist) {
+        home_add(page, cap, &o, "<h3>Historique récent</h3><ul>");
+        home_add_list(page, cap, &o, hist, nhist > 15 ? 15 : nhist);
+        home_add(page, cap, &o, "</ul>");
+    }
+    home_add(page, cap, &o, home_bottom);
+    page[o] = 0;
+    int r = html_parse(d, page, o, 0);
+    kfree(page);
+    kfree(fav);
+    kfree(hist);
+    return r;
+}
+
 static int ends_ci(const char *s, const char *suf)
 {
     uint32_t a = (uint32_t)strlen(s), b = (uint32_t)strlen(suf);
@@ -346,7 +585,7 @@ static void fetch_main(void *arg)
     copy_str(res->final_url, sizeof res->final_url, rq->url);
 
     if (starts_ci(rq->url, "about:")) {
-        res->err = html_parse(&res->doc, home_page, (uint32_t)strlen(home_page), 0);
+        res->err = make_home_page(&res->doc);
     } else if (starts_ci(rq->url, "file:") && !rq->allow_file) {
         /* Defense in depth (resolve() already refuses file: links from
          * remote pages): never read a local file for such a navigation. */
@@ -440,6 +679,7 @@ static void navigate(struct browser *b, const char *url, int record, int user_ty
     rq->gen = __atomic_add_fetch(&b->gen, 1, __ATOMIC_ACQ_REL);
     copy_str(rq->url, sizeof rq->url, url);
     b->loading = 1;
+    find_clear(b);          /* matches belong to the page being left */
     set_status(b, "Chargement\xe2\x80\xa6");
     __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
     if (kthread_create(fetch_main, rq, 32768u) < 0) {
@@ -471,11 +711,16 @@ static void go_fwd(struct browser *b)
 
 /* ------------------------------------------------------------------- paint */
 
-static int view_h(int h) { return (int)wm_get_client_height(h) - BR_TOOL_H - BR_STATUS_H; }
+static int view_h(const struct browser *b)
+{
+    int h = (int)wm_get_client_height(b->h) - BR_TOOL_H - BR_STATUS_H;
+    if (b->find_open) h -= BR_FIND_H;
+    return h;
+}
 
 static void clamp_scroll(struct browser *b)
 {
-    int max = (b->have_doc ? b->doc.height : 0) - view_h(b->h);
+    int max = (b->have_doc ? b->doc.height : 0) - view_h(b);
     if (max < 0) max = 0;
     if (b->scroll > max) b->scroll = max;
     if (b->scroll < 0) b->scroll = 0;
@@ -487,8 +732,134 @@ static void ensure_layout(struct browser *b)
     if (b->have_doc && b->doc.width != w) {
         html_layout(&b->doc, w, measure);
         b->has_sel = 0;                 /* the fragments changed */
+        find_clear(b);
         clamp_scroll(b);
     }
+}
+
+/* ------------------------------------------------------------------ find */
+
+/* decimal v into out, returns the length */
+static uint32_t fmt_u32(char *out, uint32_t cap, uint32_t v)
+{
+    char t[10];
+    int n = 0;
+    do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v);
+    uint32_t o = 0;
+    while (n && o + 1 < cap) out[o++] = t[--n];
+    out[o] = 0;
+    return o;
+}
+
+static void find_clear(struct browser *b)
+{
+    kfree(b->fm_frag);
+    kfree(b->fm_off);
+    b->fm_frag = b->fm_off = NULL;
+    b->nfm = b->fm_cap = 0;
+    b->fm_cur = 0;
+}
+
+static int fold_eq(const char *a, const char *q, uint32_t n)
+{
+    for (uint32_t i = 0; i < n; i++) {
+        char x = a[i], y = q[i];
+        if (x >= 'A' && x <= 'Z') x = (char)(x + 32);
+        if (y >= 'A' && y <= 'Z') y = (char)(y + 32);
+        if (x != y) return 0;
+    }
+    return 1;
+}
+
+/* Rebuild the match list for the current query. The comparison folds ASCII
+ * case only (pool and query are both UTF-8, accented letters must match
+ * exactly), and a match stays inside a single fragment -- fragments are
+ * the wrapped lines, so a phrase split across lines is not found. */
+static void find_recompute(struct browser *b)
+{
+    find_clear(b);
+    uint32_t qlen = b->find.len;
+    if (!qlen || !b->have_doc) return;
+    const char *q = b->find.text;
+    for (uint32_t i = 0; i < b->doc.nfrags; i++) {
+        const struct html_frag *f = &b->doc.frags[i];
+        if (f->len < qlen) continue;
+        const char *hay = b->doc.pool + f->off;
+        for (uint32_t o = 0; o + qlen <= f->len; o++) {
+            if (!fold_eq(hay + o, q, qlen)) continue;
+            if (b->nfm >= 8192) return;    /* display bound: stop counting */
+            if (b->nfm == b->fm_cap) {
+                uint32_t nc = b->fm_cap ? b->fm_cap * 2 : 64;
+                uint32_t *nf = kmalloc(nc * sizeof *nf);
+                uint32_t *no = kmalloc(nc * sizeof *no);
+                if (!nf || !no) { kfree(nf); kfree(no); return; }
+                if (b->nfm) {
+                    memcpy(nf, b->fm_frag, b->nfm * sizeof *nf);
+                    memcpy(no, b->fm_off, b->nfm * sizeof *no);
+                }
+                kfree(b->fm_frag);
+                kfree(b->fm_off);
+                b->fm_frag = nf;
+                b->fm_off = no;
+                b->fm_cap = nc;
+            }
+            b->fm_frag[b->nfm] = i;
+            b->fm_off[b->nfm] = o;
+            b->nfm++;
+        }
+    }
+}
+
+static void find_jump(struct browser *b)
+{
+    if (!b->nfm || !b->have_doc || b->fm_cur >= b->nfm) return;
+    b->scroll = b->doc.frags[b->fm_frag[b->fm_cur]].y - view_h(b) / 3;
+    clamp_scroll(b);
+}
+
+static void find_step(struct browser *b, int dir)
+{
+    if (!b->have_doc) return;
+    if (!b->nfm) find_recompute(b);
+    if (!b->nfm) return;
+    b->fm_cur = (uint32_t)(((int64_t)b->fm_cur + dir + (int64_t)b->nfm) % (int64_t)b->nfm);
+    find_jump(b);
+}
+
+static void find_open_bar(struct browser *b)
+{
+    b->find_open = 1;
+    b->find.focused = 1;
+    b->addr.focused = 0;
+    if (b->find.len) {
+        b->find.select_all = 1;
+        find_recompute(b);
+    }
+}
+
+static void find_close(struct browser *b)
+{
+    b->find_open = 0;
+    b->find.focused = 0;
+    find_clear(b);
+}
+
+/* geometry of the find bar, shared by paint and mouse */
+static void find_layout(int W, int H, int32_t *fy, int32_t *fw, int32_t *btn_x)
+{
+    *fy = H - BR_STATUS_H - BR_FIND_H;
+    *fw = W * 2 / 5;
+    if (*fw > 340) *fw = 340;
+    if (*fw < 120) *fw = 120;
+    *btn_x = 12 + *fw + 12 + 84;
+}
+
+static void find_button(app_canvas_t *c, int32_t x, int32_t y, int32_t w,
+                        const char *label, int on)
+{
+    app_round(c, x, y, w, 22, 4, on ? AW_CARD : AW_BG);
+    app_frame(c, x, y, w, 22, AW_BORDER);
+    app_text(c, x + 8, y + 4, label, 13, 0, on ? AW_TEXT : AW_TEXT3);
 }
 
 static void br_tick(int h, void *ctx)
@@ -502,6 +873,7 @@ static void br_tick(int h, void *ctx)
     if (!res) return;
     b->has_sel = 0;
     b->selecting = 0;
+    b->menu.open = 0;   /* a finished load closes any open menu */
     if (b->have_doc) html_free(&b->doc);
     memcpy(&b->doc, &res->doc, sizeof b->doc);
     b->have_doc = 1;
@@ -509,6 +881,9 @@ static void br_tick(int h, void *ctx)
     b->scroll = 0;
     b->loading = 0;
     copy_str(b->url, sizeof b->url, res->final_url);
+    find_clear(b);                        /* matches of the previous page */
+    if (b->find.len) find_recompute(b);   /* keep an open search alive */
+    if (!res->err) br_hist_record(b->url, b->doc.title);
     if (!b->addr.focused) app_field_set(&b->addr, b->url);
     char title[WM_TITLE_MAX];
     if (b->doc.title[0]) {
@@ -629,12 +1004,14 @@ static void br_paint(int h, void *ctx)
 
     /* page */
     app_canvas_t pg;
-    int vh = view_h(h);
+    int vh = view_h(b);
     app_fill(&c, 0, BR_TOOL_H, W, vh, PAGE_BG);
     if (b->have_doc && !app_canvas_sub(&c, 0, BR_TOOL_H, (uint32_t)W, (uint32_t)(vh > 1 ? vh : 1), &pg)) {
         char buf[1024];
+        uint32_t fm_i = 0;   /* matches are sorted like the fragments */
         for (uint32_t i = 0; i < b->doc.nfrags; i++) {
             struct html_frag *f = &b->doc.frags[i];
+            while (fm_i < b->nfm && b->fm_frag[fm_i] < i) fm_i++;
             int32_t y = f->y - b->scroll;
             if (y + f->h < 0 || y > vh) continue;
             if (f->flags & HF_RULE) { app_fill(&pg, f->x, y, f->w, 1, PAGE_RULE); continue; }
@@ -650,6 +1027,18 @@ static void br_paint(int h, void *ctx)
                     if (s1 > s0) {
                         int xa = measure(buf, s0, f->size, f->flags), xb = measure(buf, s1, f->size, f->flags);
                         app_fill(&pg, f->x + xa, y, xb - xa, f->h, 0xFFB3D7FFu);
+                    }
+                }
+            }
+            if (fm_i < b->nfm && b->fm_frag[fm_i] == i && b->find.len) {
+                for (uint32_t m = fm_i; m < b->nfm && b->fm_frag[m] == i; m++) {
+                    uint32_t s0 = b->fm_off[m], s1 = s0 + b->find.len;
+                    if (s1 > f->len) s1 = f->len;
+                    if (s1 > s0) {
+                        int xa = measure(buf, s0, f->size, f->flags);
+                        int xb = measure(buf, s1, f->size, f->flags);
+                        app_fill(&pg, f->x + xa, y, xb - xa, f->h,
+                                 m == b->fm_cur ? 0xFFFFC866u : 0xFFFFFF9Cu);
                     }
                 }
             }
@@ -677,11 +1066,12 @@ static void br_paint(int h, void *ctx)
 
     /* toolbar */
     app_fill(&c, 0, 0, W, BR_TOOL_H, AW_SIDE);
-    static const system_icon_t icons[4] = { ICON_BACK, ICON_FORWARD, ICON_REFRESH, ICON_HOME };
-    int on[4] = { b->nback > 0, b->nfwd > 0, 1, 1 };
-    for (int i = 0; i < 4; i++)
+    static const system_icon_t icons[6] = { ICON_BACK, ICON_FORWARD, ICON_REFRESH, ICON_HOME,
+                                            ICON_STAR, ICON_CLOCK };
+    int on[6] = { b->nback > 0, b->nfwd > 0, 1, 1, 1, s_nhist > 0 };
+    for (int i = 0; i < 6; i++)
         app_button(&c, 8 + i * 34, 8, 30, 28, icons[i], NULL, b->hover_btn == i, on[i]);
-    app_field_paint(&c, &b->addr, 148, 8, W - 160, 28, "Adresse ou recherche");
+    app_field_paint(&c, &b->addr, BR_ADDR_X, 8, W - BR_ADDR_X - 12, 28, "Adresse ou recherche");
     app_fill(&c, 0, BR_TOOL_H - 1, W, 1, AW_BORDER);
 
     /* status */
@@ -692,6 +1082,28 @@ static void br_paint(int h, void *ctx)
         !resolve(b->url, b->doc.links[b->hover_link], linkbuf, sizeof linkbuf))
         st = linkbuf;
     app_text_fit(&c, 12, H - BR_STATUS_H + 4, W - 24, st, 13, 0, AW_TEXT2);
+    if (b->find_open) {
+        int32_t fy, fw, bx;
+        find_layout(W, H, &fy, &fw, &bx);
+        app_fill(&c, 0, fy, W, BR_FIND_H, AW_SIDE);
+        app_fill(&c, 0, fy, W, 1, AW_BORDER);
+        app_field_paint(&c, &b->find, 12, fy + 3, (uint32_t)fw, BR_FIND_H - 6,
+                        "Rechercher dans la page");
+        char cnt[40];
+        uint32_t co = 0;
+        if (b->find.len && b->nfm) {
+            co += fmt_u32(cnt + co, sizeof cnt - co, b->fm_cur + 1);
+            cnt[co++] = '/';
+            cnt[co] = 0;
+            co += fmt_u32(cnt + co, sizeof cnt - co, b->nfm);
+        } else if (b->find.len) {
+            copy_str(cnt, sizeof cnt, "Aucun résultat");
+        } else cnt[0] = 0;
+        app_text(&c, 12 + fw + 12, fy + 10, cnt, 13, 0, b->nfm ? AW_TEXT2 : AW_TEXT3);
+        find_button(&c, bx, fy + 6, 88, "Précédent", b->nfm > 0);
+        find_button(&c, bx + 94, fy + 6, 76, "Suivant", b->nfm > 0);
+        app_icon(&c, ICON_CLOSE, 16, W - 32, fy + 9);
+    }
     app_menu_paint(&c, &b->menu);
 }
 
@@ -699,7 +1111,7 @@ static void br_paint(int h, void *ctx)
 
 static int link_at(struct browser *b, int32_t cx, int32_t cy)
 {
-    if (!b->have_doc || cy < BR_TOOL_H || cy >= BR_TOOL_H + view_h(b->h)) return -1;
+    if (!b->have_doc || cy < BR_TOOL_H || cy >= BR_TOOL_H + view_h(b)) return -1;
     int32_t py = cy - BR_TOOL_H + b->scroll;
     for (uint32_t i = 0; i < b->doc.nfrags; i++) {
         struct html_frag *f = &b->doc.frags[i];
@@ -726,6 +1138,14 @@ static void follow(struct browser *b, int link)
 
 static void do_menu(struct browser *b, int id)
 {
+    if (id >= BM_FAV_BASE && id - BM_FAV_BASE < s_nfav) {
+        navigate(b, s_fav[id - BM_FAV_BASE].url, 1, 1);
+        return;
+    }
+    if (id >= BM_HIST_BASE && id - BM_HIST_BASE < s_nhist) {
+        navigate(b, s_hist[id - BM_HIST_BASE].url, 1, 1);
+        return;
+    }
     char u[BR_URL_MAX];
     switch (id) {
     case BM_COPY: copy_selection(b); break;
@@ -745,8 +1165,61 @@ static void do_menu(struct browser *b, int id)
         break;
     case BM_RELOAD: navigate(b, b->url, 0, 0); break;
     case BM_BACK: go_back(b); break;
+    case BM_FIND: find_open_bar(b); break;
+    case BM_FAV_TOGGLE: {
+        int r = br_fav_toggle(b);
+        if (r > 0) set_status(b, "Ajouté aux favoris.");
+        else if (r == 0) set_status(b, "Retiré des favoris.");
+        else if (starts_ci(b->url, "about:"))
+            set_status(b, "Les pages internes ne se mettent pas en favoris.");
+        else set_status(b, "Impossible d'enregistrer le favori.");
+        break;
+    }
     default: break;
     }
+}
+
+/* The two latest toolbar buttons open these menus: star (bookmarks) and
+ * clock (recent history). Item ids BM_FAV_BASE+i / BM_HIST_BASE+i index
+ * into s_fav / s_hist; the labels point into those arrays. They are stable
+ * while the menu is open: it takes the mouse and the keys, and br_tick
+ * closes it when a load finishes (which is when history is recorded). */
+static void br_open_fav_menu(struct browser *b, int32_t x, int32_t y)
+{
+    br_data_ensure();
+    app_menu_item_t it[APP_MENU_MAX];
+    int n = 0;
+    int can = b->url[0] && !starts_ci(b->url, "about:");
+    int fav = can && br_fav_index(b->url) >= 0;
+    it[n++] = (app_menu_item_t){ fav ? "Retirer des favoris" : "Ajouter aux favoris",
+                                  BM_FAV_TOGGLE, (uint8_t)can, 0, APP_ICON(ICON_STAR), "Ctrl+D" };
+    if (!s_nfav) {
+        it[n++] = (app_menu_item_t){ "(aucun favori)", 0, 0, 1, 0, NULL };
+    } else {
+        for (int i = 0; i < s_nfav && n < APP_MENU_MAX; i++)
+            it[n++] = (app_menu_item_t){ s_fav[i].title[0] ? s_fav[i].title : s_fav[i].url,
+                                         BM_FAV_BASE + i, 1, (uint8_t)(i == 0), 0, NULL };
+    }
+    app_menu_show(&b->menu, x, y, it, n, (int32_t)wm_get_client_width(b->h),
+                  (int32_t)wm_get_client_height(b->h));
+    appwin_invalidate(b->h);
+}
+
+static void br_open_hist_menu(struct browser *b, int32_t x, int32_t y)
+{
+    br_data_ensure();
+    app_menu_item_t it[APP_MENU_MAX];
+    int n = 0;
+    if (!s_nhist) {
+        it[n++] = (app_menu_item_t){ "(aucune page visitée)", 0, 0, 0, 0, NULL };
+    } else {
+        for (int i = 0; i < s_nhist && n < APP_MENU_MAX; i++)
+            it[n++] = (app_menu_item_t){ s_hist[i].title[0] ? s_hist[i].title : s_hist[i].url,
+                                         BM_HIST_BASE + i, 1, 0, 0, NULL };
+    }
+    app_menu_show(&b->menu, x, y, it, n, (int32_t)wm_get_client_width(b->h),
+                  (int32_t)wm_get_client_height(b->h));
+    appwin_invalidate(b->h);
 }
 
 static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
@@ -765,13 +1238,13 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     int hb = -1;
-    if (cy >= 8 && cy < 36) for (int i = 0; i < 4; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
+    if (cy >= 8 && cy < 36) for (int i = 0; i < 6; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
     int hl = link_at(b, cx, cy);
     if (hb != b->hover_btn || hl != b->hover_link) {
         b->hover_btn = hb; b->hover_link = hl;
         appwin_invalidate(h);
     }
-    int vh = view_h(h), ch = b->have_doc ? b->doc.height : 0;
+    int vh = view_h(b), ch = b->have_doc ? b->doc.height : 0;
     if (b->drag_thumb) {
         if (released) b->drag_thumb = 0;
         else if (ch > vh && ch > 0) {
@@ -783,9 +1256,31 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     if (b->addr_drag) {                                   /* selecting in the address bar */
-        if (buttons & 1) { app_field_drag(&b->addr, cx - 148); appwin_invalidate(h); }
+        if (buttons & 1) { app_field_drag(&b->addr, cx - BR_ADDR_X); appwin_invalidate(h); }
         else b->addr_drag = 0;
         return;
+    }
+    if (b->find_drag) {                                   /* selecting in the find bar */
+        if (buttons & 1) { app_field_drag(&b->find, cx - 12); appwin_invalidate(h); }
+        else b->find_drag = 0;
+        return;
+    }
+    if (b->find_open) {
+        int32_t fy, fw, bx;
+        find_layout(W, (int32_t)wm_get_client_height(h), &fy, &fw, &bx);
+        if (cy >= fy && cy < fy + BR_FIND_H) {
+            if (!pressed) return;
+            if (cx >= W - 36) { find_close(b); }
+            else if (cx >= bx && cx < bx + 88 && cy >= fy + 6 && cy < fy + 28) find_step(b, -1);
+            else if (cx >= bx + 94 && cx < bx + 94 + 76 && cy >= fy + 6 && cy < fy + 28)
+                find_step(b, 1);
+            else if (cx >= 12 && cx < 12 + fw) {
+                if (!b->find.focused) { b->find.focused = 1; b->find.select_all = 1; }
+                else { app_field_click(&b->find, cx - 12); b->find_drag = 1; }
+            }
+            appwin_invalidate(h);
+            return;
+        }
     }
     if (b->selecting) {                                   /* selecting on the page */
         int32_t dx = cx - b->press_x, dy = cy - b->press_y;
@@ -810,13 +1305,21 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         if (!in_page) return;
         b->addr.focused = 0;
         b->menu_link = hl;
-        app_menu_item_t it[6];
+        br_data_ensure();
+        app_menu_item_t it[8];
         int n = 0;
         it[n++] = (app_menu_item_t){ "Copier", BM_COPY, (uint8_t)b->has_sel, 0, APP_ICON(ICON_COPY), "Ctrl+C" };
         if (hl >= 0)
             it[n++] = (app_menu_item_t){ "Copier l'adresse du lien", BM_COPY_LINK, 1, 0, APP_ICON(ICON_LINK), NULL };
         it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", BM_SELALL, (uint8_t)(b->have_doc && b->doc.nfrags), 0,
                                       APP_ICON(ICON_CHECK), "Ctrl+A" };
+        it[n++] = (app_menu_item_t){ "Rechercher dans la page…", BM_FIND,
+                                      (uint8_t)(b->have_doc && b->doc.nfrags), 0,
+                                      APP_ICON(ICON_SEARCH), "Ctrl+F" };
+        it[n++] = (app_menu_item_t){ br_fav_index(b->url) >= 0 ? "Retirer des favoris" : "Ajouter aux favoris",
+                                      BM_FAV_TOGGLE,
+                                      (uint8_t)(b->url[0] && !starts_ci(b->url, "about:")), 1,
+                                      APP_ICON(ICON_STAR), "Ctrl+D" };
             it[n++] = (app_menu_item_t){ "Précédent", BM_BACK,
                                          (uint8_t)(b->nback > 0), 1, APP_ICON(ICON_BACK), "Alt+Gauche" };
         it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
@@ -827,17 +1330,20 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     if (!pressed) return;
     int was_focused = b->addr.focused;
     b->addr.focused = 0;
+    b->find.focused = 0;
     if (hb >= 0) {
         if (hb == 0) go_back(b);
         else if (hb == 1) go_fwd(b);
         else if (hb == 2) navigate(b, b->url, 0, 0);
-        else navigate(b, BR_HOME, 1, 1);
+        else if (hb == 3) navigate(b, BR_HOME, 1, 1);
+        else if (hb == 4) br_open_fav_menu(b, 8 + 4 * 34, BR_TOOL_H);
+        else br_open_hist_menu(b, 8 + 5 * 34, BR_TOOL_H);
         return;
     }
-    if (cy >= 8 && cy < 36 && cx >= 148 && cx < W - 12) {
+    if (cy >= 8 && cy < 36 && cx >= BR_ADDR_X && cx < W - 12) {
         b->addr.focused = 1;
         if (!was_focused) b->addr.select_all = 1;
-        else { app_field_click(&b->addr, cx - 148); b->addr_drag = 1; }
+        else { app_field_click(&b->addr, cx - BR_ADDR_X); b->addr_drag = 1; }
         appwin_invalidate(h);
         return;
     }
@@ -871,16 +1377,48 @@ static int br_key(int h, void *ctx, const appkey_t *k)
         if (r >= 0) do_menu(b, r);
         return 1;
     }
+    /* Ctrl+H reaches us as AK_BACKSPACE with Ctrl (its control code is 8,
+     * which the key decoder maps to Backspace); plain Backspace carries no
+     * modifier, so the two stay told apart. */
+    if (k->code == AK_CHAR && (k->mods & AK_MOD_CTRL) &&
+        (k->ch == 'f' || k->ch == 'F' || k->ch == 6)) {      /* Ctrl+F */
+        find_open_bar(b);
+        return 1;
+    }
+    if (k->code == AK_CHAR && (k->mods & AK_MOD_CTRL) &&
+        (k->ch == 'd' || k->ch == 'D' || k->ch == 4)) {      /* Ctrl+D */
+        do_menu(b, BM_FAV_TOGGLE);
+        return 1;
+    }
+    if (k->code == AK_BACKSPACE && (k->mods & AK_MOD_CTRL)) { /* Ctrl+H */
+        br_open_hist_menu(b, 8 + 5 * 34, BR_TOOL_H);
+        return 1;
+    }
+    if (b->find_open && b->find.focused) {
+        if (k->code == AK_ESC) { find_close(b); return 1; }
+        if (k->code == AK_ENTER && (k->mods & AK_MOD_SHIFT)) { find_step(b, -1); return 1; }
+        if (k->code == AK_F3) { find_step(b, (k->mods & AK_MOD_SHIFT) ? -1 : 1); return 1; }
+        int r = app_field_key(&b->find, k);
+        if (r == 2) { find_step(b, 1); return 1; }
+        if (r) {
+            find_recompute(b);
+            if (b->nfm) find_jump(b);
+            appwin_invalidate(h);
+            return 1;
+        }
+        /* unused by the field (F5 and friends): fall through */
+    }
     if (!b->addr.focused && k->code == AK_CHAR) {
         if (k->ch == 3 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'c' || k->ch == 'C'))) { copy_selection(b); return 1; }
             if (k->ch == 1 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'a' || k->ch == 'A'))) {
                 do_menu(b, BM_SELALL);
                 return 1;
             }
-        if (k->ch == 12) { b->addr.focused = 1; b->addr.select_all = 1; return 1; }       /* Ctrl+L */
+        if (k->ch == 12) { b->addr.focused = 1; b->find.focused = 0; b->addr.select_all = 1; return 1; } /* Ctrl+L */
     }
     if ((k->code == AK_CHAR && (k->mods & AK_MOD_CTRL) && (k->ch == 'l' || k->ch == 'L'))) {
         b->addr.focused = 1;
+        b->find.focused = 0;
         b->addr.select_all = 1;
         return 1;
     }
@@ -895,7 +1433,8 @@ static int br_key(int h, void *ctx, const appkey_t *k)
         }
         return r != 0;
     }
-    int vh = view_h(h), line = 40;
+    if (k->code == AK_ESC && b->find_open) { find_close(b); return 1; }
+    int vh = view_h(b), line = 40;
     switch (k->code) {
     case AK_UP: b->scroll -= line; break;
     case AK_DOWN: b->scroll += line; break;
@@ -903,6 +1442,10 @@ static int br_key(int h, void *ctx, const appkey_t *k)
     case AK_PGDN: b->scroll += vh - line; break;
     case AK_HOME: b->scroll = 0; break;
     case AK_END: b->scroll = b->have_doc ? b->doc.height : 0; break;
+    case AK_F3:
+        if (!b->find_open) find_open_bar(b);
+        find_step(b, (k->mods & AK_MOD_SHIFT) ? -1 : 1);
+        return 1;
     case AK_F5: navigate(b, b->url, 0, 0); return 1;
     case AK_BACKSPACE: go_back(b); return 1;
     case AK_LEFT: if (k->mods & AK_MOD_ALT) { go_back(b); return 1; } return 0;
@@ -955,6 +1498,7 @@ void browser_open(const char *url)
     b->hover_link = -1;
     b->press_link = -1;
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
+    br_data_ensure();
     appwin_set_kind(h, APPK_BROWSER);
     navigate(b, url ? url : BR_HOME, 0, 1);
     wm_raise_window(h);

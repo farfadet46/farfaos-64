@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/07-networking/TODO-02-dns-sockets.md sources=src/kernel/net/udp.c,src/kernel/net/dhcp.c,include/kernel/net/net.h,include/kernel/sched/syscall.h,src/kernel/sched/syscall.c,user/cmd.c reviewed=2026-12-20 order=2 -->
+<!-- docs: covers=todo/07-networking/TODO-02-dns-sockets.md sources=src/kernel/net/udp.c,src/kernel/net/dhcp.c,include/kernel/net/net.h,include/kernel/sched/syscall.h,src/kernel/sched/syscall.c,user/cmd.c reviewed=2026-12-20T19:45 order=2 -->
 # DNS Resolver and Sockets
 
 ## What is it?

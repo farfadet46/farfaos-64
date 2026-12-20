@@ -888,8 +888,16 @@ void boot_phase3(void)
     /* FarfaOS: which windows open at start is a choice in Paramètres
      * (Système > Au démarrage); a test boot keeps the stock set. */
     int start_welcome = g_boot_info.config.test || farfa_get_dword("StartWelcome", 0);
-    int start_terminal = g_boot_info.config.test || farfa_get_dword("StartTerminal", 0);
+    /* FarfaOS: on a real boot the prompt is NEVER pre-opened -- no window,
+     * no cmd.exe, whatever a leftover StartTerminal registry value says.
+     * Test boots keep the stock behaviour; in real use the prompt opens
+     * on demand from Start > Terminal. (Its Settings toggle was removed
+     * with this behaviour.) */
+    int start_terminal = g_boot_info.config.test;
     int start_gallery = g_boot_info.config.test || farfa_get_dword("StartGallery", 0);
+    klog(LOG_INFO, "boot", "start windows: welcome=%d terminal=%d gallery=%d",
+         (uint64_t)start_welcome, (uint64_t)start_terminal,
+         (uint64_t)start_gallery);
 
     /* --- Demo window --- */
     if (start_welcome) {
@@ -957,17 +965,19 @@ void boot_phase3(void)
     }
 
     /* --- Terminal + Gallery ---
-     * cmd.exe starts at every boot and writes to the terminal window, so the
-     * window is always made; unless asked for, it starts minimized (its
-     * taskbar button brings it back). */
-    terminal_open();
-    if (terminal_is_open()) {
-        /* the window manager remembers a minimized window (registry): undo
-         * that when the terminal is asked for */
-        int th = terminal_get_handle();
-        int minimized = (wm_get_window_flags(th) & WM_FLAG_MINIMIZED) != 0;
-        if (!start_terminal && !minimized) wm_minimize(th);
-        else if (start_terminal && minimized) wm_restore(th);
+     * FarfaOS: on a real boot the prompt is NEVER pre-opened -- no window
+     * here, no cmd.exe (guarded spawn below), whatever a leftover
+     * StartTerminal registry value says. Test boots keep the stock
+     * behaviour; Start > Terminal opens the prompt on demand. */
+    if (start_terminal) {
+        terminal_open();
+        if (terminal_is_open()) {
+            /* the window manager remembers a minimized window (registry):
+             * undo that when the prompt is asked for */
+            int th = terminal_get_handle();
+            if ((wm_get_window_flags(th) & WM_FLAG_MINIMIZED) != 0)
+                wm_restore(th);
+        }
     }
     if (start_gallery)
         gallery_open();
@@ -1045,8 +1055,12 @@ void boot_phase3(void)
     if (hw_watchdog_boot_handoff() != 0)
         boot_halt("HW watchdog disarm failed at boot handoff");
 
-    /* --- Load cmd.exe via task_exec (single PEB allocation path) --- */
-    task_create(shell_loader_func, "cmd.exe");
+    /* --- Load cmd.exe via task_exec (single PEB allocation path) ---
+     * Only when the prompt was asked for at start (see above): unchecked
+     * means no pre-opened shell, exactly like a stock Windows boot. The
+     * on-demand path (Start > Terminal) spawns it later if needed. */
+    if (start_terminal)
+        task_create(shell_loader_func, "cmd.exe");
 
     /* Lower PID 0 from boot/kernel service priority (5) to user priority (20)
      * before yielding to cmd.exe and entering compositor_run(), so the desktop

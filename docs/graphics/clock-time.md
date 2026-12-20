@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-12-clock-time.md sources=src/desktop/desktop.c,include/kernel/time/wall_clock.h,include/kernel/time/timezone.h,src/kernel/time/timezone.c,user/cmd.c reviewed=2026-12-20 order=12 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-12-clock-time.md sources=src/desktop/desktop.c,include/kernel/time/wall_clock.h,include/kernel/time/timezone.h,src/kernel/time/timezone.c,user/cmd.c reviewed=2026-12-20T19:45 order=12 -->
 # Kernel Time and Taskbar Clock
 
 ## What is it?

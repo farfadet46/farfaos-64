@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-08-terminal.md sources=src/desktop/terminal.c,include/desktop/terminal.h,src/desktop/desktop.c,src/kernel/main/shell_loader.c,src/kernel/drivers/keyboard.c,src/kernel/sched/syscall.c,src/kernel/main/compositor.c,src/kernel/main/boot_desktop.c reviewed=2026-12-20 order=14 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-08-terminal.md sources=src/desktop/terminal.c,include/desktop/terminal.h,src/desktop/desktop.c,src/kernel/main/shell_loader.c,src/kernel/drivers/keyboard.c,src/kernel/sched/syscall.c,src/kernel/main/compositor.c,src/kernel/main/boot_desktop.c reviewed=2026-12-20T19:45 order=14 -->
 # Terminal
 
 ## What is it?

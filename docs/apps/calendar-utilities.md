@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/11-apps/TODO-13-calendar-utilities.md sources=user/sysinfo/sysinfo.c,include/kernel/cpuid.h,include/kernel/smbios.h,include/kernel/mm/pmm.h,include/kernel/drivers/blkdev.h,include/kernel/drivers/keyboard.h,include/kernel/drivers/framebuffer.h,include/cursor.h reviewed=2026-09-29 order=13 -->
+<!-- docs: covers=todo/11-apps/TODO-13-calendar-utilities.md sources=user/sysinfo/sysinfo.c,include/kernel/cpuid.h,include/kernel/smbios.h,include/kernel/mm/pmm.h,include/kernel/drivers/blkdev.h,include/kernel/drivers/keyboard.h,include/kernel/drivers/framebuffer.h,include/cursor.h reviewed=2026-12-20T19:45 order=13 -->
 # Calendar, Sticky Notes and Utility Apps
 
 ## What is it?

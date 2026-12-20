@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/11-apps/TODO-11-photos-image-viewer.md sources=include/kernel/image.h,src/kernel/image.c,src/desktop/desktop.c,include/desktop/desktop.h,include/kernel/fs/vfs.h reviewed=2026-12-20 order=11 -->
+<!-- docs: covers=todo/11-apps/TODO-11-photos-image-viewer.md sources=include/kernel/image.h,src/kernel/image.c,src/desktop/desktop.c,include/desktop/desktop.h,include/kernel/fs/vfs.h reviewed=2026-12-20T19:45 order=11 -->
 # Photos
 
 ## What is it?

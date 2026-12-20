@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-03-updates-packages.md sources=src/libs/miniz/miniz.h,src/libs/PROVENANCE.md,include/kernel/crypto/sha256.h,src/libs/monocypher/monocypher.h,include/registry.h,include/boot/ab_boot_metadata.h,src/kernel/net reviewed=2026-09-29 order=3 -->
+<!-- docs: covers=todo/10-platform-services/TODO-03-updates-packages.md sources=src/libs/miniz/miniz.h,src/libs/PROVENANCE.md,include/kernel/crypto/sha256.h,src/libs/monocypher/monocypher.h,include/registry.h,include/boot/ab_boot_metadata.h,src/kernel/net reviewed=2026-12-20T19:45 order=3 -->
 # System Updates and IPKG Packages
 
 ## What is it?

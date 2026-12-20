@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md sources=include/kernel/cpuid_platform.h,src/kernel/cpuid_platform.c,src/kernel/drivers/vbox_mouse.c,src/kernel/drivers/virtio/input.c,include/kernel/drivers/virtio/virtio.h,src/kernel/main/compositor.c,src/kernel/test/test_cpu_security.c reviewed=2026-12-20 order=9 -->
+<!-- docs: covers=todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md sources=include/kernel/cpuid_platform.h,src/kernel/cpuid_platform.c,src/kernel/drivers/vbox_mouse.c,src/kernel/drivers/virtio/input.c,include/kernel/drivers/virtio/virtio.h,src/kernel/main/compositor.c,src/kernel/test/test_cpu_security.c reviewed=2026-12-20T17:20 order=9 -->
 # Hypervisor Abstraction and Guest Support
 
 ## What is it?

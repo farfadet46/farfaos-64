@@ -360,90 +360,349 @@ int desktop_get_wallpaper_surface(gfx_surface_t *out)
 #define DESKTOP_ICON_MARGIN 20   /* Margin from screen edge */
 #define DESKTOP_LABEL_GAP    4   /* Gap between icon and label */
 
-typedef struct {
-    system_icon_t id;
-    const char   *label;
-} desktop_icon_item_t;
+/* The desktop shows three shortcuts (Ce PC, Corbeille, Paramètres) plus
+ * every file and folder of the Bureau directory, so a file created there in
+ * the Explorer shows up here without a reboot. Items sit in a right-hand
+ * column grid by default; dragging one moves it, and the position is kept
+ * in HKLM\SOFTWARE\FarfaOS\Desktop (flushed to disk at once). */
+#define DESKTOP_DIR         "C:\\Users\\Default\\Bureau"
+#define DESKTOP_POS_SUBKEY  "SOFTWARE\\FarfaOS\\Desktop"
+#define DESKTOP_MAX_ITEMS   256
+#define DESKTOP_CELL_W      92
+#define DESKTOP_CELL_H      (DESKTOP_ICON_SIZE + DESKTOP_LABEL_GAP + 16 + DESKTOP_ICON_PAD)
+#define DESKTOP_REFRESH_MS  2000
 
-static const desktop_icon_item_t desktop_icon_items[] = {
-    { ICON_DESKTOP_COMPUTER,  "Ce PC"        },
-    { ICON_RECYCLE_BIN_EMPTY, "Corbeille"    },
-    { ICON_CONTROL_PANEL,     "Param\xc3\xa8tres" },
-};
-#define DESKTOP_ICON_COUNT (sizeof(desktop_icon_items) / sizeof(desktop_icon_items[0]))
+typedef enum {
+    DK_PC = 0,
+    DK_RECYCLE,
+    DK_SETTINGS,
+    DK_FILE
+} dk_kind_t;
+
+typedef struct {
+    dk_kind_t     kind;
+    system_icon_t icon;
+    char          name[64];       /* file name (DK_FILE only; "" for shortcuts) */
+    char          label[64];
+    int32_t       x, y;           /* icon top-left */
+    uint8_t       has_pos;        /* 1 once the user dragged it somewhere */
+    uint8_t       is_dir;
+} desktop_item_t;
+
+static desktop_item_t s_items[DESKTOP_MAX_ITEMS];
+static desktop_item_t s_prev[DESKTOP_MAX_ITEMS];
+static uint32_t       s_nitems;
+static uint32_t       s_nprev;
+static uint64_t       s_last_list_ms;
+static int            s_listed;
+
+/* Press/drag state for the icon under the left button (see the click
+ * handler below); the compositor keeps every held sample coming here. */
+static int     s_drag_idx = -1;
+static int     s_dragging;
+static int32_t s_press_x, s_press_y, s_cur_x, s_cur_y;
+static uint64_t s_last_icon_ms;
+static int     s_last_icon = -1;
+
+static void dk_copy(char *dst, uint32_t cap, const char *src)
+{
+    uint32_t i = 0;
+    if (!cap) return;
+    while (src[i] && i < cap - 1) { dst[i] = src[i]; i++; }
+    dst[i] = 0;
+}
+
+static void desktop_clamp_pos(int32_t *x, int32_t *y)
+{
+    uint32_t sw = fb_get_width(), sh = fb_get_height();
+    int32_t max_x = (int32_t)sw - DESKTOP_ICON_SIZE - 4;
+    int32_t max_y = (int32_t)(sh > TASKBAR_HEIGHT ? sh - TASKBAR_HEIGHT : 0)
+                    - (int32_t)DESKTOP_CELL_H - 4;
+    if (max_x < 4) max_x = 4;
+    if (max_y < 4) max_y = 4;
+    if (*x < 4) *x = 4;
+    if (*x > max_x) *x = max_x;
+    if (*y < 4) *y = 4;
+    if (*y > max_y) *y = max_y;
+}
+
+/* Default slot for the i-th item: the historic right-hand column, spilling
+ * into a new column to its left once the first one is full. */
+static void desktop_slot_pos(uint32_t i, int32_t *x, int32_t *y)
+{
+    uint32_t sh = fb_get_height();
+    uint32_t usable = sh > TASKBAR_HEIGHT ? sh - TASKBAR_HEIGHT : 0;
+    uint32_t rows = usable / DESKTOP_CELL_H;
+    uint32_t col, row;
+    if (!rows) rows = 1;
+    col = i / rows;
+    row = i % rows;
+    *x = (int32_t)fb_get_width() - DESKTOP_ICON_SIZE
+         - (int32_t)DESKTOP_ICON_MARGIN - (int32_t)(col * DESKTOP_CELL_W);
+    *y = (int32_t)DESKTOP_ICON_MARGIN + (int32_t)(row * DESKTOP_CELL_H);
+    desktop_clamp_pos(x, y);
+}
+
+static void desktop_pos_value_name(const desktop_item_t *it, char *out, uint32_t cap)
+{
+    const char *src;
+    uint32_t n = 0, i;
+    if (it->kind == DK_FILE) {
+        const char *pre = "Pos:";
+        for (i = 0; pre[i] && n < cap - 1; i++) out[n++] = pre[i];
+        src = it->name;
+    } else if (it->kind == DK_PC) {
+        src = "PosPC";
+    } else if (it->kind == DK_RECYCLE) {
+        src = "PosCorbeille";
+    } else {
+        src = "PosParametres";
+    }
+    for (i = 0; src[i] && n < cap - 1; i++) out[n++] = src[i];
+    out[n] = 0;
+}
+
+static void desktop_save_pos(const desktop_item_t *it)
+{
+    char vn[80];
+    HKEY k;
+    desktop_pos_value_name(it, vn, sizeof vn);
+    if (RegCreateKeyEx(HKEY_LOCAL_MACHINE, DESKTOP_POS_SUBKEY, 0, NULL, 0,
+                       KEY_ALL_ACCESS, NULL, &k, NULL) != ERROR_SUCCESS)
+        return;
+    (void)RegSetDword(k, vn, ((uint32_t)(it->y & 0xFFFF) << 16)
+                             | (uint32_t)(it->x & 0xFFFF));
+    RegCloseKey(k);
+    (void)registry_flush_checked();   /* survive a hard power-off */
+}
+
+/* Re-apply the registry positions over the current item list. */
+static void desktop_apply_saved_pos(void)
+{
+    HKEY k;
+    uint32_t i;
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, DESKTOP_POS_SUBKEY, 0, KEY_READ, &k)
+        != ERROR_SUCCESS)
+        return;
+    for (i = 0; i < s_nitems; i++) {
+        char vn[80];
+        uint32_t v;
+        desktop_pos_value_name(&s_items[i], vn, sizeof vn);
+        if (RegGetDword(k, vn, &v) == ERROR_SUCCESS) {
+            s_items[i].x = (int32_t)(v & 0xFFFF);
+            s_items[i].y = (int32_t)((v >> 16) & 0xFFFF);
+            s_items[i].has_pos = 1;
+            desktop_clamp_pos(&s_items[i].x, &s_items[i].y);
+        }
+    }
+    RegCloseKey(k);
+}
+
+static void desktop_push(dk_kind_t kind, system_icon_t icon, const char *label,
+                         const char *name, uint8_t is_dir)
+{
+    desktop_item_t *it;
+    uint32_t i;
+    if (s_nitems >= DESKTOP_MAX_ITEMS) return;
+    it = &s_items[s_nitems];
+    it->kind = kind;
+    it->icon = icon;
+    it->is_dir = is_dir;
+    it->has_pos = 0;
+    dk_copy(it->label, sizeof it->label, label);
+    dk_copy(it->name, sizeof it->name, name ? name : "");
+    /* A dragged position survives the refresh that recreated this item. */
+    for (i = 0; i < s_nprev; i++) {
+        if (s_prev[i].kind == kind && s_prev[i].has_pos
+            && str_eq(s_prev[i].name, it->name)) {
+            it->x = s_prev[i].x;
+            it->y = s_prev[i].y;
+            it->has_pos = 1;
+            break;
+        }
+    }
+    if (!it->has_pos)
+        desktop_slot_pos(s_nitems, &it->x, &it->y);
+    s_nitems++;
+}
+
+/* Rebuild the item list: the three shortcuts, then the Bureau contents. */
+static void desktop_list_icons(void)
+{
+    struct vfs_node *dir;
+    struct vfs_dirent *de;
+    uint32_t i;
+
+    for (i = 0; i < s_nitems; i++)
+        s_prev[i] = s_items[i];
+    s_nprev = s_nitems;
+    s_nitems = 0;
+
+    desktop_push(DK_PC, ICON_DESKTOP_COMPUTER, "Ce PC", "", 0);
+    desktop_push(DK_RECYCLE, ICON_RECYCLE_BIN_EMPTY, "Corbeille", "", 0);
+    desktop_push(DK_SETTINGS, ICON_CONTROL_PANEL, "Param\xc3\xa8tres", "", 0);
+
+    if (!fo_exists(DESKTOP_DIR))
+        (void)vfs_mkdir_listed(DESKTOP_DIR);
+    dir = vfs_open_listed(DESKTOP_DIR);
+    if (dir) {
+        de = kmalloc(sizeof *de);
+        if (de) {
+            for (i = 0; i < 100000
+                 && vfs_readdir_entry(dir, i, de) == VFS_DIR_ENTRY; i++) {
+                uint8_t is_dir;
+                system_icon_t ic;
+                if (str_eq(de->name, ".") || str_eq(de->name, "..") || de->no_file)
+                    continue;
+                is_dir = de->type == VFS_DIRECTORY;
+                if (is_dir) {
+                    ic = ICON_FOLDER_CLOSED;
+                } else {
+                    char ext[16];
+                    const char *dot = 0;
+                    uint32_t j, e = 0;
+                    for (j = 0; de->name[j]; j++)
+                        if (de->name[j] == '.') dot = de->name + j;
+                    if (dot)
+                        for (j = 0; dot[j] && e < sizeof ext - 1; j++)
+                            ext[e++] = dot[j];
+                    ext[e] = 0;
+                    ic = icon_for_extension(ext);
+                }
+                desktop_push(DK_FILE, ic, de->name, de->name, is_dir);
+            }
+            kfree(de);
+        }
+        vfs_close(dir);
+    }
+
+    desktop_apply_saved_pos();
+    s_listed = 1;
+    s_last_list_ms = app_now_ms();
+}
+
+static int desktop_hit_item(int32_t mx, int32_t my)
+{
+    uint32_t i;
+    for (i = 0; i < s_nitems; i++) {
+        int32_t x = s_items[i].x - 22;
+        int32_t y = s_items[i].y - 6;
+        if (mx >= x && mx < x + DESKTOP_CELL_W
+            && my >= y && my < y + (int32_t)DESKTOP_CELL_H)
+            return (int)i;
+    }
+    return -1;
+}
+
+/* Translucent accent wash behind a pressed icon. */
+static void desktop_tint_rect(int32_t x, int32_t y, uint32_t w, uint32_t h)
+{
+    uint32_t sw = fb_get_width(), sh = fb_get_height();
+    int32_t x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
+    int32_t x1 = x + (int32_t)w, y1 = y + (int32_t)h;
+    int32_t px, py;
+    const uint32_t A = 90;
+    if (x1 > (int32_t)sw) x1 = (int32_t)sw;
+    if (y1 > (int32_t)sh) y1 = (int32_t)sh;
+    for (py = y0; py < y1; py++) {
+        for (px = x0; px < x1; px++) {
+            uint32_t d = fb_read_pixel((uint32_t)px, (uint32_t)py);
+            uint32_t r = (0x2F * A + ((d >> 16) & 0xFF) * (255 - A)) / 255;
+            uint32_t g = (0x6F * A + ((d >> 8) & 0xFF) * (255 - A)) / 255;
+            uint32_t b = (0xED * A + (d & 0xFF) * (255 - A)) / 255;
+            fb_put_pixel((uint32_t)px, (uint32_t)py, (r << 16) | (g << 8) | b);
+        }
+    }
+}
+
+static void desktop_draw_icon_at(gfx_surface_t *scr, system_icon_t dicon,
+                                 int32_t ix, int32_t iy, const char *label,
+                                 uint32_t sw, uint32_t sh)
+{
+    icon_bitmap_t *bmp = icon_get_colored(dicon, DESKTOP_ICON_SIZE, 0xFFFFFFFF);
+
+    if (bmp && bmp->pixels) {
+        /* Alpha-blend icon onto screen back buffer */
+        int32_t py, px;
+        for (py = 0; py < (int32_t)bmp->height && iy + py >= 0
+             && (iy + py) < (int32_t)sh; py++) {
+            for (px = 0; px < (int32_t)bmp->width && ix + px >= 0
+                 && (ix + px) < (int32_t)sw; px++) {
+                uint32_t src_px = bmp->pixels[py * bmp->width + px];
+                uint8_t  alpha  = (uint8_t)(src_px >> 24);
+                if (alpha == 0) continue;
+
+                if (alpha == 255) {
+                    fb_put_pixel((uint32_t)(ix + px), (uint32_t)(iy + py),
+                                 src_px & 0x00FFFFFF);
+                } else {
+                    /* Simple alpha blend */
+                    uint32_t dst_px = fb_read_pixel((uint32_t)(ix + px),
+                                                    (uint32_t)(iy + py));
+                    uint32_t sr = (src_px >> 16) & 0xFF;
+                    uint32_t sg = (src_px >>  8) & 0xFF;
+                    uint32_t sb = (src_px >>  0) & 0xFF;
+                    uint32_t dr = (dst_px >> 16) & 0xFF;
+                    uint32_t dg = (dst_px >>  8) & 0xFF;
+                    uint32_t db = (dst_px >>  0) & 0xFF;
+                    uint32_t a  = alpha;
+                    uint32_t ia = 255 - a;
+                    uint32_t rr = (sr * a + dr * ia) / 255;
+                    uint32_t rg = (sg * a + dg * ia) / 255;
+                    uint32_t rb = (sb * a + db * ia) / 255;
+                    fb_put_pixel((uint32_t)(ix + px), (uint32_t)(iy + py),
+                                 (rr << 16) | (rg << 8) | rb);
+                }
+            }
+        }
+    }
+
+    /* Draw label text centered below icon */
+    {
+        ttf_font_t *tf = ttf_get(0, 14);
+        if (tf) {
+            int tw = ttf_measure_width(tf, label);
+            int32_t tx = ix + (int32_t)DESKTOP_ICON_SIZE / 2 - tw / 2;
+            int32_t ty = iy + (int32_t)DESKTOP_ICON_SIZE + DESKTOP_LABEL_GAP;
+
+            /* Draw shadow for readability on wallpaper */
+            ttf_draw_string(scr, tf, tx + 1, ty + 1, label, 0x00000000);
+            /* Draw white text */
+            ttf_draw_string(scr, tf, tx, ty, label, 0x00FFFFFF);
+        }
+    }
+}
 
 void desktop_draw_icons(void)
 {
     uint32_t sh = fb_get_height();
     uint32_t sw = fb_get_width();
-    uint32_t cell_h = DESKTOP_ICON_SIZE + DESKTOP_LABEL_GAP + 16 + DESKTOP_ICON_PAD;
-    int32_t  start_x = (int32_t)(sw - DESKTOP_ICON_SIZE - DESKTOP_ICON_MARGIN);
-    int32_t  start_y = (int32_t)DESKTOP_ICON_MARGIN;
     uint32_t i;
-
     gfx_surface_t scr;
-    gfx_surface_init(&scr, fb_get_backbuffer(),
-                     sw, sh, fb_get_stride());
 
-    for (i = 0; i < DESKTOP_ICON_COUNT; i++) {
-        int32_t ix = start_x;
-        int32_t iy = start_y + (int32_t)(i * cell_h);
+    if (!s_listed || app_now_ms() - s_last_list_ms >= DESKTOP_REFRESH_MS)
+        desktop_list_icons();
 
-        /* Get the color icon bitmap from IRES */
-        system_icon_t dicon = desktop_icon_items[i].id;
-        if (dicon == ICON_RECYCLE_BIN_EMPTY && fo_recycle_full_cached()) dicon = ICON_RECYCLE_BIN_FULL;
-        icon_bitmap_t *bmp = icon_get_colored(dicon,
-                                               DESKTOP_ICON_SIZE, 0xFFFFFFFF);
-        if (bmp && bmp->pixels) {
-            /* Alpha-blend icon onto screen back buffer */
-            int32_t py, px;
-            for (py = 0; py < (int32_t)bmp->height && (iy + py) < (int32_t)sh; py++) {
-                for (px = 0; px < (int32_t)bmp->width && (ix + px) < (int32_t)sw; px++) {
-                    uint32_t src_px = bmp->pixels[py * bmp->width + px];
-                    uint8_t  alpha  = (uint8_t)(src_px >> 24);
-                    if (alpha == 0) continue;
+    gfx_surface_init(&scr, fb_get_backbuffer(), sw, sh, fb_get_stride());
 
-                    if (alpha == 255) {
-                        fb_put_pixel((uint32_t)(ix + px), (uint32_t)(iy + py),
-                                     src_px & 0x00FFFFFF);
-                    } else {
-                        /* Simple alpha blend */
-                        uint32_t dst_px = fb_read_pixel((uint32_t)(ix + px),
-                                                       (uint32_t)(iy + py));
-                        uint32_t sr = (src_px >> 16) & 0xFF;
-                        uint32_t sg = (src_px >>  8) & 0xFF;
-                        uint32_t sb = (src_px >>  0) & 0xFF;
-                        uint32_t dr = (dst_px >> 16) & 0xFF;
-                        uint32_t dg = (dst_px >>  8) & 0xFF;
-                        uint32_t db = (dst_px >>  0) & 0xFF;
-                        uint32_t a  = alpha;
-                        uint32_t ia = 255 - a;
-                        uint32_t rr = (sr * a + dr * ia) / 255;
-                        uint32_t rg = (sg * a + dg * ia) / 255;
-                        uint32_t rb = (sb * a + db * ia) / 255;
-                        fb_put_pixel((uint32_t)(ix + px), (uint32_t)(iy + py),
-                                     (rr << 16) | (rg << 8) | rb);
-                    }
-                }
+    for (i = 0; i < s_nitems; i++) {
+        const desktop_item_t *it = &s_items[i];
+        system_icon_t dicon = it->icon;
+        int32_t ix = it->x, iy = it->y;
+
+        if (dicon == ICON_RECYCLE_BIN_EMPTY && fo_recycle_full_cached())
+            dicon = ICON_RECYCLE_BIN_FULL;
+
+        if ((int)i == s_drag_idx) {
+            if (s_dragging) {
+                ix = s_cur_x - DESKTOP_ICON_SIZE / 2;
+                iy = s_cur_y - DESKTOP_ICON_SIZE / 2;
+            } else {
+                desktop_tint_rect(ix - 22, iy - 6,
+                                  DESKTOP_CELL_W, DESKTOP_CELL_H);
             }
         }
-
-        /* Draw label text centered below icon */
-        {
-            ttf_font_t *tf = ttf_get(0, 14);
-            if (tf) {
-                int tw = ttf_measure_width(tf, desktop_icon_items[i].label);
-                int32_t tx = ix + (int32_t)DESKTOP_ICON_SIZE / 2 - tw / 2;
-                int32_t ty = iy + (int32_t)DESKTOP_ICON_SIZE + DESKTOP_LABEL_GAP;
-
-                /* Draw shadow for readability on wallpaper */
-                ttf_draw_string(&scr, tf, tx + 1, ty + 1,
-                                desktop_icon_items[i].label, 0x00000000);
-                /* Draw white text */
-                ttf_draw_string(&scr, tf, tx, ty,
-                                desktop_icon_items[i].label, 0x00FFFFFF);
-            }
-        }
+        desktop_draw_icon_at(&scr, dicon, ix, iy, it->label, sw, sh);
     }
 }
 
@@ -528,43 +787,102 @@ int desktop_draw_glass(gfx_surface_t *dst, desktop_glass_t kind,
 
 /* ---- Click handling ---- */
 
+static void desktop_open_item(int idx)
+{
+    const desktop_item_t *it = &s_items[idx];
+    if (it->kind == DK_PC) {
+        explorer_open(NULL);
+    } else if (it->kind == DK_RECYCLE) {
+        explorer_open("C:\\Recycle");
+    } else if (it->kind == DK_SETTINGS) {
+        settings_open(-1);
+    } else {
+        char path[280];
+        uint32_t n = 0, i;
+        const char *d = DESKTOP_DIR;
+        for (i = 0; d[i] && n < sizeof path - 1; i++) path[n++] = d[i];
+        if (n < sizeof path - 1) path[n++] = '\\';
+        for (i = 0; it->name[i] && n < sizeof path - 1; i++) path[n++] = it->name[i];
+        path[n] = 0;
+        shell_open_path(path, it->is_dir);
+    }
+}
+
 int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
 {
     uint32_t sh = fb_get_height();
     uint32_t ty = sh - TASKBAR_HEIGHT;
     int was_open = shell_menu_open();
-    uint8_t left_pressed = (buttons & 0x01) && !s_prev_left;
-    s_prev_left = buttons & 0x01;
+    uint8_t left = buttons & 0x01;
+    uint8_t left_pressed = left && !s_prev_left;
+    uint8_t left_released = !left && s_prev_left;
+    s_prev_left = left;
 
     /* Taskbar and Start menu (shell.c) */
-    if (shell_handle_click(mx, my, buttons))
+    if (shell_handle_click(mx, my, buttons)) {
+        s_drag_idx = -1;
+        s_dragging = 0;
         return 1;
+    }
+
+    /* An icon press is in flight: follow the drag, finish on release. */
+    if (s_drag_idx >= 0) {
+        int idx = s_drag_idx;
+        s_cur_x = mx;
+        s_cur_y = my;
+        if (left_released) {
+            int was_drag = s_dragging;
+            s_drag_idx = -1;
+            s_dragging = 0;
+            if ((uint32_t)idx < s_nitems) {
+                if (was_drag) {
+                    desktop_item_t *it = &s_items[idx];
+                    it->x = mx - DESKTOP_ICON_SIZE / 2;
+                    it->y = my - DESKTOP_ICON_SIZE / 2;
+                    desktop_clamp_pos(&it->x, &it->y);
+                    it->has_pos = 1;
+                    desktop_save_pos(it);
+                } else {
+                    uint64_t now = app_now_ms();
+                    if (idx == s_last_icon && now - s_last_icon_ms < 450) {
+                        s_last_icon = -1;
+                        desktop_open_item(idx);
+                    } else {
+                        s_last_icon = idx;
+                        s_last_icon_ms = now;
+                    }
+                }
+                wm_mark_dirty();
+            }
+            return 1;
+        }
+        if (left && !s_dragging) {
+            int32_t dx = mx - s_press_x, dy = my - s_press_y;
+            if (dx < 0) dx = -dx;
+            if (dy < 0) dy = -dy;
+            if (dx > 6 || dy > 6) s_dragging = 1;
+        }
+        if (s_dragging) wm_mark_dirty();
+        return 1;
+    }
+
     if (!left_pressed || was_open)
         return 0;
 
-    /* Desktop icons: a double-click opens (FarfaOS). Only where no window
-     * covers the desktop. */
+    /* Desktop icons: a press arms click-or-drag; a double-click (FarfaOS)
+     * opens. Only where no window covers the desktop. */
     if (my < (int32_t)ty && wm_window_at(mx, my) < 0) {
-        uint32_t sw = fb_get_width();
-        uint32_t cell_h = DESKTOP_ICON_SIZE + DESKTOP_LABEL_GAP + 16 + DESKTOP_ICON_PAD;
-        int32_t ix = (int32_t)(sw - DESKTOP_ICON_SIZE - DESKTOP_ICON_MARGIN) - 16;
-        static uint64_t s_last_icon_ms;
-        static int s_last_icon = -1;
-        if (mx >= ix && mx < ix + (int32_t)DESKTOP_ICON_SIZE + 32 && my >= (int32_t)DESKTOP_ICON_MARGIN) {
-            int32_t idx = (my - (int32_t)DESKTOP_ICON_MARGIN) / (int32_t)cell_h;
-            if (idx >= 0 && idx < (int32_t)DESKTOP_ICON_COUNT) {
-                uint64_t now = app_now_ms();
-                if (idx == s_last_icon && now - s_last_icon_ms < 450) {
-                    s_last_icon = -1;
-                    if (idx == 0) explorer_open(NULL);
-                    else if (idx == 1) explorer_open("C:\\Recycle");
-                    else if (idx == 2) settings_open(-1);
-                } else {
-                    s_last_icon = idx;
-                    s_last_icon_ms = now;
-                }
-                return 1;
-            }
+        int idx;
+        if (!s_listed)
+            desktop_list_icons();
+        idx = desktop_hit_item(mx, my);
+        if (idx >= 0) {
+            s_drag_idx = idx;
+            s_dragging = 0;
+            s_press_x = s_cur_x = mx;
+            s_press_y = s_cur_y = my;
+            wm_mark_dirty();
+            return 1;
         }
     }
 
