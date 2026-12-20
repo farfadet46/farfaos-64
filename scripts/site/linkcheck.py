@@ -73,7 +73,10 @@ sys.path.insert(0, str(HERE))
 import build as B  # noqa: E402  (sibling: vendored markdown-it, facts, tracked files)
 
 ALLOWLIST = B.REPO / "scripts" / "site" / "linkcheck-allow.txt"
-USER_AGENT = "Mozilla/5.0 (compatible; impossible-os-linkcheck/1; +https://impossibleos.co/)"
+USER_AGENT = (
+    "Mozilla/5.0 (compatible; farfaos-64-linkcheck/1; "
+    "+https://github.com/farfadet46/farfaos-64/)"
+)
 PER_HOST = 4        # concurrent requests to one host, so a page full of GitHub links is not a burst
 MAX_REDIRECTS = 10
 

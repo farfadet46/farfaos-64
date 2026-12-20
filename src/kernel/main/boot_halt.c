@@ -336,7 +336,8 @@ void boot_halt(const char *reason)
     kernel_subsystem_dump();
 
     serial_write("System halted. Check serial log for details.\n");
-    serial_write("Recovery: https://impossibleos.co/docs/boot/bootloader-error-recovery\n");
+    serial_write("Recovery: https://github.com/farfadet46/farfaos-64/blob/main/"
+                 "docs/boot/bootloader-error-recovery.md\n");
 
     volatile uint32_t *fb = (volatile uint32_t *)0;
     uint32_t w            = 0u;
@@ -372,7 +373,8 @@ void boot_halt(const char *reason)
                         "See serial output for details.", 0x00AAAAAA);
             text_y += FONT_H + 4;
             blit_string(fb, pitch, w, h, 8, text_y,
-                        "https://impossibleos.co/docs/boot/bootloader-error-recovery", 0x004080FF);
+                        "https://github.com/farfadet46/farfaos-64/blob/main/"
+                        "docs/boot/bootloader-error-recovery.md", 0x004080FF);
         }
 
         if (need_swap)

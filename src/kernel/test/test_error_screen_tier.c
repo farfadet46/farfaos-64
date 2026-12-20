@@ -259,7 +259,7 @@ static void test_compact_action_follows_the_qr_not_the_tier(void)
      * instruction unconditionally -- which is what shipped before -- leaves
      * every geometry assertion green while telling a 2560x256 user to scan
      * something that is not on the screen. */
-    const char *url = "https://impossibleos.co/err/000d";
+    const char *url = "https://github.com/farfadet46/farfaos-64/err/000d";
 
     TEST_ASSERT_EQ(action_is(bsod_compact_action(1, url),
                              "Scan the QR code below for help."), 1,

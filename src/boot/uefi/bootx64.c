@@ -1598,7 +1598,7 @@ static void watchdog_reset(void)
  *   - Byte mode: 1 byte per character, supports full ASCII
  *   - Alignment pattern at (22, 22)
  *
- * URL format: https://impossibleos.co/err/XXXX
+ * URL format: https://github.com/farfadet46/farfaos-64/err/XXXX
  * where XXXX is the 4-digit hex error code from S13.
  * Verified module-for-module against segno (spec-compliant QR library).
  * ============================================================================ */
@@ -1899,13 +1899,13 @@ static void qr_render_to_fb(const UINT8 matrix[QR_SIZE][QR_SIZE],
  * another. The 4-hex width matches the gh-pages/err/<code>/ static
  * page layout AND the BOOT_ERR_REGISTRY_MAX domain (currently
  * 0x001C, well under 16 bits); the upper 16 bits of err_code carry
- * no information today. Buffer must be at least 33 bytes (28-byte
+ * no information today. Buffer must be at least 50 bytes (45-byte
  * prefix + 4 hex + NUL). Returns the URL length excluding NUL. */
-#define RECOVERY_URL_MIN_BUF 33
+#define RECOVERY_URL_MIN_BUF 50
 static UINTN format_recovery_url(char *buf, UINTN size, UINT32 err_code)
 {
     static const char hex_lc[] = "0123456789abcdef";
-    static const char prefix[] = "https://impossibleos.co/err/";
+    static const char prefix[] = "https://github.com/farfadet46/farfaos-64/err/";
     UINTN i;
 
     if (size < RECOVERY_URL_MIN_BUF) {
@@ -1913,8 +1913,7 @@ static UINTN format_recovery_url(char *buf, UINTN size, UINT32 err_code)
         return 0;
     }
     for (i = 0; prefix[i]; i++) buf[i] = prefix[i];
-    /* 4 lowercase hex digits.  Matches the published recovery pages
-     * under gh-pages/err/0000../<code>/.  RFC 3986 canonical URL
+    /* 4 lowercase hex digits.  Matches the /err/<code> path shape.  RFC 3986 canonical URL
      * form for the host + path. */
     buf[i++] = hex_lc[(err_code >> 12) & 0xF];
     buf[i++] = hex_lc[(err_code >>  8) & 0xF];
@@ -1956,7 +1955,7 @@ static int qr_error_block_fits(void)
  * painted rather than the one it attempted. */
 static int qr_render_error_url(UINT32 err_code)
 {
-    char url[48];
+    char url[64];
     int i;
 
     if (format_recovery_url(url, sizeof url, err_code) == 0) return 0;
@@ -2415,7 +2414,7 @@ static int bsod_render_graphical(UINT32 err_code, const char *title,
      * and caption text match qr_render_error_url's contract exactly. */
     {
         int qr_drawn = 0;
-        char url[48];
+        char url[64];
         int k;
         UINT8 data_cw[QR_DATA_CW];
         UINT8 ec_cw[QR_EC_LEN];
@@ -2696,7 +2695,7 @@ static void boot_fatal_render_screen(UINT32 err_code, const char *title,
         qr_drawn = bsod_render_graphical(err_code, title, detail, &truncated);
     } else if (tier == BSOD_TIER_COMPACT) {
         char code_line[32];
-        char url[48];
+        char url[64];
         const char *action;
         bsod_format_code_line(code_line, sizeof code_line, err_code);
         /* The action must describe a route that will actually be there. A
