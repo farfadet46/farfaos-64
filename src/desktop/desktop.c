@@ -230,7 +230,12 @@ void desktop_get_wallpaper(char *path, uint32_t cap, char *mode, uint32_t mcap)
         for (i = 0; def[i] && i + 1 < cap; i++) path[i] = def[i];
         path[i] = 0;
     }
-    if (mode && !mode[0] && mcap > 7) { const char *f = "stretch"; uint32_t i; for (i = 0; f[i]; i++) mode[i] = f[i]; mode[i] = 0; }
+        if (mode && !mode[0] && mcap > 7) {
+            const char *f = "stretch";
+            uint32_t i;
+            for (i = 0; f[i]; i++) mode[i] = f[i];
+            mode[i] = 0;
+        }
 }
 
 void desktop_wallpaper_commit(void)

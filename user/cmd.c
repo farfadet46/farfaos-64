@@ -496,7 +496,6 @@ int main(void)
     int argc, len, result;
 
     printf("FarfaOS 64 [Version " BUILD_VERSION "]\n");
-    printf("(c) Rizonesoft, licence GPL-3.0. Fork FarfaOS : farfadet46.\n");
     printf("\n");
 
     for (;;) {

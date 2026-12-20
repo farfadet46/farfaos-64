@@ -248,6 +248,7 @@ EXCLUDE_PATTERNS=(
     "os_logo.h"
     "bsod_icon.h"
     "boot_splash_font_data.h"
+    "farfa_icons"
 )
 
 build_exclude_args() {

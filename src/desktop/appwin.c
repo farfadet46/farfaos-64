@@ -550,7 +550,14 @@ int app_field_key(app_field_t *f, const appkey_t *k)
         if (ctrl) {
             char l = ((unsigned char)c >= 1 && (unsigned char)c <= 26) ? (char)('a' + c - 1) :
                      (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
-            if (l == 'a') { f->select_all = 0; f->has_sel = 1; f->anchor = 0; f->caret = f->len; if (!f->len) f->has_sel = 0; return 1; }
+                if (l == 'a') {
+                    f->select_all = 0;
+                    f->has_sel = 1;
+                    f->anchor = 0;
+                    f->caret = f->len;
+                    if (!f->len) f->has_sel = 0;
+                    return 1;
+                }
             if (l == 'c') { app_field_copy(f); return 1; }
             if (l == 'x') { if (app_field_copy(f)) field_cut_sel(f); return 1; }
             if (l == 'v') { app_field_paste(f); return 1; }

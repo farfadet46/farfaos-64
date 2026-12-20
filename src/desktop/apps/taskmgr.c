@@ -277,7 +277,9 @@ static void page_procs(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y
         u64s(q->threads, n);
         app_text(c, ct, y + 6, n, 14, 0, AW_TEXT2);
         /* a warm tint on busy tasks, as Windows does */
-        if (q->pct10 >= 50) app_round(c, cc - 6, y + 2, 90, TM_ROW_H - 6, 3, q->pct10 >= 300 ? 0x50FF8C5Au : 0x30F5C150u);
+            if (q->pct10 >= 50)
+                app_round(c, cc - 6, y + 2, 90, TM_ROW_H - 6, 3,
+                          q->pct10 >= 300 ? 0x50FF8C5Au : 0x30F5C150u);
         pct(q->pct10, n);
         app_text(c, cc, y + 6, n, 14, 0, AW_TEXT);
         hms(q->cpu_ns, n);
@@ -437,7 +439,8 @@ static void click(struct taskmgr *tm, int id)
         t[0] = 0;
         cat(t, sizeof t, "\xc2\xab ");
         cat(t, sizeof t, tm->p[tm->sel_pid].name);
-        cat(t, sizeof t, " \xc2\xbb sera arr\xc3\xaat\xc3\xa9 tout de suite. Ce qu'il n'a pas enregistr\xc3\xa9 sera perdu. "
+        cat(t, sizeof t, " \xc2\xbb sera arr\xc3\xaat\xc3\xa9 tout de suite. "
+                         "Ce qu\'il n\'a pas enregistr\xc3\xa9 sera perdu. "
                          "Arr\xc3\xaater une t\xc3\xa2" "che du syst\xc3\xa8me peut rendre FarfaOS instable.");
         app_dialog_show(&tm->dlg, 1, "Arr\xc3\xaater ce processus ?", t, "Fin de t\xc3\xa2" "che", "Annuler", 1);
         return;

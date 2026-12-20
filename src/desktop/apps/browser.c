@@ -230,7 +230,9 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
     case -ELOOP: what = "Trop de redirections."; break;
     case -EINVAL: what = "Adresse invalide."; break;
     case -EACCES: what = "Acc\xc3\xa8s aux fichiers locaux bloqu\xc3\xa9 depuis une page web."; break;
-    default: what = status ? "Le site a r\xc3\xa9pondu par une erreur." : "La page n'a pas pu \xc3\xaatre charg\xc3\xa9" "e.";
+        default:
+            what = status ? "Le site a répondu par une erreur." :
+                            "La page n'a pas pu être chargée.";
     }
     url_encode(url, enc, sizeof enc);
     uint32_t o = 0;
@@ -246,7 +248,8 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
     if (err == -ENOSYS) {
         ADD("<p><a href=\"http://frogfind.com/read.php?a=");
         ADD(enc);
-        ADD("\">Lire cette page via FrogFind</a> (version all\xc3\xa9g\xc3\xa9" "e, sans chiffrement de bout en bout)</p>");
+            ADD("\">Lire cette page via FrogFind</a> (version allégée"
+                ", sans chiffrement de bout en bout)</p>");
     }
     ADD("<p><a href=\"" BR_HOME "\">Page d'accueil</a></p></body></html>");
 #undef ADD
@@ -791,7 +794,8 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
             if (cy < BR_TOOL_H) { b->scroll -= 20; clamp_scroll(b); }          /* scroll while dragging */
             else if (cy >= BR_TOOL_H + vh) { b->scroll += 20; clamp_scroll(b); }
             pos_at(b, cx, cy - BR_TOOL_H + b->scroll, &b->sb_f, &b->sb_o);
-            b->has_sel = pos_before(b->sa_f, b->sa_o, b->sb_f, b->sb_o) || pos_before(b->sb_f, b->sb_o, b->sa_f, b->sa_o);
+                b->has_sel = pos_before(b->sa_f, b->sa_o, b->sb_f, b->sb_o) ||
+                             pos_before(b->sb_f, b->sb_o, b->sa_f, b->sa_o);
             appwin_invalidate(h);
         }
         if (!(buttons & 1)) {
@@ -813,7 +817,8 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
             it[n++] = (app_menu_item_t){ "Copier l'adresse du lien", BM_COPY_LINK, 1, 0, APP_ICON(ICON_LINK), NULL };
         it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", BM_SELALL, (uint8_t)(b->have_doc && b->doc.nfrags), 0,
                                       APP_ICON(ICON_CHECK), "Ctrl+A" };
-        it[n++] = (app_menu_item_t){ "Pr\xc3\xa9" "c\xc3\xa9" "dent", BM_BACK, (uint8_t)(b->nback > 0), 1, APP_ICON(ICON_BACK), "Alt+Gauche" };
+            it[n++] = (app_menu_item_t){ "Précédent", BM_BACK,
+                                         (uint8_t)(b->nback > 0), 1, APP_ICON(ICON_BACK), "Alt+Gauche" };
         it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
         app_menu_show(&b->menu, cx, cy, it, n, W, (int32_t)wm_get_client_height(h));
         appwin_invalidate(h);
@@ -868,7 +873,10 @@ static int br_key(int h, void *ctx, const appkey_t *k)
     }
     if (!b->addr.focused && k->code == AK_CHAR) {
         if (k->ch == 3 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'c' || k->ch == 'C'))) { copy_selection(b); return 1; }
-        if (k->ch == 1 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'a' || k->ch == 'A'))) { do_menu(b, BM_SELALL); return 1; }
+            if (k->ch == 1 || ((k->mods & AK_MOD_CTRL) && (k->ch == 'a' || k->ch == 'A'))) {
+                do_menu(b, BM_SELALL);
+                return 1;
+            }
         if (k->ch == 12) { b->addr.focused = 1; b->addr.select_all = 1; return 1; }       /* Ctrl+L */
     }
     if ((k->code == AK_CHAR && (k->mods & AK_MOD_CTRL) && (k->ch == 'l' || k->ch == 'L'))) {

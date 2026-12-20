@@ -621,7 +621,8 @@ static void page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_
     app_icon_farfa(c, FI_WEB, 40, x + 24, y + 28);
     app_text(c, x + 84, y + 24, up ? "Connect\xc3\xa9" : "Pas de connexion", 20, AF_BOLD, AW_TEXT);
     app_text(c, x + 84, y + 54, up ? "Ethernet (carte RTL8139), adresse obtenue par DHCP"
-                                   : "Aucune adresse r\xc3\xa9seau : branchez un c\xc3\xa2" "ble ou v\xc3\xa9rifiez la carte",
+                                   : "Aucune adresse réseau : branchez un câble ou "
+                                     "vérifiez la carte",
              14, 0, AW_TEXT2);
     y += 112;
     if (up) {
@@ -642,7 +643,8 @@ static void page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_
     y += ST_ROW_H + 18;
     section(c, x, y, "Diagnostic");
     y += 30;
-    button(st, c, x, y, st->net_busy ? "Test en cours\xe2\x80\xa6" : "Tester la connexion", Z_NETTEST, 1, !st->net_busy);
+        button(st, c, x, y, st->net_busy ? "Test en cours…" : "Tester la connexion",
+               Z_NETTEST, 1, !st->net_busy);
     if (st->net_result[0])
         app_text_wrap(c, x, y + 46, w, st->net_result, 14, 0, AW_TEXT2, 20);
     app_text_wrap(c, x, y + 100, w,
@@ -719,7 +721,9 @@ static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y
     const char *city = zone_city(bias);
     if (city) app_text(c, x + 72, y + 30, city, 12, 0, AW_TEXT3);
     button(st, c, x + 260, y + 10, " + ", Z_TZ_PLUS, 0, bias < 840);
-    app_text_fit(c, x + 320, y + 17, w - 340, "Par pas d'une demi-heure. L'heure d'\xc3\xa9t\xc3\xa9 se r\xc3\xa8gle ici aussi.", 12, 0, AW_TEXT3);
+        app_text_fit(c, x + 320, y + 17, w - 340,
+                     "Par pas d'une demi-heure. L'heure d'été se règle "
+                     "ici aussi.", 12, 0, AW_TEXT3);
     y += ST_ROW_H + 18;
 
     section(c, x, y, "Disposition du clavier");
@@ -730,11 +734,13 @@ static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y
     radio(st, c, x, y, w, "Anglais, \xc3\x89tats-Unis (QWERTY)", lay == KB_LAYOUT_US, Z_KB + KB_LAYOUT_US);
     y += 48;
     app_text(c, x, y + 7, "Essayez ici :", 14, 0, AW_TEXT2);
-    app_field_paint(c, &st->kb_field, x + 110, y, w - 110, 32, "\xc3\xa9t\xc3\xa9, \xc3\xa7" "a, ma\xc3\xaetre, \xe2\x82\xac, @\xe2\x80\xa6");
+    app_field_paint(c, &st->kb_field, x + 110, y, w - 110, 32,
+                    "été, ça, maître, €, @…");
     zone(st, x + 110, y, w - 110, 32, Z_KBFIELD);
     y += 44;
     app_text_wrap(c, x, y, w,
-                  "Accents circonflexe et tr\xc3\xa9ma : la touche ^ puis la voyelle. AltGr donne @ # { } [ ] | \\ ~ et \xe2\x82\xac. "
+                  "Accents circonflexe et tréma : la touche ^ puis la voyelle. "
+                  "AltGr donne @ # { } [ ] | \\ ~ et €. "
                   "Les applications FarfaOS re\xc3\xa7oivent les lettres accentu\xc3\xa9" "es ; l'invite de commandes, "
                   "seulement les caract\xc3\xa8res ASCII.", 13, 0, AW_TEXT3, 18);
 }
@@ -770,7 +776,9 @@ static void page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_
             line[0] = 0;
             cat(line, sizeof line, a); cat(line, sizeof line, " libres sur "); cat(line, sizeof line, b);
             app_text(c, x + 80, y + 62, line, 13, 0, AW_TEXT2);
-            if (vi.fs_name[0]) app_text(c, x + 80 + bw - app_text_w(vi.fs_name, 13, 0), y + 62, vi.fs_name, 13, 0, AW_TEXT3);
+                if (vi.fs_name[0])
+                    app_text(c, x + 80 + bw - app_text_w(vi.fs_name, 13, 0), y + 62,
+                             vi.fs_name, 13, 0, AW_TEXT3);
         } else {
             app_text(c, x + 80, y + 50, "Taille inconnue", 13, 0, AW_TEXT2);
         }
@@ -811,7 +819,8 @@ static void page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t 
     row(c, x, y, w, "Code source", "github.com/farfadet46/farfaos-64"); y += ST_ROW_H + 14;
     app_text_wrap(c, x, y, w,
                   "FarfaOS 64 est un logiciel libre : vous pouvez le redistribuer et le modifier selon les "
-                  "termes de la licence GPL-3.0. Il est fourni sans aucune garantie. Ajouts FarfaOS : r\xc3\xa9seau TCP, "
+                  "termes de la licence GPL-3.0. Il est fourni sans aucune garantie. "
+                  "Ajouts FarfaOS : réseau TCP, "
                   "DNS et HTTP, explorateur de fichiers, navigateur, menu D\xc3\xa9marrer, Param\xc3\xa8tres, clavier "
                   "fran\xc3\xa7" "ais.", 13, 0, AW_TEXT3, 18);
 }

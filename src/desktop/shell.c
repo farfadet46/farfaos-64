@@ -132,8 +132,14 @@ static int tb_build(struct tb_btn *b)
     int32_t x = sw > total ? (int32_t)((sw - total) / 2) : 0;
     b[n++] = (struct tb_btn){ TBK_START, -1, -1, x, TB_BTN };
     x += (int32_t)(TB_BTN + TB_GAP);
-    if (show_search) { b[n++] = (struct tb_btn){ TBK_SEARCH, -1, -1, x, TB_SEARCH_W }; x += (int32_t)(TB_SEARCH_W + TB_GAP); }
-    for (int i = 0; i < TB_NPINS; i++) { b[n++] = (struct tb_btn){ TBK_PIN, (int8_t)tb_pins[i], -1, x, TB_BTN }; x += (int32_t)(TB_BTN + TB_GAP); }
+        if (show_search) {
+            b[n++] = (struct tb_btn){ TBK_SEARCH, -1, -1, x, TB_SEARCH_W };
+            x += (int32_t)(TB_SEARCH_W + TB_GAP);
+        }
+        for (int i = 0; i < TB_NPINS; i++) {
+            b[n++] = (struct tb_btn){ TBK_PIN, (int8_t)tb_pins[i], -1, x, TB_BTN };
+            x += (int32_t)(TB_BTN + TB_GAP);
+        }
     for (int i = 0; i < WM_MAX_WINDOWS && n < TB_MAX; i++)
         if (windows[i].active && window_pin(i) < 0) {
             b[n++] = (struct tb_btn){ TBK_WIN, -1, (int16_t)i, x, wbtn };
@@ -254,10 +260,12 @@ void desktop_draw_taskbar(void)
         int count = 0, foc = 0;
         switch (t->kind) {
         case TBK_START:
-            draw_logo(&c, t->x + ((int32_t)t->w - (int32_t)START_ICON_SIZE) / 2, ty + (TASKBAR_HEIGHT - START_ICON_SIZE) / 2);
+                draw_logo(&c, t->x + ((int32_t)t->w - (int32_t)START_ICON_SIZE) / 2,
+                          ty + (TASKBAR_HEIGHT - START_ICON_SIZE) / 2);
             break;
         case TBK_SEARCH: {
-            app_round(&c, t->x, ty + 8, (int32_t)t->w, TASKBAR_HEIGHT - 16, 16, i == tb_hover ? 0x30FFFFFFu : 0x1CFFFFFFu);
+                app_round(&c, t->x, ty + 8, (int32_t)t->w, TASKBAR_HEIGHT - 16, 16,
+                          i == tb_hover ? 0x30FFFFFFu : 0x1CFFFFFFu);
             icon_bitmap_t *ic = icon_get_colored(ICON_SEARCH, 16, AW_TEXT2);
             if (ic) icon_draw(&c.s, ic, t->x + 14, ty + (TASKBAR_HEIGHT - 16) / 2);
             app_text(&c, t->x + 40, ty + 15, "Rechercher", 14, 0, AW_TEXT2);
@@ -462,7 +470,9 @@ static int file_icon(const char *name, int dir)
 {
     if (dir) return FI_FOLDER;
     const char *e = ext_of(name);
-    if (!strcmp(e, "png") || !strcmp(e, "jpg") || !strcmp(e, "jpeg") || !strcmp(e, "bmp") || !strcmp(e, "gif")) return FI_IMAGE;
+        if (!strcmp(e, "png") || !strcmp(e, "jpg") || !strcmp(e, "jpeg") ||
+            !strcmp(e, "bmp") || !strcmp(e, "gif"))
+            return FI_IMAGE;
     if (!strcmp(e, "mp3") || !strcmp(e, "wav") || !strcmp(e, "ogg")) return FI_AUDIO;
     if (!strcmp(e, "mp4") || !strcmp(e, "avi") || !strcmp(e, "mkv")) return FI_VIDEO;
     if (!strcmp(e, "pdf")) return FI_PDF;
@@ -639,7 +649,8 @@ void desktop_draw_start_menu(void)
                     "Rechercher des applications, des r\xc3\xa9glages et des documents");
 
     if (sm_field.len) {
-        app_text(&c, SM_PADX + 4, Y_PINNED, nresults ? "Meilleurs r\xc3\xa9sultats" : "Aucun r\xc3\xa9sultat", 14, AF_BOLD, AW_TEXT);
+            app_text(&c, SM_PADX + 4, Y_PINNED,
+                     nresults ? "Meilleurs résultats" : "Aucun résultat", 14, AF_BOLD, AW_TEXT);
         for (int i = 0; i < nresults; i++) {
             int32_t y = Y_PINNED + 30 + i * 40;
             if (i == sm_sel || sm_hover == H_RES(i))
@@ -676,7 +687,8 @@ void desktop_draw_start_menu(void)
             app_text(&c, rx + 36, ry + 20, a, 12, 0, AW_TEXT3);
         }
         if (!any)
-            app_text(&c, SM_PADX + 4, yr + 34, "Les fichiers que vous ouvrez appara\xc3\xae" "tront ici.", 13, 0, AW_TEXT3);
+                app_text(&c, SM_PADX + 4, yr + 34,
+                         "Les fichiers que vous ouvrez apparaî" "tront ici.", 13, 0, AW_TEXT3);
     }
 
     /* bottom bar: user and power */
@@ -741,7 +753,11 @@ static void click_taskbar_button(const struct tb_btn *t)
     for (int i = 0; i < WM_MAX_WINDOWS; i++)
         if (windows[i].active && window_pin(i) == t->pin) { if (i == f) at = n; list[n++] = i; }
     if (!n) { launch(t->pin); return; }
-    if (at >= 0 && n == 1 && !(windows[list[0]].flags & WM_FLAG_MINIMIZED)) { wm_minimize(list[0]); wm_mark_dirty(); return; }
+        if (at >= 0 && n == 1 && !(windows[list[0]].flags & WM_FLAG_MINIMIZED)) {
+            wm_minimize(list[0]);
+            wm_mark_dirty();
+            return;
+        }
     int h = list[(at + 1) % n];
     wm_raise_window(h);
     wm_focus_window(h);

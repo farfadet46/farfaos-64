@@ -109,7 +109,8 @@ static void test_keyboard_fr(void)
     TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x03, 0, 0, &pre), 0xE9, "2 key gives e acute");
     TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x03, MOD_LSHIFT, 0, &pre), '2', "Shift gives the digit");
     TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x0B, MOD_RALT, 0, &pre), '@', "AltGr+0 gives @");
-    TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x12, MOD_RALT, 0, &pre), 0xA4, "AltGr+E gives the euro (Latin-9)");
+        TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x12, MOD_RALT, 0, &pre),
+                       0xA4, "AltGr+E gives the euro (Latin-9)");
     TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x03, 0, 1, &pre), 0xC9, "Caps Lock gives capital E acute");
     TEST_ASSERT_EQ(keyboard_test_fr_char(0x1A, 0, 0, &pre), 0, "the circumflex waits");
     TEST_ASSERT_EQ((unsigned char)keyboard_test_fr_char(0x12, 0, 0, &pre), 0xEA, "then e gives e circumflex");

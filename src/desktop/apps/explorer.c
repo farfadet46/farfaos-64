@@ -394,9 +394,12 @@ static void selection_status(struct explorer *x)
     } else {
         char a[48];
         uint64_t total = 0;
-        fmt_count(c, "\xc3\xa9l\xc3\xa9ment s\xc3\xa9lectionn\xc3\xa9", "\xc3\xa9l\xc3\xa9ments s\xc3\xa9lectionn\xc3\xa9s", a);
+            fmt_count(c, "élément sélectionné",
+                      "éléments sélectionnés", a);
         cat(st, sizeof st, &o, a);
-        for (uint32_t i = 0; i < x->n; i++) if (x->ent[i].selected && x->ent[i].type == VFS_FILE) total += x->ent[i].size;
+            for (uint32_t i = 0; i < x->n; i++)
+                if (x->ent[i].selected && x->ent[i].type == VFS_FILE)
+                    total += x->ent[i].size;
         if (total) {
             char sz[24];
             fmt_size(total, sz);
@@ -756,7 +759,8 @@ static void ex_paint(int h, void *ctx)
         int32_t tx = b[i].x + 10;
         if (b[i].icon) {
             icon_bitmap_t *bm = icon_get_colored((system_icon_t)(b[i].icon - 1), 16,
-                                                 b[i].enabled ? (b[i].id == CMD_DELETE || b[i].id == CMD_EMPTY ? 0xFFFF8A80u : AW_ACCENT) : col);
+                                                     b[i].enabled ? (b[i].id == CMD_DELETE ||
+                                                     b[i].id == CMD_EMPTY ? 0xFFFF8A80u : AW_ACCENT) : col);
             if (bm) icon_draw(&c.s, bm, b[i].label ? tx : b[i].x + 9, CMD_Y + 8);
             tx += 24;
         }
@@ -1278,7 +1282,12 @@ static void do_cmd(struct explorer *x, int cmd)
         /* the selected paths, one per line (the folder itself if nothing is selected) */
         char (*p)[FO_PATH_MAX];
         uint32_t n = selected_paths(x, &p);
-        if (!n) { clipboard_set_text(x->path, (uint32_t)strlen(x->path)); kfree(p); set_status(x, "Chemin copi\xc3\xa9."); break; }
+            if (!n) {
+                clipboard_set_text(x->path, (uint32_t)strlen(x->path));
+                kfree(p);
+                set_status(x, "Chemin copié.");
+                break;
+            }
         char *t = kmalloc(n * (FO_PATH_MAX + 2));
         if (t) {
             uint32_t o = 0;
@@ -1297,7 +1306,8 @@ static void do_cmd(struct explorer *x, int cmd)
     case CMD_WALLPAPER: {
         char p[EX_PATH_MAX];
         child_path(x, &x->ent[x->sel], p);
-        if (desktop_set_wallpaper(p, "fill") == 0) set_status(x, "Nouvel arri\xc3\xa8re-plan : chargement de l'image\xe2\x80\xa6");
+            if (desktop_set_wallpaper(p, "fill") == 0)
+                set_status(x, "Nouvel arrière-plan : chargement de l'image…");
         else set_status(x, "Un arri\xc3\xa8re-plan est d\xc3\xa9j\xc3\xa0 en train de se charger.");
         break;
     }
@@ -1335,7 +1345,8 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
             ITEM(CMD_CUT, "Couper", APP_ICON(ICON_CUT), 1, "Ctrl+X");
             ITEM(CMD_COPY, "Copier", APP_ICON(ICON_COPY), 0, "Ctrl+C");
             if (s_clip.n) ITEM(CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 0, "Ctrl+V");
-            if (can(x, CMD_WALLPAPER)) ITEM(CMD_WALLPAPER, "D\xc3\xa9" "finir comme arri\xc3\xa8re-plan", APP_ICON(ICON_GRID), 0, NULL);
+                if (can(x, CMD_WALLPAPER))
+                    ITEM(CMD_WALLPAPER, "Définir comme arrière-plan", APP_ICON(ICON_GRID), 0, NULL);
             if (can(x, CMD_EDIT)) {
                 int txt = ext_is(x->ent[x->sel].name, EXT_TEXT " " EXT_WEB);
                 ITEM(CMD_EDIT, txt && !ext_is(x->ent[x->sel].name, EXT_TEXT) ? "Modifier (Bloc-notes)" :
@@ -1583,7 +1594,11 @@ static int ex_key(int h, void *ctx, const appkey_t *k)
         return 1;
     }
     if (x->addr.focused) {
-        if (k->code == AK_ESC) { x->addr.focused = 0; app_field_set(&x->addr, x->path[0] ? x->path : "Ce PC"); return 1; }
+            if (k->code == AK_ESC) {
+                x->addr.focused = 0;
+                app_field_set(&x->addr, x->path[0] ? x->path : "Ce PC");
+                return 1;
+            }
         int r = app_field_key(&x->addr, k);
         if (r == 2) {
             char p[EX_PATH_MAX];
@@ -1634,7 +1649,10 @@ static int ex_key(int h, void *ctx, const appkey_t *k)
     default: return 0;
     }
     if (moved && x->sel >= 0 && x->sel != old) {
-        if (k->mods & AK_MOD_SHIFT) { if (x->anchor < 0) x->anchor = old >= 0 ? old : x->sel; select_range(x, x->anchor, x->sel); }
+            if (k->mods & AK_MOD_SHIFT) {
+                if (x->anchor < 0) x->anchor = old >= 0 ? old : x->sel;
+                select_range(x, x->anchor, x->sel);
+            }
         else select_only(x, x->sel);
     }
     selection_status(x);

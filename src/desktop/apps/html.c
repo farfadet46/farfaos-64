@@ -642,7 +642,11 @@ int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
                     if (sp) { d->title[o++] = ' '; sp = 0; }
                     uint32_t cp;
                     uint32_t used = c == '&' ? decode_entity(s + k, body_end - k, &cp) : 0;
-                    if (used) { o += (uint32_t)html_utf8_put(d->title + o, (uint32_t)(sizeof d->title - o), cp); k += used - 1; }
+                        if (used) {
+                            o += (uint32_t)html_utf8_put(d->title + o,
+                                                         (uint32_t)(sizeof d->title - o), cp);
+                            k += used - 1;
+                        }
                     else d->title[o++] = c;
                 }
                 d->title[o] = 0;
@@ -670,7 +674,11 @@ int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
                     if (sp) { d->title[o++] = ' '; sp = 0; }
                     uint32_t cp;
                     uint32_t used = c == '&' ? decode_entity(s + m, te - m, &cp) : 0;
-                    if (used) { o += (uint32_t)html_utf8_put(d->title + o, (uint32_t)(sizeof d->title - o), cp); m += used - 1; }
+                        if (used) {
+                            o += (uint32_t)html_utf8_put(d->title + o,
+                                                         (uint32_t)(sizeof d->title - o), cp);
+                            m += used - 1;
+                        }
                     else d->title[o++] = c;
                 }
                 d->title[o] = 0;
@@ -738,7 +746,11 @@ static void end_line(struct lay *l, int empty_too)
 static struct html_frag *new_frag(struct lay *l)
 {
     struct html_doc *d = l->d;
-    if (grow((void **)&d->frags, &d->frags_cap, d->nfrags + 1, sizeof *d->frags, FRAGS_MAX)) { l->oom = 1; return NULL; }
+        if (grow((void **)&d->frags, &d->frags_cap, d->nfrags + 1,
+                 sizeof *d->frags, FRAGS_MAX)) {
+            l->oom = 1;
+            return NULL;
+        }
     struct html_frag *f = &d->frags[d->nfrags++];
     memset(f, 0, sizeof *f);
     f->link = -1;

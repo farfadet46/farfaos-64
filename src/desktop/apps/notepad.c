@@ -152,7 +152,13 @@ static uint32_t pos_at_col(const struct notepad *np, uint32_t line, uint32_t col
     while (i < e) {
         unsigned char ch = (unsigned char)np->t[i];
         uint32_t nc = ch == '\t' ? (c / NP_TAB + 1) * NP_TAB : c + 1;
-        if (nc > col) { if (col - c > (nc - c) / 2) { i++; while (i < e && ((unsigned char)np->t[i] & 0xC0) == 0x80) i++; } break; }
+            if (nc > col) {
+                if (col - c > (nc - c) / 2) {
+                    i++;
+                    while (i < e && ((unsigned char)np->t[i] & 0xC0) == 0x80) i++;
+                }
+                break;
+            }
         c = nc;
         i++;
         while (i < e && ((unsigned char)np->t[i] & 0xC0) == 0x80) i++;
@@ -176,7 +182,10 @@ static uint32_t prev_char(const struct notepad *np, uint32_t p)
     return p;
 }
 
-static int is_word(unsigned char c) { return c >= 0x80 || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+    static int is_word(unsigned char c) {
+        return c >= 0x80 || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
+               (c >= 'A' && c <= 'Z') || c == '_';
+    }
 
 static uint32_t word_left(const struct notepad *np, uint32_t p)
 {
@@ -496,7 +505,11 @@ static int save_file(struct notepad *np, const char *path)
         vfs_close(f);
     }
     kfree(out);
-    if (!ok) { memcpy(np->status, "L'enregistrement a \xc3\xa9" "chou\xc3\xa9 (disque plein ou en lecture seule ?).", 66); return -1; }
+        if (!ok) {
+            memcpy(np->status, "L'enregistrement a échoué "
+                               "(disque plein ou en lecture seule ?).", 66);
+            return -1;
+        }
     if (path != np->path) {
         uint32_t pl = (uint32_t)strlen(path);
         if (pl >= sizeof np->path) pl = sizeof np->path - 1;
@@ -711,7 +724,9 @@ static void np_paint(int h, void *ctx)
         v = chars; k = 0;
         do { tmp[k++] = (char)('0' + v % 10); v /= 10; } while (v);
         q = 0; while (k) n1[q++] = tmp[--k]; n1[q] = 0;
-        PUT("  \xc2\xb7  "); PUT(n1); PUT(chars > 1 ? " caract\xc3\xa8res s\xc3\xa9lectionn\xc3\xa9s" : " caract\xc3\xa8re s\xc3\xa9lectionn\xc3\xa9");
+            PUT("  ·  ");
+            PUT(n1);
+            PUT(chars > 1 ? " caractères sélectionnés" : " caractère sélectionné");
     }
 #undef PUT
     app_text(&c, 12, H - NP_STATUS_H + 5, st, 13, 0, AW_TEXT2);
@@ -721,7 +736,8 @@ static void np_paint(int h, void *ctx)
     if (np->status[0])
         app_text_fit(&c, 320, H - NP_STATUS_H + 5, W - 340 - rw, np->status, 13, 0, AW_ACCENT);
     else if (np->was_latin1)
-        app_text_fit(&c, 320, H - NP_STATUS_H + 5, W - 340 - rw, "Lu en Latin-1, sera enregistr\xc3\xa9 en UTF-8", 13, 0, AW_TEXT3);
+            app_text_fit(&c, 320, H - NP_STATUS_H + 5, W - 340 - rw,
+                         "Lu en Latin-1, sera enregistré en UTF-8", 13, 0, AW_TEXT3);
 
     app_menu_paint(&c, &np->menu);
     app_dialog_paint(&c, &np->dlg);
@@ -804,7 +820,12 @@ static void run_after(struct notepad *np)
     }
     else if (a == AFTER_NEW) new_doc(np);
     else if (a == AFTER_OPEN) {
-        if (np->pending[0]) { char p[FO_PATH_MAX]; memcpy(p, np->pending, sizeof p); np->pending[0] = 0; load_file(np, p); }
+            if (np->pending[0]) {
+                char p[FO_PATH_MAX];
+                memcpy(p, np->pending, sizeof p);
+                np->pending[0] = 0;
+                load_file(np, p);
+            }
         else ask(np, DLG_OPEN, "Ouvrir un fichier", "Le chemin complet du fichier \xc3\xa0 ouvrir :",
                  "Ouvrir", "Annuler", "C:\\Users\\Default\\Documents\\");
     }
@@ -936,7 +957,12 @@ static void dialog_answer(struct notepad *np, int r)
             np->dlg_kind = DLG_OVERWRITE;
             break;
         }
-        if (!(v[0] && v[1] == ':' && v[2] == '\\')) { memcpy(np->status, "Donnez un chemin complet, comme C:\\dossier\\nom.txt", 52); np->after = AFTER_NONE; break; }
+            if (!(v[0] && v[1] == ':' && v[2] == '\\')) {
+                memcpy(np->status, "Donnez un chemin complet, comme "
+                                   "C:\\dossier\\nom.txt", 52);
+                np->after = AFTER_NONE;
+                break;
+            }
         if (save_file(np, v) == 0) run_after(np); else np->after = AFTER_NONE;
         break;
     case DLG_OVERWRITE:
@@ -1047,7 +1073,10 @@ static void np_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         int th = vh * vis / (int)np->nl; if (th < 24) th = 24;
         int maxy = (int)np->nl - vis;
         int ty = maxy ? (vh - th) * np->scroll_y / maxy : 0;
-        if (cy - NP_TOOL_H >= ty && cy - NP_TOOL_H < ty + th) { np->drag_thumb = 1; np->drag_off = cy - NP_TOOL_H - ty; }
+            if (cy - NP_TOOL_H >= ty && cy - NP_TOOL_H < ty + th) {
+                np->drag_thumb = 1;
+                np->drag_off = cy - NP_TOOL_H - ty;
+            }
         else { np->scroll_y += (cy - NP_TOOL_H < ty) ? -vis : vis; clamp_scroll(np); }
         appwin_invalidate(h);
         return;
