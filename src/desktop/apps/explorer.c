@@ -586,6 +586,7 @@ static void open_entry(struct explorer *x, int i)
     }
     app_recent_add(p);
     if (ext_is(e->name, EXT_TEXT)) { notepad_open(p); return; }
+    if (ext_is(e->name, "png jpg jpeg bmp gif tga")) { imageview_open(p); return; }
     if (ext_is(e->name, EXT_WEB)) {
         char url[EX_PATH_MAX + 8];
         memcpy(url, "file:", 5);

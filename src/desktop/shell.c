@@ -42,7 +42,7 @@
 
 enum {
     PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_THISPC, PA_DOCS, PA_DL, PA_PICS, PA_MUSIC,
-    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_NOTEPAD, PA_COUNT
+    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_NOTEPAD, PA_IMAGEVIEWER, PA_COUNT
 };
 
 static const struct pin {
@@ -65,6 +65,7 @@ static const struct pin {
     { "Param\xc3\xa8tres",       FI_SETTINGS, NULL },
     { "Gestionnaire des t\xc3\xa2" "ches", FI_TASKMGR, NULL },
     { "Bloc-notes",          FI_DOC,      NULL },
+    { "Visionneuse d'images", FI_IMAGE,   NULL },
 };
 
 /* pinned on the taskbar */
@@ -83,6 +84,7 @@ static void launch(int pa)
     case PA_SETTINGS: settings_open(-1); break;
     case PA_TASKMGR: taskmgr_open(); break;
     case PA_NOTEPAD: notepad_open(NULL); break;
+    case PA_IMAGEVIEWER: imageview_open(NULL); break;
     default: explorer_open(pins[pa].path); break;
     }
 }
@@ -93,6 +95,7 @@ static int window_pin(int h)
     int k = appwin_kind(h);
     if (k == APPK_EXPLORER) return PA_EXPLORER;
     if (k == APPK_BROWSER) return PA_BROWSER;
+    if (k == APPK_IMAGEVIEW) return PA_IMAGEVIEWER;
     if (k == APPK_SETTINGS) return PA_SETTINGS;
     if (terminal_is_open() && terminal_get_handle() == h) return PA_TERMINAL;
     return -1;
@@ -282,6 +285,7 @@ void desktop_draw_taskbar(void)
             int kind = appwin_kind(t->win);
             if (kind == APPK_NOTEPAD) icon = FI_DOC;
             else if (kind == APPK_TASKMGR) icon = FI_TASKMGR;
+            else if (kind == APPK_IMAGEVIEW) icon = FI_IMAGE;
             app_icon_farfa(&c, icon, 24, t->x + ((int32_t)t->w - 24) / 2, ty + 10);
             count = 1;
             foc = t->win == f;
@@ -479,10 +483,23 @@ static int file_icon(const char *name, int dir)
     return FI_DOC;
 }
 
+static int is_image_path(const char *path)
+{
+    static const char *w[] = { "png", "jpg", "jpeg", "bmp", "gif", "tga" };
+    const char *e = ext_of(path);
+    for (unsigned i = 0; i < sizeof w / sizeof w[0]; i++) {
+        const char *a = e, *b = w[i];
+        while (*a && *b && (*a | 0x20) == *b) { a++; b++; }
+        if (!*a && !*b) return 1;
+    }
+    return 0;
+}
+
 /* Open a file or folder found in the menu. */
 static void open_path(const char *path, int dir)
 {
     if (dir) { explorer_open(path); return; }
+    if (is_image_path(path)) { app_recent_add(path); imageview_open(path); return; }
     {
         /* web pages go to the browser, other text to the Bloc-notes */
         const char *e = ext_of(path);

@@ -312,6 +312,7 @@ static void page_apps(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
         else if (tm->hover == id) app_round(c, x, y, w, TM_ROW_H - 2, 4, AW_HOVER);
         int k = appwin_kind(i), ic = k == APPK_EXPLORER ? FI_FILES : k == APPK_BROWSER ? FI_WEB :
                 k == APPK_SETTINGS ? FI_SETTINGS : k == APPK_TASKMGR ? FI_TASKMGR :
+                k == APPK_IMAGEVIEW ? FI_IMAGE : k == APPK_NOTEPAD ? FI_DOC :
                 (terminal_is_open() && terminal_get_handle() == i) ? FI_TERMINAL : FI_APPS;
         app_icon_farfa(c, ic, 16, x + 12, y + 6);
         app_text_fit(c, x + 38, y + 6, w - 220, windows[i].title, 14, 0, AW_TEXT);

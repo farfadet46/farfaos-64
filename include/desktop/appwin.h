@@ -206,6 +206,7 @@ int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
 #define APPK_SETTINGS 3
 #define APPK_TASKMGR  4
 #define APPK_NOTEPAD  5
+#define APPK_IMAGEVIEW 6
 void appwin_set_kind(int h, int kind);
 int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
 
@@ -220,6 +221,7 @@ void explorer_open(const char *path);     /* NULL: "Ce PC" */
 void browser_open(const char *url);       /* NULL: home page */
 void taskmgr_open(void);                  /* Gestionnaire des tâches (one window) */
 void notepad_open(const char *path);      /* Bloc-notes; NULL: a new document */
+void imageview_open(const char *path);    /* Visionneuse d'images; NULL: empty window */
 
 /* Monotonic milliseconds (for double clicks and timers). */
 uint64_t app_now_ms(void);
