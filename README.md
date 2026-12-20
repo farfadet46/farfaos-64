@@ -20,9 +20,9 @@
 
 <br>
 
-<img src="resources/backgrounds/farfaos-lueur-clair.jpg" alt="Fond d'écran FarfaOS « Lueur »" width="860">
+<img src="resources/brand/farfa-desktop-preview.jpg" alt="Bureau FarfaOS 64 : menu Démarrer centré ouvert, applications épinglées en français" width="860">
 
-<sub>Fond d'écran FarfaOS « Lueur » — existent aussi « Aurore » et « Crépuscule », en clair et en sombre (Paramètres › Personnalisation).</sub>
+<sub>Bureau FarfaOS 64 (1920x1080) : menu Démarrer centré et applications épinglées en français, sur le fond d’écran « Lueur » (existent aussi « Aurore » et « Crépuscule », en clair et en sombre — Paramètres › Personnalisation).</sub>
 
 </div>
 
