@@ -168,6 +168,7 @@ void farfa_settings_apply(void)
 /* ---------------------------------------------------------------- the window */
 
 #define ST_NAV_W   260
+#define ST_HEAD_H  76     /* titre de page : le contenu defile dessous */
 #define ST_PAD     32
 #define ST_ROW_H   56
 #define ST_ZONES   96
@@ -203,6 +204,11 @@ struct settings {
     int          refs;
     int          page;
     int          hover;
+    int32_t      scroll;          /* decalage vertical de la page (px) */
+    int32_t      content_h;       /* hauteur totale de la page (dernier paint) */
+    int32_t      view_h;          /* hauteur visible du contenu (dernier paint) */
+    int          drag_thumb;
+    int32_t      drag_off;
     uint8_t      prev_buttons;
     struct zone  z[ST_ZONES];
     int          nz;
@@ -218,6 +224,14 @@ struct settings {
     /* the time shown, to repaint each second */
     uint64_t     last_sec;
 };
+
+static void clamp_scroll_st(struct settings *st)
+{
+    int32_t max = st->content_h - st->view_h;
+    if (max < 0) max = 0;
+    if (st->scroll > max) st->scroll = max;
+    if (st->scroll < 0) st->scroll = 0;
+}
 
 static struct settings *s_open;           /* one Paramètres window */
 
@@ -455,7 +469,7 @@ static void def_cycle(const char *key, const char *const *opts, int nopts)
     farfa_set_str(key, opts[(cur + 1) % nopts]);
 }
 
-static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     char v[96];
     /* header */
@@ -516,6 +530,7 @@ static void page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t
     def_row(st, c, x, y, w, "Images", "DefautImage", def_image_opts, def_image_labels, 2, Z_DEF_IMAGE);
     y += 48;
     def_row(st, c, x, y, w, "Pages Web", "DefautHtml", def_html_opts, def_html_labels, 3, Z_DEF_HTML);
+    return y;
 }
 
 static int current_wallpaper(void)
@@ -551,7 +566,7 @@ static void blit_image(app_canvas_t *c, const image_t *im, int32_t x, int32_t y)
     gfx_blit(&c->s, x, y, &s, 0, 0, im->width, im->height);
 }
 
-static void page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     if (!st->thumbs_started) {
         st->thumbs_started = 1;
@@ -611,9 +626,10 @@ static void page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32_t 
     int sel = -1;
     for (int i = 0; i < FARFA_ACCENTS; i++) if ((aw_accent | 0xFF000000u) == farfa_accents[i]) sel = i;
     if (sel >= 0) app_text(c, x + FARFA_ACCENTS * 52 + 10, y + 10, farfa_accent_names[sel], 14, 0, AW_TEXT2);
+    return y;
 }
 
-static void page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     char v[64];
     int up = net_cfg.configured;
@@ -650,6 +666,7 @@ static void page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_
     app_text_wrap(c, x, y + 100, w,
                   "Le navigateur de FarfaOS ouvre les sites en http. Les sites en https "
                   "(chiffr\xc3\xa9s) passent par FrogFind, qui les lit pour vous.", 13, 0, AW_TEXT3, 18);
+    return y;
 }
 
 static const char *zone_city(int m)
@@ -686,7 +703,7 @@ static void fmt_offset(int m, char *o)
     o[n] = 0;
 }
 
-static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     static const char *days[] = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
     static const char *months[] = { "janvier", "f\xc3\xa9vrier", "mars", "avril", "mai", "juin", "juillet",
@@ -776,9 +793,10 @@ static void page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y
                   "AltGr donne @ # { } [ ] | \\ ~ et €. "
                   "Les applications FarfaOS re\xc3\xa7oivent les lettres accentu\xc3\xa9" "es ; l'invite de commandes, "
                   "seulement les caract\xc3\xa8res ASCII.", 13, 0, AW_TEXT3, 18);
+    return y;
 }
 
-static void page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     int n = 0;
     for (char d = 'A'; d <= 'Z' && n < 6; d++) {
@@ -828,6 +846,7 @@ static void page_storage(struct settings *st, app_canvas_t *c, int32_t x, int32_
                                        "La corbeille est vide.", 14, 0, AW_TEXT);
     button(st, c, x + w - 290, y + 10, "Ouvrir la corbeille", Z_EXPLORE_C, 0, 1);
     button(st, c, x + w - 120, y + 10, "Vider", Z_EMPTYBIN, 0, full);
+    return y;
 }
 
 /* FarfaOS: text size (accessibility). The scale lives in appwin font(),
@@ -837,7 +856,7 @@ static const char *const txt_scale_labels[] = {
     "Normale (100 %)", "Grande (125 %)", "Tr\xc3\xa8s grande (150 %)", "Maximum (200 %)"
 };
 
-static void page_affichage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_affichage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     int cur = app_text_scale();
     int idx = 0, i;
@@ -855,9 +874,10 @@ static void page_affichage(struct settings *st, app_canvas_t *c, int32_t x, int3
                   "une taille supérieure. Les fenêtres gardent leur "
                   "taille : dans les vues très remplies, certains "
                   "libellés peuvent être tronqués.", 13, 0, AW_TEXT3, 18);
+    return y;
 }
 
-static void page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+static int32_t page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     (void)st;
     app_round(c, x, y, w, 120, 8, AW_CARD);
@@ -883,6 +903,7 @@ static void page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t 
                   "Ajouts FarfaOS : réseau TCP, "
                   "DNS et HTTP, explorateur de fichiers, navigateur, menu D\xc3\xa9marrer, Param\xc3\xa8tres, clavier "
                   "fran\xc3\xa7" "ais.", 13, 0, AW_TEXT3, 18);
+    return y;
 }
 
 static void st_paint(int h, void *ctx)
@@ -917,18 +938,39 @@ static void st_paint(int h, void *ctx)
         app_text(&c, 56, y + 11, nav[i].label, 14, 0, AW_TEXT);
         zone(st, 10, y, ST_NAV_W - 20, 38, id);
     }
-    /* page */
+    /* page : zone de contenu defilante, rognee par un sous-canvas.
+     * Les pages dessinent en coordonnees relatives (0,-scroll) : les
+     * zones de clic enregistrees au paint suivent automatiquement. */
     int32_t x = ST_NAV_W + ST_PAD, w = W - x - ST_PAD;
     app_text(&c, x, 22, nav[st->page].label, 26, AF_BOLD, AW_TEXT);
-    int32_t y = 76;
-    switch (st->page) {
-    case SETP_SYSTEM:  page_system(st, &c, x, y, w); break;
-    case SETP_PERSO:   page_perso(st, &c, x, y, w); break;
-    case SETP_NETWORK: page_network(st, &c, x, y, w); break;
-    case SETP_TIME:    page_time(st, &c, x, y, w); break;
-    case SETP_STORAGE: page_storage(st, &c, x, y, w); break;
-    case SETP_AFFICHAGE: page_affichage(st, &c, x, y, w); break;
-    default:           page_about(st, &c, x, y, w); break;
+    st->view_h = H - ST_HEAD_H;
+    if (st->view_h < 1) st->view_h = 1;
+    clamp_scroll_st(st);
+    {
+        app_canvas_t sub;
+        int32_t end = 0;
+        if (!app_canvas_sub(&c, ST_NAV_W, ST_HEAD_H, (uint32_t)(W - ST_NAV_W),
+                            (uint32_t)st->view_h, &sub)) {
+            switch (st->page) {
+            case SETP_SYSTEM:    end = page_system(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_PERSO:     end = page_perso(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_NETWORK:   end = page_network(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_TIME:      end = page_time(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_STORAGE:   end = page_storage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_AFFICHAGE: end = page_affichage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            default:             end = page_about(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            }
+            st->content_h = end + st->scroll;
+        }
+    }
+    /* ascenseur (patron Explorateur/Bloc-notes : bande de 14 px a droite) */
+    if (st->content_h > st->view_h && st->view_h > 20) {
+        int32_t vh = st->view_h, ch = st->content_h;
+        int th = (int)(vh * vh / ch);
+        int ty;
+        if (th < 24) th = 24;
+        ty = (int)((vh - th) * (int64_t)st->scroll / (ch - vh));
+        app_round(&c, W - 10, ST_HEAD_H + ty + 2, 6, th - 4, 3, 0x60FFFFFFu);
     }
 }
 
@@ -953,7 +995,9 @@ static void clk_adj(int32_t delta_s)
 
 static void click(struct settings *st, int id)
 {
-    if (id >= Z_NAV && id < Z_NAV + SETP_COUNT) { st->page = id - Z_NAV; st->kb_field.focused = 0; return; }
+    if (id >= Z_NAV && id < Z_NAV + SETP_COUNT) {
+        st->page = id - Z_NAV; st->scroll = 0; st->kb_field.focused = 0; return;
+    }
     if (id >= Z_WP && id < Z_WP + ST_WP_MAX) {
         char p[160], m[16];
         desktop_get_wallpaper(p, sizeof p, m, sizeof m);
@@ -1036,10 +1080,44 @@ static void st_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
 {
     struct settings *st = ctx;
     int pressed = (buttons & 1) && !(st->prev_buttons & 1);
+    int released = !(buttons & 1) && (st->prev_buttons & 1);
+    int W = (int)wm_get_client_width(h);
     st->prev_buttons = buttons;
-    int hv = hit(st, cx, cy);
+    if (st->drag_thumb) {                              /* ascenseur : glisser */
+        if (released) st->drag_thumb = 0;
+        else if (st->content_h > st->view_h && st->view_h > 0) {
+            int32_t vh = st->view_h, ch = st->content_h;
+            int th = (int)(vh * vh / ch);
+            if (th < 24) th = 24;
+            if (vh - th > 0)
+                st->scroll = (int)((cy - ST_HEAD_H - st->drag_off)
+                                   * (int64_t)(ch - vh) / (vh - th));
+            clamp_scroll_st(st);
+            appwin_invalidate(h);
+        }
+        return;
+    }
+    int hv = cx < ST_NAV_W ? hit(st, cx, cy)
+                           : hit(st, cx - ST_NAV_W, cy - ST_HEAD_H);
     if (hv != st->hover) { st->hover = hv; appwin_invalidate(h); }
     if (!pressed) return;
+    if (cx >= W - 14 && cy >= ST_HEAD_H && cy < ST_HEAD_H + st->view_h
+        && st->content_h > st->view_h) {               /* ascenseur : clic */
+        int32_t vh = st->view_h, ch = st->content_h;
+        int th = (int)(vh * vh / ch);
+        int ty;
+        if (th < 24) th = 24;
+        ty = (int)((vh - th) * (int64_t)st->scroll / (ch - vh));
+        if (cy - ST_HEAD_H >= ty && cy - ST_HEAD_H < ty + th) {
+            st->drag_thumb = 1;
+            st->drag_off = cy - ST_HEAD_H - ty;
+        } else {
+            st->scroll += (cy - ST_HEAD_H < ty) ? -vh : vh;
+            clamp_scroll_st(st);
+        }
+        appwin_invalidate(h);
+        return;
+    }
     if (hv != Z_KBFIELD) st->kb_field.focused = 0;
     if (hv) click(st, hv);
     appwin_invalidate(h);
@@ -1053,6 +1131,12 @@ static int st_key(int h, void *ctx, const appkey_t *k)
         if (k->code == AK_ESC) { st->kb_field.focused = 0; return 1; }
         if (k->code == AK_ENTER) { app_field_set(&st->kb_field, ""); st->kb_field.focused = 1; return 1; }
         return app_field_key(&st->kb_field, k) != 0;
+    }
+    if (k->code == AK_PGUP || k->code == AK_PGDN) {
+        st->scroll += (k->code == AK_PGDN ? st->view_h : -st->view_h);
+        clamp_scroll_st(st);
+        appwin_invalidate(h);
+        return 1;
     }
     if (k->code == AK_DOWN || k->code == AK_UP) {
         st->page = (st->page + (k->code == AK_DOWN ? 1 : SETP_COUNT - 1)) % SETP_COUNT;
@@ -1082,8 +1166,17 @@ static void st_destroyed(int h, void *ctx)
     put_ref(st);
 }
 
+static void st_wheel(int h, void *ctx, int32_t cx, int32_t cy, int32_t notches)
+{
+    struct settings *st = ctx;
+    (void)cx; (void)cy;
+    st->scroll += notches * 60;
+    clamp_scroll_st(st);
+    appwin_invalidate(h);
+}
+
 static const appwin_ops_t st_ops = {
-    .paint = st_paint, .mouse = st_mouse, .key = st_key, .wheel = NULL,
+    .paint = st_paint, .mouse = st_mouse, .key = st_key, .wheel = st_wheel,
     .tick = st_tick, .destroyed = st_destroyed,
 };
 
