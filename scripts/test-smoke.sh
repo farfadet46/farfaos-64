@@ -288,7 +288,7 @@ BOOT_ABSENT_PATTERNS=(
 )
 
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Impossible OS -- Smoke Test${NC}"
+echo -e "${CYAN}  FarfaOS 64 -- Smoke Test${NC}"
 echo -e "${CYAN}══════════════════════════════════════════════════${NC}"
 echo ""
 

@@ -48,7 +48,7 @@ JOBS=$(nproc 2>/dev/null || echo 4)
 
 print_help() {
     cat <<'EOF'
-Impossible OS -- build wrapper
+FarfaOS 64 -- build wrapper
 
 Usage:
   bash scripts/build.sh                 Incremental build (only changed files)
@@ -369,7 +369,7 @@ fi
 
 # Header
 echo "" > "$LOG"
-printf '\n%b Impossible OS -- Build System%b\n' "${BOLD}${CYAN}" "$RESET" | tee -a "$LOG"
+printf '\n%b FarfaOS 64 -- Build System%b\n' "${BOLD}${CYAN}" "$RESET" | tee -a "$LOG"
 printf ' %b%s  (%d parallel jobs)%b\n\n' "$DIM" "$(date '+%Y-%m-%d %H:%M:%S')" "$JOBS" "$RESET" | tee -a "$LOG"
 
 # Stale-ABI fixture sentinel: build-stale-kernel.sh writes

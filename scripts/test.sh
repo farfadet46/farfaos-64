@@ -96,7 +96,7 @@ RESET='\033[0m'
 
 print_help() {
     cat <<'EOF'
-Impossible OS -- kernel unit test wrapper
+FarfaOS 64 -- kernel unit test wrapper
 
 Usage:
   bash scripts/test.sh              Build, boot QEMU headless, run all test suites
