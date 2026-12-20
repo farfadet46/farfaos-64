@@ -492,22 +492,22 @@ run_step $STEP $TOTAL "EFI Signing" "sign-efi" || { print_errors; echo "=== BUIL
     [ -f "$SBAT_SRC" ] || sbat_fail "$SBAT_SRC missing"
     # Stage 1: structural + semantic validation of the source CSV.
     [ "$(sed -n '1p' "$SBAT_SRC")" = "$SBAT_HDR" ] || sbat_fail "sbat.csv line 1 is not the shim SBAT header"
-    # Whole-file shape: exactly the header + impossibleos rows (2 non-empty
+    # Whole-file shape: exactly the header + farfaos64 rows (2 non-empty
     # lines), and EVERY non-empty line has 6 comma fields. Without this a
-    # third malformed row would slip past the impossibleos-only check and
+    # third malformed row would slip past the farfaos64-only check and
     # then pass Stage 2 (artifacts byte-match the same bad source).
     sbat_nonempty=$(grep -c . "$SBAT_SRC")
-    [ "$sbat_nonempty" -eq 2 ] || sbat_fail "sbat.csv must have exactly 2 non-empty rows (header + impossibleos; found $sbat_nonempty)"
+    [ "$sbat_nonempty" -eq 2 ] || sbat_fail "sbat.csv must have exactly 2 non-empty rows (header + farfaos64; found $sbat_nonempty)"
     sbat_badfields=$(awk -F, 'NF>0 && NF!=6 {c++} END{print c+0}' "$SBAT_SRC")
     [ "$sbat_badfields" -eq 0 ] || sbat_fail "sbat.csv has $sbat_badfields row(s) without exactly 6 fields"
-    sbat_rows=$(grep -c '^impossibleos,' "$SBAT_SRC")
-    [ "$sbat_rows" -eq 1 ] || sbat_fail "sbat.csv needs exactly one impossibleos row (found $sbat_rows)"
-    sbat_line=$(grep '^impossibleos,' "$SBAT_SRC")
+    sbat_rows=$(grep -c '^farfaos64,' "$SBAT_SRC")
+    [ "$sbat_rows" -eq 1 ] || sbat_fail "sbat.csv needs exactly one farfaos64 row (found $sbat_rows)"
+    sbat_line=$(grep '^farfaos64,' "$SBAT_SRC")
     sbat_fields=$(printf '%s' "$sbat_line" | awk -F, '{print NF}')
-    [ "$sbat_fields" -eq 6 ] || sbat_fail "impossibleos row needs 6 fields (found $sbat_fields)"
+    [ "$sbat_fields" -eq 6 ] || sbat_fail "farfaos64 row needs 6 fields (found $sbat_fields)"
     sbat_gen=$(printf '%s' "$sbat_line" | cut -d, -f2)
-    case "$sbat_gen" in ''|*[!0-9]*) sbat_fail "impossibleos generation '$sbat_gen' is not a positive integer";; esac
-    [ "$sbat_gen" -ge 1 ] || sbat_fail "impossibleos generation must be >= 1 (got $sbat_gen)"
+    case "$sbat_gen" in ''|*[!0-9]*) sbat_fail "farfaos64 generation '$sbat_gen' is not a positive integer";; esac
+    [ "$sbat_gen" -ge 1 ] || sbat_fail "farfaos64 generation must be >= 1 (got $sbat_gen)"
     # Stage 2: per-artifact byte-compare of the embedded .sbat against the source.
     for sbat_art in build/tools/BOOTX64.EFI build/tools/BOOTX64.UKI.efi; do
         [ -f "$sbat_art" ] || sbat_fail "$sbat_art missing"   # both are build outputs since the uki step
@@ -516,7 +516,7 @@ run_step $STEP $TOTAL "EFI Signing" "sign-efi" || { print_errors; echo "=== BUIL
         cmp -s "$sbat_tmp" "$SBAT_SRC" || { rm -f "$sbat_tmp"; sbat_fail "$sbat_art .sbat does not match $SBAT_SRC (missing/empty/stale)"; }
         rm -f "$sbat_tmp"
     done
-    echo "[sbat] OK: BOOTX64.EFI + UKI carry .sbat == $SBAT_SRC (impossibleos gen $sbat_gen)" >> "$LOG"
+    echo "[sbat] OK: BOOTX64.EFI + UKI carry .sbat == $SBAT_SRC (farfaos64 gen $sbat_gen)" >> "$LOG"
 } || { print_errors; echo "=== BUILD FAILED ===" >> "$LOG"; exit 1; }
 
 # boot_info ABI manifest: compile kernel-view + mirror-view dumpers, emit
