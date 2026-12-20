@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# run-qemu.sh -- Launch Impossible OS in QEMU (UEFI boot via OVMF + AHCI)
+# run-qemu.sh -- Launch FarfaOS 64 in QEMU (UEFI boot via OVMF + AHCI)
 #
 # Usage:
 #   bash scripts/run-qemu.sh                # Default boot (2 CPUs, normal mode)
@@ -9,6 +9,7 @@
 #   bash scripts/run-qemu.sh --single-cpu   # 1 CPU (for bisecting SMP bugs)
 #   bash scripts/run-qemu.sh --debug        # Pause CPU, open GDB stub on :1234
 #   bash scripts/run-qemu.sh --headless     # No display, serial only
+#   bash scripts/run-qemu.sh --res 1920x1080  # Display resolution (default: $QEMU_RES or 1920x1080)
 #   bash scripts/run-qemu.sh --help         # Print usage and exit
 #
 # Boots the canonical GPT disk image (build/system-disk.img) via AHCI,
@@ -32,7 +33,7 @@ OVMF_VARS_CP="${PROJECT_DIR}/build/OVMF_VARS_4M.fd"
 
 print_help() {
     cat <<'EOF'
-Impossible OS -- QEMU launcher
+FarfaOS 64 -- QEMU launcher
 
 Usage:
   bash scripts/run-qemu.sh                Default boot (2 CPUs)
@@ -41,10 +42,12 @@ Usage:
   bash scripts/run-qemu.sh --single-cpu   1 CPU
   bash scripts/run-qemu.sh --debug        Paused with GDB stub on :1234
   bash scripts/run-qemu.sh --headless     No display, serial only
+  bash scripts/run-qemu.sh --res 1920x1080  Display resolution WxH (default: $QEMU_RES or 1920x1080)
   bash scripts/run-qemu.sh --help         Show this help
 
 Boots:
-  build/system-disk.img via AHCI; UEFI via /usr/share/OVMF/OVMF_CODE_4M.fd.
+  build/system-disk.img via AHCI; UEFI via OVMF (/usr/share/OVMF/OVMF_CODE_4M.fd,
+  with fallback to the plain OVMF_CODE.fd / OVMF_VARS.fd pair).
 
 Inputs:
   Expects a prior `bash scripts/build.sh` that produced build/system-disk.img.
@@ -63,9 +66,16 @@ EOF
 DEBUG=false
 HEADLESS=false
 SMP=0  # 0 = auto (2 on KVM, 1 on TCG)
+RES="${QEMU_RES:-1920x1080}"  # display resolution, overridable via --res / --res=WxH
+RES_NEXT=false
 PATCH_CONF=""
 
 for arg in "$@"; do
+    if [ "$RES_NEXT" = true ]; then
+        RES="$arg"
+        RES_NEXT=false
+        continue
+    fi
     case "$arg" in
         -h|--help)
             print_help
@@ -86,6 +96,12 @@ for arg in "$@"; do
         --test-only)
             PATCH_CONF="test=1"
             ;;
+        --res)
+            RES_NEXT=true
+            ;;
+        --res=*)
+            RES="${arg#--res=}"
+            ;;
         *)
             echo "Unknown argument: $arg"
             echo ""
@@ -95,6 +111,22 @@ for arg in "$@"; do
     esac
 done
 
+# --- Display resolution (default: $QEMU_RES or 1920x1080) ---
+if [ "$RES_NEXT" = true ]; then
+    echo "ERROR: --res expects a WxH argument (e.g. --res 1920x1080)"
+    exit 1
+fi
+case "$RES" in
+    *x*) XRES="${RES%%x*}"; YRES="${RES##*x}" ;;
+    *) echo "ERROR: invalid resolution '$RES' (expected WxH, e.g. 1920x1080)"; exit 1 ;;
+esac
+case "$XRES" in
+    ""|*[!0-9]*) echo "ERROR: invalid resolution '$RES' (expected WxH, e.g. 1920x1080)"; exit 1 ;;
+esac
+case "$YRES" in
+    ""|*[!0-9]*) echo "ERROR: invalid resolution '$RES' (expected WxH, e.g. 1920x1080)"; exit 1 ;;
+esac
+
 # --- Preflight: disk and firmware ---
 if [ ! -f "$DISK" ]; then
     echo "ERROR: $DISK not found."
@@ -103,9 +135,18 @@ if [ ! -f "$DISK" ]; then
 fi
 
 if [ ! -f "$OVMF_CODE" ] || [ ! -f "$OVMF_VARS_SRC" ]; then
-    echo "ERROR: OVMF firmware not found (expected at $OVMF_CODE and $OVMF_VARS_SRC)."
-    echo "Install with: bash scripts/setup.sh"
-    exit 1
+    # Fallback: older Ubuntu/Debian ovmf packages ship the plain
+    # (non-4M) OVMF_CODE.fd / OVMF_VARS.fd pair instead of the _4M one.
+    if [ -f /usr/share/OVMF/OVMF_CODE.fd ] && [ -f /usr/share/OVMF/OVMF_VARS.fd ]; then
+        OVMF_CODE="/usr/share/OVMF/OVMF_CODE.fd"
+        OVMF_VARS_SRC="/usr/share/OVMF/OVMF_VARS.fd"
+        OVMF_VARS_CP="${PROJECT_DIR}/build/OVMF_VARS.fd"
+    else
+        echo "ERROR: OVMF firmware not found (expected the _4M pair at $OVMF_CODE / $OVMF_VARS_SRC,"
+        echo "       or the plain pair at /usr/share/OVMF/OVMF_CODE.fd / OVMF_VARS.fd)."
+        echo "Install with: bash scripts/setup.sh"
+        exit 1
+    fi
 fi
 
 # Copy OVMF_VARS to a writable location (EFI variable store)
@@ -121,7 +162,7 @@ QEMU_FLAGS=(
     -m 2G
     -serial stdio
     -vga none
-    -device "VGA,xres=1280,yres=720"
+    -device "VGA,vgamem_mb=16,xres=$XRES,yres=$YRES"
     -device "rtl8139,netdev=net0"
     -netdev "user,id=net0"
     -device virtio-tablet-pci
@@ -174,7 +215,10 @@ fi
 if [ "$HEADLESS" = true ]; then
     QEMU_FLAGS+=(-display none)
     echo "[QEMU] Headless mode: no display window"
+else
+    QEMU_FLAGS+=(-display "${QEMU_DISPLAY:-gtk,zoom-to-fit=on}")
 fi
+echo "[QEMU] Display resolution: ${XRES}x${YRES}"
 
 echo "[QEMU] Booting $DISK via UEFI + AHCI..."
 echo ""

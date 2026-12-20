@@ -62,6 +62,8 @@ qemu-system-x86_64 \
 
 Older guides use `-bios /usr/share/OVMF/OVMF_CODE.fd`. Current Ubuntu releases no longer ship that file, so QEMU reports that it cannot find the firmware. Use the `_4M` files above.
 
+The project's interactive launchers (`bash scripts/build.sh run`, `bash scripts/run-qemu.sh`, `make run`) default to a 1920x1080 display with `gtk,zoom-to-fit=on`, so the QEMU window fits your screen. Override with `QEMU_RES=1280x720 bash scripts/build.sh run` or `--res 2560x1440` on `run-qemu.sh` (the display backend itself can be overridden with `QEMU_DISPLAY`). The launchers prefer the `_4M` firmware pair and fall back to the plain `OVMF_CODE.fd` / `OVMF_VARS.fd` pair when only those are installed.
+
 ---
 
 ## virt-manager (libvirt)

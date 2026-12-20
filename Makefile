@@ -229,6 +229,30 @@ OVMF_CODE   := /usr/share/OVMF/OVMF_CODE_4M.fd
 OVMF_VARS   := /usr/share/OVMF/OVMF_VARS_4M.fd
 OVMF_VARS_CP:= $(BUILD_DIR)/OVMF_VARS_4M.fd
 
+# Repli sur la paire OVMF non-4M des anciens paquets ovmf (Ubuntu/Debian) :
+# si le _4M n'existe pas, on bascule sur OVMF_CODE.fd / OVMF_VARS.fd.
+ifeq ($(wildcard $(OVMF_CODE)),)
+OVMF_CODE    := /usr/share/OVMF/OVMF_CODE.fd
+OVMF_VARS    := /usr/share/OVMF/OVMF_VARS.fd
+OVMF_VARS_CP := $(BUILD_DIR)/OVMF_VARS.fd
+endif
+
+# Resolution d'affichage par defaut des cibles interactives (run-only,
+# run-usb, run-nvme, run-debug, run-log, run-test) : 1920x1080, adaptee a
+# l'ecran de l'auteur. Surchargeable par l'environnement ou la ligne de
+# commande : QEMU_RES=1280x720 make run   /   make run QEMU_RES=2560x1440
+# Les cibles de test de resolution dediees (run-1080p/1440p/4k) et les
+# cibles headless (*-ci) gardent leurs reglages propres.
+QEMU_RES     ?= 1920x1080
+QUME_XRES    := $(word 1,$(subst x, ,$(QEMU_RES)))
+QEMU_XRES    := $(word 1,$(subst x, ,$(QEMU_RES)))
+QEMU_YRES    := $(word 2,$(subst x, ,$(QEMU_RES)))
+QEMU_DISPLAY ?= gtk,zoom-to-fit=on
+
+# Accelerateur des cibles interactives : KVM quand /dev/kvm est accessible
+# (rapide), sinon emulation TCG sur CPU Haswell.
+QEMU_ACCEL   := $(shell if [ -c /dev/kvm ] && [ -w /dev/kvm ]; then echo "-enable-kvm -cpu host"; else echo "-cpu Haswell"; fi)
+
 # --- Version Information ---
 # CalVer: YY.M.D (auto-generated from build date, no manual bumps needed)
 BUILD_NUM_FILE := .build_number
@@ -1527,8 +1551,9 @@ BOOT_LOCKED := bash scripts/with-boot-conf-lock.sh
 run-only:
 	@cp -n $(OVMF_VARS) $(OVMF_VARS_CP) 2>/dev/null || true
 	@cp -n $(OVMF_CODE) $(BUILD_DIR)/OVMF_CODE_4M.fd 2>/dev/null || true
+	@echo "[QEMU] run-only: resolution $(QEMU_XRES)x$(QEMU_YRES), accel: $(QEMU_ACCEL)"
 	$(BOOT_LOCKED) $(QEMU) \
-		-cpu Haswell \
+		$(QEMU_ACCEL) \
 		-smp 2 \
 		-drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
 		-drive if=pflash,format=raw,file=$(OVMF_VARS_CP) \
@@ -1538,7 +1563,8 @@ run-only:
 		-m 2G \
 		-serial stdio \
 		-vga none \
-		-device VGA,xres=1280,yres=720 \
+		-display $(QEMU_DISPLAY) \
+		-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 		-device rtl8139,netdev=net0 \
 		-netdev user,id=net0 \
 		-device virtio-tablet-pci \
@@ -1731,7 +1757,7 @@ run-usb: all $(USB_TEST_IMG)
 	@cp -n $(OVMF_VARS) $(OVMF_VARS_CP) 2>/dev/null || true
 	@echo "[TEST] Launching QEMU with xHCI + USB storage device"
 	$(BOOT_LOCKED) $(QEMU) \
-		-cpu Haswell \
+		$(QEMU_ACCEL) \
 		-smp 2 \
 		-drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
 		-drive if=pflash,format=raw,file=$(OVMF_VARS_CP) \
@@ -1744,7 +1770,8 @@ run-usb: all $(USB_TEST_IMG)
 		-m 2G \
 		-serial stdio \
 		-vga none \
-		-device VGA,xres=1280,yres=720 \
+		-display $(QEMU_DISPLAY) \
+		-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 		-device rtl8139,netdev=net0 \
 		-netdev user,id=net0 \
 		-device virtio-tablet-pci \
@@ -1813,7 +1840,7 @@ run-nvme: all $(NVME_TEST_IMG)
 	@cp -n $(OVMF_VARS) $(OVMF_VARS_CP) 2>/dev/null || true
 	@echo "[TEST] Launching QEMU with NVMe storage device"
 	$(BOOT_LOCKED) $(QEMU) \
-		-cpu Haswell \
+		$(QEMU_ACCEL) \
 		-smp 2 \
 		-drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
 		-drive if=pflash,format=raw,file=$(OVMF_VARS_CP) \
@@ -1825,7 +1852,8 @@ run-nvme: all $(NVME_TEST_IMG)
 		-m 2G \
 		-serial stdio \
 		-vga none \
-		-device VGA,xres=1280,yres=720 \
+		-display $(QEMU_DISPLAY) \
+		-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 		-device rtl8139,netdev=net0 \
 		-netdev user,id=net0 \
 		-device virtio-tablet-pci \
@@ -1963,7 +1991,8 @@ run-test: all test-disks
 			-device ide-hd,drive=disk0,bus=ahci0.0 \
 			-device ide-cd,drive=cdrom0,bus=ahci0.1 \
 			-m 2G -serial stdio -vga none \
-			-device VGA,xres=1280,yres=720 \
+			-display $(QEMU_DISPLAY) \
+			-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 			-device rtl8139,netdev=net0 -netdev user,id=net0 \
 			-device virtio-tablet-pci -rtc base=localtime -no-reboot; \
 	else \
@@ -1977,7 +2006,8 @@ run-test: all test-disks
 			-device ide-hd,drive=disk0,bus=ahci0.0 \
 			-device ide-hd,drive=testdisk,bus=ahci0.1 \
 			-m 2G -serial stdio -vga none \
-			-device VGA,xres=1280,yres=720 \
+			-display $(QEMU_DISPLAY) \
+			-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 			-device rtl8139,netdev=net0 -netdev user,id=net0 \
 			-device virtio-tablet-pci -rtc base=localtime -no-reboot; \
 	fi
@@ -1994,7 +2024,8 @@ run-debug: all
 		-m 2G \
 		-serial stdio \
 		-vga none \
-		-device VGA,xres=1280,yres=720 \
+		-display $(QEMU_DISPLAY) \
+		-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 		-device rtl8139,netdev=net0 \
 		-netdev user,id=net0 \
 		-device virtio-tablet-pci \
@@ -2014,7 +2045,8 @@ run-log: all
 		-m 2G \
 		-serial file:serial.log \
 		-vga none \
-		-device VGA,xres=1280,yres=720 \
+		-display $(QEMU_DISPLAY) \
+		-device VGA,vgamem_mb=16,xres=$(QEMU_XRES),yres=$(QEMU_YRES) \
 		-device rtl8139,netdev=net0 \
 		-netdev user,id=net0 \
 		-device virtio-tablet-pci \

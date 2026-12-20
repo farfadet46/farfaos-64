@@ -12,7 +12,7 @@ The repository ships one default launcher plus pinned specialist launchers under
 For the common case, prefer the wrappers:
 
 - [`bash scripts/build.sh run`](../../scripts/build.sh) -- build + boot in QEMU. Auto-picks KVM on Linux (if `/dev/kvm` writable), WHPX on Windows via the `.bat` shims, TCG fallback.
-- [`bash scripts/run-qemu.sh`](../../scripts/run-qemu.sh) -- launch without rebuild. Flags: `--debug-tests`, `--test-only`, `--single-cpu`, `--debug`, `--headless`, `--help`.
+- [`bash scripts/run-qemu.sh`](../../scripts/run-qemu.sh) -- launch without rebuild. Flags: `--debug-tests`, `--test-only`, `--single-cpu`, `--debug`, `--headless`, `--res WxH`, `--help`.
 - [`bash scripts/test-smoke.sh`](../../scripts/test-smoke.sh) -- headless build + boot, 30s timeout, asserts `Boot complete in` + `C:\>` on serial. KVM preferred.
 - [`bash scripts/debug.sh`](../../scripts/debug.sh) -- launch QEMU with gdb stub on `:1234` AND start GDB with kernel symbols. Default breakpoints: `kernel_main`, `panic`, `page_fault_handler`, `general_protection_fault_handler`, `double_fault_handler`. One-shot launcher; do not use to attach to an already-running VM.
 
