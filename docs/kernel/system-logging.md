@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-04-system-logging.md sources=src/kernel/klog.c,src/kernel/klog_disk.c,include/kernel/klog.h,src/kernel/etw.c,include/kernel/etw.h,src/kernel/test/test_klog.c,include/boot/crash_log.h reviewed=2026-12-13 order=4 -->
+<!-- docs: covers=todo/02-kernel-core/TODO-04-system-logging.md sources=src/kernel/klog.c,src/kernel/klog_disk.c,include/kernel/klog.h,src/kernel/etw.c,include/kernel/etw.h,src/kernel/test/test_klog.c,include/boot/crash_log.h reviewed=2026-12-20 order=4 -->
 # System Logging (klog)
 
 ## What is it?

@@ -66,9 +66,11 @@ Use the LAPIC timer in NMI mode to detect hangs even when interrupts are disable
 - [/] After logging: trigger ACPI reboot (`acpi_reboot()`) -- BLOCKED on nested-NMI latch/replay + per-CPU AP TSS/IST -> XREF: `01-boot-platform/TODO-10` §2 + `01-boot-platform/TODO-09` §10
 - [/] NMI handler is minimal: write to serial, set NVRAM "watchdog_triggered" flag, reboot -- BLOCKED on nested-NMI latch/replay + per-CPU AP TSS/IST -> XREF: `01-boot-platform/TODO-10` §2 + `01-boot-platform/TODO-09` §10
 - [/] If LAPIC not available: fall back to PIT-based software watchdog (less reliable, maskable) -- BLOCKED on nested-NMI latch/replay + per-CPU AP TSS/IST -> XREF: `01-boot-platform/TODO-10` §2 + `01-boot-platform/TODO-09` §10
-- [/] Nested-NMI safety prerequisite: per-CPU latch/replay (or drop) so a watchdog NMI during an existing NMI/MCE path cannot corrupt the shared IST2 stack (Linux `repeat_nmi` model); must land before enabling the watchdog NMI. → XREF: `D01 T10 §2`
+- [/] Nested-NMI safety prerequisite: per-CPU latch/replay (or drop) so a watchdog NMI during an existing NMI/MCE path cannot corrupt the shared IST2 stack (Linux `repeat_nmi` model); must land before enabling the watchdog NMI. → XREF:
+  - `D01 T10 §2`
       - BLOCKED on nested-NMI latch/replay + per-CPU AP TSS/IST -> XREF: `01-boot-platform/TODO-10` §2 + `01-boot-platform/TODO-09` §10
-- [/] AP-IST safety: arm the LAPIC NMI watchdog on the BSP ONLY until per-CPU AP TSS/IST lands -- the IST is BSP-only today, so a watchdog NMI reaching an AP post-SMP corrupts the shared IST. Add an AP-NMI boot test when it lands. → XREF: `T09 §10`
+- [/] AP-IST safety: arm the LAPIC NMI watchdog on the BSP ONLY until per-CPU AP TSS/IST lands -- the IST is BSP-only today, so a watchdog NMI reaching an AP post-SMP corrupts the shared IST. Add an AP-NMI boot test when it lands. → XREF:
+  - `T09 §10`
       - BLOCKED on nested-NMI latch/replay + per-CPU AP TSS/IST -> XREF: `01-boot-platform/TODO-10` §2 + `01-boot-platform/TODO-09` §10
 - [/] When this lands, close the NMI return-tail residual it makes reachable and re-weigh the depth-marker cost. -- BLOCKED on nested-NMI latch/replay + per-CPU AP TSS/IST -> XREF: `01-boot-platform/TODO-10` §2 + `01-boot-platform/TODO-09` §10
   - A returning watchdog NMI is the first handler to execute the vector-2 epilogue, where one register restore, the CS test, the conditional VERW block, the `swapgs` and `IRETQ` all run with the NMI depth already lowered.

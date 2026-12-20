@@ -372,7 +372,8 @@ For hardware without xHCI, detect legacy USB controllers (EHCI/UHCI/OHCI) and de
 - [/] Minimal EHCI driver (port reset, bulk, BOT SCSI) -> XREF: 04-drivers-hardware/TODO-10 §10 (item: "Async schedule: control/bulk via QH->QTD chain; `ehci_submit_control`/`ehci_submit_bulk`"); needs §1 usb_core HCD vtable
 - [x] No-xHCI fallback decision: `usb_legacy_announce` logs which legacy controller exists + that boot storage via it is pending the HCD, then skips gracefully (no hang); active EHCI->UHCI drive deferred with the HCD
 - [x] OHCI-only hardware (0x0C/0x03/0x10): `usb_legacy_announce` logs "OHCI-only controller -- USB storage not supported on this hardware" and skips (no hang); no OHCI driver planned
-- [/] Share `usb_msc.c` BOT layer across HCDs (needs the usb_core abstraction) -> XREF: 04-drivers-hardware/TODO-10 §1 (item: "Refactor `xhci_bulk_transfer()`/`xhci_control_transfer()` to `usb_hcd_ops_t`; `usb_msc.c` migrates to `usb_submit_bulk()`")
+- [/] Share `usb_msc.c` BOT layer across HCDs (needs the usb_core abstraction) -> XREF: 04-drivers-hardware/TODO-10 §1
+  - (item: "Refactor `xhci_bulk_transfer()`/`xhci_control_transfer()` to `usb_hcd_ops_t`; `usb_msc.c` migrates to `usb_submit_bulk()`")
 - [x] Key MSC state by global device index not per-controller `slot_id`: `msc_state(dev)` keys `msc_info[]` by `xhci_device_index(dev)`; `blkdev_adapters` routes I/O to `dev->owner` via `xhci_controller_index`, not hardcoded ctrl 0
 - [/] EHCI/UHCI transport recovery + timeouts at §4/§5 parity via an HCD-agnostic USB error contract -> XREF: 04-drivers-hardware/TODO-10 §1 (item: "`usb_submit_*` return `USB_ERR_STALL`/`USB_ERR_TIMEOUT`/`USB_ERR_TRANSPORT`") + §10 (EHCI HCD)
 - [x] No-xHCI legacy diagnostic log shipped (`usb_legacy_announce`); the active "[USB] Using %s controller" log lands when the HCD drives storage -> XREF: 04-drivers-hardware/TODO-10 §10

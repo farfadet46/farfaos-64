@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,include/boot/uki_cmdline_media_role.h,src/kernel/main/boot_hw.c,src/kernel/main/boot_decision.c reviewed=2026-09-28 order=6 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,include/boot/uki_cmdline_media_role.h,src/kernel/main/boot_hw.c,src/kernel/main/boot_decision.c reviewed=2026-12-20 order=6 -->
 # Boot Media, Image Pipeline and Installer Handoff
 
 ## What is it?

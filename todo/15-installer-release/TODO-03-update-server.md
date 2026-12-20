@@ -94,9 +94,11 @@ and Cloudflare R2 -- no live server to maintain.
   ```
   - `delta_url` / `delta_sha256` / `delta_size` are omitted if no delta is available
   - `min_version`: oldest version from which this delta applies; client ignores `delta_url` if current version < `min_version`
-- [ ] **Channels**: three static files: `api/version/stable.json`, `api/version/beta.json`, `api/version/dev.json`; served via GitHub Pages CNAME redirect so `?channel=stable` maps to `stable.json`; CF Workers or Netlify redirect handles query-string routing (one-line Workers script)
+- [ ] **Channels**: three static files: `api/version/stable.json`, `api/version/beta.json`, `api/version/dev.json`; served via GitHub Pages CNAME redirect so `?channel=stable` maps to `stable.json`; CF Workers or Netlify redirect handles
+  - query-string routing (one-line Workers script)
 - [ ] **Changelog endpoint**: `GET /changelog/{version}` → Markdown file in `docs/changelog/1.0.22100.md`; generated from git log by `scripts/gen-changelog.sh`
-- [ ] **Client parse upgrade** (note for `10-platform-services/TODO-03 §1`): change `update_check()` to `http_get()` the JSON endpoint and parse with a minimal JSON key-value extractor (no stdlib; 50-line `update_json_get_string/int` helpers); map fields to existing `struct update_info`; add `delta_url[256]` + `delta_sha256[65]` + `delta_size` fields to `struct update_info`
+- [ ] **Client parse upgrade** (note for `10-platform-services/TODO-03 §1`): change `update_check()` to `http_get()` the JSON endpoint and parse with a minimal JSON key-value extractor
+  - (no stdlib; 50-line `update_json_get_string/int` helpers); map fields to existing `struct update_info`; add `delta_url[256]` + `delta_sha256[65]` + `delta_size` fields to `struct update_info`
 - [ ] **SSL**: Let's Encrypt via GitHub Pages custom domain or Cloudflare proxy -- no configuration beyond CNAME
 - [ ] **Rate limiting**: static file; no server to rate-limit; Cloudflare's default DDoS protection covers it
 
@@ -112,8 +114,10 @@ and Cloudflare R2 -- no live server to maintain.
   3. For each artifact in manifest: `gh release upload "v{version}" {artifact_path}` (uploads `.img.zst`, `.iso`, `.vmdk`, `.vhd`, `.vhdx`, `.ova`, SHA-256 sidecar files)
   4. Upload IPKG packages to Cloudflare R2: `rclone copy build/packages/ r2:impossible-os-packages/{version}/` (config: `rclone.conf` with `CLOUDFLARE_ACCOUNT_ID` + `R2_ACCESS_KEY` + `R2_SECRET_KEY` from CI env)
   5. Update CDN URL index: write `https://cdn.farfaos-64.dev/{channel}/{artifact}` URLs into channel manifest JSON (§1)
-- [ ] **CDN URL convention**: `https://cdn.farfaos-64.dev/{channel}/{artifact}` → Cloudflare R2 public bucket `impossible-os-releases` via CNAME; `https://pkg.farfaos-64.dev/packages/{name}/{version}/{name}-{version}.ipkg` → R2 bucket `impossible-os-packages`
-- [ ] **GitHub Actions workflow** `.github/workflows/upload-release.yml`: triggered on `git tag v*`; runs `bash scripts/build.sh clean`, `bash scripts/sign-release.sh`, `bash scripts/upload-release.sh`; requires secrets `GH_RELEASE_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `CODESIGN_PRIV_KEY`
+- [ ] **CDN URL convention**: `https://cdn.farfaos-64.dev/{channel}/{artifact}` → Cloudflare R2 public bucket `impossible-os-releases` via CNAME; `https://pkg.farfaos-64.dev/packages/{name}/{version}/{name}-{version}.ipkg` → R2 bucket
+  - `impossible-os-packages`
+- [ ] **GitHub Actions workflow** `.github/workflows/upload-release.yml`: triggered on `git tag v*`; runs `bash scripts/build.sh clean`, `bash scripts/sign-release.sh`, `bash scripts/upload-release.sh`; requires secrets `GH_RELEASE_TOKEN`,
+  - `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `CODESIGN_PRIV_KEY`
 
 ---
 
@@ -136,7 +140,8 @@ and Cloudflare R2 -- no live server to maintain.
   1. `git log --oneline api/version/{channel}.json` -- find previous commit hash for that channel file
   2. `git show {commit}:api/version/{channel}.json > api/version/{channel}.json` (restore previous manifest)
   3. Commit + push; print `"Rolled back {channel} to {previous-version}"`
-- [ ] **Sign-off checklist** (`docs/release-checklist.md`): before stable promotion -- build passes on clean run, all Tier 1–5 compat tests green (TODO-07 §12 CI gate), release ISO boots in QEMU, SHA-256 sidecar files present, code signing verified, changelog written
+- [ ] **Sign-off checklist** (`docs/release-checklist.md`): before stable promotion -- build passes on clean run, all Tier 1–5 compat tests green (TODO-07 §12 CI gate), release ISO boots in QEMU, SHA-256 sidecar files present, code
+  - signing verified, changelog written
 - [ ] **`scripts/gen-changelog.sh <old-version> <new-version>`**: `git log v{old}..v{new} --oneline --no-merges`; group by conventional-commit scope (kernel/boot/desktop/drivers/etc.); output `docs/changelog/{new-version}.md` in Markdown
   - Extend the shipped `scripts/generate-changelog.sh`, which `release.yml` already runs, rather than adding a second script.
 
@@ -292,9 +297,12 @@ FarfaOS 64's `⭐` advantage: the entire update delivery chain -- manifest, CDN,
 
 - [ ] **Version manifest**: `curl https://farfaos-64.dev/api/version?channel=stable` → valid JSON with all required fields; `curl .../api/version?channel=beta` → different JSON; `curl .../api/version?channel=invalid` → 404 or empty
 - [ ] **Client JSON parse**: on-OS `update_check()` with upgraded JSON parser: returns `UPDATE_AVAILABLE` with all `struct update_info` fields populated correctly; `update_info.delta_url` non-empty when manifest has `delta_url`
-- [ ] **Package index**: `ipkg update` → HTTP 200; `ipkg search hello` → table shows `hello-world` package; `ipkg install hello-world` → downloads, SHA-256 match, `D10T03 §6` installer runs, `HKLM\SOFTWARE\Installed\hello-world` set; `ipkg list` shows it; `ipkg remove hello-world` removes Registry entry
+- [ ] **Package index**: `ipkg update` → HTTP 200; `ipkg search hello` → table shows `hello-world` package; `ipkg install hello-world` → downloads, SHA-256 match, `D10T03 §6` installer runs, `HKLM\SOFTWARE\Installed\hello-world` set;
+  - `ipkg list` shows it; `ipkg remove hello-world` removes Registry entry
 - [ ] **Package submission CI**: submit a valid signed `.ipkg` PR → CI all green → `index.json` updated; submit unsigned `.ipkg` → CI fails with signature error
-- [ ] **Delta generation**: `scripts/make-delta.sh 1.0.21000 1.0.22100` → `delta-*.zip` created; verify `delta_size < full_size / 5`; `update_apply_delta()` applies all changed files with correct hashes; tampered delta file → error logged, full-update fallback triggered
-- [ ] **Telemetry receiver**: POST valid event to `https://telemetry.farfaos-64.dev/api/v1/report` → HTTP 200; POST with extra PII field → field discarded silently; POST from EU IP → country stored as `EU-ANON`; burst >1 req/5min from same IP → 429
+- [ ] **Delta generation**: `scripts/make-delta.sh 1.0.21000 1.0.22100` → `delta-*.zip` created; verify `delta_size < full_size / 5`; `update_apply_delta()` applies all changed files with correct hashes; tampered delta file → error
+  - logged, full-update fallback triggered
+- [ ] **Telemetry receiver**: POST valid event to `https://telemetry.farfaos-64.dev/api/v1/report` → HTTP 200; POST with extra PII field → field discarded silently; POST from EU IP → country stored as `EU-ANON`; burst >1 req/5min from
+  - same IP → 429
 - [ ] **Status page**: health-check workflow runs; all green → `status.json` shows 3× ✅; kill CDN DNS (simulate outage) → workflow creates GitHub Issue + webhook fires; restore → issue closed
 - [ ] Commit: `"release: update server infrastructure -- version manifest API, IPKG repo, CDN upload, promotion pipeline, delta packages, telemetry backend, status page"`

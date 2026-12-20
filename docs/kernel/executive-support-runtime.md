@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-06-executive-support-runtime.md sources=include/kernel/ex.h,src/kernel/ex/ex.c,src/kernel/ex/ex_slist.c,src/kernel/ex/ex_rundown.c,src/kernel/ex/ex_callback.c,src/kernel/ex/ex_lookaside.c,src/kernel/ex/ex_fastref.c,src/kernel/ex/ex_avltable.c,src/kernel/ex/ex_hashtable.c,src/kernel/ex/ex_bitmap.c,src/kernel/ex/ex_workitem.c,src/kernel/test/test_ex.c,src/kernel/main/boot_storage.c reviewed=2026-09-28 order=6 -->
+<!-- docs: covers=todo/02-kernel-core/TODO-06-executive-support-runtime.md sources=include/kernel/ex.h,src/kernel/ex/ex.c,src/kernel/ex/ex_slist.c,src/kernel/ex/ex_rundown.c,src/kernel/ex/ex_callback.c,src/kernel/ex/ex_lookaside.c,src/kernel/ex/ex_fastref.c,src/kernel/ex/ex_avltable.c,src/kernel/ex/ex_hashtable.c,src/kernel/ex/ex_bitmap.c,src/kernel/ex/ex_workitem.c,src/kernel/test/test_ex.c,src/kernel/main/boot_storage.c reviewed=2026-12-20 order=6 -->
 # Executive Support Runtime
 
 ## What is it?

@@ -163,7 +163,8 @@ Extend `display_device_t` registration to a per-head array. Compositor spans or 
 > → XREF: `08-graphics-ui` domain -- compositor layout across monitors is a window manager concern; this section provides the kernel API (`display_get_count()`, `display_get_head(n)`) and syscall stubs that the WM calls.
 
 - [ ] `display_register_head(n, display_device_t *dev)` -- register device at head index `n` (0 = primary); replace single-device `g_display_active` with `g_display_heads[MAX_HEADS]`
-- [ ] Boot-time head registration from `boot_info.gop_handles[]` (`gop_handle_count` entries, published by D01 T27 §4): register each `fb_valid` entry as a head, the `is_primary` one at head 0. -> XREF: `01-boot-platform/TODO-27-uefi-advanced.md §4`
+- [ ] Boot-time head registration from `boot_info.gop_handles[]` (`gop_handle_count` entries, published by D01 T27 §4): register each `fb_valid` entry as a head, the `is_primary` one at head 0. -> XREF:
+  - `01-boot-platform/TODO-27-uefi-advanced.md §4`
 - [ ] `display_get_count()` -- number of registered heads
 - [ ] `display_get_head(n)` -- return device at head `n`; `NULL` if unpopulated
 - [ ] VMSVGA / VirtIO-GPU: detect multi-scanout capability; register additional heads if device reports >1 scanout
@@ -187,7 +188,8 @@ Detect Intel Gen9–12 integrated GPUs by PCI device ID. Map MMIO. Read EDID via
 - [ ] PCI match table: common Gen9 (Skylake `0x1916/1912`), Gen10 (Kaby Lake `0x5916`), Gen11 (Ice Lake `0x8A51`), Gen12 (Tiger Lake `0x9A49`); device class `0x0300` (VGA) or `0x0380` (display)
 - [ ] MMIO map BAR0 (GTTMMADR, 16 MiB); `intel_mmio_read/write32(offset)`
 - [ ] EDID: implement DDC I2C using GMBUS registers (`GMBUS0–5`); `intel_gmbus_read_edid(port)` → 128-byte EDID; parse preferred mode from `Detailed Timing Descriptor 1`
-- [ ] Mode-set sequence (abbreviated PRM path): configure DPLL via `DPLL_CTRL1`/`DPLL_CFGCR0/1`; configure transcoder timing (`TRANS_HTOTAL`, `TRANS_VTOTAL`, `TRANS_HBLANK`, etc.); configure plane (`PLANE_CTL`, `PLANE_SURF`, `PLANE_STRIDE`); enable pipe; enable port (`intel_dp_enable()` or `intel_hdmi_enable()` stub that writes PHY registers)
+- [ ] Mode-set sequence (abbreviated PRM path): configure DPLL via `DPLL_CTRL1`/`DPLL_CFGCR0/1`; configure transcoder timing (`TRANS_HTOTAL`, `TRANS_VTOTAL`, `TRANS_HBLANK`, etc.); configure plane
+  - (`PLANE_CTL`, `PLANE_SURF`, `PLANE_STRIDE`); enable pipe; enable port (`intel_dp_enable()` or `intel_hdmi_enable()` stub that writes PHY registers)
 - [ ] Register `display_device_t intel_display`; priority = `DISPLAY_PRIORITY_ACCEL + 10` (prefer over VMSVGA/VirtIO if on real hardware)
 - [ ] Boot log: `[intel-display] Gen%d iGPU PCI %04x, EDID preferred mode %ux%u`
 - [ ] Commit: `"modules: Intel iGPU display stub -- PRM-based modesetting, GMBUS EDID, Gen9-12 (P3)"`

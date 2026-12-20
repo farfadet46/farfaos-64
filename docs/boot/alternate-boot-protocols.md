@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-08-alternate-boot-protocols.md sources=Makefile,scripts/build.sh,src/boot/linker.ld,src/kernel/main/boot_hw.c reviewed=2026-09-28 order=8 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-08-alternate-boot-protocols.md sources=Makefile,scripts/build.sh,src/boot/linker.ld,src/kernel/main/boot_hw.c reviewed=2026-12-20 order=8 -->
 # Alternate Boot Protocols
 
 ## What is it?

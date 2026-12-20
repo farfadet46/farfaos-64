@@ -68,7 +68,8 @@ Eight independent verification passes -- one per subsystem. Fix known header doc
 > [!NOTE]
 > Two confirmed doc bugs to fix before any other changes: (1) `ixfs.h` line ~14 comment says "indirect block pointers" -- IXFS uses extent trees, not indirect blocks; correct to "extent tree". (2) `ixfs.h` line ~163 comment says "64 bytes each" -- actual struct is `d_inode(4) + d_name[252] = 256 bytes`, 16 per block; correct both the comment and `IXFS_DIRENTS_PER_BLOCK` if it resolves incorrectly. Run `bash scripts/build.sh clean` after each fix.
 
-- [ ] **Doc fixes**: fix comment at line ~14 ("indirect block pointers" → "extent tree"); fix comment at line ~163 ("64 bytes each" → "256 bytes each, 16 per block"); verify `IXFS_DIRENTS_PER_BLOCK = 4096 / 256 = 16`; commit `"ixfs: fix stale header comments -- extent tree, dir-entry 256 bytes"`
+- [ ] **Doc fixes**: fix comment at line ~14 ("indirect block pointers" → "extent tree"); fix comment at line ~163 ("64 bytes each" → "256 bytes each, 16 per block"); verify `IXFS_DIRENTS_PER_BLOCK = 4096 / 256 = 16`; commit
+  - `"ixfs: fix stale header comments -- extent tree, dir-entry 256 bytes"`
 - [ ] **Superblock**: verify `s_magic == IXFS_MAGIC (0x49584653)`, `s_version == 2`, CRC32C field, layout fields (`s_inode_table_block`, `s_bitmap_block`, `s_root_inode`); commit `"ixfs: verify superblock -- magic, version, CRC32C, layout"`
 - [ ] IXFS mounts more than one volume: `ixfs_init` and `ixfs_get_root` keep one global volume, so a test cannot mount its own
   - Then the 02-kernel-core/TODO-12 section 48 rename and spelling tests move off C: onto a mounted fixture (XREF: TODO-12 section 49 reconciliation 4).
@@ -226,7 +227,8 @@ Implement EA block referenced by `i_ea_block`. Pack EA entries (name+value). Imp
 > EA entry format (packed): `uint8_t NextEntryOffset (4)`; `uint8_t Flags`; `uint8_t EaNameLength`; `uint16_t EaValueLength`; `char EaName[EaNameLength+1]`; `uint8_t EaValue[EaValueLength]`. EA block is a single 4 KiB block at `i_ea_block`; total EA size ≤ 64 KiB (overflow: chain multiple blocks, same extent mechanism). WSL EAs: `"LXATTRB"` (struct containing `st_mode`, `st_uid`, `st_gid`, etc.); `"LXUID"` (UID); `"LXGID"` (GID) -- written by WSL when accessing IXFS-native files.
 
 - [ ] `ixfs_ea_read(vol, inode, ea_name, buf, max_len)`: load `i_ea_block`; walk packed entries; find by name (case-insensitive); copy value to buf
-- [ ] `ixfs_ea_write(vol, inode, ea_name, value, value_len, flags)`: load EA block (or alloc if `i_ea_block == 0`); find existing entry → overwrite; if not found: append; if block full: error `STATUS_BUFFER_OVERFLOW` (multi-block EA deferred to TODO-07)
+- [ ] `ixfs_ea_write(vol, inode, ea_name, value, value_len, flags)`: load EA block (or alloc if `i_ea_block == 0`); find existing entry → overwrite; if not found: append; if block full: error `STATUS_BUFFER_OVERFLOW`
+  - (multi-block EA deferred to TODO-07)
 - [ ] `ixfs_ea_delete(vol, inode, ea_name)`: zero out entry (set `EaNameLength = 0`); pack remaining entries
 - [ ] `NtQueryEaFile(handle, IoStatus, buf, len, ReturnSingleEntry, EaList, EaListLen, EaIndex, RestartScan)` → `ixfs_ea_read()`; fill `FILE_FULL_EA_INFORMATION` records
 - [ ] `NtSetEaFile(handle, IoStatus, buf, len)` → parse `FILE_FULL_EA_INFORMATION` records; call `ixfs_ea_write()` for each
@@ -260,8 +262,10 @@ Upgrade `ixfs_format()` to emit a v3 superblock: 256-byte inodes, security descr
 > [!NOTE]
 > v3 volume layout: sector 0–7 (VBR/reserved); block 0: superblock v3; block 1: inode allocation bitmap; block 2–N: inode table (256B inodes, `IXFS_INODES_PER_BLOCK = 16`); block N+1–M: data block bitmap; block M+1: SD table inode (inode 9); block M+2: encryption key table (inode 10, empty); block M+3: USN journal region (inode 11, 1 MiB default); block M+4: quota table (inode 12, empty); last block: backup superblock. Configurable format options: `inode_count`, `journal_size_mib`, `volume_label[64]`, `feature_flags` (compression, dedup, encryption -- bitmask in superblock, features not yet implemented).
 
-- [ ] Add to superblock: `uint64_t s_sd_table_inode`, `uint64_t s_key_table_inode`, `uint64_t s_usn_journal_inode`, `uint64_t s_quota_table_inode`, `uint32_t s_feature_flags`, `uint8_t s_volume_label[64]`, `uint64_t s_backup_sb_block`; bump `s_version = 3`
-- [ ] `ixfs_format_v3(blkdev, label, inode_count, journal_mib, feature_flags)`: compute layout; write superblock v3; create reserved inodes 0–15 (0=root, 8=SD table, 9=key table, 10=USN journal, 11=quota, 12=object ID table); write default SD (Everyone:Full-Control) to SD table inode; write backup superblock to last block
+- [ ] Add to superblock: `uint64_t s_sd_table_inode`, `uint64_t s_key_table_inode`, `uint64_t s_usn_journal_inode`, `uint64_t s_quota_table_inode`, `uint32_t s_feature_flags`, `uint8_t s_volume_label[64]`, `uint64_t s_backup_sb_block`; bump
+  - `s_version = 3`
+- [ ] `ixfs_format_v3(blkdev, label, inode_count, journal_mib, feature_flags)`: compute layout; write superblock v3; create reserved inodes 0–15 (0=root, 8=SD table, 9=key table, 10=USN journal, 11=quota, 12=object ID table); write
+  - default SD (Everyone:Full-Control) to SD table inode; write backup superblock to last block
 - [ ] Wire to `diskpart format fs=ixfs label=<str> quick`: calls `ixfs_format_v3(dev, label, default_inodes, 4, 0)`
 - [ ] `default_inodes` scales with the volume, one per 16 KiB as ext4 does, in `ixfs_format` and `tools/mkfs-ixfs.c` alike; today `IXFS_DEFAULT_INODES` is 256 in the kernel and 128 in `mkfs-ixfs`
   - C: is made by `mkfs-ixfs`: 126 free inodes before the image's own files, so a folder of 65 (the hash-index threshold) cannot be made; XREF 02-kernel-core/TODO-12 section 48
@@ -276,7 +280,8 @@ Verify that after §1–10, IXFS matches NTFS on all Win32 compatibility feature
 
 **Files:** `src/kernel/fs/ixfs/ixfs_test.c` (extend), `bash scripts/build.sh`
 
-- [ ] Extend `ixfs_test.c` with Win32-compat tests: ADS create/read/delete/enumerate; hard link create/verify/cascade-free; symlink create/follow/loop-guard; EA write/read/delete; object ID assign/lookup/persist-across-rename; case-insensitive dir lookup
+- [ ] Extend `ixfs_test.c` with Win32-compat tests: ADS create/read/delete/enumerate; hard link create/verify/cascade-free; symlink create/follow/loop-guard; EA write/read/delete; object ID assign/lookup/persist-across-rename;
+  - case-insensitive dir lookup
 - [ ] `ixfs_format_v3` test: format 128 MiB ramdisk; verify layout (inode size=256, SD table inode exists, backup SB at last block)
 - [ ] Security descriptor test: create file; `GetFileSecurity` returns Everyone:Full-Control; `SetFileSecurity` with custom SD; read back matches
 - [ ] `bash scripts/build.sh clean` → `tail -1 build/build.log` → `=== BUILD OK ===`

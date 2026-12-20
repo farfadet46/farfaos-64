@@ -149,7 +149,8 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
   - After `XSETBV` enables YMM, user-mode code compiled with `-mavx2` can use `_mm256_*` intrinsics freely
   - Kernel ensures: VZEROUPPER is NOT called before returning to user mode (would destroy YMM state); this is enforced by the fact that kernel code never executes AVX instructions
 
-- [ ] **Benchmark** (`scripts/benchmark-avx2.sh`): compile a 512×512 matrix multiply with and without `-mavx2`; run in QEMU with `qemu-system-x86_64 -cpu host` (exposes host AVX2); measure cycles via `RDTSC`; target: > 5× speedup with AVX2 vs. scalar for FP32 matmul
+- [ ] **Benchmark** (`scripts/benchmark-avx2.sh`): compile a 512×512 matrix multiply with and without `-mavx2`; run in QEMU with `qemu-system-x86_64 -cpu host` (exposes host AVX2); measure cycles via `RDTSC`; target: > 5× speedup with
+  - AVX2 vs. scalar for FP32 matmul
 
 ---
 
@@ -190,7 +191,8 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
   - `ggml_vec_dot_q4_0_q8_0_avx2()` -- Q4_0 × Q8_0 mixed-precision; the hot path for 4-bit quantized inference
   - These compile with `-mavx2` flag on the ggml source files only (not all kernel files); `Makefile` adds `GGML_CFLAGS = -mavx2 -mfma` for `src/libs/ggml/*.c`
 
-- [ ] **ggml context** (`ggml_context`): allocate context buffer from `pmm_alloc_contiguous(ceil(ctx_size / 4096))`; context is a simple bump allocator over the PMM buffer -- no free within a context; `ggml_free_context()` returns entire PMM region at once
+- [ ] **ggml context** (`ggml_context`): allocate context buffer from `pmm_alloc_contiguous(ceil(ctx_size / 4096))`; context is a simple bump allocator over the PMM buffer -- no free within a context; `ggml_free_context()` returns entire
+  - PMM region at once
 
 - [ ] **Porting scope**: target `ggml.c` + `ggml-cpu.c` only; exclude `ggml-cuda.c`, `ggml-metal.c`, `ggml-vulkan.c` (GPU backends -- §6 research), `ggml-opencl.c`; build with `GGML_BACKEND_CPU=1 GGML_NO_ACCELERATE=1 GGML_NO_OPENMP=1`
 
@@ -231,7 +233,8 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
 | Q4_K_M    | ~4.5        | ~4 GB        | Recommended; fits in 4–8 GB     |
 | Q4_0      | 4           | ~3.5 GB      | Fast; slightly lower quality    |
 
-- [ ] **PMM large contiguous allocation**: `pmm_alloc_contiguous()` currently supports up to `(free_frames)` pages; a 7B Q4 model needs ~900K pages (3.5 GB); verify `pmm_alloc_contiguous` can serve this on a 4+ GB RAM system; if fragmentation prevents it: add PMM huge-page reservation at boot (reserve top 2–4 GB of RAM as a contiguous ML pool before kernel heap fragments it)
+- [ ] **PMM large contiguous allocation**: `pmm_alloc_contiguous()` currently supports up to `(free_frames)` pages; a 7B Q4 model needs ~900K pages (3.5 GB); verify `pmm_alloc_contiguous` can serve this on a 4+ GB RAM system; if
+  - fragmentation prevents it: add PMM huge-page reservation at boot (reserve top 2–4 GB of RAM as a contiguous ML pool before kernel heap fragments it)
 - [ ] **User-mode tensor mapping**: after model load, tensor buffers mapped into inference process virtual address space via `SYS_GPU_MAP` (§5) or a new `SYS_AI_MODEL_MAP` call; user process reads tensors for inference without kernel involvement
 
 - [ ] **Model cache**: models stored at `C:\Users\{name}\AppData\AI\Models\*.gguf`; `gguf_load` path resolves to this directory; cache unloading: `gguf_unload()` → `pmm_free_contiguous()`
@@ -341,7 +344,8 @@ FarfaOS 64's `⭐` advantage: `SYS_AI_INFER` makes inference a first-class kerne
 
 ## Verification
 
-- [ ] **AVX2 context switch**: create two user threads both executing `vaddps ymm0, ymm1, ymm2` in a loop with distinct constant patterns; run 1000 context switches; read `ymm0` value after switch; verify each thread sees its own correct value (no state corruption)
+- [ ] **AVX2 context switch**: create two user threads both executing `vaddps ymm0, ymm1, ymm2` in a loop with distinct constant patterns; run 1000 context switches; read `ymm0` value after switch; verify each thread sees its own correct
+  - value (no state corruption)
 - [ ] **XSAVE area allocated**: `task_create()` with `AI_THREAD` flag → `task->xsave_area != NULL`; `sizeof(xsave_area) >= XSAVE_AREA_SIZE` from `CPUID.0xD.ECX`
 - [ ] **ggml matmul**: `ggml_mul_mat()` on 512×512 F32 tensors → result matches reference (tolerance 1e-5); AVX2 path faster than scalar by > 3× (measured via `RDTSC`)
 - [ ] **GGUF load**: `gguf_load("TinyLlama-1.1B.Q4_0.gguf")` → metadata fields populated (`model.architecture`, `llm.context_length`); tensor count matches file header; all tensor offsets within bounds

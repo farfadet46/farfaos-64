@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-09-compiler-sdk.md sources=Makefile,user/user.ld,user/lib/crt0.asm,user/include/stdio.h,include/kernel/eif.h,scripts/build-eif.py reviewed=2026-11-23 order=9 -->
+<!-- docs: covers=todo/10-platform-services/TODO-09-compiler-sdk.md sources=Makefile,user/user.ld,user/lib/crt0.asm,user/include/stdio.h,include/kernel/eif.h,scripts/build-eif.py reviewed=2026-12-20 order=9 -->
 # Compiler and SDK
 
 ## What is it?

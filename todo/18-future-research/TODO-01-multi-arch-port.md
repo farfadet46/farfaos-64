@@ -148,7 +148,8 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
   #define arch_cpu_relax()     __asm__ volatile("yield")
   ```
   `include/kernel/arch.h` selects the correct arch header via `#if defined(ARCH_X86_64) / ARCH_ARM64 / ARCH_RISCV64`
-- [ ] **CI multi-arch compile matrix** (`.github/workflows/multi-arch-build.yml`): compile for all three arches on every push to `main`; x86_64 builds to bootable image; arm64/riscv64 compiles kernel only (no image -- boot test when port is functional); fail if any arch fails to compile
+- [ ] **CI multi-arch compile matrix** (`.github/workflows/multi-arch-build.yml`): compile for all three arches on every push to `main`; x86_64 builds to bootable image; arm64/riscv64 compiles kernel only
+  - (no image -- boot test when port is functional); fail if any arch fails to compile
 
 ---
 
@@ -212,7 +213,8 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
   - Page table: Sv48 (4-level, identical concept to x86 PML4 but `satp` register); page size 4 KiB; 2 MiB `megapages` equivalent to x86 huge pages
   - Interrupt architecture: PLIC assigns priorities and enables; CLINT for timer interrupts (hart-local); no MMIO port I/O -- clean slate (easier than x86)
   - **`ecall` ABI** for SBI calls: set `a7` = SBI extension ID, `a6` = function ID, `a0–a5` = args; `ecall`; result in `a0`/`a1`
-- [ ] **RISC-V prototype viability check**: can `clang-19 --target=riscv64-elf` compile a minimal kernel that boots under `qemu-system-riscv64 -machine virt -cpu rv64`? Run: `echo 'void _start() { for(;;); }' | clang-19 --target=riscv64-elf -O2 -ffreestanding -nostdlib -x c - -o test.elf && qemu-system-riscv64 -machine virt -cpu rv64 -kernel test.elf -nographic -serial stdio` -- verify no toolchain errors
+- [ ] **RISC-V prototype viability check**: can `clang-19 --target=riscv64-elf` compile a minimal kernel that boots under `qemu-system-riscv64 -machine virt -cpu rv64`? Run:
+  - `echo 'void _start() { for(;;); }' | clang-19 --target=riscv64-elf -O2 -ffreestanding -nostdlib -x c - -o test.elf && qemu-system-riscv64 -machine virt -cpu rv64 -kernel test.elf -nographic -serial stdio` -- verify no toolchain errors
 - [ ] **RISC-V vs ARM64 strategic assessment** (for §7 deliverable):
   - ARM64: Apple Silicon, Snapdragon laptops, Raspberry Pi, AWS Graviton -- large install base
   - RISC-V: StarFive VisionFive2, Milk-V Pioneer, SiFive -- growing but niche; excellent for education
@@ -226,7 +228,8 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
 > ABI-conditional headers so the same Win32 API surface works on both.
 
 - [ ] **x86-64 Win64 calling convention** (existing): integer args in `RCX, RDX, R8, R9`; 32 B shadow space; callee-saved `RBX, RBP, RDI, RSI, R12-R15`; `RAX` return; `__attribute__((ms_abi))` in Clang
-- [ ] **AArch64 Microsoft ARM64 ABI** (Windows 11 on ARM, same as FarfaOS 64 ARM64): integer args in `X0–X7`; no shadow space; callee-saved `X19–X28, X29 (FP), X30 (LR)`; `X0` return; this is the standard AAPCS64 -- **no `__attribute__` needed on ARM64** as AAPCS64 is already the system ABI
+- [ ] **AArch64 Microsoft ARM64 ABI** (Windows 11 on ARM, same as FarfaOS 64 ARM64): integer args in `X0–X7`; no shadow space; callee-saved `X19–X28, X29 (FP), X30 (LR)`; `X0` return; this is the standard AAPCS64 -- **no `__attribute__`
+  - needed on ARM64** as AAPCS64 is already the system ABI
 - [ ] **RISC-V LP64D ABI** (`-mabi=lp64d`): integer args in `a0–a7`; callee-saved `s0–s11`; `a0/a1` return
 - [ ] **Win32 header macros** (`include/win32/types.h` additions):
   ```c
@@ -241,9 +244,11 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
   #  define CALLBACK
   #endif
   ```
-- [ ] **Struct alignment audit**: Win32 structs use packed/aligned fields; check all `#pragma pack` and `__attribute__((packed))` uses in `include/win32/` for ARM64 alignment traps (unaligned 64-bit accesses fault on AArch64 by default unless `SCTLR_EL1.A = 0`)
+- [ ] **Struct alignment audit**: Win32 structs use packed/aligned fields; check all `#pragma pack` and `__attribute__((packed))` uses in `include/win32/` for ARM64 alignment traps
+  - (unaligned 64-bit accesses fault on AArch64 by default unless `SCTLR_EL1.A = 0`)
 - [ ] **ARM64 PE32+ binary format**: Microsoft ARM64 PE binaries use `IMAGE_FILE_MACHINE_ARM64 (0xAA64)` in PE header; PE loader (`TODO-07`) needs `#ifdef ARCH_ARM64` branch to set correct machine type and import table RVAs
-- [ ] **Win32 varargs ABI**: `va_list` implementation differs between x86-64 (`va_list = char*`) and AArch64 (`va_list = __va_list` with stack/register spill areas); kernel `kprintf` and all variadic functions need `#include <stdarg.h>` equivalent -- audit all `...` function signatures in kernel
+- [ ] **Win32 varargs ABI**: `va_list` implementation differs between x86-64 (`va_list = char*`) and AArch64 (`va_list = __va_list` with stack/register spill areas); kernel `kprintf` and all variadic functions need `#include <stdarg.h>`
+  - equivalent -- audit all `...` function signatures in kernel
 
 ---
 
@@ -282,8 +287,10 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
   - `src/kernel/smp/smp.c`: extract `smp_send_ipi()` into arch function; ARM64 uses GIC SGI (Software Generated Interrupt) instead of APIC IPI
   - `src/kernel/sched/task.c`: context switch is fully arch-specific; `task_context_switch()` is already a naked ASM function -- add `src/arch/arm64/context_switch.asm` (save X19-X28 + LR + SP, restore)
   - `src/kernel/mm/vmm.c`: page table walking uses x86-specific 9-9-9-9-12 index layout; ARM64 is identical concept with `TTBR1_EL1` as root -- minimal changes needed (change `CR3` references to `TTBR1_EL1` write)
-- [ ] **GIC (Generic Interrupt Controller) driver plan**: GICD (Distributor) at `0x08000000` + GICC (CPU Interface) at `0x08010000` on QEMU `virt`; init: enable GICD, set priority mask on GICC; routing: SGIs (0–15) for IPI, PPIs (16–31) for timer, SPIs (32–1019) for external IRQs; each arch function maps to `irq_controller_ops_t` vtable (`enable_irq`, `disable_irq`, `send_ipi`, `ack_irq`, `eoi_irq`)
-- [ ] **PSCI SMP bringup plan**: `CPU_ON` PSCI call (`0xC4000003`): `x0 = PSCI_CPU_ON`, `x1 = MPIDR` (CPU affinity), `x2 = entry_point_address`, `x3 = context_id`; entry point must be in physical memory; AP starts at EL1 if `PSCI_SECONDARY_CPU_EL2_DISABLE` is set; replaces x86 INIT-SIPI-SIPI trampoline entirely
+- [ ] **GIC (Generic Interrupt Controller) driver plan**: GICD (Distributor) at `0x08000000` + GICC (CPU Interface) at `0x08010000` on QEMU `virt`; init: enable GICD, set priority mask on GICC; routing: SGIs (0–15) for IPI, PPIs (16–31)
+  - for timer, SPIs (32–1019) for external IRQs; each arch function maps to `irq_controller_ops_t` vtable (`enable_irq`, `disable_irq`, `send_ipi`, `ack_irq`, `eoi_irq`)
+- [ ] **PSCI SMP bringup plan**: `CPU_ON` PSCI call (`0xC4000003`): `x0 = PSCI_CPU_ON`, `x1 = MPIDR` (CPU affinity), `x2 = entry_point_address`, `x3 = context_id`; entry point must be in physical memory; AP starts at EL1 if
+  - `PSCI_SECONDARY_CPU_EL2_DISABLE` is set; replaces x86 INIT-SIPI-SIPI trampoline entirely
 
 ---
 
@@ -326,8 +333,10 @@ FarfaOS 64's `⭐` advantage: the arch abstraction layer design starts from a gr
 
 ## Verification
 
-- [ ] **Gap analysis completeness**: `rg "(wrmsr|LSTAR|iretq|APIC|asm volatile)" src/ --glob "*.{c,h}" | wc -l` matches row count in `x86-arch-inventory.md`; no x86-specific construct in `src/kernel/mm/`, `src/kernel/fs/`, `src/kernel/net/` (these should be arch-neutral -- confirm)
-- [ ] **Multi-arch compile**: `ARCH=arm64 bash scripts/build.sh` (compile-only, no boot) → `clang-19 --target=aarch64-elf` compiles all arch-neutral files without error; x86-specific files skipped via `#ifdef ARCH_X86_64` guards; `ARCH=riscv64 bash scripts/build.sh` same for RISC-V
+- [ ] **Gap analysis completeness**: `rg "(wrmsr|LSTAR|iretq|APIC|asm volatile)" src/ --glob "*.{c,h}" | wc -l` matches row count in `x86-arch-inventory.md`; no x86-specific construct in `src/kernel/mm/`, `src/kernel/fs/`, `src/kernel/net/`
+  - (these should be arch-neutral -- confirm)
+- [ ] **Multi-arch compile**: `ARCH=arm64 bash scripts/build.sh` (compile-only, no boot) → `clang-19 --target=aarch64-elf` compiles all arch-neutral files without error; x86-specific files skipped via `#ifdef ARCH_X86_64` guards;
+  - `ARCH=riscv64 bash scripts/build.sh` same for RISC-V
 - [ ] **AArch64 prototype boots**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -kernel arch/arm64-spike/kernel-arm64.elf` → serial output shows `"FarfaOS 64 ARM64 spike OK"`; no QEMU crash
 - [ ] **RISC-V toolchain validates**: `clang-19 --target=riscv64-elf -O2 -ffreestanding -nostdlib -x c /dev/null -o /dev/null` exits 0; confirms toolchain available for CI matrix
 - [ ] **ABI header compiles**: `include/arch/x86_64/arch.h` + `include/arch/arm64/arch.h` both compile without errors under their respective `--target=` flags; `WINAPI` macro compiles a test Win32 function signature on both arches

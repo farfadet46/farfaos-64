@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/14-host-tools/TODO-04-crash-decode.md sources=src/kernel/panic.c,src/kernel/wer.c,include/kernel/crashdump.h reviewed=2026-09-30 order=4 -->
+<!-- docs: covers=todo/14-host-tools/TODO-04-crash-decode.md sources=src/kernel/panic.c,src/kernel/wer.c,include/kernel/crashdump.h reviewed=2026-12-20 order=4 -->
 # Crash Decoder (crash-decode)
 
 ## What is it?

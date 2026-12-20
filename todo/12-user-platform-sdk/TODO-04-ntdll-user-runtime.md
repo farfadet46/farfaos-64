@@ -242,7 +242,8 @@ Every Win32 process has a fully-functional user-mode runtime on startup: a proce
 - [ ] **PE TLS callbacks** (`IMAGE_TLS_DIRECTORY` at `DataDirectory[9]`):
   - `LdrpHandleTlsData(LDR_DATA_TABLE_ENTRY *entry)`: read `IMAGE_TLS_DIRECTORY` from PE; for each `AddressOfCallBacks[]` entry (NULL-terminated): call `callback(DllBase, DLL_PROCESS_ATTACH, NULL)`
   - Called by `LdrLoadDll` (§3) and on thread create/exit (thread-create path: TEB init sets `TlsSlots[]` to `TlsDirectory.AddressOfIndex` values)
-- [ ] **`FlsAlloc(callback)`** / **`FlsSetValue`** / **`FlsGetValue`** / **`FlsFree`**: fiber-local storage; uses same `TlsSlots` mechanism; `callback` called at fiber/thread exit with final value (store callback in a per-index table `g_fls_callbacks[64]`)
+- [ ] **`FlsAlloc(callback)`** / **`FlsSetValue`** / **`FlsGetValue`** / **`FlsFree`**: fiber-local storage; uses same `TlsSlots` mechanism; `callback` called at fiber/thread exit with final value
+  - (store callback in a per-index table `g_fls_callbacks[64]`)
 - [ ] **C++ thread-local** (`__thread` / `thread_local`): LLVM emits PE TLS sections for `thread_local` variables; the `LdrpHandleTlsData` path covers this automatically
 
 ---
@@ -445,7 +446,8 @@ Run `bash scripts/build.sh run` for each verification step.
 - [ ] **RtlHeap**: `HeapAlloc(GetProcessHeap(), 0, 128)` → non-null pointer, 8-byte aligned; `HeapFree` → no crash; `HeapAlloc(heap, HEAP_ZERO_MEMORY, 64)` → zeroed bytes; allocate + free 1000× without leak
 - [ ] **LdrLoadDll**: `LoadLibraryA("kernel32.dll")` → returns non-null `HMODULE`; `GetProcAddress(hmod, "CreateFileA")` → non-null address; second `LoadLibraryA` call → same `HMODULE` (cached); `FreeLibrary` → `DLL_PROCESS_DETACH` logged
 - [ ] **TLS**: `TlsAlloc()` returns 0; `TlsSetValue(0, (PVOID)42)`; `TlsGetValue(0) == 42`; `TlsFree(0)` → bit cleared; 64 indexes allocate without error; 65th → `TLS_OUT_OF_INDEXES`
-- [ ] **VEH**: `AddVectoredExceptionHandler(1, myHandler)`; `RaiseException(0xE0000001, 0, 0, NULL)` → `myHandler` called with correct `ExceptionCode`; return `EXCEPTION_CONTINUE_SEARCH` → crash dialog shown; `RemoveVectoredExceptionHandler` → handler no longer called
+- [ ] **VEH**: `AddVectoredExceptionHandler(1, myHandler)`; `RaiseException(0xE0000001, 0, 0, NULL)` → `myHandler` called with correct `ExceptionCode`; return `EXCEPTION_CONTINUE_SEARCH` → crash dialog shown;
+  - `RemoveVectoredExceptionHandler` → handler no longer called
 - [ ] **CRT0**: `hello.exe` with `int main(int argc, char **argv) { printf("Hello\n"); }` compiles and runs; `argc >= 1`; `argv[0]` = executable path; static constructor (file-scope `struct Foo { Foo() { klog(...); } }`) runs before `main`
 - [ ] **libc shims**: `printf("test %d\n", 42)` prints to console; `malloc(100)` → non-null; `free` → no crash; `fopen`/`fwrite`/`fclose` writes file to `C:\Temp\test.txt`; `fopen` on missing file → NULL
 - [ ] **Fiber**: `CreateFiber(65536, fn, param)` → non-null; `ConvertThreadToFiber(NULL)` → returns current thread as fiber; `SwitchToFiber(fiber)` → `fn` executes; `SwitchToFiber(original)` → returns to caller; `DeleteFiber` → no crash

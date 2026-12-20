@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-12-early-entropy-random-seed.md sources=include/kernel/entropy.h,src/kernel/entropy.c,src/boot/uefi/bootx64.c,src/kernel/main/boot_seed.c,include/kernel/seed_file.h,src/kernel/seed_file.c,include/kernel/csprng.h,src/kernel/entropy_registry.c,src/kernel/main/boot_interrupts.c,src/kernel/security/stack_canary.c,src/kernel/main.c reviewed=2026-09-28 order=12 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-12-early-entropy-random-seed.md sources=include/kernel/entropy.h,src/kernel/entropy.c,src/boot/uefi/bootx64.c,src/kernel/main/boot_seed.c,include/kernel/seed_file.h,src/kernel/seed_file.c,include/kernel/csprng.h,src/kernel/entropy_registry.c,src/kernel/main/boot_interrupts.c,src/kernel/security/stack_canary.c,src/kernel/main.c reviewed=2026-12-20 order=12 -->
 # Early Entropy and Random Seed Handoff
 
 ## What is it?

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md sources=Makefile,src/kernel/gdt.c,src/kernel/idt.c,src/kernel/isr_stubs.asm,src/kernel/smp/smp.c,src/kernel/sched/switch_context.asm,src/kernel/sched/syscall_entry.asm,include/kernel/barrier.h,include/kernel/sched/spinlock.h reviewed=2026-09-30 order=1 -->
+<!-- docs: covers=todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md sources=Makefile,src/kernel/gdt.c,src/kernel/idt.c,src/kernel/isr_stubs.asm,src/kernel/smp/smp.c,src/kernel/sched/switch_context.asm,src/kernel/sched/syscall_entry.asm,include/kernel/barrier.h,include/kernel/sched/spinlock.h reviewed=2026-12-20 order=1 -->
 # Architecture Abstraction Layer
 
 ## What is it?

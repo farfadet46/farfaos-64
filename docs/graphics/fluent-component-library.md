@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-19-fluent-component-library.md sources=src/desktop/controls.c,include/desktop/controls.h,docs/design/controls.md reviewed=2026-11-14 order=20 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-19-fluent-component-library.md sources=src/desktop/controls.c,include/desktop/controls.h,docs/design/controls.md reviewed=2026-12-20 order=20 -->
 # Fluent Component Library
 
 ## What is it?

@@ -388,7 +388,7 @@ FAT32 has a "dirty" bit (byte 0x41 in BPB, bit 0 of the word). If the OS crashed
   - `fat32_fsck.c:154` recurses into a directory's first cluster with no visited-check, so a cycle drives unbounded recursion and exhausts the stack.
 - [/] fsck BPB geometry validation before repair -> XREF: 05-storage-filesystems/TODO-04 §6 (item: "fsck BPB geometry validation")
   - `fat32_fsck.c:227` never checks that `fat_size_sectors` covers the cluster range, so a forged tiny-FAT BPB makes repair write data sectors as FAT.
-- [ ] Only the volume that wins X: gets fsck and the dirty mark; a duplicate "BlackBox" is left untouched.
+- [/] Only the volume that wins X: gets fsck and the dirty mark; a duplicate "BlackBox" is left untouched. BLOCKED on confirmed-mount gating in partition_mount_filesystems().
   - `partition_mount_filesystems()` (`src/kernel/fs/partition.c:840`) runs `fat32_run_fsck()` and `fat32_mark_dirty()` before `vfs_mount('X')`, so a second disk named "BlackBox" (a clone or removable drive) is repaired and left dirty even though its mount fails.
   - Work: take X: first (first candidate in scan order wins), log and skip a duplicate, and fsck and mark dirty only after a confirmed mount. Prototype: branch `stash/2026-06-16-todo24-markgood-gating` (its NTFS letter-skip half has already landed).
   - Done when a unit test with two "BlackBox" candidates shows the second volume's dirty bit and FAT unchanged.
@@ -496,7 +496,8 @@ Update cross-references across affected TODOs.
 
 - [x] `wer_prune_reports()` (`wer.c`) prunes `X:\Crash\WER\*.json` oldest-first beyond `MaxWerReports`, called from `boot_storage.c boot_phase2` (mount + the §10 `MinFreeMiB` low-space path)
 - [x] `WER_MAX_REPORTS`=64 in `wer.h`; registry-wiring to `HKLM\SYSTEM\BlackBox` shares the §10 `MaxBootSessions`/`MinFreeMiB` deferred follow-up
-- [x] Best-effort cap (batched oldest-first delete) once per boot at X: mount (Win11 `MaxArchiveCount` style) + the §10 low-space path; NOT after each WER write (ISR exception path -- VFS enum/delete compounds the §13 reentrancy risk, Codex design finding)
+- [x] Best-effort cap (batched oldest-first delete) once per boot at X: mount (Win11 `MaxArchiveCount` style) + the §10 low-space path; NOT after each WER write
+  - (ISR exception path -- VFS enum/delete compounds the §13 reentrancy risk, Codex design finding)
 - [x] `crash_recovery.log` is already bounded -- `klog_crash_write_to_disk` rewrites it `VFS_O_TRUNC` from the capped `s_recovered` ring each boot; `.dmp` rotation stays `02-kernel-core/TODO-27` §5-§8
 - [x] `wer_prune_reports` self-logs `"WER retention: pruned N old report(s) (cap M)"` when it prunes (the cleanup-log WER report)
 - [x] Commit: `"kernel: WER/crash-report retention in BlackBox partition cleanup"` (commit `9dfb2307`)

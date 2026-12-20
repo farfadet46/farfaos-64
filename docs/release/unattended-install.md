@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/15-installer-release/TODO-02-unattended-install.md sources=src/installer/.gitkeep,scripts/release/build-iso.sh,scripts/machines/run-qemu-kvm.sh,include/kernel/boot_info.h reviewed=2026-09-29 order=4 -->
+<!-- docs: covers=todo/15-installer-release/TODO-02-unattended-install.md sources=src/installer/.gitkeep,scripts/release/build-iso.sh,scripts/machines/run-qemu-kvm.sh,include/kernel/boot_info.h reviewed=2026-12-20 order=4 -->
 # Unattended Installation and Deployment
 
 ## What is it?

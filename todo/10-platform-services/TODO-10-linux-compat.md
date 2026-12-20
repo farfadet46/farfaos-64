@@ -153,7 +153,8 @@ Populate `linux_syscall_table[]`. All translations go through the fd table (§1)
 
 - [ ] `read(0)` → `fd_to_handle(fd)` → `ReadFile(handle, buf, count, &read, NULL)` → return bytes read or `-errno`
 - [ ] `write(1)` → `fd_to_handle(fd)` → `WriteFile(handle, buf, count, &written, NULL)` → return bytes written
-- [ ] `open(2, path, flags, mode)` → `linux_path_to_win32(path)` → `CreateFileA` with flags translated (`O_RDONLY`→`GENERIC_READ`, `O_WRONLY`→`GENERIC_WRITE`, `O_RDWR`→both, `O_CREAT`→`OPEN_ALWAYS`, `O_TRUNC`→`CREATE_ALWAYS`, `O_APPEND` → seek to end after open) → `fd_alloc(task, handle)` → return fd
+- [ ] `open(2, path, flags, mode)` → `linux_path_to_win32(path)` → `CreateFileA` with flags translated
+  - (`O_RDONLY`→`GENERIC_READ`, `O_WRONLY`→`GENERIC_WRITE`, `O_RDWR`→both, `O_CREAT`→`OPEN_ALWAYS`, `O_TRUNC`→`CREATE_ALWAYS`, `O_APPEND` → seek to end after open) → `fd_alloc(task, handle)` → return fd
 - [ ] `close(3)` → `fd_close(task, fd)`
 - [ ] `stat(4, path, buf)` / `lstat(6)` → `GetFileAttributesA` + `GetFileSize` → populate `struct stat` (`st_size`, `st_mode`, `st_mtime` from `GetFileTime`)
 - [ ] `fstat(5, fd, buf)` → `fd_to_handle(fd)` → same as `stat`
@@ -184,7 +185,8 @@ Populate `linux_syscall_table[]`. All translations go through the fd table (§1)
 **Memory:**
 
 - [ ] `brk(12, addr)` → if `addr == 0`: return `linux_brk_current`; if `addr > linux_brk_current`: `VirtualAlloc` the range → update `linux_brk_current`; return new brk
-- [ ] `mmap(9, addr, len, prot, flags, fd, off)` → `MAP_ANON|MAP_PRIVATE` → `VirtualAlloc(addr, len, MEM_COMMIT, PAGE_*)` at `addr` (or any if 0); `MAP_FIXED` → fail if `addr` unavailable; file-backed → `fd_to_handle` + `ReadFile` into allocated region
+- [ ] `mmap(9, addr, len, prot, flags, fd, off)` → `MAP_ANON|MAP_PRIVATE` → `VirtualAlloc(addr, len, MEM_COMMIT, PAGE_*)` at `addr` (or any if 0); `MAP_FIXED` → fail if `addr` unavailable; file-backed → `fd_to_handle` + `ReadFile`
+  - into allocated region
 - [ ] `munmap(11, addr, len)` → `VirtualFree(addr, len, MEM_RELEASE)`
 - [ ] `mprotect(10, addr, len, prot)` → `VirtualProtect(addr, len, page_prot_map[prot])`
 - [ ] `mremap(25)` → stub `-ENOSYS` (no remap needed for typical static apps)
@@ -262,7 +264,8 @@ Basic signal delivery for foreground process control. Full POSIX signal semantic
 
 - [ ] `rt_sigaction(13, sig, act, oldact, sigsetsize)` → if `act != NULL`: copy `sa_handler`, `sa_mask`, `sa_flags` into `task->linux_sighandlers[sig]`; if `oldact != NULL`: copy previous handler out; return 0
 - [ ] `rt_sigprocmask(14)` → store `sigset_t` in task; no actual blocking of kernel-level interrupts needed for static single-threaded apps; return 0
-- [ ] `SIGINT` delivery (signal 2): keyboard ISR detects Ctrl+C; if foreground task has `is_linux_elf=1` and `linux_sighandlers[SIGINT].handler_fn != SIG_DFL`: inject user-mode signal frame (push return address + signum, redirect RIP to handler); if `SIG_DFL`: terminate process
+- [ ] `SIGINT` delivery (signal 2): keyboard ISR detects Ctrl+C; if foreground task has `is_linux_elf=1` and `linux_sighandlers[SIGINT].handler_fn != SIG_DFL`: inject user-mode signal frame
+  - (push return address + signum, redirect RIP to handler); if `SIG_DFL`: terminate process
 - [ ] `SIGCHLD` (signal 17): when a child task exits: if parent has `is_linux_elf=1` and registered `SIGCHLD` handler: deliver signal (wake parent if waiting in `waitpid`)
 - [ ] `SIGKILL` (signal 9) and `SIGTERM` (signal 15) via `kill(62, pid, sig)` → `TerminateProcess(OpenProcess(pid))` for SIGKILL; deliver via signal frame for SIGTERM
 - [ ] `waitpid(61, pid, status, options)` → block on child task exit; populate `*status` with exit code in `WIFEXITED` format

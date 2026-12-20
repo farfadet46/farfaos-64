@@ -134,7 +134,8 @@ xxHash64 per-4KiB block at write time. In-memory `dedupe_ht` rebuilt on mount. C
 - [ ] `ixfs_dedup_ht_init(vol)`: `kmalloc(DEDUP_HT_SIZE * sizeof(dedup_entry_t*))`; insert existing allocated blocks on mount (`ixfs_dedup_rebuild()`)
 - [ ] `ixfs_dedup_lookup(vol, xxhash, buf)` → probe `dedupe_ht[xxhash % HT_SIZE]`; for each chain entry with matching hash: `memcmp` confirm; return block_num or 0
 - [ ] `ixfs_dedup_insert(vol, xxhash, block_num)` → insert into hash table
-- [ ] Write path in `ixfs_alloc_block()` (after compression, if enabled): compute `xxhash64(buf, 4096)`; call `ixfs_dedup_lookup()`; on match: `ixfs_refcount_inc(existing_block)`; skip disk write; update extent to point at existing block; free the newly allocated block
+- [ ] Write path in `ixfs_alloc_block()` (after compression, if enabled): compute `xxhash64(buf, 4096)`; call `ixfs_dedup_lookup()`; on match: `ixfs_refcount_inc(existing_block)`; skip disk write; update extent to point at existing block;
+  - free the newly allocated block
 - [ ] `ixfs_dedup_remove(vol, block_num)` → called on block free; remove from hash table
 - [ ] Unmount log: `[IXFS] Dedup: %llu blocks deduped, %llu blocks saved, ratio %.1f:1`
 - [ ] Enabled gate: check `vol->sb.s_total_blocks * IXFS_BLOCK_SIZE >= 1 GiB`; else skip dedup silently
@@ -149,7 +150,8 @@ xxHash64 per-4KiB block at write time. In-memory `dedupe_ht` rebuilt on mount. C
 > [!NOTE]
 > Reflink = copy-on-write clone at inode granularity. The new inode gets an identical copy of the source's extent list; the physical blocks are shared. Every shared block's refcount is incremented (using the existing CoW refcount table). A write to either file triggers `ixfs_cow_block()` for the specific block being written, creating an independent copy. Reflink time is O(N extents), not O(file size) -- for a 1 GiB file with 2 extents, reflink takes ~microseconds. `CopyFileW` on same-volume IXFS source and destination: detect via drive letter and call `ixfs_reflink()` instead of the byte-copy loop.
 
-- [ ] `ixfs_reflink(vol, src_inode_num, dst_dir_inode, dst_name)`: create new inode; copy `i_extents[]` and `i_extent_count` from source; for each extent block: `ixfs_refcount_inc(block)`; journal both the new inode and refcount increments; set `dst->i_size = src->i_size`; add dir entry; return dst inode number
+- [ ] `ixfs_reflink(vol, src_inode_num, dst_dir_inode, dst_name)`: create new inode; copy `i_extents[]` and `i_extent_count` from source; for each extent block: `ixfs_refcount_inc(block)`; journal both the new inode and refcount increments;
+  - set `dst->i_size = src->i_size`; add dir entry; return dst inode number
 - [ ] `CopyFileW` same-volume detection: in `fileops.c`, if `src_letter == dst_letter` and `vfs_probe_type(src_letter) == FS_IXFS`: call `ixfs_reflink()` → return TRUE; else fall through to existing byte-copy loop
 - [ ] Verify `ixfs_cow_block()` fires correctly when either the original or clone is written (CoW already implemented in `ixfs_cow.c`)
 - [ ] `ixfs_stat()` must not double-count shared blocks -- `actual_blocks` should count only blocks where refcount == 1 (exclusively owned)
@@ -182,7 +184,8 @@ xxHash64 per-4KiB block at write time. In-memory `dedupe_ht` rebuilt on mount. C
 > [!NOTE]
 > Growth-only (shrink requires data relocation -- deferred). Steps: (1) validate `new_total_blocks > vol->sb.s_total_blocks`; (2) extend the block bitmap by writing new bitmap blocks at their calculated location (beyond current volume end); (3) update `s_total_blocks`, `s_free_blocks += delta`, `s_bitmap_blocks` in the superblock in a journal transaction; (4) recalculate block group descriptors (`ixfs_init_groups(vol)`); (5) flush superblock + new bitmap blocks + checksum of new blocks; (6) log and return. The underlying block device must already present the larger size (verified via `blkdev_capacity(dev)`).
 
-- [ ] `ixfs_grow(vol, new_total_blocks)`: validate new size > current; compute new bitmap size; allocate and zero new bitmap blocks via `ixfs_write_block()`; journal superblock update; call `ixfs_init_groups(vol)` to update group descriptors; flush; log `[IXFS] Volume grown: %llu → %llu blocks`
+- [ ] `ixfs_grow(vol, new_total_blocks)`: validate new size > current; compute new bitmap size; allocate and zero new bitmap blocks via `ixfs_write_block()`; journal superblock update; call `ixfs_init_groups(vol)` to update group
+  - descriptors; flush; log `[IXFS] Volume grown: %llu → %llu blocks`
 - [ ] Verify `blkdev_capacity(dev) >= new_total_blocks * IXFS_BLOCK_SIZE / 512` before starting
 - [ ] Disk Manager "Extend Volume" right-click: calls `ixfs_grow(vol, new_size_in_blocks)`; shows progress and result
 - [ ] `diskpart extend fs=ixfs size=<MB>` shell: calls `ixfs_grow()`
@@ -217,7 +220,8 @@ Configurable interval + retention policy. Prune oldest automatically. Wire to Ex
 - [ ] `ixfs_snapshot_sched_init(vol)`: read interval from Registry; start kernel timer; register `ixfs_snapshot_auto_tick()` callback
 - [ ] `ixfs_snapshot_auto_tick()`: generate `auto_YYYYMMDD_HHMMSS` name; call `ixfs_snapshot_create(name)`; call `ixfs_snapshot_prune(vol)` to enforce retention
 - [ ] `ixfs_snapshot_prune(vol)`: call `ixfs_snapshot_list()` to get all snapshots; separate `auto_*` from manual; bucket by age; delete oldest exceeding each bucket limit
-- [ ] Explorer "Previous Versions" tab: on file Properties → Previous Versions tab: query `ixfs_snapshot_list()`; for each snapshot containing the file: list entry with date/time; "Restore" button → `ixfs_snapshot_restore(name)` + VFS re-read; "Open" → mount snapshot as read-only temporary drive letter
+- [ ] Explorer "Previous Versions" tab: on file Properties → Previous Versions tab: query `ixfs_snapshot_list()`; for each snapshot containing the file: list entry with date/time; "Restore" button → `ixfs_snapshot_restore(name)` + VFS
+  - re-read; "Open" → mount snapshot as read-only temporary drive letter
 - [ ] Log: `[IXFS] Auto-snapshot created: %s`; `[IXFS] Snapshot pruned: %s (retention policy)`
 - [ ] Commit: `"ixfs: auto snapshots -- scheduled create, retention 24h/7d/4w, prune, Explorer Previous Versions"`
 
@@ -284,7 +288,8 @@ Multi-device IXFS volume with SSD fast tier + HDD capacity tier. Background prom
 
 - [ ] Superblock: add `s_tier_count` + `s_tier_devices[4]`; update `ixfs_format_v3()` to accept tier configuration
 - [ ] `ixfs_alloc_block_tiered(vol, inode)`: if `inode->i_tier_id == TIER_SSD`: allocate from SSD range; else allocate from HDD range; fall through to HDD if SSD full
-- [ ] Background tier thread (SCHED_IDLE): scan inode table; check `i_access_count` and `i_tier_id`; promote hot files (`count > threshold`), demote cold files (`count == 0` for N days); use `ixfs_defrag_file()` block-copy mechanism to migrate; journal; update `i_tier_id`
+- [ ] Background tier thread (SCHED_IDLE): scan inode table; check `i_access_count` and `i_tier_id`; promote hot files (`count > threshold`), demote cold files (`count == 0` for N days); use `ixfs_defrag_file()` block-copy mechanism to
+  - migrate; journal; update `i_tier_id`
 - [ ] `i_access_count` increment: in `ixfs_read_block()` and `ixfs_write_block()`: `inode->i_access_count = min(65535, inode->i_access_count + 1)` (update periodically, not per-I/O)
 - [ ] `i_access_count` decay: midnight kernel timer: for each mounted IXFS volume, walk inodes; `i_access_count >>= 1`
 - [ ] Registry thresholds: `HKLM\SYSTEM\Storage\IXFS\TierPromoteThreshold` (default 100); `TierDemoteDays` (default 7)
@@ -303,7 +308,8 @@ Disk Manager panel with superblock health, journal state, checksum failures, fra
 > `ixfs_health_report_t`: `uint8_t superblock_ok`; `uint8_t backup_superblock_ok`; `uint8_t journal_clean`; `uint32_t checksum_failures`; `uint32_t self_heal_count`; `float fragmentation_pct` (avg extents per file / 2.0, capped at 100%); `uint32_t snapshot_count`; `uint64_t oldest_snapshot_age_s`; `float dedup_ratio`; `uint32_t encrypted_file_count`; `uint8_t tier_count`; `uint8_t health_score` (0=Critical, 1=NeedsAttention, 2=Healthy). Health score: Critical if `!superblock_ok`; NeedsAttention if `checksum_failures > 0 || fragmentation_pct > 50`; else Healthy.
 
 - [ ] `ixfs_health_query(vol, report)`: populate `ixfs_health_report_t` from live vol fields + cached stats
-- [ ] Disk Manager panel: top status line `● Healthy / ⚠ Needs Attention / ✖ Critical` with colour; stats grid; one-click actions: "Scrub" → `ixfs_scrub()`; "Defragment" → `ixfs_defrag_file()` all; "Create Snapshot" → `ixfs_snapshot_create(manual_name)`; "Repair" → attempt superblock restore + journal replay
+- [ ] Disk Manager panel: top status line `● Healthy / ⚠ Needs Attention / ✖ Critical` with colour; stats grid; one-click actions: "Scrub" → `ixfs_scrub()`; "Defragment" → `ixfs_defrag_file()` all; "Create Snapshot" →
+  - `ixfs_snapshot_create(manual_name)`; "Repair" → attempt superblock restore + journal replay
 - [ ] Auto-refresh: panel polls `ixfs_health_query()` every 10 s; update displayed values
 - [ ] AHCI SMART integration: if `blkdev_smart_query(dev)` available (TODO-01 §5): show temperature + reallocated sector count in the panel
 - [ ] Commit: `"desktop: IXFS volume health dashboard -- stats, health score, one-click scrub/defrag/snapshot/repair"`

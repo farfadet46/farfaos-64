@@ -254,7 +254,8 @@ Port TinyGL (~5 K lines, zlib license) to render to the FarfaOS 64 framebuffer. 
 - [ ] Obtain TinyGL source (`github.com/C-Chads/tinygl` or similar zlib-licensed fork)
 - [ ] Replace platform I/O: `malloc`/`free` → `kmalloc`/`kfree`; `memcpy`/`memset` → kernel versions
 - [ ] Framebuffer target: `glFlush()` → `gfx_blit(tinygl_color_buf, x, y, w, h)` to compositor surface
-- [ ] Create `include/gl/gl.h`: subset of OpenGL 1.1 -- `glBegin`/`glEnd`, `glVertex3f`, `glColor3f`, `glTexImage2D`, `glBindTexture`, `glEnable`/`glDisable`, `glMatrixMode`, `glLoadIdentity`, `glTranslatef`, `glRotatef`, `glScalef`, `glFrustum`, `glOrtho`, `glViewport`, `glClear`, `glClearColor`, `glFlush`
+- [ ] Create `include/gl/gl.h`: subset of OpenGL 1.1 -- `glBegin`/`glEnd`, `glVertex3f`, `glColor3f`, `glTexImage2D`, `glBindTexture`, `glEnable`/`glDisable`, `glMatrixMode`, `glLoadIdentity`, `glTranslatef`, `glRotatef`, `glScalef`,
+  - `glFrustum`, `glOrtho`, `glViewport`, `glClear`, `glClearColor`, `glFlush`
 - [ ] Z-buffer: 16-bit or 32-bit float depth buffer allocated via `vmm_alloc_user()` or `kmalloc`
 - [ ] `gl_init(width, height)` → allocate color + depth buffers; set default viewport
 - [ ] Test: rotating textured cube at 30+ FPS in QEMU (software rasterizer expected to be slow)

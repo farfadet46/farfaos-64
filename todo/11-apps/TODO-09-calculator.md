@@ -161,5 +161,6 @@ Run `bash scripts/build.sh run` for each verification step.
 - [ ] **Memory:** enter `100`; `MS`; compute `200 + 300 =`; `MR` → display shows `100`; `M+` → memory = `600`; `MC` → M indicator disappears
 - [ ] **History:** after 3 calculations, `[⌛]` opens history panel; panel shows all 3; click latest result → clipboard contains that value; oldest entry visible after 21+ calculations
 - [ ] **Scientific:** switch to Scientific; window widens; `sin(30 DEG)` → `0.5`; `cos(0)` → `1`; `tan(45 DEG)` → `1`; switch to RAD; `sin(π/6)` → `0.5`; `log(100)` → `2`; `10^3` → `1000`; `5 n!` → `120`
-- [ ] **Programmer:** switch to Programmer; enter `255`; all 4 bases show `FF / 255 / 377 / 1111 1111`; select BYTE → value clamped to 0–255; enter `A` in HEX → decimal shows `10`; `15 AND 6 =` → `6`; `15 XOR 9 =` → `6`; click a bit in bit-flip display → toggles all base displays
+- [ ] **Programmer:** switch to Programmer; enter `255`; all 4 bases show `FF / 255 / 377 / 1111 1111`; select BYTE → value clamped to 0–255; enter `A` in HEX → decimal shows `10`; `15 AND 6 =` → `6`; `15 XOR 9 =` → `6`; click a
+  - bit in bit-flip display → toggles all base displays
 - [ ] Commit: `"apps: Calculator -- standard/scientific/programmer modes, memory, history, kmath additions"`

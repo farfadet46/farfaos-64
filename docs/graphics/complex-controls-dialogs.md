@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-06-widget-dialogs.md sources=src/desktop/controls.c,include/desktop/controls.h,include/icon_store.h,include/kernel/sched/syscall.h reviewed=2026-09-29 order=6 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-06-widget-dialogs.md sources=src/desktop/controls.c,include/desktop/controls.h,include/icon_store.h,include/kernel/sched/syscall.h reviewed=2026-12-20 order=6 -->
 # Complex Controls and Dialogs
 
 ## What is it?

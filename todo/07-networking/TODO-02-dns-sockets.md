@@ -163,7 +163,8 @@ Per-process socket fd table (64 entries). `socket(AF_INET, SOCK_STREAM/SOCK_DGRA
 - [ ] `kern_getsockopt(fd, level, optname, optval_out, &optlen_out)`: reverse of above
 - [ ] Add the 12 socket syscalls listed above to `syscall.h` at the next free numbers (1-26 and 33-48 are taken), or as SSDT services if this section decides so
 - [ ] Dispatch in `syscall.c`: 12 new `case` entries; validate fd range; call `kern_*()` functions; marshal return value
-- [ ] `user/lib/socket.c`: `socket()`, `connect()`, `send()`, `recv()`, `bind()`, `listen()`, `accept()`, `close()` -- each a single `syscall(SYS_*, ...)` inline; `getaddrinfo(hostname, service, hints, &res)` wraps `SYS_DNS` + fills `addrinfo` struct; `htons()`/`ntohs()`/`htonl()`/`ntohl()` inline byte-swap helpers
+- [ ] `user/lib/socket.c`: `socket()`, `connect()`, `send()`, `recv()`, `bind()`, `listen()`, `accept()`, `close()` -- each a single `syscall(SYS_*, ...)` inline; `getaddrinfo(hostname, service, hints, &res)` wraps `SYS_DNS` + fills
+  - `addrinfo` struct; `htons()`/`ntohs()`/`htonl()`/`ntohl()` inline byte-swap helpers
 - [ ] `user/include/socket.h`: `AF_INET`, `SOCK_STREAM`, `SOCK_DGRAM`, `SOL_SOCKET`, `SO_*`, `struct sockaddr_in { sin_family, sin_port, sin_addr }`, `struct addrinfo { ai_family, ai_socktype, ai_addr, ai_addrlen, *ai_next }`
 - [ ] Commit: `"net/socket: setsockopt/getsockopt, socket syscalls, user/lib/socket.c wrappers, getaddrinfo"`
 

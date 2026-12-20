@@ -113,7 +113,8 @@ title: "TODO-03 -- Kernel Embedded Libraries"
 - [x] BSD safe: `strlcpy`, `strlcat` -- always NUL-terminate
 - [x] Removed duplicate weak symbols from `image.c` and `stb_truetype_impl.c`; updated `freestanding/string.h` to redirect to `libc/string.h`
 
-- [x] `int vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)` -- full implementation with: `%d`/`%i`, `%u`, `%x`/`%X`, `%o`, `%s`, `%c`, `%p`, `%%`, length modifiers (`l`/`ll`/`h`/`hh`/`z`), width, precision (`.*`), zero-padding, left-align (`-`), sign flags (`+`/` `). Returns total chars that *would* have been written.
+- [x] `int vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)` -- full implementation with: `%d`/`%i`, `%u`, `%x`/`%X`, `%o`, `%s`, `%c`, `%p`, `%%`, length modifiers (`l`/`ll`/`h`/`hh`/`z`), width, precision (`.*`),
+  - zero-padding, left-align (`-`), sign flags (`+`/` `). Returns total chars that *would* have been written.
 - [x] `int snprintf(char *buf, size_t size, const char *fmt, ...)` -- thin varargs wrapper
 - [ ] Update `panic.c` to use `snprintf`
       - Reopened 2026-11-07: its only blocker was "once the boot path stops changing", which never clears. It is dedup with no functional gain, so keep the panic path allocation-free and take the hand-rolled formatter out only with a test proving the same output.
@@ -360,7 +361,8 @@ One kernel-owned checksum + codec layer so subsystems stop hand-rolling incompat
 - [x] `include/kernel/kchecksum.h` dispatch header; migrated `ixfs_crc32c`, `entropy_crc32c`, registry `hive_crc32` to byte-identical wrappers (on-disk checksums unchanged); GPT + bootloader mirrors keep local copies.
 - [x] `base64_encode`/`base64_decode` (strict + MIME modes, padding-validated, bounds-checked, `-1` on overflow/invalid, `KCODEC_INT_MAX` guards) in `include/kernel/kcodec.h` + `src/kernel/kcodec.c`.
 - [x] `hex_encode`/`hex_decode` (decode accepts lower+upper, rejects odd-length/invalid) for registry `.reg`, PEM/TLS, PDF ASCIIHex.
-- [/] Canonical codec API shipped; consumer migration deferred until consumers exist (PEM gated on §7; SSH/SMTP/MIME owned by 07-networking). -> XREF: 02-kernel-core/TODO-03 §7 (item: "Clone Mbed TLS 3.x source into `src/libs/mbedtls/`" at line 307)
+- [/] Canonical codec API shipped; consumer migration deferred until consumers exist (PEM gated on §7; SSH/SMTP/MIME owned by 07-networking). -> XREF: 02-kernel-core/TODO-03 §7
+  - (item: "Clone Mbed TLS 3.x source into `src/libs/mbedtls/`" at line 307)
 - [x] Commit: `"libs: kernel checksum (CRC32/CRC32C) + base64/hex codec dispatch"`
 
 **Test checkpoint:** `kcrc32("123456789",9) == 0xCBF43926` (IEEE vector); `kcrc32c("123456789",9) == 0xE3069283` (Castagnoli vector) on BOTH the SSE4.2 path and the table fallback; base64 round-trips RFC 4648 vectors and rejects bad padding; hex round-trips and rejects odd-length/invalid input. Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.

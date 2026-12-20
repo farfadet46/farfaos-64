@@ -52,7 +52,8 @@ title: "TODO-14 -- Desktop Test Late-Phase Harness and Artifact Bundle"
 
 Adds a late-phase test category (`TEST_CAT_DESKTOP_LATE` or a "late" tag on `TEST_CAT_DESKTOP`) that runs AFTER `boot_desktop.c` finishes `terminal_open()` + `wm_create_window()` but before the shell prompts the user. Unblocks the cmd.exe roundtrip test that `TODO-05 §5` had to leave as `TEST_PENDING` and every §15 item that needs a writable VFS or a live compositor.
 
-- [ ] Decide harness shape: (a) new `TEST_CAT_DESKTOP_LATE` category dispatched from `src/kernel/main/boot_desktop.c` after compositor init, (b) second pass of existing `TEST_CAT_DESKTOP` filtered by a "late" tag on each suite, (c) host-driver pattern where `scripts/test-desktop.sh` injects input via `qemu-input.sh sendstring` and reads back through a debug syscall. Pick one; document the trade-off in the commit message.
+- [ ] Decide harness shape: (a) new `TEST_CAT_DESKTOP_LATE` category dispatched from `src/kernel/main/boot_desktop.c` after compositor init, (b) second pass of existing `TEST_CAT_DESKTOP` filtered by a "late" tag on each suite, (c)
+  - host-driver pattern where `scripts/test-desktop.sh` injects input via `qemu-input.sh sendstring` and reads back through a debug syscall. Pick one; document the trade-off in the commit message.
 - [ ] Implement the dispatch site: whichever approach, the late test run must execute with the compositor running, the keyboard IRQ path live, and `vfs_open("X:\\test-artifacts\\<test>\\...")` able to succeed.
 - [ ] Add the real cmd.exe `dir` roundtrip to the late category; assert `terminal_get_buffer()` contains the echoed `dir` + at least one directory entry within 500 ms of Enter injection.
   - It complements the passing synthesized case `test_terminal_dir_roundtrip_synthesized` in `src/kernel/test/test_desktop.c`, which feeds its own echo because the shell is not running in the test phase.
@@ -66,12 +67,15 @@ Adds a late-phase test category (`TEST_CAT_DESKTOP_LATE` or a "late" tag on `TES
 
 Consumers of `§1`: when a late-phase test asserts-fails, write a forensic bundle so CI artifact upload (TODO-05 §15, already wired) has something to pick up.
 
-- [ ] `test_desktop_capture_on_fail(const char *test_name)` in `src/kernel/test/test_desktop.c` (or a new `test_artifact.c`) that writes `screen.png` (from `fb_snapshot()` with §4's read-side sync), `serial.log` (from the klog ring tail), `etw.bin` (dump of active ETW sessions), and `wm.json` (from `wm_get_window_count` + per-window rect + focus + pending close queue) into `X:\test-artifacts\<test_name>\`. Called from the `TEST_ASSERT_*` fail path when the current suite is a late-category `TEST_CAT_DESKTOP*` suite.
+- [ ] `test_desktop_capture_on_fail(const char *test_name)` in `src/kernel/test/test_desktop.c` (or a new `test_artifact.c`) that writes `screen.png` (from `fb_snapshot()` with §4's read-side sync), `serial.log` (from the klog ring tail),
+  - `etw.bin` (dump of active ETW sessions), and `wm.json` (from `wm_get_window_count` + per-window rect + focus + pending close queue) into `X:\test-artifacts\<test_name>\`. Called from the `TEST_ASSERT_*` fail path when the current suite
+  - is a late-category `TEST_CAT_DESKTOP*` suite.
 - [ ] Local retention: keep the most recent 10 failure bundles. On a new failure, if `build/test-artifacts/` has >= 10 entries, delete the oldest. Deterministic ordering by bundle mtime; ties broken by name.
 - [ ] Re-running a previously-failed test replaces its prior bundle rather than appending: `vfs_rmdir("X:\\test-artifacts\\<test>")` (recursive) before the first write of the current run.
 - [ ] PNG encoder: the kernel has no libpng. Ship a minimal PNG writer (deflate + CRC32 + IHDR/IDAT/IEND) under `src/kernel/test/png_write.c` or reuse miniz's deflate (already vendored for TODO-04 ZIP). Filter 0, 24-bit RGB, no interlacing.
 - [ ] ETW dump format: concatenate active-session ring contents in the same on-wire event layout the `etw_emit_kernel_event()` writer produces; consumers re-parse per `include/kernel/etw.h` schema.
-- [ ] `wm.json` schema: `{"windows":[{"handle":N,"title":"...","rect":{x,y,w,h},"focused":bool}], "pending_close":[handle,...]}`. Freestanding JSON encoder already exists in `src/kernel/test/input_record.c` (TODO-05 §11); factor it into `kernel/test/json_write.h` when this section lands if the surface grows.
+- [ ] `wm.json` schema: `{"windows":[{"handle":N,"title":"...","rect":{x,y,w,h},"focused":bool}], "pending_close":[handle,...]}`. Freestanding JSON encoder already exists in `src/kernel/test/input_record.c` (TODO-05 §11); factor it into
+  - `kernel/test/json_write.h` when this section lands if the surface grows.
 - [ ] Commit: `"test: failure capture hook + retention + replace semantics"`
 
 **Test checkpoint:** Force-fail a canary late-phase test; `build/test-artifacts/<canary>/` contains all 4 files. Re-run the same failing test: only the second run's bundle is present. Run 11 distinct failures: the oldest bundle is gone, 10 remain.
@@ -98,9 +102,11 @@ TODO-05 §11 ships the in-memory record + replay surface. The sample traces that
 
 TODO-05 §1 (`fb_snapshot`) and §5 (`terminal_get_buffer`) document a single-threaded / quiesced-caller contract because §15's capture hook is the first caller that runs under an active compositor. Harden both so the capture hook gets non-torn snapshots.
 
-- [ ] `fb_snapshot()` read-side sync in `src/kernel/drivers/framebuffer.c`: add a read-side mutex (or a compositor flush barrier) that `fb_blit` / `fb_put_pixel` / `spinner_advance` honor. Prefer seqlock if readers vastly outnumber writers. Drop the "single-threaded or quiesced caller" caveat in `include/kernel/drivers/framebuffer.h` once the sync is in place.
+- [ ] `fb_snapshot()` read-side sync in `src/kernel/drivers/framebuffer.c`: add a read-side mutex (or a compositor flush barrier) that `fb_blit` / `fb_put_pixel` / `spinner_advance` honor. Prefer seqlock if readers vastly outnumber writers.
+  - Drop the "single-threaded or quiesced caller" caveat in `include/kernel/drivers/framebuffer.h` once the sync is in place.
 - [ ] `terminal_get_buffer()` + `terminal_buffer_contains()` read-side barrier in `src/desktop/terminal.c`: same seqlock-or-mutex choice, honored by every `terminal_putchar` / `terminal_puts` writer. Drop the caveat in `include/desktop/terminal.h`.
-- [ ] Regression test: under §1's late harness, start a background compositor stress (invalidate 60 times/s) and a background terminal writer (emit 1000 chars/s); call `fb_snapshot()` and `terminal_get_buffer()` 100 times each; assert no caller observes a buffer whose rows cross the torn boundary (i.e., every snapshot is a consistent point-in-time copy).
+- [ ] Regression test: under §1's late harness, start a background compositor stress (invalidate 60 times/s) and a background terminal writer (emit 1000 chars/s); call `fb_snapshot()` and `terminal_get_buffer()` 100 times each; assert no
+  - caller observes a buffer whose rows cross the torn boundary (i.e., every snapshot is a consistent point-in-time copy).
 - [ ] Commit: `"test: fb_snapshot + terminal_get_buffer read-side sync"`
 
 **Test checkpoint:** 100 concurrent-read snapshots under stress are internally consistent (no cross-frame mixing). Frame-stats `frames_dropped` still stays within TODO-05 §10's budget (<= 2 per animation sequence) during the stress loop.
@@ -128,11 +134,18 @@ Unblocks TODO-05 §13's 5 pending matrix cells. ~1500 LOC of VirtIO 1.2 GPU impl
 
 TODO-05 §10 shipped the kernel-side counters + `wm_get_frame_stats()` reader. This section wires it into the Ob namespace so user-mode tools (task manager, future graphs app) can read it without a syscall.
 
-- [x] Shipped a first-time pseudo-file infrastructure: `ObpInfoFileType` + `OB_INFO_FILE` body + `ob_info_file_register` / `ob_info_file_open_handle` / `ob_info_file_read` in `include/kernel/ob/ob_info_file.h` + `src/kernel/ob/ob_info_file.c`. Read callback signature is `int32_t read_fn(uint8_t *buf, uint32_t size, uint32_t offset)`; the shared read path clamps to the declared file size and returns 0 on EOF.
-- [x] `\ObjectManager` namespace directory created in `ob_ns_init` alongside `\Device` / `\KernelObjects` / `\DosDevices` / `\BaseNamedObjects`. FrameStats registers via `wm_framestats_register_info_file()` from `wm_init()` (`src/desktop/wm.c`). Read callback takes a seqlock-coherent `wm_get_frame_stats()` snapshot and memcpy-slices the requested window into the caller buffer.
-- [x] Schema pinned in `include/kernel/etw.h`: `ETW_WM_FRAME_STATS_LAYOUT_VERSION=1` + `ETW_WM_FRAME_STATS_SIZE=48` + a prose field-offset table. `_Static_assert(sizeof(struct wm_frame_stats) == ETW_WM_FRAME_STATS_SIZE, ...)` in `src/desktop/wm.c` catches any future struct-layout drift at compile time.
-- [x] Kernel-side unit tests in `src/kernel/test/test_ob.c` (2 new suites, +20 assertions): `OB: info-file register+read` (duplicate-register guard, null-arg rejection, full 64-byte deterministic pattern roundtrip, partial read at offset, EOF semantics at offset==size and past size, clamping to remaining bytes, bad handle, null buf, unknown name) + `OB: \ObjectManager\FrameStats pseudo-file` (schema size lock-step, pseudo-file read byte-identical to `wm_get_frame_stats()` direct snapshot, EOF at offset == size). Both tests unlink their registered info files via `ObMakeTemporaryObject` + `ObpRemoveFromDirectory` so the per-suite leak tracker sees balanced closes.
-- [x] User-mode `CreateFile("\\?\ObjectManager\FrameStats")` path is deferred to a later section: the NT-path -> Ob-namespace routing in NtOpenFile + NtReadFile is a cross-subsystem addition larger than this scope. Kernel-side API (`ob_info_file_open_handle` + `ob_info_file_read`) fully exercises the pseudo-file surface today; the NT routing plugs into the same primitives without changing them.
+- [x] Shipped a first-time pseudo-file infrastructure: `ObpInfoFileType` + `OB_INFO_FILE` body + `ob_info_file_register` / `ob_info_file_open_handle` / `ob_info_file_read` in `include/kernel/ob/ob_info_file.h` +
+  - `src/kernel/ob/ob_info_file.c`. Read callback signature is `int32_t read_fn(uint8_t *buf, uint32_t size, uint32_t offset)`; the shared read path clamps to the declared file size and returns 0 on EOF.
+- [x] `\ObjectManager` namespace directory created in `ob_ns_init` alongside `\Device` / `\KernelObjects` / `\DosDevices` / `\BaseNamedObjects`. FrameStats registers via `wm_framestats_register_info_file()` from `wm_init()`
+  - (`src/desktop/wm.c`). Read callback takes a seqlock-coherent `wm_get_frame_stats()` snapshot and memcpy-slices the requested window into the caller buffer.
+- [x] Schema pinned in `include/kernel/etw.h`: `ETW_WM_FRAME_STATS_LAYOUT_VERSION=1` + `ETW_WM_FRAME_STATS_SIZE=48` + a prose field-offset table. `_Static_assert(sizeof(struct wm_frame_stats) == ETW_WM_FRAME_STATS_SIZE, ...)` in
+  - `src/desktop/wm.c` catches any future struct-layout drift at compile time.
+- [x] Kernel-side unit tests in `src/kernel/test/test_ob.c` (2 new suites, +20 assertions): `OB: info-file register+read`
+  - (duplicate-register guard, null-arg rejection, full 64-byte deterministic pattern roundtrip, partial read at offset, EOF semantics at offset==size and past size, clamping to remaining bytes, bad handle, null buf, unknown name) +
+  - `OB: \ObjectManager\FrameStats pseudo-file` (schema size lock-step, pseudo-file read byte-identical to `wm_get_frame_stats()` direct snapshot, EOF at offset == size). Both tests unlink their registered info files via
+  - `ObMakeTemporaryObject` + `ObpRemoveFromDirectory` so the per-suite leak tracker sees balanced closes.
+- [x] User-mode `CreateFile("\\?\ObjectManager\FrameStats")` path is deferred to a later section: the NT-path -> Ob-namespace routing in NtOpenFile + NtReadFile is a cross-subsystem addition larger than this scope. Kernel-side API
+  - (`ob_info_file_open_handle` + `ob_info_file_read`) fully exercises the pseudo-file surface today; the NT routing plugs into the same primitives without changing them.
 - [x] Commit: `"ob: expose \\ObjectManager\\FrameStats pseudo-file"`
 
 **Test checkpoint:** Kernel test phase: `OB: info-file register+read` (20 assertions) + `OB: \ObjectManager\FrameStats pseudo-file` (4 assertions) both PASS with 0 leaked bytes. `wm_framestats_register_info_file` is idempotent so wm_init's registration at boot phase 3 does not race with any test-time registration. `_Static_assert` in `wm.c` enforces the etw.h schema pin at compile time.
@@ -153,10 +166,14 @@ TODO-05 §10 shipped the kernel-side counters + `wm_get_frame_stats()` reader. T
 
 `scripts/test-desktop.sh` and manual `-Monitor` consumers of `scripts/machines/run-qemu.ps1` bind the QEMU HMP monitor to `127.0.0.1:<port>` with `server,nowait`. On a shared Linux / WSL host, any local user can connect and issue `quit` or `screendump`. Migrate to UNIX sockets on Linux.
 
-- [x] `scripts/qemu-screenshot.sh`: `--socket <path>` flag + `QEMU_MONITOR_SOCKET` env var. When set, transport switches to `nc -U <path>` and the script verifies the socket exists before piping the `screendump` command. Path is positional-arg-order independent.
-- [x] `scripts/machines/run-qemu.ps1`: `-MonitorSocket <path>` switch. When set, emits `-monitor unix:<path>,server,nowait` instead of the telnet TCP form. Auto-enables `-Monitor` (matches the existing `-MonitorPort` UX). Documented as Linux/WSL-only because Windows-native QEMU's UNIX-socket support across the WSL boundary is flaky; Windows keeps TCP by default.
-- [x] `scripts/test-desktop.sh`: `uname -s` gates transport selection. `Linux` / `Darwin` -> UNIX socket at `/tmp/qemu-mon-desktop-smoke-$$.sock` (per-PID, no collision); anything else -> TCP fallback. `DESKTOP_MONITOR_TCP=1` forces TCP for debugging. Cleanup trap removes the socket on EXIT/INT/TERM even if QEMU already cleaned its end.
-- [x] Socket path convention: `/tmp/qemu-mon-<role>-$$.sock` (test-desktop.sh uses `desktop-smoke` for `<role>`). QEMU creates with the invoking user's uid + 0600 by default, so other local users cannot connect; the trap-based cleanup prevents stale sockets.
+- [x] `scripts/qemu-screenshot.sh`: `--socket <path>` flag + `QEMU_MONITOR_SOCKET` env var. When set, transport switches to `nc -U <path>` and the script verifies the socket exists before piping the `screendump` command. Path is
+  - positional-arg-order independent.
+- [x] `scripts/machines/run-qemu.ps1`: `-MonitorSocket <path>` switch. When set, emits `-monitor unix:<path>,server,nowait` instead of the telnet TCP form. Auto-enables `-Monitor` (matches the existing `-MonitorPort` UX). Documented as
+  - Linux/WSL-only because Windows-native QEMU's UNIX-socket support across the WSL boundary is flaky; Windows keeps TCP by default.
+- [x] `scripts/test-desktop.sh`: `uname -s` gates transport selection. `Linux` / `Darwin` -> UNIX socket at `/tmp/qemu-mon-desktop-smoke-$$.sock` (per-PID, no collision); anything else -> TCP fallback. `DESKTOP_MONITOR_TCP=1` forces TCP for
+  - debugging. Cleanup trap removes the socket on EXIT/INT/TERM even if QEMU already cleaned its end.
+- [x] Socket path convention: `/tmp/qemu-mon-<role>-$$.sock` (test-desktop.sh uses `desktop-smoke` for `<role>`). QEMU creates with the invoking user's uid + 0600 by default, so other local users cannot connect; the trap-based cleanup
+  - prevents stale sockets.
 - [x] Commit: `"scripts: qemu hmp monitor via unix socket on linux hosts"`
 
 **Test checkpoint:** `scripts/test-desktop.sh` on Linux uses a UNIX socket; `ss -tln | grep 127.0.0.1:44` (or whatever port range was used) finds nothing while the test is running, and `ls -l /tmp/qemu-mon-desktop-smoke-*.sock` shows a 0600-perm socket file owned by the invoking user. Windows runs keep working on TCP via the same `qemu-screenshot.sh` invocation.
@@ -176,10 +193,13 @@ TODO-05 §10 shipped the kernel-side counters + `wm_get_frame_stats()` reader. T
 
 `scripts/test-visual-regression.sh` delegates every scenario to `scripts/test-desktop.sh`, which boots a fresh QEMU instance per scenario. Fine for the current single `idle` scenario; linear-in-count for the §11 record/replay cases and §13 multi-monitor cases once those land in CI.
 
-- [x] Refactored `scripts/test-visual-regression.sh` around `session_start()` / `session_stop()` helpers that boot QEMU once with a per-PID UNIX socket (`/tmp/qemu-mon-visual-reg-$$.sock`), wait for DESKTOP_READY, and host all scenario captures against the shared socket via `qemu-screenshot.sh --socket`. Single EXIT/INT/TERM trap guarantees teardown + socket cleanup.
-- [x] `scenario_needs_fresh_boot()` function declares per-scenario isolation need. Any scenario that returns 0 (i.e. needs fresh boot) triggers the whole run to fall back to `scenario_capture_fresh()` (test-desktop.sh delegation) so shared-session state never bleeds into a scenario that demanded isolation. Today all scenarios are shared-session-friendly; future scenarios that touch non-idempotent state just flip the case-arm.
+- [x] Refactored `scripts/test-visual-regression.sh` around `session_start()` / `session_stop()` helpers that boot QEMU once with a per-PID UNIX socket (`/tmp/qemu-mon-visual-reg-$$.sock`), wait for DESKTOP_READY, and host all scenario
+  - captures against the shared socket via `qemu-screenshot.sh --socket`. Single EXIT/INT/TERM trap guarantees teardown + socket cleanup.
+- [x] `scenario_needs_fresh_boot()` function declares per-scenario isolation need. Any scenario that returns 0 (i.e. needs fresh boot) triggers the whole run to fall back to `scenario_capture_fresh()` (test-desktop.sh delegation) so
+  - shared-session state never bleeds into a scenario that demanded isolation. Today all scenarios are shared-session-friendly; future scenarios that touch non-idempotent state just flip the case-arm.
 - [x] `scenario_setup()` hook runs BETWEEN scenario captures against the shared session via `qemu-input.sh sendstring`/`sendkey` over the same socket. Idle is a no-op. Framework in place; future scenarios add case arms.
-- [x] Baseline preserved: `SCENARIO_COUNT <= 1` routes through `scenario_capture_fresh()` which keeps the existing test-desktop.sh invocation verbatim. `--update-refs` also forces fresh-boot per scenario so committed baselines are never tainted by cross-scenario state. `VR_FORCE_FRESH=1` debug override available.
+- [x] Baseline preserved: `SCENARIO_COUNT <= 1` routes through `scenario_capture_fresh()` which keeps the existing test-desktop.sh invocation verbatim. `--update-refs` also forces fresh-boot per scenario so committed baselines are never
+  - tainted by cross-scenario state. `VR_FORCE_FRESH=1` debug override available.
 - [x] Commit: `"scripts: visual-regression shared-session capture loop"`
 
 **Test checkpoint:** `scripts/test-visual-regression.sh --scenarios "idle idle"` shows one `DESKTOP_READY` line + two capture blocks (shared session). `scripts/test-visual-regression.sh` (single scenario, default) shows the existing test-desktop.sh path unchanged. `VR_FORCE_FRESH=1` or a needs_fresh_boot scenario reverts to per-scenario boot. All paths clean up socket + OVMF_VARS on EXIT/INT/TERM.
@@ -215,7 +235,8 @@ TODO-05 §10 shipped the kernel-side counters + `wm_get_frame_stats()` reader. T
 
 - [ ] `test_late_phase_dispatch_runs_after_compositor` (§1): assert the late category runs AFTER `compositor_run()` reaches its event loop and BEFORE the shell prompt appears on serial.
 - [ ] `test_terminal_dir_roundtrip_real` (§1): inject `dir\n` via keyboard; within 500 ms `terminal_get_buffer()` contains the literal echo + at least one dir entry. (Complements the synthesized case, which stays as the test-phase check.)
-- [ ] `test_artifact_bundle_contents` (§2): force-fail a canary late suite; `build/test-artifacts/<canary>/` has `screen.png` (>= PNG magic + IHDR), `serial.log` (non-empty), `etw.bin` (parseable per schema), `wm.json` (parseable, at least one window).
+- [ ] `test_artifact_bundle_contents` (§2): force-fail a canary late suite; `build/test-artifacts/<canary>/` has `screen.png` (>= PNG magic + IHDR), `serial.log` (non-empty), `etw.bin` (parseable per schema), `wm.json`
+  - (parseable, at least one window).
 - [ ] `test_artifact_retention_trims_oldest` (§2): synthesize 11 bundle dirs with increasing mtimes; run the retention trim; assert exactly 10 remain and the oldest is gone.
 - [ ] `test_artifact_replace_on_rerun` (§2): write a bundle for `<t>`; re-run `<t>`; only the second bundle is present.
 - [ ] `test_input_fixture_dir_cmd_replay` (§3): `input_replay_from_file("tests/traces/dir_cmd.input.jsonl", 0, 1)` under headless; post-state assertion green.

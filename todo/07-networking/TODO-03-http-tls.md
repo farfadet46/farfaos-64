@@ -106,7 +106,8 @@ The caller supplies storage of at least the input length plus one byte, which ca
 > POST request: `"POST /path HTTP/1.1\r\nHost: …\r\nContent-Type: …\r\nContent-Length: N\r\nConnection: close\r\n\r\nbody"`. Chunked decoder: each chunk is `<hex-size>\r\n<data>\r\n`; final chunk is `0\r\n\r\n`. Hex size: parse up to 8 hex digits (chunk size limit 256 MiB); reject if size exceeds `max_len`. The decoder must handle chunk boundaries split across multiple `kern_recv()` calls -- maintain a small parse state machine: `CHUNK_SIZE`, `CHUNK_DATA`, `CHUNK_CRLF`, `CHUNK_DONE`. Chunked responses are common for large REST API responses; the `wget` command relies on chunked support to handle servers that don't know content-length upfront.
 
 - [ ] `http_chunked_ctx_t { uint8_t state; uint32_t remaining; char size_buf[10]; uint8_t size_pos; }` state machine struct
-- [ ] `http_read_chunked(fd, ctx, out_buf, max_len)` → total bytes or -errno: loop: in `CHUNK_SIZE` state: recv bytes until `\r\n`; parse hex; in `CHUNK_DATA`: recv `ctx.remaining` bytes into output; in `CHUNK_CRLF`: discard `\r\n`; detect `0\r\n\r\n` terminal chunk
+- [ ] `http_read_chunked(fd, ctx, out_buf, max_len)` → total bytes or -errno: loop: in `CHUNK_SIZE` state: recv bytes until `\r\n`; parse hex; in `CHUNK_DATA`: recv `ctx.remaining` bytes into output; in `CHUNK_CRLF`: discard `\r\n`;
+  - detect `0\r\n\r\n` terminal chunk
 - [ ] Wire `http_read_body()` to call `http_read_chunked()` when `resp.chunked == 1` (replaces the stub from §2)
 - [ ] `http_post(url_str, content_type, body, body_len, buf, max_len)` → status code or -errno: identical flow to `http_get` except method=POST + Content-Type/Content-Length headers + body appended
 - [ ] Trailer headers after final chunk: skip (do not parse; no application currently needs them)
@@ -143,7 +144,8 @@ Integrate Mbed TLS (Apache-2.0, ~60 K lines) as a static kernel library (`lib/li
 - [ ] Vendor Mbed TLS source into `lib/mbedtls/` (3.x LTS branch); add `lib/mbedtls/include/mbedtls/mbedtls_config.h` with the restricted feature set above
 - [ ] `lib/mbedtls/platform_port.c`: `mbedtls_platform_set_calloc_free(kmalloc_wrapper, kfree)`; `mbedtls_platform_set_time(kernel_time_shim)`; `kernel_time_shim()` returns `(uptime_ms() / 1000) + BUILD_UNIX_BASE`
 - [ ] `lib/mbedtls/entropy_hw.c`: entropy source backed by the kernel CSPRNG (`csprng_fill()`, `02-kernel-core/TODO-03` §5); register via `mbedtls_entropy_add_source()`; RDRAND x4 + TSC only as pre-CSPRNG fallback
-- [ ] `scripts/build_mbedtls.sh`: compile all Mbed TLS `.c` files with kernel flags (`-target x86_64-elf -ffreestanding -nostdlib -nostdinc -I include -I lib/mbedtls/include -O2`); archive to `lib/libmbedtls.a`; called from `scripts/build.sh` before kernel link
+- [ ] `scripts/build_mbedtls.sh`: compile all Mbed TLS `.c` files with kernel flags (`-target x86_64-elf -ffreestanding -nostdlib -nostdinc -I include -I lib/mbedtls/include -O2`); archive to `lib/libmbedtls.a`; called from
+  - `scripts/build.sh` before kernel link
 - [ ] Linker: add `lib/libmbedtls.a` to the kernel link command in the main `Makefile`
 - [ ] Smoke test: `mbedtls_sha256("test", 4, digest, 0)` → correct known digest; printed to serial on boot
 - [ ] Log: `[TLS] Mbed TLS 3.x initialized -- entropy OK, sha256 OK`
@@ -177,7 +179,8 @@ TLS handshake after `tcp_connect` using Mbed TLS (ClientHello → ServerHello �
 > This is `[Opus]` -- the TLS handshake is security-critical: certificate chain verification failure **must** abort the connection. Implementation flow: (1) `tls_connect(fd, hostname)`: allocate `mbedtls_ssl_context` + `mbedtls_ssl_config`; configure with trust store from §6; set `mbedtls_ssl_set_hostname(hostname)` (enables SNI + CN/SAN check); wire Mbed TLS BIO callbacks to `kern_send`/`kern_recv`; call `mbedtls_ssl_handshake()`; on verify failure: `kern_close(fd)`; return -EACCES. (2) `tls_send`/`tls_recv` wrappers around `mbedtls_ssl_write`/`mbedtls_ssl_read`. (3) `https_get(url_str, buf, max)`: same as `http_get()` but after `kern_connect()`: call `tls_connect(fd, host)` before sending the HTTP request; use `tls_send`/`tls_recv` instead of `kern_send`/`kern_recv`. (4) `tls_close(fd)`: `mbedtls_ssl_close_notify()` + `mbedtls_ssl_free()` + `kern_close()`.
 
 - [ ] `tls_conn_t { mbedtls_ssl_context ssl; mbedtls_ssl_config conf; mbedtls_entropy_context entropy; mbedtls_ctr_drbg_context drbg; int sock_fd; }` -- allocated via `kmalloc`
-- [ ] `tls_connect(fd, hostname)` → `tls_conn_t*` or NULL: init ctx; `mbedtls_ssl_conf_ca_chain(&conf, &tls_ca_chain, NULL)`; set BIO callbacks `(kern_send_bio, kern_recv_bio)`; `mbedtls_ssl_handshake()`; verify result; on failure: free + close fd + return NULL
+- [ ] `tls_connect(fd, hostname)` → `tls_conn_t*` or NULL: init ctx; `mbedtls_ssl_conf_ca_chain(&conf, &tls_ca_chain, NULL)`; set BIO callbacks `(kern_send_bio, kern_recv_bio)`; `mbedtls_ssl_handshake()`; verify result; on failure: free +
+  - close fd + return NULL
 - [ ] `kern_send_bio(ctx, buf, len)` / `kern_recv_bio(ctx, buf, len)`: Mbed TLS BIO callbacks that call `kern_send(fd, ...)` / `kern_recv(fd, ...)`
 - [ ] `tls_send(conn, buf, len)` → bytes: `mbedtls_ssl_write()`
 - [ ] `tls_recv(conn, buf, max)` → bytes: `mbedtls_ssl_read()`
@@ -198,7 +201,8 @@ Pool of 8 connections per host (`host:port` key). Reuse existing TCP (or TLS) co
 > This is `[Opus]` -- the pool is shared state between concurrent callers (future: multiple tasks calling `http_get()` simultaneously). Guard the pool table with a kernel spinlock; hold only while reading/writing pool metadata, not during `kern_send`/`kern_recv`. Pool entry: `{ char host[256]; uint16_t port; int fd; tls_conn_t *tls; uint64_t last_used_ms; uint8_t in_use; }`. `Connection: keep-alive` request: send header; check response for `Connection: close` -- if server closes: evict entry. Keep-alive timeout: if `last_used_ms` is more than 30 s ago: close and evict before reuse attempt. LRU eviction when pool is full (8 entries): find entry with smallest `last_used_ms` that is not `in_use`; close its fd/tls; replace. Concurrent protection: `in_use = 1` before handing fd to a caller; `in_use = 0` on return -- no two callers share the same fd.
 
 - [ ] `http_pool_entry_t { char host[256]; uint16_t port; int fd; tls_conn_t *tls; uint64_t last_used_ms; uint8_t in_use; uint8_t valid; }` + `http_pool[8]` + `pool_lock` (spinlock)
-- [ ] `http_pool_acquire(host, port, https)` → `http_pool_entry_t*` or NULL: lock; scan for matching valid + not in_use entry; check 30 s liveness; if found: mark in_use; unlock; return; else: unlock; open new TCP/TLS connection; insert into free/LRU slot
+- [ ] `http_pool_acquire(host, port, https)` → `http_pool_entry_t*` or NULL: lock; scan for matching valid + not in_use entry; check 30 s liveness; if found: mark in_use; unlock; return; else: unlock; open new TCP/TLS connection; insert
+  - into free/LRU slot
 - [ ] `http_pool_release(entry, keep)`: lock; if `keep && server_sent_keepalive`: mark not in_use; update `last_used_ms`; unlock; else: close fd/tls; mark invalid; unlock
 - [ ] `http_pool_lru_evict()`: find min `last_used_ms` where `!in_use && valid`; close; return slot index
 - [ ] Modify `http_get()`/`https_get()` to call `http_pool_acquire`/`http_pool_release`; send `Connection: keep-alive` header; on response `Connection: close`: call `http_pool_release(entry, keep=0)`

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-13-explorer-shell-host.md sources=src/kernel/main/boot_desktop.c,src/kernel/main/shell_loader.c,src/desktop/desktop.c,src/desktop/wm.c,src/kernel/main/compositor.c,user/cmd.c reviewed=2026-09-29 order=19 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-13-explorer-shell-host.md sources=src/kernel/main/boot_desktop.c,src/kernel/main/shell_loader.c,src/desktop/desktop.c,src/desktop/wm.c,src/kernel/main/compositor.c,user/cmd.c reviewed=2026-12-20 order=19 -->
 # Explorer Shell Host
 
 ## What is it?

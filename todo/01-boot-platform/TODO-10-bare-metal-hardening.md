@@ -603,7 +603,8 @@ The boot splash spinner stutters on bare metal -- stops and restarts repeatedly 
 - [x] Timer IS working on bare metal (§3 fixed clac). Spinner callback fires correctly.
 - [x] VBox stutter: caused by NCQ timeout (15s blocking I/O), not a spinner bug. Timer ISR fires during NCQ wait (`event_wait_timeout`), spinner advances. Display may lag due to VBox VGA emulation under heavy I/O -- cosmetic, not a kernel issue.
 - [x] Verified: QEMU WHPX ✅, TCG ✅, bare metal ✅. VBox: minor stutter during NCQ timeout only.
-- [x] §3 (clac fix) resolved the original stutter root cause; section-15 review (2026-06-11) then fixed drift: removed stale `boot_splash_tick@5` override in `boot_interrupts.c` that overwrote the `@10` registration (ran animation at 2x Fluent speed)
+- [x] §3 (clac fix) resolved the original stutter root cause; section-15 review (2026-06-11) then fixed drift: removed stale `boot_splash_tick@5` override in `boot_interrupts.c` that overwrote the `@10` registration
+  - (ran animation at 2x Fluent speed)
 - [x] Tick-callback slot hardening: atomic acquire/release publication + divisor-0 guard in `timer.c`, reentrancy guard in `spinner_advance` (ISR vs thread-context callers), unit tests in `test_timer_tick_cb.c`
 
 **Test checkpoint:** Bare metal: spinner rotates smoothly during PCI scan and AHCI init (no visible stutter or freeze). QEMU: spinner unchanged (already smooth). Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.

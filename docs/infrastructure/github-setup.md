@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-08-automation-hardening.md sources=.github/workflows/farfa-ci.yml,.github/workflows/farfa-release.yml,.github/workflows/stale.yml,.github/workflows/labeler.yml,scripts/build.sh reviewed=2026-09-30T06:30 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-08-automation-hardening.md sources=.github/workflows/farfa-ci.yml,.github/workflows/farfa-release.yml,.github/workflows/stale.yml,.github/workflows/labeler.yml,scripts/build.sh reviewed=2026-12-20 -->
 # GitHub Repository Setup
 
 > Professional GitHub repository infrastructure for FarfaOS 64 -- CI/CD, templates, security policies, and community assets.

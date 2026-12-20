@@ -119,7 +119,8 @@ Build a directed lock-class dependency graph at runtime. On every `mutex_lock`, 
 - [ ] Define `lock_class_t { uint32_t id; const char *name; const char *file; int line; }` -- one per unique lock initialisation site
 - [ ] Per-thread held-locks stack (debug only): fixed array of `lock_class_t *` up to `LOCKDEP_MAX_HELD (16)`
 - [ ] `LOCK_CLASS_KEY` macro: `static lock_class_key_t __lock_key_##__LINE__ = { .file = __FILE__, .line = __LINE__ }`; use as class identifier
-- [ ] On every `mutex_lock` / `rwlock_write_lock` / `spin_lock` (debug): push class to per-thread stack; for each already-held class H, add edge `H → new_class` to global dependency graph if not present; run DFS from `new_class` -- if a back-edge to any held class is found, fire
+- [ ] On every `mutex_lock` / `rwlock_write_lock` / `spin_lock` (debug): push class to per-thread stack; for each already-held class H, add edge `H → new_class` to global dependency graph if not present; run DFS from `new_class` -- if a
+  - back-edge to any held class is found, fire
 - [ ] Cycle report: `[LOCKDEP] Deadlock detected: <classA> → <classB> → <classA>` with each class's file/line and the full per-thread held-locks stack
 - [ ] `LOCKDEP_INIT_MAP(lock, name)` macro wraps lock init and registers the class
 - [ ] Apply to: `mutex_t`, `rwlock_t`, `spinlock_t`; skip `condvar` and `semaphore` (different semantics)
@@ -224,7 +225,8 @@ Aggregate statistics from PMM, SLAB, huge pages, compressed memory, and swap int
 **Files:** `src/kernel/fs/sysfs_mem.c` (new), `src/shell/cmd_memstats.c` (new)
 
 - [ ] Define `mem_stats_t`: `total_pages`, `free_pages`, `committed_pages`, `swap_total`, `swap_free`, `slab_inuse_bytes`, `hugepages_2m_total`, `hugepages_2m_free`, `hugepages_1g_total`, `compressed_pages`, `pressure_level` (0–3)
-- [ ] `mem_stats_collect()` -- aggregate from: `pmm_free_pages()`, `slab_total_inuse()` (→ XREF TODO-03 §10), `vmm_huge_page_stats()` (→ XREF TODO-05 §4–§2), `zram_compressed_pages()` (→ XREF TODO-05 §8), `swap_stats()` and pager counters (→ XREF TODO-04 §2,§8)
+- [ ] `mem_stats_collect()` -- aggregate from: `pmm_free_pages()`, `slab_total_inuse()` (→ XREF TODO-03 §10), `vmm_huge_page_stats()` (→ XREF TODO-05 §4–§2), `zram_compressed_pages()` (→ XREF TODO-05 §8), `swap_stats()` and
+  - pager counters (→ XREF TODO-04 §2,§8)
 - [ ] `/sys/mem` VFS read callback: call `mem_stats_collect()`, format as key=value lines: `MemTotal=%llu kB`, `MemFree=%llu kB`, `Committed=%llu kB`, etc.
 - [ ] `memstats` shell command: reads `/sys/mem`, prints formatted table with human-readable units (MiB)
 - [ ] `GlobalMemoryStatusEx(&ms)` Win32 stub: calls `mem_stats_collect()`, fills `MEMORYSTATUSEX` struct

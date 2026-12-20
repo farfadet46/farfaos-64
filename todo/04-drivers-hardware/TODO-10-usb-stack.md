@@ -77,12 +77,15 @@ Define a transport-agnostic USB core API so class drivers (HID, MSC, hub, CDC-EC
 > [!NOTE]
 > Windows has USBD (USB Driver Interface) between class drivers and HCI miniport drivers. Linux has `struct usb_device` + `usb_submit_urb()` + `struct usb_hcd`. Both achieve the same goal: class drivers are HCI-agnostic. Our `usb_device_t` is simpler -- no URB queuing or async completion callbacks in v1, just synchronous wrappers that return success/error.
 
-- [ ] Define `usb_device_t`: `slot_id`, `port`, `speed` (LS/FS/HS/SS), `vid`, `pid`, `dev_class`, `dev_subclass`, `dev_protocol`, `max_packet_ep0`, `num_interfaces`, `hcd` pointer, `hcd_private` (opaque per-HCD data), `string_manufacturer[64]`, `string_product[64]`, `string_serial[64]`
-- [ ] Define `usb_hcd_ops_t` vtable: `submit_control(dev, setup_packet, data, len, timeout_ms)`, `submit_bulk(dev, ep_addr, data, len, timeout_ms)`, `submit_interrupt(dev, ep_addr, data, len, timeout_ms)`, `submit_isoch(dev, ep_addr, data, len, frame_id)`, `configure_endpoint(dev, ep_addr, type, max_pkt, interval)`, `reset_endpoint(dev, ep_id)`, `clear_halt(dev, ep_addr)`
+- [ ] Define `usb_device_t`: `slot_id`, `port`, `speed` (LS/FS/HS/SS), `vid`, `pid`, `dev_class`, `dev_subclass`, `dev_protocol`, `max_packet_ep0`, `num_interfaces`, `hcd` pointer, `hcd_private` (opaque per-HCD data),
+  - `string_manufacturer[64]`, `string_product[64]`, `string_serial[64]`
+- [ ] Define `usb_hcd_ops_t` vtable: `submit_control(dev, setup_packet, data, len, timeout_ms)`, `submit_bulk(dev, ep_addr, data, len, timeout_ms)`, `submit_interrupt(dev, ep_addr, data, len, timeout_ms)`,
+  - `submit_isoch(dev, ep_addr, data, len, frame_id)`, `configure_endpoint(dev, ep_addr, type, max_pkt, interval)`, `reset_endpoint(dev, ep_id)`, `clear_halt(dev, ep_addr)`
 - [ ] Define `usb_hcd_t`: `name` (e.g., "xhci", "ehci"), `ops` (`usb_hcd_ops_t`), `devices[]`, `num_devices`, `private` (opaque controller data)
 - [ ] Convert the 271 KiB `devices[XHCI_MAX_DEVICES]` static (`xhci_dev.c:31`) to a frame-backed table during the `usb_hcd_t.devices[]` restructure; `xhci_device_index()` needs a NULL guard + explicit extent -> XREF: `02-kernel-core/TODO-33 §10`
 - [ ] `usb_hcd_register(hcd)`: register a host controller; called from `xhci_init()` and future `ehci_init()`
-- [ ] `usb_submit_control(dev, setup, data, len)` / `usb_submit_bulk(dev, ep, data, len)` / `usb_submit_interrupt(dev, ep, data, len)`: dispatch through `dev->hcd->ops->submit_*`; return `USB_OK`, `USB_ERR_STALL`, `USB_ERR_TIMEOUT`, `USB_ERR_TRANSPORT`, or `USB_ERR_DEVICE_GONE`
+- [ ] `usb_submit_control(dev, setup, data, len)` / `usb_submit_bulk(dev, ep, data, len)` / `usb_submit_interrupt(dev, ep, data, len)`: dispatch through `dev->hcd->ops->submit_*`; return `USB_OK`, `USB_ERR_STALL`, `USB_ERR_TIMEOUT`,
+  - `USB_ERR_TRANSPORT`, or `USB_ERR_DEVICE_GONE`
 - [ ] `usb_control_msg(dev, request_type, request, value, index, data, len)`: convenience wrapper that builds the 8-byte setup packet and calls `usb_submit_control()`
 - [ ] Refactor existing `xhci_bulk_transfer()` and `xhci_control_transfer()` to implement `usb_hcd_ops_t.submit_bulk` and `usb_hcd_ops_t.submit_control`; existing callers (`usb_msc.c`) migrate to `usb_submit_bulk()` / `usb_control_msg()`
 - [ ] Add `suspend(hcd)` / `resume(hcd)` to `usb_hcd_ops_t`: halt the controller and stop DMA on suspend, re-initialise rings and re-arm interrupts on resume
@@ -115,7 +118,8 @@ Add isochronous endpoint configuration and transfer submission to the USB core a
 > [!NOTE]
 > xHCI isochronous endpoints use endpoint type `0x1` (ISOCH_OUT) or `0x5` (ISOCH_IN) in the endpoint context. The transfer ring uses Isoch TRBs (type `0x5`) rather than Normal TRBs. Each Isoch TRB carries one USB microframe of data. The `Max ESIT Payload` field in the endpoint context specifies the maximum bytes per Endpoint Service Interval Time. For USB 2.0 (HS): max 3072 bytes/microframe. For USB 3.x (SS): max 48 KiB/ESIT via burst+mult.
 
-- [ ] `xhci_configure_isoch_ep(dev, ep_addr, max_pkt, interval, mult, burst, esit_payload)`: allocate endpoint context; set `EP Type = ISOCH_OUT (0x1)` or `ISOCH_IN (0x5)`; set `Max Packet Size`, `Interval`, `Mult`, `Max Burst Size`, `Max ESIT Payload`; submit Configure Endpoint command
+- [ ] `xhci_configure_isoch_ep(dev, ep_addr, max_pkt, interval, mult, burst, esit_payload)`: allocate endpoint context; set `EP Type = ISOCH_OUT (0x1)` or `ISOCH_IN (0x5)`; set `Max Packet Size`, `Interval`, `Mult`, `Max Burst Size`,
+  - `Max ESIT Payload`; submit Configure Endpoint command
 - [ ] `xhci_submit_isoch_transfer(dev, ep_addr, buf, len, frame_id)`: enqueue Isoch TRB with `Frame ID` (or `SIA=1` for start ASAP); `IOC=1`; ring doorbell
 - [ ] Register as `usb_hcd_ops_t.submit_isoch` in the xHCI HCD vtable
 - [ ] Error handling: isochronous transfers do not retry on failure (real-time data is time-sensitive); log dropped frames; return actual bytes transferred
@@ -130,8 +134,10 @@ Extend `xhci_dev.c` to configure interrupt-IN endpoints. HID devices have a sing
 > [!NOTE]
 > The bulk-endpoint configuration in `xhci_dev.c` sets endpoint context type `0x2` (BULK_IN) or `0x6` (BULK_OUT). Interrupt endpoint type is `0x3` (INTERRUPT_IN) or `0x7` (INTERRUPT_OUT). The Configure Endpoint command submission path is identical; only the endpoint context type and `Interval` field differ. `Interval` = log2 of the polling period in 125 µs microframes (e.g., `Interval=3` → 1 ms for FS/LS, `Interval=8` → 1 ms for HS).
 
-- [ ] `xhci_configure_interrupt_ep(dev, ep_addr, max_pkt, interval)`: allocate endpoint context in the input context; set `EP Type = INTERRUPT_IN (0x3)`; set `Max Packet Size = max_pkt`; set `Interval = interval`; set `Average TRB Length = max_pkt`; set `Max Burst Size = 0` for FS/LS; submit Configure Endpoint command; wait for Command Completion Event with `CC == SUCCESS`
-- [ ] `xhci_submit_interrupt_transfer(dev, ep_addr, buf, len, callback)`: enqueue Normal TRB on the endpoint's transfer ring with `IOC=1`; ring doorbell; on Transfer Event received on event ring with matching TRB pointer, call `callback(buf, actual_len, status)`
+- [ ] `xhci_configure_interrupt_ep(dev, ep_addr, max_pkt, interval)`: allocate endpoint context in the input context; set `EP Type = INTERRUPT_IN (0x3)`; set `Max Packet Size = max_pkt`; set `Interval = interval`; set
+  - `Average TRB Length = max_pkt`; set `Max Burst Size = 0` for FS/LS; submit Configure Endpoint command; wait for Command Completion Event with `CC == SUCCESS`
+- [ ] `xhci_submit_interrupt_transfer(dev, ep_addr, buf, len, callback)`: enqueue Normal TRB on the endpoint's transfer ring with `IOC=1`; ring doorbell; on Transfer Event received on event ring with matching TRB pointer, call
+  - `callback(buf, actual_len, status)`
 - [ ] Update `xhci_enumerate_device()`: after SET_CONFIGURATION, scan parsed interface descriptors; if `bInterfaceClass == 0x03` (HID), call `xhci_configure_interrupt_ep()` then `usb_hid_probe(dev, ep_addr, max_pkt, interval)`
 - [ ] Error path: if Configure Endpoint fails (CC != SUCCESS), log `[xHCI] EP config failed slot=%u ep=%u cc=%u`; mark device as non-functional
 - [ ] Commit: `"drivers: xhci -- interrupt-IN endpoint setup, INTERRUPT_IN context type, HID probe hook"`
@@ -145,8 +151,10 @@ Implement `usb_hid.c` with boot-protocol keyboard and mouse parsers. `usb_hid_pr
 > [!NOTE]
 > Boot-protocol keyboard report (8 bytes): `[modifier][reserved][keycode0][keycode1][keycode2][keycode3][keycode4][keycode5]`. Modifier byte bits: `b0=LCtrl, b1=LShift, b2=LAlt, b3=LMeta, b4=RCtrl, b5=RShift, b6=RAlt, b7=RMeta`. Boot-protocol mouse report (3 bytes): `[buttons][Δx][Δy]` -- `buttons` bits `b0=L, b1=R, b2=M`.
 
-- [ ] `usb_hid_probe(dev, ep_addr, max_pkt, interval)`: determine HID subclass (`bInterfaceSubClass==1` = boot device) and protocol (`1`=keyboard, `2`=mouse); issue `SET_PROTOCOL(0)` control transfer (request type `0x21`, request `0x0B`, value `0`, index = interface, length `0`); submit first interrupt transfer
-- [ ] Keyboard completion: on 8-byte report received, decode `modifier` byte (bits 0–7 → modifier flags); iterate `keycode[0..5]`; compare with previous report to detect key-down (new code not in previous) and key-up (old code not in current); call `keyboard_driver_handle_event(keycode, modifier, DOWN/UP)`
+- [ ] `usb_hid_probe(dev, ep_addr, max_pkt, interval)`: determine HID subclass (`bInterfaceSubClass==1` = boot device) and protocol (`1`=keyboard, `2`=mouse); issue `SET_PROTOCOL(0)` control transfer
+  - (request type `0x21`, request `0x0B`, value `0`, index = interface, length `0`); submit first interrupt transfer
+- [ ] Keyboard completion: on 8-byte report received, decode `modifier` byte (bits 0–7 → modifier flags); iterate `keycode[0..5]`; compare with previous report to detect key-down (new code not in previous) and key-up
+  - (old code not in current); call `keyboard_driver_handle_event(keycode, modifier, DOWN/UP)`
 - [ ] Mouse completion: decode 3-byte report; call `mouse_driver_handle_event(Δx, Δy, buttons)` -- same path as PS/2 mouse events
 - [ ] Re-submit interrupt transfer in completion handler for continuous polling
 - [ ] `usb_hid_disconnect(dev)`: cancel pending interrupt transfer; clear `usb_keyboard_active` / `usb_mouse_active` flags (§6)
@@ -182,7 +190,8 @@ Complete the USB Mass Storage Class Bulk-Only Transport layer. Bulk endpoints ar
 - [ ] `usb_msc_read_capacity(dev, &sectors, &block_size)`: CDB `0x25` (READ CAPACITY(10)); parse 8-byte response
 - [ ] `usb_msc_read(dev, lba, count, buf)`: CDB `0x28` (READ(10)); CBW flags=`0x80` (IN); receive `count * block_size` bytes from bulk-IN; verify CSW
 - [ ] `usb_msc_write(dev, lba, count, buf)`: CDB `0x2A` (WRITE(10)); CBW flags=`0x00` (OUT); transmit data to bulk-OUT; verify CSW
-- [ ] `usb_msc_get_max_lun(dev)`: issue `GET_MAX_LUN` class request (bmRequestType=`0xA1`, bRequest=`0xFE`, wValue=0, wIndex=interface, wLength=1); returns max LUN index (0 = single LUN, N = LUNs 0..N); if request STALLs, assume max_lun=0 (single LUN, per BOT spec)
+- [ ] `usb_msc_get_max_lun(dev)`: issue `GET_MAX_LUN` class request (bmRequestType=`0xA1`, bRequest=`0xFE`, wValue=0, wIndex=interface, wLength=1); returns max LUN index (0 = single LUN, N = LUNs 0..N); if request STALLs, assume max_lun=0
+  - (single LUN, per BOT spec)
 - [ ] For each LUN 0..max_lun: issue `INQUIRY`, `READ CAPACITY`; register as separate block device (`usb0`, `usb0.1`, `usb0.2`, etc.); set `bCBWLUN` field in CBW for all SCSI commands to that LUN
 - [ ] Register `blkdev_t usb_msc_blkdev { .read=usb_msc_read, .write=usb_msc_write, .sectors, .block_size }` via `blkdev_register()`; VFS auto-mounts next available drive letter (E:\, F:\, …)
 - [ ] Boot log: `[USB-MSC] slot=%u LUN=%u vendor="%s" product="%s" %llu sectors mounted as %c:\\`

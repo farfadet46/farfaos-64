@@ -134,7 +134,7 @@ title: "TODO-10 -- Kernel Security Hardening"
 
 - [x] `read_cr4()`/`write_cr4()` + `CR4_SMEP`/`CR4_SMAP` in `cpu_security.c`
 - [x] `cpu_enable_smep()` + `cpu_enable_smap()` call `hv_supports_cr4_smep_smap()` before touching CR4 (intended: skip WHPX/Hyper-V VM exits; enable KVM/VBox/bare metal when kernel PTE U/S is fixed)
-- [ ] **CR4.SMEP/SMAP actually set on any host:** `hv_supports_cr4_smep_smap()` still returns 0 always
+
   - Unblocked 2026-11-25: the boot identity map's leaves no longer carry User -> XREF: 00-infrastructure/TODO-08-automation-hardening.md §72 (item: "The boot identity map is supervisor-only")
 - [x] Called on BSP via `cpu_harden_post_pagetable()` after `vmm_apply_nx_policy()` and on each AP in `ap_entry()` after the same policy pass
 - [x] `stac()`/`clac()` inlines + `KERNEL_ACCESS_USER_BEGIN()`/`KERNEL_ACCESS_USER_END()` macros in `cpu_security.h`; no-op if `!cpu_has(CPU_FEATURE_SMAP)`
@@ -147,7 +147,8 @@ title: "TODO-10 -- Kernel Security Hardening"
 - [/] `ProbeForRead` / `ProbeForWrite`; deferred to T23 (SEH) -- parked: kernel PML4 has User on all pages -> XREF: `01-boot-platform/TODO-10` §9
 - [/] Re-introduce `clac` at the top of `isr_common_stub` when SMAP is enabled for real (today removed: comment at `src/kernel/isr_stubs.asm` ~line 23; must be CPUID-gated or alternative-slots like Linux `FENCE_SWAPGS_*`, not an unconditional opcode)
   - Parked:kernel PML4 has User on all pages -> XREF: `01-boot-platform/TODO-10` §9
-- [/] `KERNEL_ACCESS_USER_BEGIN/END` gate on BSP-global `cpu_has(CPU_FEATURE_SMAP)` -- STAC/CLAC #UD on a feature-skewed AP without SMAP. Gate on per-CPU live CR4.SMAP (header predicate) -- affects copy_*_user + `TODO-23 §13` try_copy_*/ProbeForWrite
+- [/] `KERNEL_ACCESS_USER_BEGIN/END` gate on BSP-global `cpu_has(CPU_FEATURE_SMAP)` -- STAC/CLAC #UD on a feature-skewed AP without SMAP. Gate on per-CPU live CR4.SMAP (header predicate) -- affects copy_*_user + `TODO-23 §13`
+  - try_copy_*/ProbeForWrite
   - Parked:kernel PML4 has User on all pages -> XREF: `01-boot-platform/TODO-10` §9
 - [/] CR4.LASS (Linear Address Space Separation): when `CPUID.(7,1):EAX[6]` set (detected by `D02 T09 §15`), enable CR4.LASS to fault user/kernel address crossings in hardware; same clean-kernel-PML4 prereq as SMEP/SMAP (-> XREF: `D02 T09 §15`)
   - Parked:kernel PML4 has User on all pages -> XREF: `01-boot-platform/TODO-10` §9
@@ -160,6 +161,7 @@ title: "TODO-10 -- Kernel Security Hardening"
 > - Partial ([/]): CR4.SMEP/SMAP are NOT live -- the helper returns 0 until the shared boot PML4 drops User from kernel huge pages (owned by `01-boot-platform/TODO-10 §8-§9`); KPTI §3-§6 here build the clean kernel PML4 that unblocks it.
 > - Open in-section: migrate syscall derefs to `copy_from_user` (T12), supervisor-dest rejection, `ProbeForRead/Write` (T23), `clac` back in `isr_common_stub`, CR4.LASS (D02 T09 §15).
 
+> **CR4 activation state:** helpers shipped; `hv_supports_cr4_smep_smap()` still hardcoded to return 0, so CR4.SMEP/SMAP are never set on any host. The clean kernel PML4 (KPTI §6 user_cr3 / §4-§6) is the blocker: enabling SMEP/SMAP over the shared boot PML4 (#PF on User kernel pages) is unsafe.
 > **Deferred:** [H] CR4.SMEP/SMAP activation not live -- the shared boot PML4 has User on all kernel 2 MiB pages so CR4.SMEP would #PF; needs the clean kernel PML4 (the KPTI §6 user_cr3 / per-process PT path), itself rooted in higher-half relocation. The helpers/CLAC-STAC/copy_*_user surface IS shipped ([x] items above). -> XREF: 01-boot-platform/TODO-10-bare-metal-hardening §9 (item: "All platforms ... SMEP/SMAP skipped -- boot PML4 ... has User on all kernel 2MiB pages" at line 411) + 02-kernel-core/TODO-33-higher-half-kernel-relocation
 
 ---
@@ -293,7 +295,8 @@ With trampoline and CR3 swap paths wired (S3-S5), allocate the actual sparse use
 - [x] Verified: `objdump` shows 0 `jmp/call *%reg` and 0 `*mem` in compiler-generated code; 600 `__x86_indirect_thunk_*` references present
 - [x] NASM inventory (retpoline does not rewrite hand-written asm): `ap_trampoline.asm` `call rax` = boot-only exempt; `kpti_trampoline.asm` `jmp [gs:...]` = runtime, convert to safe targets -> XREF: §4
 - [x] Spectre v1 **swapgs**: `lfence` after the conditional ring-3 entry swapgs in `isr_stubs.asm` (Linux `FENCE_SWAPGS_KERNEL_ENTRY`)
-- [/] Scope boundary: §8 is the IBRS/IBPB/retpoline core. Additional predictor mitigations (SSBD, STIBP, RSB stuffing, concrete BHI_DIS_S, ITS, Retbleed) are owned by §25 (feature bits from §18); VERW microarchitectural-buffer clears are owned by §19
+- [/] Scope boundary: §8 is the IBRS/IBPB/retpoline core. Additional predictor mitigations (SSBD, STIBP, RSB stuffing, concrete BHI_DIS_S, ITS, Retbleed) are owned by §25 (feature bits from §18); VERW microarchitectural-buffer clears are
+  - owned by §19
 
 - [x] Commit: `"kernel/security: eIBRS set-once (SPEC_CTRL), IBPB at context switch, retpoline build flag"`
 
@@ -474,7 +477,8 @@ With trampoline and CR3 swap paths wired (S3-S5), allocate the actual sparse use
 - [x] Each IST stack (`#DF`/`NMI`/`MCE`) has a guard page below it via the same helper (`gdt.c:97`); prevents a nested-exception stack overflow from silently corrupting memory
 - [ ] **(design review)** Frame-aware guard bugcheck: a guard `#PF` records the explicit NT stop code, not the PF err-code -> XREF: `02-kernel-core/TODO-27-crash-dump-generation.md §5`
   - Add `vmm_install_guard_page_ex(virt, label, BUGCHECK_CODE)` + a `bugcheck` field on the guard entry; route the fault to a frame-aware bugcheck entry that stores `g_last_bugcheck` + renders it (stacks/IST/AP -> `KERNEL_STACK_INPAGE_ERROR` 0x77, heap -> `IOS_HEAP_CORRUPTION`), keeping CR2 + PF err-code as evidence. No label-substring classification
-- [ ] PID 0 runs permanently on the loader-owned boot stack; give it its own sized, guarded runtime stack -> XREF: `01-boot-platform/TODO-10-bare-metal-hardening.md` §32 (item: "DECIDED: the switch happens in the BOOTLOADER, not at the kernel entry")
+- [ ] PID 0 runs permanently on the loader-owned boot stack; give it its own sized, guarded runtime stack -> XREF: `01-boot-platform/TODO-10-bare-metal-hardening.md` §32
+  - (item: "DECIDED: the switch happens in the BOOTLOADER, not at the kernel entry")
   - `task_init` sets `tasks[0].stack_base = 0` ("boot stack, don't free") at `src/kernel/sched/task.c:596` and `:608`, so PID 0 never migrates off the run the bootloader handed the kernel. It then enters `compositor_run()` (`src/kernel/main/boot_desktop.c:903`), which never returns.
   - Consequence: a run sized and named for early boot is really a permanent thread stack. Measured on that run 2026-08-28: 9,528 bytes at end of Phase 1, 38,368 in compositor steady state, 99,472 cumulative on a `test=1` boot. TODO-10 §32 sized the allocation for that lifetime (256 KiB, one-page guard) and instruments it, which makes the situation safe and visible but does not change who owns the stack.
   - The work here is the migration itself: allocate PID 0 a dedicated N+1-page guarded kernel stack like every other thread gets (`task.c:447`), switch to it before steady state, and let the loader-owned run become genuinely boot-only. That is a scheduler-side change to the running thread's stack and does not belong to the boot-protocol section that found it.
@@ -1094,14 +1098,16 @@ After §1 through §13, parity with Win11/Linux mitigations for NX through stack
 - [ ] **SMAP**: dereference a user-space pointer from kernel context without `STAC`; must raise `#PF` with bit 5 (Protection Key Violation) set.
 - [ ] **KPTI**: in user mode, attempt to read a known kernel VA (`0xFFFF800000000000`) via a side channel; must receive `#PF` with no data leak.
 - [ ] **eIBRS**: on an eIBRS CPU, `rdmsr(MSR_IA32_SPEC_CTRL) & 1` is `1` PERMANENTLY (set-once, including across SYSRETQ -- no per-entry toggle); on non-eIBRS CPUs there is no SPEC_CTRL write (retpoline covers them).
-- [ ] **Retpoline**: `objdump -d build/kernel.elf` shows zero compiler-generated indirect branches via register OR memory operand (`jmp/call *%reg` and `jmp/call *mem`); hand-written NASM indirect jumps are inventoried separately (§8 NASM inventory).
+- [ ] **Retpoline**: `objdump -d build/kernel.elf` shows zero compiler-generated indirect branches via register OR memory operand (`jmp/call *%reg` and `jmp/call *mem`); hand-written NASM indirect jumps are inventoried separately
+  - (§8 NASM inventory).
 - [ ] **CET SS**: corrupt a return address on the kernel stack; return must cause `#CP (Control Protection)` exception, not jump to the corrupted address.
 - [ ] **Heap cookie**: call `kfree(ptr)` after zeroing the cookie field; must trigger `BUGCHECK_HEAP_CORRUPTION` BSOD.
 - [ ] **Stack canary**: overflow a local array past the canary slot and return; must trigger `__stack_chk_fail` -> `BUGCHECK_KERNEL_SECURITY_CHECK_FAILURE`.
 - [ ] **Guard page**: write to `task->stack_guard_va`; must raise `BUGCHECK_KERNEL_STACK_INPAGE_ERROR`, not silent memory corruption.
 - [ ] **KASLR**: two consecutive boots must load the kernel at different base addresses (verify via `dmpanalyze.exe` `FarfaOS 64InfoStream.KernelPath` showing different `kaslr_slide` values).
 - [ ] **Platforms:** repeat the checks above on QEMU WHPX, QEMU TCG, VirtualBox, and bare metal (SMEP/SMAP may be gated on some hypervisors per §2).
-- [ ] **Remaining limits**: CET IBT requires every kernel assembly stub to carry `ENDBR64`; audit `src/kernel/smp/ap_trampoline.asm` and all IDT stubs before enabling `S_CET_ENDBR_EN`; missing ENDBR64 in a called indirect target causes an immediate `#CP` fault.
+- [ ] **Remaining limits**: CET IBT requires every kernel assembly stub to carry `ENDBR64`; audit `src/kernel/smp/ap_trampoline.asm` and all IDT stubs before enabling `S_CET_ENDBR_EN`; missing ENDBR64 in a called indirect target causes an
+  - immediate `#CP` fault.
 - [ ] Commit: `"kernel/security: CPU mitigations (NX/SMEP/SMAP/KPTI/Spectre/CET), heap/stack hardening, KASLR"`
 
 **Test checkpoint:** Every unchecked bullet in this section is executed on QEMU WHPX, QEMU TCG, VirtualBox, and bare metal before release; hypervisor SMEP/SMAP gating matches §2 expectations; no verification item remains open for a shipped mitigation milestone.

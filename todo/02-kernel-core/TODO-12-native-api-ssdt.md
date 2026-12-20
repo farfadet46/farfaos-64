@@ -263,7 +263,11 @@ Windows NT's original software-interrupt syscall vector. Required for early ntdl
 - [x] Uses existing `irq14` stub which has full register save/restore + swapgs + iretq
 - [x] INT 0x80 kept active alongside INT 0x2E (both paths coexist)
 - [x] Commit: `"kernel: nt -- INT 0x2E syscall compatibility path"`
-- [ ] **Extend INT 0x2E + SYSCALL entry to read stack arguments 5-6+**: Windows x64 ABI passes the first 4 args in `R10`/`RDX`/`R8`/`R9` and args 5+ on the user stack at `[RSP+0x28]`, `[RSP+0x30]`, ... Today `syscall_handler_2e()` in `src/kernel/sched/syscall.c` and `syscall_entry` in `src/kernel/sched/syscall_entry.asm` only populate the first 4 register slots plus whatever the dispatcher already has in `a5`/`a6`, so any `NtXxx` with more than 4 parameters has to kludge the rest through an extended-args struct at `a5` (e.g. `NT_MAPVIEW_ARGS` in `include/kernel/nt/nt_section.h`). Retrofit both entry paths to probe `[RSP+0x28..]` for the user stack frame with `ProbeForReadIfUser` and populate `a5`/`a6` directly (and any future `a7..a10` via an on-stack `SSDT_ARGS` struct passed to `ssdt_dispatch()`). Then delete `NT_MAPVIEW_ARGS` and the `NtCreateSection` packed-flags kludge at `nt_section.c:93-94`. This auto-closes TODO-12 §18 Accepted #1 (10-parameter `NtMapViewOfSection` stack ABI).
+- [ ] **Extend INT 0x2E + SYSCALL entry to read stack arguments 5-6+**: Windows x64 ABI passes the first 4 args in `R10`/`RDX`/`R8`/`R9` and args 5+ on the user stack at `[RSP+0x28]`, `[RSP+0x30]`, ... Today `syscall_handler_2e()` in
+  - `src/kernel/sched/syscall.c` and `syscall_entry` in `src/kernel/sched/syscall_entry.asm` only populate the first 4 register slots plus whatever the dispatcher already has in `a5`/`a6`, so any `NtXxx` with more than 4 parameters has to
+  - kludge the rest through an extended-args struct at `a5` (e.g. `NT_MAPVIEW_ARGS` in `include/kernel/nt/nt_section.h`). Retrofit both entry paths to probe `[RSP+0x28..]` for the user stack frame with `ProbeForReadIfUser` and populate
+  - `a5`/`a6` directly (and any future `a7..a10` via an on-stack `SSDT_ARGS` struct passed to `ssdt_dispatch()`). Then delete `NT_MAPVIEW_ARGS` and the `NtCreateSection` packed-flags kludge at `nt_section.c:93-94`. This auto-closes TODO-12
+  - §18 Accepted #1 (10-parameter `NtMapViewOfSection` stack ABI).
   - §34 (2026-12-11) built the entry half: both entries read the fifth argument onward by the service's count. Left here: the packed section arguments, the memory round trip and the firmware-variable round trip below.
   - Test from ring 3, through each entry: `NtAllocateVirtualMemory` reserves, commits, is written to and releases; read-only memory is reported so and refuses a write.
   - Also waits on this: 01-boot-platform/TODO-07 §11 (item: "Live-boot `bootcfg` native binary"). `NtSetSystemEnvironmentValueEx` takes Attributes as arg5, so a ring-3 write arrives with 0 and UEFI deletes the variable; add a ring-3 set-then-query round trip to this item's tests.
@@ -601,14 +605,17 @@ Provides OS version, process list, performance counters, and detailed process in
 
 ### Deferred Class Completion Checklist
 
-- [/] `SystemProcessorPerformanceInformation (8)`: add real CPU time accounting first (scheduler tick attribution), then expose per-CPU idle/kernel/user times via `NtQuerySystemInformation`. The accounting groundwork is still pending in `todo/02-kernel-core/TODO-21-process-model-extensions.md` (line 188).
-- [/] `SystemModuleInformation (11)`: implement module registry/loader list (`exec_register_module`, lookup/enumeration), then serialize that list in `NtQuerySystemInformation`. Module list work is still planned in `todo/02-kernel-core/TODO-17-binary-system.md` (line 165).
+- [/] `SystemProcessorPerformanceInformation (8)`: add real CPU time accounting first (scheduler tick attribution), then expose per-CPU idle/kernel/user times via `NtQuerySystemInformation`. The accounting groundwork is still pending in
+  - `todo/02-kernel-core/TODO-21-process-model-extensions.md` (line 188).
+- [/] `SystemModuleInformation (11)`: implement module registry/loader list (`exec_register_module`, lookup/enumeration), then serialize that list in `NtQuerySystemInformation`. Module list work is still planned in
+  - `todo/02-kernel-core/TODO-17-binary-system.md` (line 165).
 - [/] `SystemHandleInformation (16)`: add a safe system-wide handle table snapshot across all processes (PID + handle + access + object/type), then expose it through class 16. Current implementation has per-process tables only.
 - [ ] `SystemObjectInformation (17)`: wire `NtQuerySystemInformation` to OB type stats aggregation. Most raw stats already exist in `src/kernel/ob/ob.c` (line 363), but class 17 marshalling is not implemented.
 - [ ] `SystemInterruptInformation (23)`: add per-CPU interrupt counters and return them. You currently have per-vector global IRQ counts in `src/kernel/irq.c` (line 23), but no per-CPU increment path is wired.
 - [ ] `SystemExceptionInformation (33)`: add exception counters in the IDT exception path, then expose those totals. Exception handling exists, but exception stats tracking does not.
 - [/] `SystemRegistryQuotaInformation (37)`: implement registry quota accounting/enforcement (limit, used, peak) in registry write paths, then query output. Current registry code has no quota model.
-- [/] `SystemBootPerformanceInformation (custom)`: boot perf NVRAM read/write is already present in `src/kernel/boot_timing.c` (line 333), but you still need a kernel accessor/API and a class serializer in `NtQuerySystemInformation` for user-mode consumption.
+- [/] `SystemBootPerformanceInformation (custom)`: boot perf NVRAM read/write is already present in `src/kernel/boot_timing.c` (line 333), but you still need a kernel accessor/API and a class serializer in `NtQuerySystemInformation` for
+  - user-mode consumption.
 - [/] For all deferred classes: add ABI structs + buffer-size handling + unit tests in `src/kernel/test/test_nt_types.c`, then update TODO-12 §10 checklist states.
 
 > **Test runner:** `scripts\debug\kernel\run-abi-tests.bat` (SUITE=abi) | 405 kernel + 16 user tests, 0 failures
@@ -626,9 +633,12 @@ Provides OS version, process list, performance counters, and detailed process in
 ## 11. Extended Error Information (IOSB + LastError)
 NT propagates detailed error info through two channels: `IO_STATUS_BLOCK` (async I/O) and `TEB->LastErrorValue` (Win32 `GetLastError`). Both must be populated correctly.
 
-- [x] All file I/O `NtXxx` functions write final `NTSTATUS` into `IoStatusBlock->Status` and byte count / disposition into `IoStatusBlock->Information` (already implemented in §6: NtCreateFile, NtOpenFile, NtReadFile, NtWriteFile, NtQueryDirectoryFile all populate IOSB)
-- [x] On every `NTSTATUS` return from a syscall: if `NT_ERROR(status)`, write the Win32 error translation into `TEB->LastErrorValue` (at `gs:[0x68]`) via `RtlNtStatusToDosError`. Wired in both SYSCALL (`syscall_fast.c`) and INT 0x2E (`syscall.c`) return paths.
-- [x] `RtlNtStatusToDosError` 12-entry table in `ssdt.c`: SUCCESS->0, ACCESS_DENIED->5, NO_MEMORY->8, INVALID_HANDLE->6, NAME_NOT_FOUND->2, NOT_IMPLEMENTED->50, INVALID_PARAMETER->87, BUFFER_TOO_SMALL->122, ACCESS_VIOLATION->998, PRIVILEGE_NOT_HELD->1314, UNSUCCESSFUL->1, NAME_COLLISION->183. Unknown->317.
+- [x] All file I/O `NtXxx` functions write final `NTSTATUS` into `IoStatusBlock->Status` and byte count / disposition into `IoStatusBlock->Information`
+  - (already implemented in §6: NtCreateFile, NtOpenFile, NtReadFile, NtWriteFile, NtQueryDirectoryFile all populate IOSB)
+- [x] On every `NTSTATUS` return from a syscall: if `NT_ERROR(status)`, write the Win32 error translation into `TEB->LastErrorValue` (at `gs:[0x68]`) via `RtlNtStatusToDosError`. Wired in both SYSCALL (`syscall_fast.c`) and INT 0x2E
+  - (`syscall.c`) return paths.
+- [x] `RtlNtStatusToDosError` 12-entry table in `ssdt.c`: SUCCESS->0, ACCESS_DENIED->5, NO_MEMORY->8, INVALID_HANDLE->6, NAME_NOT_FOUND->2, NOT_IMPLEMENTED->50, INVALID_PARAMETER->87, BUFFER_TOO_SMALL->122, ACCESS_VIOLATION->998,
+  - PRIVILEGE_NOT_HELD->1314, UNSUCCESSFUL->1, NAME_COLLISION->183. Unknown->317.
 - [x] Kernel writes `TEB->LastErrorValue` only in the syscall return path; user-mode `SetLastError` writes `gs:[0x68]` directly without a syscall.
 - [x] RtlNtStatusToDosError broad coverage: `s_nt_to_dos` expanded to ~40 rows across the common NTSTATUS classes + success-severity codes, with lookup before the NT_SUCCESS fallback; broad-coverage tests added
 - [x] Commit: `"kernel: nt -- IOSB and TEB LastErrorValue propagation"` (607eb38b)
@@ -653,10 +663,14 @@ NT propagates detailed error info through two channels: `IO_STATUS_BLOCK` (async
 
 `ZwXxx` names are identical to `NtXxx` in user mode. In kernel mode (`CPL=0`), `ZwXxx` calls bypass the user-mode probe and use kernel-mode access rights directly. This is the convention all of Windows' own drivers and executive components use.
 
-- [x] Add a `ZwXxx` header `include/kernel/nt/zw.h` that declares each `ZwXxx` as a static inline calling `ssdt_dispatch()` directly (15 aliases: ZwClose, ZwCreateFile, ZwOpenFile, ZwReadFile, ZwWriteFile, ZwQueryInformationFile, ZwQueryDirectoryFile, ZwCreateEvent, ZwCreateMutant, ZwCreateSemaphore, ZwQuerySystemInformation, ZwYieldExecution, ZwDuplicateObject, ZwQueryObject, ZwWaitForSingleObject)
+- [x] Add a `ZwXxx` header `include/kernel/nt/zw.h` that declares each `ZwXxx` as a static inline calling `ssdt_dispatch()` directly
+  - (15 aliases: ZwClose, ZwCreateFile, ZwOpenFile, ZwReadFile, ZwWriteFile, ZwQueryInformationFile, ZwQueryDirectoryFile, ZwCreateEvent, ZwCreateMutant, ZwCreateSemaphore, ZwQuerySystemInformation, ZwYieldExecution, ZwDuplicateObject,
+  - ZwQueryObject, ZwWaitForSingleObject)
 - [x] NOTE: 13 of 15 aliases resolve to registered handlers; `ZwDuplicateObject`/`ZwQueryObject` target SSDT 0x0001/0x0002, unregistered (fail closed) until the NT-ABI wrappers land in §30.
-- [x] Previous-mode tracking via `ssdt_set_previous_mode()`/`ssdt_previous_mode()`: syscall entry paths (SYSCALL + INT 0x2E) set UserMode before dispatch, restore KernelMode after. ZwXxx callers leave mode at KernelMode. Handlers use `ProbeForReadIfUser()`/`ProbeForWriteIfUser()` convenience wrappers.
-- [x] Add `ProbeForRead(Address, Length, Alignment)` and `ProbeForWrite(Address, Length, Alignment)` in `ssdt.c`: validate NULL, overflow, range below `MM_USER_PROBE_ADDRESS` (0x7FFF0000), alignment (power of 2). Returns `STATUS_ACCESS_VIOLATION` or `STATUS_DATATYPE_MISALIGNMENT`.
+- [x] Previous-mode tracking via `ssdt_set_previous_mode()`/`ssdt_previous_mode()`: syscall entry paths (SYSCALL + INT 0x2E) set UserMode before dispatch, restore KernelMode after. ZwXxx callers leave mode at KernelMode. Handlers use
+  - `ProbeForReadIfUser()`/`ProbeForWriteIfUser()` convenience wrappers.
+- [x] Add `ProbeForRead(Address, Length, Alignment)` and `ProbeForWrite(Address, Length, Alignment)` in `ssdt.c`: validate NULL, overflow, range below `MM_USER_PROBE_ADDRESS` (0x7FFF0000), alignment (power of 2). Returns
+  - `STATUS_ACCESS_VIOLATION` or `STATUS_DATATYPE_MISALIGNMENT`.
 - [x] Add `ASSERT_KERNEL_CALLER()` macro in `zw.h`: returns `STATUS_PRIVILEGE_NOT_HELD` if previous mode is UserMode.
 - [x] Convention documented in `zw.h` header comment: kernel calls Zw (no probe), user calls Nt via SYSCALL (probed). Both resolve to the same SSDT handler.
 - [/] Previous-mode moved to per-thread (`struct thread.previous_mode` via `thread_current()`); cross-CPU closure needs per-CPU `thread_current()` -> XREF: 03-memory-concurrency/TODO-07-smp-phase2.md §3 (item: "Per-CPU current-thread cursor")
@@ -682,10 +696,13 @@ NT propagates detailed error info through two channels: `IO_STATUS_BLOCK` (async
 ## 13. File Metadata and Device Control
 Extended file operations: metadata queries, attribute modification, device I/O control, file locking, I/O completion ports. These are the Win32 `GetFileAttributes`, `SetFileTime`, `DeviceIoControl`, `LockFile` foundation.
 
-- [x] `NtQueryInformationFile` (SSDT 0x0015): FileBasicInformation (4), FileStandardInformation (5), FileNameInformation (9), FilePositionInformation (14), FileNetworkOpenInformation (34). Uses VFS stat + FILE_OBJECT offset. FileAllInformation (18) deferred (compound query).
-- [x] `NtSetInformationFile` (SSDT 0x0016): FileBasicInformation (set times/attrs), FileDispositionInformation (delete-on-close), FileRenameInformation (UTF-16 rename), FilePositionInformation (seek), FileEndOfFileInformation (truncate), FileAllocationInformation (pre-allocate).
+- [x] `NtQueryInformationFile` (SSDT 0x0015): FileBasicInformation (4), FileStandardInformation (5), FileNameInformation (9), FilePositionInformation (14), FileNetworkOpenInformation (34). Uses VFS stat + FILE_OBJECT offset.
+  - FileAllInformation (18) deferred (compound query).
+- [x] `NtSetInformationFile` (SSDT 0x0016): FileBasicInformation (set times/attrs), FileDispositionInformation (delete-on-close), FileRenameInformation (UTF-16 rename), FilePositionInformation (seek), FileEndOfFileInformation (truncate),
+  - FileAllocationInformation (pre-allocate).
 - [x] `NtDeleteFile` (SSDT 0x0014): delete by path via OBJECT_ATTRIBUTES -> vfs_unlink.
-- [x] `NtQueryDirectoryFile`: extended info classes (FileDirectoryInformation, FileBothDirectoryInformation, FileIdBothDirectoryInformation) implemented in §28 with per-entry vfs_stat metadata, 8-byte-aligned packing, ReturnSingleEntry/RestartScan, and FILE_OBJECT cursor state.
+- [x] `NtQueryDirectoryFile`: extended info classes (FileDirectoryInformation, FileBothDirectoryInformation, FileIdBothDirectoryInformation) implemented in §28 with per-entry vfs_stat metadata, 8-byte-aligned packing,
+  - ReturnSingleEntry/RestartScan, and FILE_OBJECT cursor state.
 - [x] `NtDeviceIoControlFile` (SSDT 0x0019): registered, returns STATUS_INVALID_DEVICE_REQUEST until IRP framework (driver model prerequisite). METHOD_* constants defined.
 - [x] `NtFsControlFile` (SSDT 0x001A): registered, returns STATUS_INVALID_DEVICE_REQUEST (requires FS-specific control codes).
 - [x] `NtFlushBuffersFile` (SSDT 0x0018): calls VFS flush op on the file's vfs_node.
@@ -825,7 +842,8 @@ Namespace manipulation -- create, open, and query Ob directory objects and symbo
 
 - [x] `NtCreateDirectoryObject(DirectoryHandle, DesiredAccess, ObjectAttributes)` → SSDT 0x0120 (nt_namespace.c -- ob_ns_create_directory + ObInsertObject + ObpAllocateHandle; rejects duplicate via ObLookupObjectByName)
 - [x] `NtOpenDirectoryObject(DirectoryHandle, DesiredAccess, ObjectAttributes)` → SSDT 0x0121 (nt_namespace.c -- thin wrapper around library NtOpenDirectoryObject in ob.c)
-- [x] `NtQueryDirectoryObject(DirHandle, Buffer, Length, SingleEntry, Restart, Context, ReturnLength)` → SSDT 0x0122 (nt_namespace.c -- its seven native arguments since section 35: a4=ReturnSingleEntry, a5=RestartScan, a6=Context*, a7=ReturnLength*)
+- [x] `NtQueryDirectoryObject(DirHandle, Buffer, Length, SingleEntry, Restart, Context, ReturnLength)` → SSDT 0x0122
+  - (nt_namespace.c -- its seven native arguments since section 35: a4=ReturnSingleEntry, a5=RestartScan, a6=Context*, a7=ReturnLength*)
 - [x] `NtCreateSymbolicLinkObject(LinkHandle, DesiredAccess, ObjectAttributes, LinkTarget)` → SSDT 0x0123 (nt_namespace.c -- ob_ns_create_symlink + ObInsertObject; bounded target length)
 - [x] `NtOpenSymbolicLinkObject(LinkHandle, DesiredAccess, ObjectAttributes)` → SSDT 0x0124 (nt_namespace.c -- ObLookupObjectByName with ObpSymlinkType to stop at the link itself)
 - [x] `NtQuerySymbolicLinkObject(LinkHandle, LinkTarget, ReturnedLength)` → SSDT 0x0125 (nt_namespace.c -- ObpLookupHandle + type-check against ObpSymlinkType + bounded copy of target string)
@@ -1243,10 +1261,12 @@ NtQueryDirectoryFile (§6) currently returns `FileNamesInformation` only (name +
 
 **Prerequisites:** §6 (NtQueryDirectoryFile basic), §13 (FILE_BASIC_INFORMATION / FILE_STANDARD_INFORMATION structs)
 
-- [x] Define `FILE_DIRECTORY_INFORMATION` struct (FileInformationClass 1) in `nt_file.h`: NextEntryOffset, FileIndex, CreationTime, LastAccessTime, LastWriteTime, ChangeTime, EndOfFile, AllocationSize, FileAttributes, FileNameLength, FileName[1]. Fixed-size macro `FILE_DIR_INFO_FIXED_SIZE`.
+- [x] Define `FILE_DIRECTORY_INFORMATION` struct (FileInformationClass 1) in `nt_file.h`: NextEntryOffset, FileIndex, CreationTime, LastAccessTime, LastWriteTime, ChangeTime, EndOfFile, AllocationSize, FileAttributes, FileNameLength,
+  - FileName[1]. Fixed-size macro `FILE_DIR_INFO_FIXED_SIZE`.
 - [x] Define `FILE_BOTH_DIR_INFORMATION` struct (FileInformationClass 3) in `nt_file.h`: adds ShortNameLength + ShortName[12] (8.3 alias, uppercase truncated). Fixed-size macro `FILE_BOTH_DIR_INFO_FIXED_SIZE`.
 - [x] Define `FILE_ID_BOTH_DIR_INFORMATION` struct (FileInformationClass 37) in `nt_file.h`: adds FileId (uint64_t from vfs_dirent.inode). Fixed-size macro `FILE_ID_BOTH_DIR_INFO_FIXED_SIZE`.
-- [x] Extended NtQueryDirectoryFile handler dispatches on FileInformationClass: class 0 = legacy ASCII (S6 compat), class 1 = FILE_DIRECTORY_INFORMATION, class 3 = FILE_BOTH_DIR_INFORMATION, class 37 = FILE_ID_BOTH_DIR_INFORMATION. Invalid class returns STATUS_INVALID_INFO_CLASS.
+- [x] Extended NtQueryDirectoryFile handler dispatches on FileInformationClass: class 0 = legacy ASCII (S6 compat), class 1 = FILE_DIRECTORY_INFORMATION, class 3 = FILE_BOTH_DIR_INFORMATION, class 37 = FILE_ID_BOTH_DIR_INFORMATION. Invalid
+  - class returns STATUS_INVALID_INFO_CLASS.
 - [x] Per-entry metadata via `vfs_finddir(dir, name)` -> `child->ops->stat(child, &st)` for each entry. Falls back to `child->size` if no stat op.
 - [x] Entries packed sequentially in output buffer with 8-byte aligned NextEntryOffset. Last entry has NextEntryOffset = 0. Stops when buffer is full.
 - [x] ReturnSingleEntry flag (the ninth argument since section 35; a6 bit 0 before): returns exactly 1 entry per call. Enumeration cursor stored in `FILE_OBJECT.dir_enum_index`.

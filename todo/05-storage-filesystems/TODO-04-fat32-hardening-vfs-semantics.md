@@ -88,7 +88,8 @@ Validate critical BPB fields in `fat32_init()` before any further mount operatio
 > [!NOTE]
 > FAT32 BPB spec validation rules (Microsoft FAT spec §3): `BPB_jmpBoot[0]` must be `0xEB` or `0xE9`; `BPB_BytsPerSec` ∈ {512, 1024, 2048, 4096} (the driver accepts 512 only until the 4 KiB-sector item in section 18 lands); `BPB_SecPerClus` must be a power of two ≥ 1 and ≤ 128; `BPB_NumFATs` ∈ {1, 2}; `BPB_RootEntCnt` must be 0 for FAT32; `BPB_RootClus` must be ≥ 2. Dirty marker: FAT32 uses FAT[1] high bit (bit 27 = `0x08000000`) to flag a dirty volume; if this bit is clear at mount time, the volume was not cleanly unmounted.
 
-- [x] `fat32_validate_bpb(struct fat32_volume *vol)`: checks jmpBoot, BytsPerSec, SecPerClus, NumFATs, RootEntCnt, RootClus, TotSec32, reserved_sectors, fat_size_sectors, first_data_sector (u32-wrap-checked + bounded by total_sectors), root_cluster (bounded by max_cluster). On failure logs `"BPB validation failed: <reason>"` and returns -1; called from `fat32_init()` before FSInfo read.
+- [x] `fat32_validate_bpb(struct fat32_volume *vol)`: checks jmpBoot, BytsPerSec, SecPerClus, NumFATs, RootEntCnt, RootClus, TotSec32, reserved_sectors, fat_size_sectors, first_data_sector (u32-wrap-checked + bounded by total_sectors),
+  - root_cluster (bounded by max_cluster). On failure logs `"BPB validation failed: <reason>"` and returns -1; called from `fat32_init()` before FSInfo read.
 - [x] Fields checked: 11 fields, in `fat32_bpb_check` (`fat32_parse.c`)
   - Original 7: `jmpBoot[0]` (0xEB/0xE9), `BytsPerSec`, `SecPerClus` (power-of-two 1-128), `NumFATs` (1/2), `RootEntCnt == 0`, `RootClus >= 2`, `TotSec32 > 0`.
   - `BytsPerSec` is 512 only since 2026-11-11: the spec also allows 1024/2048/4096, which the driver cannot address yet (section 18).
@@ -96,8 +97,12 @@ Validate critical BPB fields in `fat32_init()` before any further mount operatio
   - `max_cluster = (total - first_data) / spc + 1`, capped at the FAT32 spec maximum 0x0FFFFFEF.
 - [x] Dirty marker: `fat32_read_dirty_marker()` reads FAT[1] bit 27; if clear: `vol->volume_dirty = 1`; logs `"Dirty volume -- not cleanly unmounted"`
 - [x] On clean unmount: `fat32_set_clean_marker()` sets FAT[1] bit 27 in both FAT copies; called from `fat32_flush_disk()`
-- [x] 12 unit tests in `test_ixfs.c` registered under TEST_CAT_FS: BPB struct size bounds, FSInfo signature constants (LEAD/STRUC/TRAIL spec values pinned), dirty-bit semantics, plus 9 negative-fixture tests that stack-allocate a `fat32_volume`, mutate one BPB field, and assert `fat32_validate_bpb` rejects: bad jmpBoot, bad BytsPerSec, non-power-of-two SecPerClus, reserved_sectors=0, fat_size_sectors=0, first_data_sector >= total_sectors overflow, first_data_sector u32 wrap, root_cluster above max FAT32 entry, plus an accept-the-well-formed-BPB control.
-- [x] Auto-run fsck on dirty mount: `fat32_init()` calls `fat32_fsck(vol, 1)` immediately after `fat32_read_dirty_marker()` when `volume_dirty == 1`, BEFORE the volume is exposed to VFS. On `fsck_rc == 0` (clean or repaired) clears `volume_dirty` in memory and proceeds. On non-zero `fsck_rc` (traversal failed OR repair-write failed) logs LOG_ERROR, frees the volume struct via the centralized `fail:` cleanup label (pmm_free_frame loop for `pages_needed`), and returns NULL so the volume is never exposed writable. Operator workaround for unrepairable corruption: boot to recovery and run `chkdsk D: /fat32 /fix` manually.
+- [x] 12 unit tests in `test_ixfs.c` registered under TEST_CAT_FS: BPB struct size bounds, FSInfo signature constants (LEAD/STRUC/TRAIL spec values pinned), dirty-bit semantics, plus 9 negative-fixture tests that stack-allocate a
+  - `fat32_volume`, mutate one BPB field, and assert `fat32_validate_bpb` rejects: bad jmpBoot, bad BytsPerSec, non-power-of-two SecPerClus, reserved_sectors=0, fat_size_sectors=0, first_data_sector >= total_sectors overflow,
+  - first_data_sector u32 wrap, root_cluster above max FAT32 entry, plus an accept-the-well-formed-BPB control.
+- [x] Auto-run fsck on dirty mount: `fat32_init()` calls `fat32_fsck(vol, 1)` immediately after `fat32_read_dirty_marker()` when `volume_dirty == 1`, BEFORE the volume is exposed to VFS. On `fsck_rc == 0` (clean or repaired) clears
+  - `volume_dirty` in memory and proceeds. On non-zero `fsck_rc` (traversal failed OR repair-write failed) logs LOG_ERROR, frees the volume struct via the centralized `fail:` cleanup label (pmm_free_frame loop for `pages_needed`), and
+  - returns NULL so the volume is never exposed writable. Operator workaround for unrepairable corruption: boot to recovery and run `chkdsk D: /fat32 /fix` manually.
 - [x] Commit: `"fs/fat32: BPB strict validation -- jmpBoot, BytsPerSec, SecPerClus, RootClus, dirty marker"`
 
 **Test checkpoint:** `fat32_validate_bpb` rejects every malformed-fixture variant (jmpBoot, BytsPerSec, SecPerClus, reserved_sectors, fat_size_sectors, first_data overflow, u32 wrap, huge root_cluster) with a specific `BPB validation failed: <reason>` LOG_ERROR. A synthetically dirty volume (FAT[1] bit 27 clear) auto-runs fsck on mount and either becomes clean (`volume_dirty = 0`) or refuses the mount entirely (returns NULL). Verify on QEMU WHPX, TCG, VirtualBox, bare metal -- the BlackBox X:\ partition exercises the full path on every boot.
@@ -198,7 +203,10 @@ Encode kernel FILETIME (100 ns ticks since 1601 UTC) to FAT32 date/time format. 
 - [x] `fat32_create_file_vol()` + `fat32_create_dir_vol()`: call `fat32_stamp_create(&de)` -- CrtTime, WrtTime, LstAccDate all populated
 - [x] `fat32_update_dir_size()`: calls `fat32_stamp_modify(de)` -- correct WrtTime on write
 - [x] `seconds_to_fat_datetime()` retained only for `vfs_setattr` external timestamp path
-- [ ] `fat32_ops.c` read callback: LstAccDate update on every read. Win11 + Linux noatime/relatime defaults skip this for performance, so the value-add is small and the cost is real (every read becomes a write). Recommend keeping deferred behind a `boot.conf` opt-in (`fat32_atime=1`) rather than enabled-by-default. Owner: implement when the time-management TODO ships per-mount atime policy controls -> XREF: `02-kernel-core/TODO-08-time-filetime-management.md` (item: per-mount atime/relatime/noatime policy when that section lands; today it does not exist, so this stays explicitly deferred until policy infrastructure ships). If no atime policy section materializes within the next 6 months, file as a new section under TODO-04 with the boot.conf knob design.
+- [ ] `fat32_ops.c` read callback: LstAccDate update on every read. Win11 + Linux noatime/relatime defaults skip this for performance, so the value-add is small and the cost is real (every read becomes a write). Recommend keeping deferred
+  - behind a `boot.conf` opt-in (`fat32_atime=1`) rather than enabled-by-default. Owner: implement when the time-management TODO ships per-mount atime policy controls -> XREF: `02-kernel-core/TODO-08-time-filetime-management.md`
+  - (item: per-mount atime/relatime/noatime policy when that section lands; today it does not exist, so this stays explicitly deferred until policy infrastructure ships). If no atime policy section materializes within the next 6 months,
+  - file as a new section under TODO-04 with the boot.conf knob design.
 - [x] Commit: `"fs/fat32: timestamps -- CrtTime on create, WrtTime on write, stamp helpers"`
 
 ---
@@ -212,7 +220,8 @@ Implement `fat32_fsck(vol, fix)` to validate BPB, compare FAT1/FAT2, detect cros
 > [!NOTE]
 > Cross-linked chain: two directory entries whose cluster chains share a common cluster node. Detect by building a `visited[]` bitset (1 bit per cluster, allocated from `pmm_alloc_contiguous`); if a cluster is already marked, the chain is cross-linked. Lost clusters: clusters marked allocated in FAT1 but not reachable from any directory entry chain. Count them; if `fix`: chain them into `\FOUND.000\FILE0000.CHK` in the root directory (like Windows `chkdsk /f`).
 
-- [x] `fat32_fsck(vol, fix)` in new `fat32_fsck.c`: validates BPB via `fat32_validate_bpb()`; compares FAT1/FAT2 via `fat32_compare_repair_fats()`; walks all directory entries recursively from root cluster; builds `visited[]` bitset (1 bit per cluster, PMM-allocated)
+- [x] `fat32_fsck(vol, fix)` in new `fat32_fsck.c`: validates BPB via `fat32_validate_bpb()`; compares FAT1/FAT2 via `fat32_compare_repair_fats()`; walks all directory entries recursively from root cluster; builds `visited[]` bitset
+  - (1 bit per cluster, PMM-allocated)
 - [x] Cross-link detection: walks each chain marking visited[]; if already set: logs `"cross-linked chain at cluster N"`; if fix: truncates at previous cluster
 - [x] Lost cluster detection: scans all FAT entries; if allocated but not in visited[]: `lost_count++`; reported and left allocated, never freed (since 2026-12-14)
 - [x] Report: `"N errors, N cross-links, N lost clusters -- Clean/Fixed/Errors remain"`; returns 0 (clean) or -1 (errors)
@@ -374,7 +383,8 @@ Windows file system drivers support opportunistic locks that allow clients to ca
 - [x] `vfs_request_oplock(node, owner_id, level)`: Level 1 exclusive (only if no existing), Level 2 shared (compatible with L2, not L1)
 - [x] `vfs_break_oplock(node, access)`: called from `vfs_open()` before share-mode check; L1+write -> None, L1+read -> L2, L2+write -> None; logs each break
 - [x] Level 1 (exclusive) and Level 2 (shared read) implemented; Batch and Filter deferred
-- [x] `FSCTL_REQUEST_OPLOCK` / `FSCTL_OPLOCK_BREAK_ACKNOWLEDGE` ioctls: owner is [`05-storage-filesystems/TODO-05 §14`](TODO-05-win32-file-io-api.md#14-deviceiocontrol--fsctl-dispatch--oplock-ioctls) (`DeviceIoControl + FSCTL Dispatch + Oplock Ioctls`); the `vfs_request_oplock` / `vfs_break_oplock` kernel surface here is the consumer for that user-mode plumbing layer.
+- [x] `FSCTL_REQUEST_OPLOCK` / `FSCTL_OPLOCK_BREAK_ACKNOWLEDGE` ioctls: owner is [`05-storage-filesystems/TODO-05 §14`](TODO-05-win32-file-io-api.md#14-deviceiocontrol--fsctl-dispatch--oplock-ioctls)
+  - (`DeviceIoControl + FSCTL Dispatch + Oplock Ioctls`); the `vfs_request_oplock` / `vfs_break_oplock` kernel surface here is the consumer for that user-mode plumbing layer.
 - [x] Commit: `"fs: VFS opportunistic locks -- Level 1/2 oplock grant, break on conflicting open"`
 
 **Test checkpoint:** Open file with Level 1 oplock. Second open breaks oplock to Level 2 (notification logged). Third open with write access breaks to None. `FSCTL_REQUEST_OPLOCK` returns correct level. Verify on QEMU WHPX, TCG, VirtualBox, bare metal.

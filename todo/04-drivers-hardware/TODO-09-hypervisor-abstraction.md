@@ -72,7 +72,9 @@ Define the `hv_ops_t` vtable with all cross-hypervisor operations. `hypervisor_i
 
 **Files:** `include/kernel/hv/hv.h`, `src/kernel/hv/hv.c` (new)
 
-- [ ] Define `hv_ops_t { bool (*mouse_available)(void); void (*mouse_get_state)(mouse_state_t *); int (*display_resize)(uint32_t w, uint32_t h); int (*shared_folder_mount)(const char *name, const char *path); int (*clipboard_get)(char *buf, size_t len); int (*clipboard_set)(const char *text, size_t len); void (*init)(void); void (*shutdown)(void); }`
+- [ ] Define
+  - `hv_ops_t { bool (*mouse_available)(void); void (*mouse_get_state)(mouse_state_t *); int (*display_resize)(uint32_t w, uint32_t h); int (*shared_folder_mount)(const char *name, const char *path); int (*clipboard_get)(char *buf, size_t
+  - len); int (*clipboard_set)(const char *text, size_t len); void (*init)(void); void (*shutdown)(void); }`
 - [ ] Global `hv_ops_t g_hv_ops`; inline `hv_mouse_available()` etc. forward to `g_hv_ops.*`
 - [ ] `hypervisor_init()`: call `hypervisor_detect()`; switch on type, assign backend `hv_ops_*` pointer, call `g_hv_ops.init()`
 - [ ] Remove hypervisor `if/else` chains from `kernel/main.c`; replace with `hypervisor_init()` call + `hv_*` API usage
@@ -84,7 +86,8 @@ Implement the `hv_ops_t` null backend for `HV_NONE`. Every function returns the 
 
 **Files:** `src/kernel/hv/hv_none.c` (new)
 
-- [ ] `hv_none_ops`: `mouse_available` → `false`; `mouse_get_state` → no-op; `display_resize` → call existing `vbe_set_mode(w, h)` (best-effort); `shared_folder_mount` → `STATUS_NOT_SUPPORTED`; `clipboard_get/set` → `STATUS_NOT_SUPPORTED`; `init/shutdown` → no-op
+- [ ] `hv_none_ops`: `mouse_available` → `false`; `mouse_get_state` → no-op; `display_resize` → call existing `vbe_set_mode(w, h)` (best-effort); `shared_folder_mount` → `STATUS_NOT_SUPPORTED`; `clipboard_get/set` →
+  - `STATUS_NOT_SUPPORTED`; `init/shutdown` → no-op
 - [ ] Assign `g_hv_ops = hv_none_ops` when `hypervisor_detect()` returns `HV_NONE`
 - [ ] Confirm that bare-metal boot still reaches desktop without modification after §1–2 land
 - [ ] Boot log: no hypervisor line (or at `LOG_DEBUG` verbosity only)
@@ -192,7 +195,8 @@ Open two VMBus channels (Keyboard VSP and Mouse VSP GUIDs) and parse synthetic H
 > VMBus core is already implemented. This section opens two named channels by GUID. Keyboard VSP GUID: `{F912AD6D-2B17-48EA-BD65-F927A61C7684}`. Mouse VSP GUID: `{CFA8B69E-5B4A-4CC0-B98B-8BA1A1F3F95A}`. Both use the standard VMBus `open_channel` / `read_packet` / `write_packet` interface.
 
 - [ ] `hyperv_hid_init()`: enumerate VMBus channels; open Keyboard VSP channel (GUID match); open Mouse VSP channel (GUID match)
-- [ ] Keyboard: negotiate protocol version (send `SYNTH_KBD_PROTOCOL_REQUEST`); receive `SYNTH_KBD_KEYSTROKE` packets; extract `make_code`, `flags` (E0/E1 prefix, break bit); translate to internal `key_event_t` and inject into `keyboard_process_event()`
+- [ ] Keyboard: negotiate protocol version (send `SYNTH_KBD_PROTOCOL_REQUEST`); receive `SYNTH_KBD_KEYSTROKE` packets; extract `make_code`, `flags` (E0/E1 prefix, break bit); translate to internal `key_event_t` and inject into
+  - `keyboard_process_event()`
 - [ ] Mouse: negotiate protocol version (send `SYNTH_MOUSE_PROTOCOL_REQUEST`); receive `SYNTH_MOUSE_INPUT_REPORT`; extract `unit_id`, `button_data`, `relative_x`, `relative_y`; inject into `mouse_process_event()`
 - [ ] Both channels: handle `VMBus_Channel_Message_Rescind` (hotplug remove); log and gracefully shut down
 - [ ] Hyper-V `hv_ops.mouse_available()` returns true when Hyper-V mouse channel is open

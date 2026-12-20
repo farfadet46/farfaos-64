@@ -17,15 +17,20 @@ The rule is read again at each commit, so closing the owner brings its waiting i
   deferral_owners.py --list            every item nobody owns, the baseline's too
   deferral_owners.py --shrink          drop from the baseline what is settled; it never adds an entry
 
-todo/deferral-baseline.txt holds the items found without an owner when the check began. It only shrinks.
+todo/deferral-baseline.txt holds the items found without an owner when the check began. It only shrinks. One move is not
+growth: an item whose first line was shortened without changing the item -- tail moved into a continuation bullet by the
+250-char cap -- keeps its entry under the new key, because `renames` proves the move against HEAD (same file, same
+section, new line a space-cut prefix of the old, one old entry per rename) instead of reading it as new debt.
 """
 import argparse
 import hashlib
 import importlib.util
+import io
 import pathlib
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -131,6 +136,45 @@ def grown(root, now):
     return now - baseline(git(root, "show", f"HEAD:{BASELINE}"))
 
 
+def renames(root, found, gained):
+    """The gained keys proven to be renames of baselined HEAD entries, not new debt.
+
+    Proof, per key: an entry of HEAD's baseline no other rename has spent, in the same file and section, whose first
+    line starts with this tree's first line cut at a space -- exactly what shortening an item's first line leaves
+    behind when the tail moves into a continuation bullet. One old entry proves one rename; anything unproven stays
+    gained. Runs only when the baseline gained keys, so the common commit pays nothing."""
+    if not gained:
+        return set()
+    old_known = baseline(git(root, "show", f"HEAD:{BASELINE}"))
+    archive = subprocess.run(["git", "-C", str(root), "archive", "HEAD", "todo"],
+                             capture_output=True, check=True, timeout=60).stdout
+    with tempfile.TemporaryDirectory(prefix="deferral-head-") as folder:
+        dest = pathlib.Path(folder).resolve()
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            for member in tar.getmembers():
+                target = (dest / member.name).resolve()
+                if member.isfile() and str(target).startswith(str(dest)):
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(tar.extractfile(member).read())
+        before = unowned(dest)
+    by_key = {f[0]: f for f in found}
+    spent, proven = set(), set()
+    for key in sorted(gained):
+        hit = by_key.get(key)
+        if hit is None:
+            continue
+        _, where, n, first = hit
+        rel = where.rsplit(":", 1)[0]          # the line number moves when siblings are split; the file does not
+        for old_key, old_where, old_n, old_first in before:
+            if old_key in spent or old_key not in old_known or (old_where.rsplit(":", 1)[0], old_n) != (rel, n):
+                continue
+            if old_first.startswith(first + " "):
+                spent.add(old_key)
+                proven.add(key)
+                break
+    return proven
+
+
 def staged(root, folder):
     """The roadmap as it is about to be committed, written under FOLDER."""
     names = git(root, "ls-files", "-z", "--", "todo")
@@ -162,7 +206,8 @@ def judge(args, tree):
     shown = found if args.list else [f for f in found if f[0] not in known]
     for key, where, n, text in shown:
         print(f"{key} {where} section {n}: {text[:150]}")
-    added = grown(args.root, known)
+    gained = grown(args.root, known)
+    added = gained - renames(args.root, found, gained)
     for key in sorted(added):
         print(f"{key} was added to {BASELINE}, which only shrinks")
     if args.list:

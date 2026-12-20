@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=include/kernel/boot_info.h,src/boot/uefi/bootx64.c,src/boot/uefi/boot_info_mirror.h,tools/boot-info-manifest,src/kernel/main/boot_hw.c,src/kernel/main/boot_version.c reviewed=2026-09-28 order=1 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=include/kernel/boot_info.h,src/boot/uefi/bootx64.c,src/boot/uefi/boot_info_mirror.h,tools/boot-info-manifest,src/kernel/main/boot_hw.c,src/kernel/main/boot_version.c reviewed=2026-12-20 order=1 -->
 # Boot Protocol ABI Handoff
 
 ## What is it?

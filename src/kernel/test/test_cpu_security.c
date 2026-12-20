@@ -70,8 +70,8 @@ static void test_smep_smap_state(void)
  * an AP. Future AP audit needs a separate phase/context-aware helper. */
 static void test_cpu_security_log_state(void)
 {
+    /* Returning at all is the assertion: a fault in the log path fails the suite. */
     cpu_security_log_state("unit-test");
-    TEST_ASSERT(1, "cpu_security_log_state() returns cleanly on BSP");
 }
 
 /* ---- S3: KPTI trampoline infrastructure ---- */

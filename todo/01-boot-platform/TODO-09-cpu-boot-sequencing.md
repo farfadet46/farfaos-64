@@ -292,7 +292,8 @@ Windows triggers bug-check `MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTED` (0x3E) w
 Linux pins CR0.WP and CR4 bits (SMEP, SMAP, UMIP, FSGSBASE, CET) after boot to prevent rootkits from disabling protection by writing the control registers. Windows HAL protects equivalent bits. FarfaOS 64 has no post-boot protection -- a kernel exploit can trivially clear CR4.SMEP and execute user pages, OR clear CR0.WP and write through `PTE.W=0` (classic rootkit primitive for patching read-only kernel text).
 
 - [x] Shared `include/kernel/cpu_regs.h` with `CR0_*` + `CR4_*` bit defines (single source of truth); `cpu_security.c` + `cpuid.c` use it (cpuid.c's hardcoded `(1<<18)` -> `CR4_OSXSAVE`)
-- [x] Per-CPU pin masks in `per_cpu_data` (`cr0_pinned`/`cr4_pinned`), NOT a global mask: each CPU pins only the bits IT has, so a skewed AP pins fewer rather than bug-checking (design review). cr4 = live CR4 & (SMEP|SMAP|UMIP|FSGSBASE|CET|PKE) -- PKE included so a post-pin CR4.PKE clear can't silently drop PKU
+- [x] Per-CPU pin masks in `per_cpu_data` (`cr0_pinned`/`cr4_pinned`), NOT a global mask: each CPU pins only the bits IT has, so a skewed AP pins fewer rather than bug-checking (design review). cr4 = live CR4 &
+  - (SMEP|SMAP|UMIP|FSGSBASE|CET|PKE) -- PKE included so a post-pin CR4.PKE clear can't silently drop PKU
 - [x] `cpu_pin_control_regs()` pins the calling CPU + sets global `cr_pinning_active`; called at end of `boot_phase1` AFTER XSAVE/PCID (BSP) and at the tail of `ap_cpu_harden()` (each AP)
 - [x] `BUGCHECK_CRITICAL_STRUCTURE_CORRUPTION = 0x109` (bugcheck.h + panic.c name table)
 - [x] `cr0_verify_pinned()`/`cr4_verify_pinned()`: BSP bug-checks directly; an AP records the fault + halts and the BSP raises it via `cpu_cr_pin_check()` (an AP must not run the panic path -- design review)

@@ -332,5 +332,6 @@ What a card does in the center of §6, measured in `docs/design/inventory/flyout
 - [ ] Set `FOCUS_ALARMS` → `notify_send(…, PRIORITY_NORMAL)` → no toast shown; check serial log confirms history entry still written
 - [ ] Click the bell → the 360 px flyout shows notifications grouped by app above the calendar; × dismisses one; "Clear all" → "No new notifications"
 - [ ] Settings page → Notifications: per-app toggle off for one app; send toast from that app → no toast shown
-- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `github.com/farfadet46/farfaos-64/design/?shot` render (dark and light) passes the perceptual diff of `00-infrastructure/TODO-05 §9` at default threshold
+- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `github.com/farfadet46/farfaos-64/design/?shot` render (dark and light) passes the perceptual diff of
+  - `00-infrastructure/TODO-05 §9` at default threshold
 - [ ] Commit: `"startmenu+tray+notify: full Start Menu data, search, system tray, toast queue, notification center"`

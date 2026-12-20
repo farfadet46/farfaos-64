@@ -136,7 +136,8 @@ Port from SerenityOS BSD-2 (`Kernel/Devices/Storage/NVMe/`) and adapt to the Far
 
 **Files:** `src/kernel/drivers/nvme.c` (new), `include/kernel/drivers/nvme.h` (new)
 
-- [ ] Reconcile §1 checklist with shipped `../01-boot-platform/TODO-16-nvme-storage.md` §1..§4 (kernel already has minimal NVMe); close superseded Serenity-port bullets or mark N/A. Post-boot storage-controller parity is owned by `TODO-13-storage-controller-device-drivers.md`.
+- [ ] Reconcile §1 checklist with shipped `../01-boot-platform/TODO-16-nvme-storage.md` §1..§4 (kernel already has minimal NVMe); close superseded Serenity-port bullets or mark N/A. Post-boot storage-controller parity is owned by
+  - `TODO-13-storage-controller-device-drivers.md`.
 
 > [!CAUTION]
 > Admin SQ, Admin CQ, I/O SQ, I/O CQ, Identify buffers, and all PRP lists are DMA buffers -- allocate each via `pmm_alloc_contiguous(pages)`. All must be physically contiguous and 4 KB aligned. Physical page addresses go directly into controller registers -- do not pass virtual addresses.

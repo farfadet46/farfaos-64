@@ -173,7 +173,8 @@ Intercept PrintScreen in keyboard handler. `screenshot_capture_full()`: copy com
 - [ ] `void screenshot_capture_full(const char *filepath)`: wrap back buffer as `image_t`; `image_save_png(img, filepath)` → 0 or -errno
 - [ ] `void screenshot_capture_window(int handle, const char *filepath)`: get `win->x, y, width, height`; copy that rect from back buffer; scale to `image_t`; `image_save_png()`
 - [ ] `void screenshot_auto_path(char *buf, uint32_t max)`: `rtc_read(&t)`; `snprintf(buf, max, "C:\\Users\\Default\\Pictures\\Screenshot_%04u%02u%02u_%02u%02u%02u.png", ...)`
-- [ ] PrintScreen intercept in `desktop_handle_key()`: if `KEY_PRINTSCREEN` and no modifier → clipboard copy; if Alt held → `screenshot_capture_window(focused_handle, ...)`; if Win held → `screenshot_capture_full(path)` + `desktop_toast("Screenshot saved", ICON_INFO)`
+- [ ] PrintScreen intercept in `desktop_handle_key()`: if `KEY_PRINTSCREEN` and no modifier → clipboard copy; if Alt held → `screenshot_capture_window(focused_handle, ...)`; if Win held → `screenshot_capture_full(path)` +
+  - `desktop_toast("Screenshot saved", ICON_INFO)`
 - [ ] `vfs_mkdir("C:\\Users\\Default\\Pictures\\")` on first screenshot if dir absent
 - [ ] Log: `[screenshot] saved: %s (%u bytes)` on success; `[screenshot] failed: %d` on error
 - [ ] Commit: `"desktop: screenshot -- PrintScreen full/window capture, image_save_png, clipboard+toast stub"`

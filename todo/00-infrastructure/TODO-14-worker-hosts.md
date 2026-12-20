@@ -317,3 +317,10 @@ Section 9 (The integrator reads each batch before it lands) reached its review c
 > **Deferred:** Removed with the lane system (operator 2026-12-16, Q160): main builds everything and the code these items name is gone; revivable from git history -> XREF: 00-infrastructure/TODO-11-lanes-and-integration.md §61 (item: "The lane code goes: `lanes.py`, `lane_bus.py`, `lane.sh`, `lane-desktop.sh`, `lane_registry.py`, `lane5/`, `mechanics/`, the lane map and registry, their hooks, tests, prompts and docs")
 
 ---
+
+## OS Comparison
+
+| ⭐  | Feature                                        | 🪟 Win11 | 🐧 Linux | 🚀 FarfaOS 64                                                  |
+| --- | ---------------------------------------------- | -------- | -------- | -------------------------------------------------------------- |
+| ⭐  | A dedicated worker host, tailnet-joined        | ❌ None  | ❌ None  | ✅ §1 bosun-srv: Ubuntu Server, /dev/kvm, OpenSSH, LVM root    |
+| 💎  | The integrator reads each batch before landing | ❌ None  | ❌ None  | ✅ §9 integration-read judge per batch; reject returns to lane |

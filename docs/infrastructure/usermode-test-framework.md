@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-04-usermode-test-framework.md sources=user/include/test.h,user/test,src/kernel/test/test_usermode.c,include/kernel/test/test_usermode.h,scripts/test.sh,scripts/test-abort-path.sh,scripts/test-identity-path.sh,scripts/test-timeout-path.sh,scripts/lib/optin-path-run.sh reviewed=2026-11-15 order=5 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-04-usermode-test-framework.md sources=user/include/test.h,user/test,src/kernel/test/test_usermode.c,include/kernel/test/test_usermode.h,scripts/test.sh,scripts/test-abort-path.sh,scripts/test-identity-path.sh,scripts/test-timeout-path.sh,scripts/lib/optin-path-run.sh reviewed=2026-12-20 order=5 -->
 # User-Mode Test Framework
 
 ## What is it?

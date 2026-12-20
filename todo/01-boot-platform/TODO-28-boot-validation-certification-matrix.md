@@ -113,9 +113,11 @@ title: "TODO-28 -- Boot Validation & Hardware Certification Matrix"
 
 - [ ] `boot-test-qemu.sh` typed `--storage` enum (sata-ahci, nvme, usb-msc, usb2-slow, raw-disk) with fixed QEMU device-arg sets (current launcher is AHCI-only, so untyped runs would all exercise one path).
 - [ ] Standardize `--serial-out` on `boot-test-{iso,vhdx,vbox}.sh` so the suite owns serial capture (today ISO writes serial to a private mktemp and deletes it).
-- [ ] Kernel boot-device readback gate in `src/kernel/main/boot_hw.c`: reopen `HKLM\SYSTEM\Boot\Device`, verify populated values, emit a dedicated pass/fail serial marker so the suite validates registry PERSISTENCE, not the populate-attempt log. -> XREF boot-device-discovery owner.
+- [ ] Kernel boot-device readback gate in `src/kernel/main/boot_hw.c`: reopen `HKLM\SYSTEM\Boot\Device`, verify populated values, emit a dedicated pass/fail serial marker so the suite validates registry PERSISTENCE, not the populate-attempt
+  - log. -> XREF boot-device-discovery owner.
 - [ ] `tools/boot-cert/storage_suite.schema.json` -- coverage manifest enforcing the exact required storage-class set per row (result.schema.json stays the frozen single-run shape).
-- [ ] `tools/boot-cert/storage_suite.py` -- STORAGE_CLASSES registry driving the §2 launchers/gate per class; validates boot-device readback marker + BlackBox (`X:\`) presence; USB 2.0 slow-media case; archives artifact manifest + partition map (sgdisk/parted); emits per-class `result.schema.json` + the coverage manifest.
+- [ ] `tools/boot-cert/storage_suite.py` -- STORAGE_CLASSES registry driving the §2 launchers/gate per class; validates boot-device readback marker + BlackBox (`X:\`) presence; USB 2.0 slow-media case; archives artifact manifest +
+  - partition map (sgdisk/parted); emits per-class `result.schema.json` + the coverage manifest.
 - [ ] `tools/boot-cert/test_storage_suite.py` self-test (mock launchers, no live QEMU) wired into `scripts/test-tooling.sh`.
 - [ ] Commit: `"test: boot storage media suite"`
 
@@ -193,9 +195,11 @@ title: "TODO-28 -- Boot Validation & Hardware Certification Matrix"
 > Plan sharpened by Codex design review (2026-06-19). §8 is a SECURITY-bearing collector (a shared bundle must leak nothing), so the design below is the vetted plan. §2 and §7 outputs exist today and the self-test uses a mock `--in` dir; suite outputs that arrive later are optional artifacts recorded in the manifest.
 
 - [ ] `tools/boot-cert/support_bundle.py`: discover serial logs + screenshots + reliability.json/results.json (§2) + BlackBox `X:\` export + firmware report + boot timeline from a `--in` dir.
-- [ ] Share-safe by DEFAULT: redact serials/secrets (SMBIOS/disk serial, NVMe EUI-64, UEFI key bytes, token-like blobs) in TEXT/JSON; QUARANTINE/omit opaque binaries (BlackBox blobs, screenshots) by default; `--private` opt-in for raw; manifest marks each omitted/private artifact + why.
+- [ ] Share-safe by DEFAULT: redact serials/secrets (SMBIOS/disk serial, NVMe EUI-64, UEFI key bytes, token-like blobs) in TEXT/JSON; QUARANTINE/omit opaque binaries (BlackBox blobs, screenshots) by default; `--private` opt-in for raw;
+  - manifest marks each omitted/private artifact + why.
 - [ ] Fail-closed validation: reject when `reliability.json`/`results.json` fail their schemas OR build/machine/tier/platform identities disagree with the CLI inputs; warn-only for optional missing artifacts (recorded in the manifest).
-- [ ] Tamper-evidence: in-bundle `bundle-manifest.json` (per-file sha256 + expected/omitted sections) PLUS an out-of-band top-level bundle digest printed to stdout; reproducible zip (sorted entries, fixed mtime) asserted byte-identical in the self-test.
+- [ ] Tamper-evidence: in-bundle `bundle-manifest.json` (per-file sha256 + expected/omitted sections) PLUS an out-of-band top-level bundle digest printed to stdout; reproducible zip (sorted entries, fixed mtime) asserted byte-identical in
+  - the self-test.
 - [ ] `tools/boot-cert/test_support_bundle.py` self-test (mock `--in` dir, no live QEMU) wired into `scripts/test-tooling.sh`.
 - [ ] Commit: `"tools: boot support bundle collector"`
 

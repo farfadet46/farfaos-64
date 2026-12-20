@@ -83,9 +83,11 @@ Bluetooth chipsets require firmware upload on each power-on. Implement vendor-sp
 > **Intel AX200 Bluetooth** USB ID: `{ 0x8087, 0x0029 }`. Firmware: `ibt-20-1-3.sfi` (TLV format). Download: `HCI_INTEL_BOOT_PARAMS` vendor opcode `0xFC05` → get boot stage; `HCI_INTEL_FIRMWARE_VERSION` `0xFC05` → get current FW version; download TLV fragments via `HCI_INTEL_WRITE_BOOT_PARAMS` `0xFC0E`. **Realtek RTL8761B** USB ID: `{ 0x0BDA, 0x8771 }`. Firmware: `rtl_bt/rtl8761bu_fw.bin` + `rtl8761bu_config.bin`. Download: send `HCI_RESET`; then vendor opcode `0xFC6D` (ROM version); `0xFC20` (enter download mode); send firmware chunks via `0xFC20`.
 
 - [ ] Intel probe: match `{ 0x8087, 0x0029 }` and similar Intel BT IDs; call `bt_intel_fw_load()`
-- [ ] `bt_intel_fw_load()`: `vfs_open("C:\\Impossible\\System\\Firmware\\bt\\ibt-20-1-3.sfi")`; parse TLV sections (type=CSS_HEADER, FW_VERSION, SIGNED_FW_IMG); send each section via `HCI_INTEL_WRITE_BOOT_PARAMS` vendor command; wait for `HCI_INTEL_BOOT_COMPLETE` vendor event; send `HCI_RESET` to activate
+- [ ] `bt_intel_fw_load()`: `vfs_open("C:\\Impossible\\System\\Firmware\\bt\\ibt-20-1-3.sfi")`; parse TLV sections (type=CSS_HEADER, FW_VERSION, SIGNED_FW_IMG); send each section via `HCI_INTEL_WRITE_BOOT_PARAMS` vendor command; wait for
+  - `HCI_INTEL_BOOT_COMPLETE` vendor event; send `HCI_RESET` to activate
 - [ ] Realtek probe: match `{ 0x0BDA, 0x8771 }`, `{ 0x0BDA, 0x8761 }`, `{ 0x0BDA, 0xB761 }` RTL8761 variants
-- [ ] `bt_realtek_fw_load()`: `vfs_open("C:\\Impossible\\System\\Firmware\\bt\\rtl8761bu_fw.bin")`; send vendor `0xFC6D` ROM query; `0xFC20` with `DOWNLOAD_PHASE=1`; stream firmware 252 bytes per `0xFC20` command; `0xFC20` with `DOWNLOAD_PHASE=2` (config); `HCI_RESET`
+- [ ] `bt_realtek_fw_load()`: `vfs_open("C:\\Impossible\\System\\Firmware\\bt\\rtl8761bu_fw.bin")`; send vendor `0xFC6D` ROM query; `0xFC20` with `DOWNLOAD_PHASE=1`; stream firmware 252 bytes per `0xFC20` command; `0xFC20` with
+  - `DOWNLOAD_PHASE=2` (config); `HCI_RESET`
 - [ ] Add firmware files to build: copy `resources/firmware/bt/*.bin` to `C:\Impossible\System\Firmware\bt\` in disk image
 - [ ] Add to `NOTICE.md`: Intel BT firmware BSD-2, Realtek BT firmware BSD-2 (from linux-firmware)
 - [ ] Boot log: `[BT] Intel/Realtek firmware loaded, version %s`
@@ -136,7 +138,8 @@ Establish L2CAP control (PSM 0x0011) + interrupt (PSM 0x0013) channels. Receive 
 > [!NOTE]
 > Bluetooth HID uses two L2CAP channels: control (PSM 0x0011) for `GET_REPORT` / `SET_REPORT` / `SET_PROTOCOL` messages, and interrupt (PSM 0x0013) for INPUT report streaming. Report messages are prefixed with a 1-byte `HID_MESSAGE` header: `0xA1`=INPUT, `0xB1`=OUTPUT, etc. The HID report descriptor is fetched via SDP attribute `0x0206 (HIDDescriptorList)` rather than via USB GET_DESCRIPTOR.
 
-- [ ] `bt_hid_probe(handle)`: `sdp_find_hid_psm(handle, &ctrl_psm, &intr_psm)`; open L2CAP channel to `ctrl_psm`; open L2CAP channel to `intr_psm`; query SDP attribute `0x0206` for HID descriptor; call `hid_parse_report_descriptor()` (TODO-12 §5); determine HID subtype (keyboard/mouse)
+- [ ] `bt_hid_probe(handle)`: `sdp_find_hid_psm(handle, &ctrl_psm, &intr_psm)`; open L2CAP channel to `ctrl_psm`; open L2CAP channel to `intr_psm`; query SDP attribute `0x0206` for HID descriptor; call `hid_parse_report_descriptor()`
+  - (TODO-12 §5); determine HID subtype (keyboard/mouse)
 - [ ] `SET_PROTOCOL(BOOT_PROTOCOL)` on control channel: HID control msg `0x71` (SET_PROTOCOL, protocol=0x00=Boot)
 - [ ] Interrupt channel `recv_cb`: strip `0xA1` header; dispatch to `hid_dispatch_report(dev, buf+1, len-1)` → keyboard or mouse event injection (same pipeline as USB HID)
 - [ ] `bt_hid_disconnect(handle)`: close both L2CAP channels; deregister from input subsystem
@@ -154,7 +157,8 @@ Implement BLE scanning (LE_SET_SCAN_PARAMETERS + LE_SET_SCAN_ENABLE), LE connect
 > [!NOTE]
 > LE HCI commands: `LE_SET_SCAN_PARAMETERS (0x200B)`: `scan_type=0x00` (passive), `scan_interval=0x00A0` (100 ms), `scan_window=0x0010` (10 ms), `own_addr_type=0x00`, `filter_policy=0x00`. `LE_SET_SCAN_ENABLE (0x200C)`: `enable=1, filter_dup=1`. `LE_CREATE_CONNECTION (0x200D)`: connect to specific BDADDR. ATT PDUs: `ATT_READ_BY_TYPE_REQ (0x08)` with UUID to enumerate characteristics.
 
-- [ ] `bt_ble_scan_start(callback)`: `LE_SET_SCAN_PARAMETERS`; `LE_SET_SCAN_ENABLE(1)`; parse `LE_META_EVENT (0x3E)` subevent `0x02 LE_ADVERTISING_REPORT`: extract BD_ADDR, RSSI, AD type (0x09=Complete Name, 0x01=Flags, 0x07=UUID128 list); call `callback(addr, name, rssi, services)`
+- [ ] `bt_ble_scan_start(callback)`: `LE_SET_SCAN_PARAMETERS`; `LE_SET_SCAN_ENABLE(1)`; parse `LE_META_EVENT (0x3E)` subevent `0x02 LE_ADVERTISING_REPORT`: extract BD_ADDR, RSSI, AD type (0x09=Complete Name, 0x01=Flags, 0x07=UUID128 list);
+  - call `callback(addr, name, rssi, services)`
 - [ ] `bt_ble_connect(bd_addr)`: `LE_CREATE_CONNECTION(addr, ...)` with scan interval/window; wait `LE_META_EVENT subevent 0x01 CONNECTION_COMPLETE`; store LE handle in `hci_conn[]` with type=BLE
 - [ ] ATT: `att_read_by_type(handle, start_handle, end_handle, uuid16)` → `ATT_READ_BY_TYPE_REQ (0x08)`; parse `ATT_READ_BY_TYPE_RSP (0x09)` → list of `{ attr_handle, value }`
 - [ ] `att_find_information(handle, start, end)` → `ATT_FIND_INFORMATION_REQ (0x04)`; parse `ATT_FIND_INFORMATION_RSP (0x05)` → UUID-to-handle map
@@ -191,7 +195,8 @@ Implement A2DP audio streaming via AVDTP on L2CAP PSM 0x0019: SEP discovery, SBC
 > [!NOTE]
 > AVDTP PDU over L2CAP PSM 0x0019: `AVDTP_DISCOVER (0x01)` → SEP list; `AVDTP_GET_CAPABILITIES (0x02, seid)` → codec capabilities; `AVDTP_SET_CONFIGURATION (0x03, seid, ...)` → configure SBC; `AVDTP_OPEN (0x06, seid)` → open transport channel; `AVDTP_START (0x07, seid)` → start streaming. SBC frame: header (4 bytes) + scale factors + audio samples. RTP payload type 96, timestamp = frame number × 512 samples.
 
-- [ ] AVDTP signalling: open L2CAP PSM 0x0019; `AVDTP_DISCOVER` to get SEP list; find SEP with `MEDIA_TYPE=Audio, SINK`; `GET_CAPABILITIES` → verify SBC codec supported; `SET_CONFIGURATION(SBC: subbands=8, blocks=16, allocation=loudness, bitpool=53, fs=44100, stereo=joint)`; `OPEN` → opens transport L2CAP channel; `START`
+- [ ] AVDTP signalling: open L2CAP PSM 0x0019; `AVDTP_DISCOVER` to get SEP list; find SEP with `MEDIA_TYPE=Audio, SINK`; `GET_CAPABILITIES` → verify SBC codec supported;
+  - `SET_CONFIGURATION(SBC: subbands=8, blocks=16, allocation=loudness, bitpool=53, fs=44100, stereo=joint)`; `OPEN` → opens transport L2CAP channel; `START`
 - [ ] SBC encoder: `sbc_encode(int16_t pcm_l[128], int16_t pcm_r[128], uint8_t *frame_out)`:
   - Analysis filter bank: 8-subband polyphase analysis of each 8-sample block × 16 blocks
   - Bit allocation: loudness allocation table; compute bits per subband from scale factors + bitpool
@@ -216,7 +221,8 @@ Implement `bt_manager.c` as the central Bluetooth state controller. Handle SSP J
 > SSP (Secure Simple Pairing) requires `hwrng_read()` for the local nonce. Numeric comparison MIC verification **must** use `memcmp_constant_time()`. SSP phases: `IO_CAPABILITY_REQUEST` → send `IO_CAPABILITY_RESPONSE(NoInputNoOutput)`; `USER_CONFIRMATION_REQUEST` → auto-accept for Just-Works; `SIMPLE_PAIRING_COMPLETE` → store link key.
 
 - [ ] `bt_manager_init()`: send HCI init sequence (§1); load firmware (§2 if needed); start scan on boot if `HKLM\SYSTEM\Bluetooth\AutoScan=1`
-- [ ] SSP pairing: on `IO_CAPABILITY_REQUEST` event: reply `IO_CAPABILITY_RESPONSE(capability=NoInputNoOutput, OOB=0, auth=MITM_NOT_REQUIRED)`; on `USER_CONFIRMATION_REQUEST`: if Just-Works, `HCI_USER_CONFIRMATION_REQUEST_REPLY(bd_addr)`; if Numeric Comparison, show passkey dialog then reply; on `SIMPLE_PAIRING_COMPLETE (status=0)`: store link key via `LINK_KEY_REQUEST_REPLY(bd_addr, key[16])`
+- [ ] SSP pairing: on `IO_CAPABILITY_REQUEST` event: reply `IO_CAPABILITY_RESPONSE(capability=NoInputNoOutput, OOB=0, auth=MITM_NOT_REQUIRED)`; on `USER_CONFIRMATION_REQUEST`: if Just-Works, `HCI_USER_CONFIRMATION_REQUEST_REPLY(bd_addr)`;
+  - if Numeric Comparison, show passkey dialog then reply; on `SIMPLE_PAIRING_COMPLETE (status=0)`: store link key via `LINK_KEY_REQUEST_REPLY(bd_addr, key[16])`
 - [ ] Paired device Registry: `HKLM\SYSTEM\Bluetooth\PairedDevices\{BD_ADDR}\`: `Name (REG_SZ)`, `Class (REG_DWORD)`, `LinkKey (REG_BINARY, 16 bytes)`, `AutoConnect (REG_DWORD)`
 - [ ] Auto-reconnect: at boot and on Bluetooth enable, iterate paired devices with `AutoConnect=1`; issue `HCI_CREATE_CONNECTION(bd_addr)`
 - [ ] Bluetooth state in quick settings: `bt_manager_get_state()` drives the Bluetooth toggle tile of the quick settings flyout (`08-graphics-ui/TODO-09 §8`, `docs/design/shell.md#quick-settings`)

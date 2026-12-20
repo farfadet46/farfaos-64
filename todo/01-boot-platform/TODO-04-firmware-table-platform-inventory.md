@@ -193,7 +193,8 @@ title: "TODO-04 -- Firmware Table & Platform Inventory"
 - [x] Registry mirror `HKLM\HARDWARE\Firmware\ESRT\{<FwClass-GUID>}` -- 7 entry fields + decoded `TypeName` / `LastAttemptStatusName` + `_Header` sibling subkey. Idempotent via `RegDeleteTree`.
 - [x] Smoke OVMF confirms ESRT-absent path leaves parent key empty without errors.
 - [x] ESRT block in `firmware-tables.json` consumes these accessors -- shipped in §8 (`firmware_tables_json.c:423-432`).
-- [x] **Advisory composition + `LastAttemptStatusName` operator UX** -- shipped at TODO-27 §2 (commit `3f15268a`). `firmware_advisor_init` consumes `esrt_decode_status` + `esrt_rollback_floor_ok`; `sysinfo firmware-updates` renders the decoded label.
+- [x] **Advisory composition + `LastAttemptStatusName` operator UX** -- shipped at TODO-27 §2 (commit `3f15268a`). `firmware_advisor_init` consumes `esrt_decode_status` + `esrt_rollback_floor_ok`; `sysinfo firmware-updates` renders the
+  - decoded label.
 - [x] Commit: `"boot: mirror ESRT firmware inventory"`
 
 **Test checkpoint:** ESRT-bearing firmware (modern bare-metal laptop, OVMF with ESRT) populates `HKLM\HARDWARE\Firmware\ESRT\<FwClass-GUID>\*` with all 7 entry fields + 3 header fields; ESRT-absent firmware (VirtualBox EFI) leaves the registry key empty without errors. TODO-27 §2 capsule policy reads `LowestSupportedFwVersion` to enforce a rollback floor and renders `LastAttemptStatus` as a decoded label (e.g. `INSUFFICIENT_RESOURCES`, `INCORRECT_VERSION`). Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.
@@ -329,8 +330,10 @@ title: "TODO-04 -- Firmware Table & Platform Inventory"
 Pre-existing safety / regression fixes surfaced by §1-§9 review pipelines. Each item names a concrete root-cause fix that resolves an active bug or a known-bad path on real hardware. Refactor / dedup hygiene is owned by §12.
 
 - [x] **Phase-3 `vfs_open(X:\Diag\..., VFS_O_WRITE)` failure cluster** -- closed by D05 T04 §15 (VFS_O_TRUNC + walk_path) + fat32_fsck sector-0 re-read in commit `d96b76fc`. Smoke confirms all 3 writers persist on X:\.
-- [x] Tightened `firmware_table_mmap_contains` to reject `UEFI_MMAP_BOOT_SERVICES_CODE/DATA` + `LOADER_CODE/DATA` (PMM reclaims both in Phase 0); pre-reclaim variant exposed for Phase-0 callers. OVMF: 6 newly-degraded catalog entries flagged `range_unmapped`.
-- [x] Validated `s_rt->hdr.header_size` per function-pointer offset -- `rt_field_within_header()` + `CHECK_RT_PTR` macro gate SVAM read + every callable RT pointer (extended to all 14 services post-review); fail-closed latched effective header_size after extent validation.
+- [x] Tightened `firmware_table_mmap_contains` to reject `UEFI_MMAP_BOOT_SERVICES_CODE/DATA` + `LOADER_CODE/DATA` (PMM reclaims both in Phase 0); pre-reclaim variant exposed for Phase-0 callers. OVMF: 6 newly-degraded catalog entries
+  - flagged `range_unmapped`.
+- [x] Validated `s_rt->hdr.header_size` per function-pointer offset -- `rt_field_within_header()` + `CHECK_RT_PTR` macro gate SVAM read + every callable RT pointer (extended to all 14 services post-review); fail-closed latched effective
+  - header_size after extent validation.
 - [x] Commit: `"boot: firmware inventory bug-fix debt"`
 
 **Test checkpoint:** Phase-3 VFS writes to `X:\Diag\*` succeed (smoke confirms `wrote X:\Diag\firmware-tables.json (4528 bytes)` after the D05 T04 §15 + fat32_fsck sector-0 fix). `firmware_table_mmap_contains` rejects synthetic Boot-Services fixture (smoke confirms 6 catalog entries flagged degraded as `range_unmapped`). Truncated-RT-header fixture triggers WARN + RT-services degrade. Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.
@@ -354,8 +357,10 @@ Pre-existing safety / regression fixes surfaced by §1-§9 review pipelines. Eac
 Cross-section dedup / future-spec drift prevention. None of these items is an active regression on any currently-tested platform; each removes a duplicated source of truth or a class of latent failure that will become a regression on richer firmware.
 
 - [x] SMBIOS EP-length constants in shared `include/kernel/smbios_wire.h`; both `smbios.c` and `firmware_tables.c` include it; local `FW_SMBIOS*` aliases dropped.
-- [x] `firmware_quirk_disable=` tokenizer extracted to `include/kernel/firmware_quirks_parse.inc` static-inline; both kernel and bootloader call it. X-macro `_Static_assert` enforces UINT8 fit. 9 existing kernel tests cover the bootloader path by construction.
-- [x] Kernel-wide JSON builder library at `include/kernel/util/json_builder.[ch]` with fail-closed truncation; `firmware_tables_json.c` retrofitted to skip the write on overflow. 10 unit tests cover putc/puts/str/escapes/hex64/u32_dec/truncation. `boot_progress.c` left on snprintf (already fail-closed via `goto close`).
+- [x] `firmware_quirk_disable=` tokenizer extracted to `include/kernel/firmware_quirks_parse.inc` static-inline; both kernel and bootloader call it. X-macro `_Static_assert` enforces UINT8 fit. 9 existing kernel tests cover the bootloader
+  - path by construction.
+- [x] Kernel-wide JSON builder library at `include/kernel/util/json_builder.[ch]` with fail-closed truncation; `firmware_tables_json.c` retrofitted to skip the write on overflow. 10 unit tests cover
+  - putc/puts/str/escapes/hex64/u32_dec/truncation. `boot_progress.c` left on snprintf (already fail-closed via `goto close`).
 - [x] Commit: `"boot: firmware inventory refactor debt"`
 
 **Test checkpoint:** SMBIOS entry-point constants compile-time linked between `smbios.c` and `firmware_tables.c` via shared header. Quirk-tokenizer parses both kernel and bootloader paths from one source. JSON builder regression test (10 cases) covers normal writes + truncation + control-byte escapes. No runtime behavior change on QEMU OVMF (smoke confirms identical 17/9/6 catalog counts). Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.

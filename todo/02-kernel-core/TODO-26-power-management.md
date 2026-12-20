@@ -415,7 +415,8 @@ title: "TODO-26 -- Power Management (S-States, D-States, Thermal & Idle)"
 - [/] Interrupt-driven query path. BLOCKED on the same GPE work. -> XREF: `02-kernel-core/TODO-26-power-management.md` §24 (item: "Acknowledge a GPE that has no handler yet rather than leaving the line asserted")
   - Shape: SCI arrives with `SCI_EVT` set -> issue `EC_CMD_QUERY` -> dispatch the returned query byte to a handler registered by number.
   - Draining a query inside `acpi_sci_process()` is separately wrong: that function is documented hard-IRQ context (`src/kernel/acpi.c:1341-1349`) and a QR_EC transaction polls for milliseconds. It also returns early at `:1361` and `:1370` when no PM1 fixed event is asserted, which is exactly the EC-only case, so a hook appended there is unreachable.
-- [/] Recovery from a desynchronized controller. BLOCKED: needs a controller-reset boundary. -> XREF: `02-kernel-core/TODO-26-power-management.md` §24 (item: "`acpi_gpe_enable(n)` / `acpi_gpe_disable(n)` so a driver arms only the events it services")
+- [/] Recovery from a desynchronized controller. BLOCKED: needs a controller-reset boundary. -> XREF: `02-kernel-core/TODO-26-power-management.md` §24
+  - (item: "`acpi_gpe_enable(n)` / `acpi_gpe_disable(n)` so a driver arms only the events it services")
   - A transaction failing after its command byte is issued sets a TERMINAL desync flag and every later transaction is refused, because proving the EC idle at an instant cannot prove a late response will not arrive.
   - `acpi_ec_quiesce_io()` is the bounded idle proof that boundary will build on; it deliberately does not clear the flag and is not called from the transaction path.
 - [/] DSDT `_HID "PNP0C09"` / `_CRS` discovery fallback, for machines with no ECDT. BLOCKED on an evaluable ACPI namespace. -> XREF: `04-drivers-hardware/TODO-03-acpi-power-management.md` §1 (item: "`acpi_evaluate(path, args, result)`")
@@ -926,7 +927,8 @@ Kernel-core governor framework that sits between the scheduler's load metrics an
   - `balanced` governor: min=lowest, max=highest, EPP=128 (balanced)
 - [ ] `IA32_HWP_STATUS (0x777)` -- read current performance state for telemetry
 - [ ] Boot log: `[CPUFREQ] HWP enabled: %u--%u MHz, guaranteed=%u MHz`
-- [ ] Timer recalibration on frequency transition: when a governor/HWP P-state change can alter the APIC bus or TSC rate, refresh `lapic_timer_calibrate()` + `mono_clock_crosscheck_tsc()` and rebase the tick epoch (`mono_clock_tick_rebase`) -- closes the recalibrate-hook deferral from `01-boot-platform/TODO-11` §7
+- [ ] Timer recalibration on frequency transition: when a governor/HWP P-state change can alter the APIC bus or TSC rate, refresh `lapic_timer_calibrate()` + `mono_clock_crosscheck_tsc()` and rebase the tick epoch (`mono_clock_tick_rebase`)
+  - -- closes the recalibrate-hook deferral from `01-boot-platform/TODO-11` §7
 - [ ] Detect CPPC: `CPUID.80000008H:EBX[25]` (CPPC)
 - [ ] Evaluate ACPI `_CPC` (Continuous Performance Control) package per CPU
 - [ ] `PERF_CTL` MSR / ACPI `SystemIO` writes for requested performance level
@@ -1120,7 +1122,8 @@ Register all power management NtXxx entry points in the SSDT so user-mode code c
 
 Linux exposes system suspend through `/sys/power/state` plus `/sys/power/mem_sleep` (`s2idle`, `shallow`, `deep`) and hibernation mode through `/sys/power/disk`. Windows 11 documents S0 low-power idle (Modern Standby) separately from ACPI S1 through S3. This section is the **policy and diagnostics parity** layer so developers know how FarfaOS 64 maps those models onto ACPI and our §2/§3/§10 paths.
 
-- [ ] Author `docs/kernel/pm-linux-sysfs-parity.md` (or equivalent under `todo/02-kernel-core/` if docs tree is not ready): table columns `Linux interface`, `Typical ACPI mapping`, `FarfaOS 64 owner (TODO-26 §N)`, `Notes` (include default `mem_sleep_default=s2idle` vs `deep` firmware behavior)
+- [ ] Author `docs/kernel/pm-linux-sysfs-parity.md` (or equivalent under `todo/02-kernel-core/` if docs tree is not ready): table columns `Linux interface`, `Typical ACPI mapping`, `FarfaOS 64 owner (TODO-26 §N)`, `Notes`
+  - (include default `mem_sleep_default=s2idle` vs `deep` firmware behavior)
 - [ ] Document `freeze` vs `mem`+`s2idle` equivalence for suspend-to-idle per upstream sleep-states.rst semantics
 - [ ] Document `disk` file modes (`platform`, `shutdown`, `reboot`, `suspend`, `test_resume`) and map `platform` to ACPI S4 vs power-off fallback
 - [ ] Add `pm_sleep_variant_t` enum in `include/kernel/pm/sleep.h` with `PM_SLEEP_S2IDLE`, `PM_SLEEP_STANDBY`, `PM_SLEEP_STR`, `PM_SLEEP_HIBER_PLATFORM`, `PM_SLEEP_HIBER_SHUTDOWN` mirroring the Linux strings we support first
@@ -1831,7 +1834,8 @@ After §1 through §21, FarfaOS 64 reaches parity for laptop-grade power on real
 
 - [ ] **C1 idle**: with `SleepTimeout=0` and `HibernateTimeout=0`, confirm the CPU stays at `HLT` when the machine is idle and `pm_idle_cycles()` advances on every online CPU (§2)
   - Run `powercfg /query` to read the current policy. NOT an S1 check: §2 deliberately never enters S1 from the idle path.
-- [ ] **S3 round-trip in QEMU**: QEMU supports S3 with `-machine q35,acpi=on`; call `pm_enter_s3()` from the shell; verify system re-appears at the desktop with all tasks intact and TSC recalibrated (serial log shows `[TSC] recalibrated after S3 wake`).
+- [ ] **S3 round-trip in QEMU**: QEMU supports S3 with `-machine q35,acpi=on`; call `pm_enter_s3()` from the shell; verify system re-appears at the desktop with all tasks intact and TSC recalibrated
+  - (serial log shows `[TSC] recalibrated after S3 wake`).
 - [ ] **S4 round-trip in QEMU**: enable a hibernation partition; call `pm_enter_s4()`; power off QEMU; restart; verify `[HIBER] resuming from image` in serial log and desktop restores to pre-hibernate state.
 - [ ] **Fast startup**: `powercfg /hibernate on`; perform shutdown via `pm_fast_shutdown()`; restart; serial log shows `[BOOT] Fast startup resume` and kernel state is restored without user sessions.
 - [ ] **EC smoke test**: on a real laptop or QEMU with DSDT that includes `PNP0C09`; `acpi_ec_ready()` returns true; `ec_read(0x10, &val)` completes without timeout.

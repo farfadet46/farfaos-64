@@ -75,7 +75,9 @@ Define `struct IRP` and implement the core dispatch lifecycle: `IoAllocateIrp`, 
 > [!NOTE]
 > IRP layout: `UCHAR MajorFunction`; `UCHAR MinorFunction`; `NTSTATUS IoStatus.Status`; `ULONG_PTR IoStatus.Information`; `void *DeviceObject`; `void *FileObject`; `struct MDL *MdlAddress`; `IO_COMPLETION_ROUTINE CompletionRoutine`; `union Parameters { CREATE, READ, WRITE, QUERY_INFO, SET_INFO, DIR_CTRL } p`. Major function codes: `IRP_MJ_CREATE (0x00)`, `IRP_MJ_READ (0x03)`, `IRP_MJ_WRITE (0x04)`, `IRP_MJ_CLOSE (0x02)`, `IRP_MJ_QUERY_INFORMATION (0x05)`, `IRP_MJ_SET_INFORMATION (0x06)`, `IRP_MJ_DIRECTORY_CONTROL (0x0C)`. Dispatch: the IRP passes through a per-device `DRIVER_OBJECT.MajorFunction[]` function pointer table; for file operations, the FS driver's handler calls `vfs_*` and calls `IoCompleteRequest()`.
 
-- [ ] `struct IRP { uint8_t MajorFunction; uint8_t MinorFunction; NTSTATUS status; ULONG_PTR info; void *DeviceObject; FILE_OBJECT *FileObject; struct MDL *MdlAddress; IO_COMPLETION_ROUTINE *CompletionRoutine; void *CompletionContext; union { struct { ACCESS_MASK access; ULONG share; ULONG disposition; ULONG options; } Create; struct { LARGE_INTEGER offset; ULONG len; } ReadWrite; struct { FILE_INFORMATION_CLASS cls; ULONG len; void *buf; } QueryInfo; struct { uint32_t index; uint32_t restart; UNICODE_STRING mask; } DirCtrl; } p; }`
+- [ ] `struct IRP { uint8_t MajorFunction; uint8_t MinorFunction; NTSTATUS status; ULONG_PTR info; void *DeviceObject; FILE_OBJECT *FileObject; struct MDL *MdlAddress; IO_COMPLETION_ROUTINE *CompletionRoutine; void *CompletionContext; union
+  - { struct { ACCESS_MASK access; ULONG share; ULONG disposition; ULONG options; } Create; struct { LARGE_INTEGER offset; ULONG len; } ReadWrite; struct { FILE_INFORMATION_CLASS cls; ULONG len; void *buf; } QueryInfo; struct { uint32_t
+  - index; uint32_t restart; UNICODE_STRING mask; } DirCtrl; } p; }`
 - [ ] `IoAllocateIrp(MajorFunction)` → allocate from heap; zero-init; set `MajorFunction`; return pointer
 - [ ] `IoFreeIrp(irp)` → `kfree(irp)`
 - [ ] `IoCompleteRequest(irp, priority_boost)`: call `irp->CompletionRoutine(irp, irp->CompletionContext)` if non-NULL; set completion event if synchronous wait pending
@@ -96,7 +98,8 @@ Implement MDL to safely copy user buffers into kernel space for IRP READ/WRITE o
 
 - [ ] `struct MDL { void *StartVa; uint32_t ByteCount; uint32_t ByteOffset; uint32_t Flags; void *MappedSystemVa; uint64_t Pages[MDL_MAX_PAGES]; uint32_t PageCount; }`
 - [ ] `MmCreateMdl(vaddr, length)` → allocate MDL; set `StartVa`, `ByteCount`, `ByteOffset = vaddr & 0xFFF`; return pointer
-- [ ] `MmProbeAndLockPages(mdl, read_write)`: walk virtual address range; populate `mdl->Pages[]` with physical page addresses via `vmm_virt_to_phys()`; set `MDL_PAGES_LOCKED`; if any page is not present: set `IoStatus.Status = STATUS_ACCESS_VIOLATION`
+- [ ] `MmProbeAndLockPages(mdl, read_write)`: walk virtual address range; populate `mdl->Pages[]` with physical page addresses via `vmm_virt_to_phys()`; set `MDL_PAGES_LOCKED`; if any page is not present: set
+  - `IoStatus.Status = STATUS_ACCESS_VIOLATION`
 - [ ] `MmGetSystemAddressForMdl(mdl)`: if `MappedSystemVa` already set: return it; else map pages at a kernel VA via `vmm_alloc_kernel_va()`; set `MDL_MAPPED_TO_SYSTEM_VA`; return `MappedSystemVa`
 - [ ] `MmUnlockPages(mdl)`: release page locks; clear `MDL_PAGES_LOCKED`
 - [ ] `MmFreeMdl(mdl)`: if `MDL_MAPPED_TO_SYSTEM_VA`: unmap kernel VA; `kfree(mdl)`
@@ -115,7 +118,8 @@ Add a per-process `HANDLE`→`FILE_OBJECT*` table to the process struct. Impleme
 - [ ] Per-process handle table: add `void *handle_table[256]; uint32_t handle_count` to `task_t`; `handle_alloc(task, obj)` → find first NULL slot, store `obj`, return index+1 as HANDLE; `handle_free(task, handle)` → zero slot
 - [ ] `ObReferenceObjectByHandle(HANDLE, access_mask, &obj_ptr)`: get current task; bounds-check handle; fetch slot; check access; `++refcount`; set `*obj_ptr`; return `STATUS_SUCCESS` or `STATUS_INVALID_HANDLE`
   - Consumer: the NT file services (`file_from_handle` and `nt_io_file` in `src/kernel/nt/nt_file.c`) use a FILE_OBJECT unreferenced while a stat or read waits on a lock, so a concurrent `NtClose` can free it (05-storage-filesystems/TODO-04 section 17 round 2).
-- [ ] `NtCreateFile(handle_out, access, obj_attrs, io_status, disposition, options, share)`: parse `ObjectName` from `obj_attrs`; call `vfs_open(path, flags)` → `vfs_node_t`; if share/delete-on-close conflict → `STATUS_SHARING_VIOLATION`; create `FILE_OBJECT`; alloc handle; write to `*handle_out`; set `IoStatusBlock`
+- [ ] `NtCreateFile(handle_out, access, obj_attrs, io_status, disposition, options, share)`: parse `ObjectName` from `obj_attrs`; call `vfs_open(path, flags)` → `vfs_node_t`; if share/delete-on-close conflict →
+  - `STATUS_SHARING_VIOLATION`; create `FILE_OBJECT`; alloc handle; write to `*handle_out`; set `IoStatusBlock`
 - [ ] `vfs_open()` status: report not-found apart from lookup, sharing, handle-table and device errors, through `walk_path()` and each backend's `finddir`
   - Today every failure is NULL, so `NtCreateFile` cannot return `STATUS_OBJECT_NAME_NOT_FOUND` vs `STATUS_IO_DEVICE_ERROR`, and a caller cannot tell a missing file from an unreadable directory.
   - Waiter: <- XREF: 01-boot-platform/TODO-07 §17 (item: "Audit dual-write-failure dedup harness"). `audit_vfs_read()` must read a failed open as ABSENT, so a transient directory-read failure on both boot_seq files restarts the counter at 1.
@@ -134,7 +138,8 @@ Implement Win32 `CreateFile`/`CreateFileW` as wrappers over `NtCreateFile`. Hand
 > [!NOTE]
 > Creation disposition mapping: `CREATE_NEW (1)` → `FILE_CREATE`; `CREATE_ALWAYS (2)` → `FILE_SUPERSEDE`; `OPEN_EXISTING (3)` → `FILE_OPEN`; `OPEN_ALWAYS (4)` → `FILE_OPEN_IF`; `TRUNCATE_EXISTING (5)` → `FILE_OVERWRITE`. Flag translations: `FILE_FLAG_OVERLAPPED (0x40000000)` → `FILE_OBJECT.Flags |= FO_OVERLAPPED`; `FILE_FLAG_DELETE_ON_CLOSE (0x04000000)` → `vfs_open` with `VFS_DELETE_ON_CLOSE`; `FILE_FLAG_WRITE_THROUGH (0x80000000)` → `BLKDEV_FLAG_WRITE_THROUGH`; `FILE_FLAG_NO_BUFFERING (0x20000000)` → bypass block cache. `dwShareMode` maps directly to `NtCreateFile` `ShareAccess`.
 
-- [ ] `CreateFileW(lpFileName, dwAccess, dwShare, lpSecAttr, dwDisposition, dwFlags, hTemplate)` → convert `dwDisposition` to NT disposition; build `OBJECT_ATTRIBUTES`; call `NtCreateFile(...)`; on `STATUS_SUCCESS` return handle; on error: `SetLastError(RtlNtStatusToDosError(status))`; return `INVALID_HANDLE_VALUE`
+- [ ] `CreateFileW(lpFileName, dwAccess, dwShare, lpSecAttr, dwDisposition, dwFlags, hTemplate)` → convert `dwDisposition` to NT disposition; build `OBJECT_ATTRIBUTES`; call `NtCreateFile(...)`; on `STATUS_SUCCESS` return handle; on
+  - error: `SetLastError(RtlNtStatusToDosError(status))`; return `INVALID_HANDLE_VALUE`
 - [ ] `CreateFileA(lpFileName, ...)` → convert ASCII to `UNICODE_STRING`; call `CreateFileW`
 - [ ] `CloseHandle(hObject)` → `NtClose(hObject)`; return TRUE/FALSE; `SetLastError` on failure
 - [ ] Verify path prefix: strip `\\?\` and `\\.\` prefixes if present; map drive letter to VFS root
@@ -149,7 +154,8 @@ Implement `NtReadFile`/`NtWriteFile` via synchronous IRP dispatch. Add `SetFileP
 > [!NOTE]
 > Synchronous read: `NtReadFile(handle, event, apc, apc_ctx, io_status, buffer, length, byte_offset, key)`: `ObReferenceObjectByHandle` → `FILE_OBJECT`; allocate IRP (`IRP_MJ_READ`); if `byte_offset` given use it, else use `fo->CurrentByteOffset`; `MmCreateMdl(buffer, length)`; `MmProbeAndLockPages(mdl, READ)`; `IoCallDriver()`; if synchronous: wait for completion; update `fo->CurrentByteOffset += info`; return status. Overlapped: if `fo->Flags & FO_OVERLAPPED`: do NOT wait; queue completion packet to IOCP/event (§9).
 
-- [ ] `NtReadFile(handle, event, apc, apc_ctx, io_status, buf, len, byte_offset, key)`: reference handle; allocate+fill IRP; MDL for buffer; call `IoCallDriver`; synchronous → `KeWaitForSingleObject(completion_event)`; update offset; free MDL + IRP; set `io_status`
+- [ ] `NtReadFile(handle, event, apc, apc_ctx, io_status, buf, len, byte_offset, key)`: reference handle; allocate+fill IRP; MDL for buffer; call `IoCallDriver`; synchronous → `KeWaitForSingleObject(completion_event)`; update offset; free
+  - MDL + IRP; set `io_status`
 - [ ] `NtWriteFile(...)`: same pattern for `IRP_MJ_WRITE`; MDL probe for write; update offset on completion
 - [ ] `SetFilePointerEx(hFile, liDistanceToMove, lpNewFilePointer, dwMoveMethod)`: reference handle; compute new offset from `FILE_BEGIN`/`CURRENT`/`END`; validate ≥ 0; set `fo->CurrentByteOffset`; write result to `lpNewFilePointer`
 - [ ] **64-bit VFS offsets**: `vfs_read`/`vfs_write` and every driver `read`/`write` take a `uint64_t` offset, so a handle past 4 GiB reads and writes instead of being refused (`vfs_offset_ok`, 2026-12-03).
@@ -170,7 +176,8 @@ Implement `FindFirstFileW`/`FindNextFileW`/`FindClose`, `CreateDirectoryW`/`Remo
 > [!NOTE]
 > `FindFirstFileW` opens the parent directory, issues `IRP_MJ_DIRECTORY_CONTROL` (sub-function `IRP_MN_QUERY_DIRECTORY`) with a wildcard mask, fills a `WIN32_FIND_DATAW` struct, and returns a find handle (stored in process handle table as a `FIND_OBJECT`). `FindNextFileW` continues from the saved directory position. `FIND_OBJECT` fields: `HANDLE dir_handle`; `uint32_t entry_index`; `UNICODE_STRING mask`. `RemoveDirectoryW` requires the directory to be empty -- if not, return `ERROR_DIR_NOT_EMPTY`.
 
-- [ ] `FindFirstFileW(lpFileName, lpFindFileData)`: split path into directory + mask; `CreateFileW(directory, LIST_DIR)`; allocate `FIND_OBJECT`; call `IRP_MJ_DIRECTORY_CONTROL` for first entry matching mask; fill `WIN32_FIND_DATAW`; alloc handle; return handle
+- [ ] `FindFirstFileW(lpFileName, lpFindFileData)`: split path into directory + mask; `CreateFileW(directory, LIST_DIR)`; allocate `FIND_OBJECT`; call `IRP_MJ_DIRECTORY_CONTROL` for first entry matching mask; fill `WIN32_FIND_DATAW`; alloc
+  - handle; return handle
 - [ ] `FindNextFileW(hFindFile, lpFindFileData)`: `ObReferenceObjectByHandle` → `FIND_OBJECT`; continue directory query from saved index; fill data; return TRUE or FALSE + `ERROR_NO_MORE_FILES`
 - [ ] `FindClose(hFindFile)`: close directory handle; free `FIND_OBJECT`; `handle_free()`
 - [ ] `WIN32_FIND_DATAW`: `dwFileAttributes`, `ftCreationTime`, `ftLastWriteTime`, `nFileSizeHigh`/`Low`, `cFileName[260]` (WCHAR), `cAlternateFileName[14]` (8.3)
@@ -197,7 +204,8 @@ Implement `DeleteFileW`, `MoveFileExW` (within-volume rename and cross-volume co
 
 - [ ] `DeleteFileW(lpFileName)` → `CreateFileW(path, DELETE, 0, OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE)`; `CloseHandle()` triggers the deferred delete; return TRUE/FALSE
 - [ ] `MoveFileExW(lpExisting, lpNew, dwFlags)`: parse drive letters; if same letter: `vfs_rename(existing_path, new_path)`; if different letters: `CopyFileW(existing, new, !REPLACE)`; then `DeleteFileW(existing)`
-- [ ] `CopyFileW(lpExisting, lpNew, bFailIfExists)`: open src `OPEN_EXISTING`; open dst `CREATE_ALWAYS` (or `CREATE_NEW` if `bFailIfExists`); allocate 64 KiB heap buffer; loop `ReadFile`+`WriteFile` until EOF; `GetFileTime(src, ...)` → `SetFileTime(dst, ...)`; close both handles; return TRUE/FALSE
+- [ ] `CopyFileW(lpExisting, lpNew, bFailIfExists)`: open src `OPEN_EXISTING`; open dst `CREATE_ALWAYS` (or `CREATE_NEW` if `bFailIfExists`); allocate 64 KiB heap buffer; loop `ReadFile`+`WriteFile` until EOF; `GetFileTime(src, ...)` →
+  - `SetFileTime(dst, ...)`; close both handles; return TRUE/FALSE
 - [ ] `MoveFileW(lpExisting, lpNew)` → `MoveFileExW(lpExisting, lpNew, 0)`
 - [ ] Commit: `"win32: DeleteFileW, MoveFileExW (rename + cross-volume copy+delete), CopyFileW"`
 
@@ -229,7 +237,8 @@ Implement `OVERLAPPED` struct, `GetOverlappedResult`, and user-mode APC queued t
 > `OVERLAPPED`: `ULONG_PTR Internal` (NTSTATUS); `ULONG_PTR InternalHigh` (bytes transferred); `DWORD Offset`; `DWORD OffsetHigh`; `HANDLE hEvent` (signalled on completion). Overlapped IRP completion: when `IoCompleteRequest()` fires and `fo->Flags & FO_OVERLAPPED`, set `overlapped->Internal = status`, `overlapped->InternalHigh = info`, then `SetEvent(overlapped->hEvent)` if provided, then queue a user-mode APC to the initiating thread if an APC function was supplied.
 
 - [ ] `OVERLAPPED` struct definition; `overlapped->Internal = STATUS_PENDING` at submit time
-- [ ] IRP completion with overlapped: in `IoCompleteRequest()`, if `irp->FileObject->Flags & FO_OVERLAPPED && irp->Overlapped`: fill `Internal`/`InternalHigh`; if `hEvent` provided: `NtSetEvent(hEvent)`; if APC routine provided: `KeInsertQueueApc(thread, apc_routine, apc_ctx, status)`
+- [ ] IRP completion with overlapped: in `IoCompleteRequest()`, if `irp->FileObject->Flags & FO_OVERLAPPED && irp->Overlapped`: fill `Internal`/`InternalHigh`; if `hEvent` provided: `NtSetEvent(hEvent)`; if APC routine provided:
+  - `KeInsertQueueApc(thread, apc_routine, apc_ctx, status)`
 - [ ] `GetOverlappedResult(hFile, lpOverlapped, lpBytesTransferred, bWait)`: check `Internal != STATUS_PENDING`; if still pending and `bWait`: `WaitForSingleObject(hEvent, INFINITE)`; set `*lpBytesTransferred = InternalHigh`; return TRUE/FALSE
 - [ ] `KeInsertQueueApc(thread, apc, ctx, status)`: add to thread's APC queue; when thread enters alertable wait (`WaitForSingleObjectEx(INFINITE, bAlertable=TRUE)`): dequeue and call `apc(ctx, 0, status)`
 - [ ] `GetOverlappedResultEx(hFile, lpOverlapped, lpBytes, dwMs, bAlertable)`: waits up to `dwMs` ms; if `bAlertable` drains APC queue
@@ -314,7 +323,8 @@ Win32 `DeviceIoControl(hDev, dwIoControlCode, ...)` is the single entry point fo
 > [!NOTE]
 > `DeviceIoControl` decodes the IOCTL code's `DEVICE_TYPE` (high 16 bits) and routes to the right handler family (FSCTL = `FILE_DEVICE_FILE_SYSTEM`, disk = `FILE_DEVICE_DISK`, etc.). The `METHOD_*` field selects buffering: `METHOD_BUFFERED` copies user buffers via SystemBuffer, `METHOD_NEITHER` leaves them un-probed (driver responsibility). `FSCTL_REQUEST_OPLOCK` (since Windows 7) accepts a `REQUEST_OPLOCK_INPUT_BUFFER` selecting which lease type (Read, Read-Handle, Read-Write, Read-Write-Handle); `FSCTL_OPLOCK_BREAK_ACKNOWLEDGE` re-arms the oplock from a break-pending state. The TODO-04 §14 oplock subsystem already implements `vfs_request_oplock` / `vfs_break_oplock`; this section is the user-mode plumbing layer.
 
-- [ ] `NTSTATUS NtDeviceIoControlFile(HANDLE, ..., ULONG IoControlCode, PVOID InBuf, ULONG InLen, PVOID OutBuf, ULONG OutLen)` -- the SSDT entry point; wired through the existing handle table (TODO-05 §3) to find the underlying object (file/volume/device)
+- [ ] `NTSTATUS NtDeviceIoControlFile(HANDLE, ..., ULONG IoControlCode, PVOID InBuf, ULONG InLen, PVOID OutBuf, ULONG OutLen)` -- the SSDT entry point; wired through the existing handle table (TODO-05 §3) to find the underlying object
+  - (file/volume/device)
 - [ ] FSCTL routing table: `static const struct fsctl_handler s_fsctl[] = { { FSCTL_REQUEST_OPLOCK, ... }, ... }` indexed by IOCTL code; unknown codes return `STATUS_INVALID_DEVICE_REQUEST`
 - [ ] `FSCTL_REQUEST_OPLOCK` (0x90240): decode `REQUEST_OPLOCK_INPUT_BUFFER`, map flags to `vfs_request_oplock(node, owner_id, level)` from TODO-04 §14, return `STATUS_PENDING` for async or `STATUS_SUCCESS` on grant
 - [ ] `FSCTL_OPLOCK_BREAK_ACKNOWLEDGE` (0x90238): mark the break-pending oplock as acknowledged so subsequent waiters can proceed; pairs with the §14 `vfs_break_oplock` notification path

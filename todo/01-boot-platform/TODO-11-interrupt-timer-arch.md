@@ -272,7 +272,8 @@ Measure the LAPIC timer frequency per CPU using HPET or PIT as a reference, then
 
 **Files:** `src/kernel/drivers/lapic.c`, `src/kernel/sched/task.c` (scheduler tick hookup)
 
-- [x] LAPIC calibration waterfall in `lapic.c`: Tier 1 Hyper-V MSR / VMware-KVM CPUID 0x40000010 / Intel CPUID 0x15 core-crystal rate, Tier 2 HPET (UC-mapped per TODO-10 §1) / ACPI PM Timer measurement, Tier 3 PIT ch2; every tier range-validated before success; stores `cal_ticks_per_ms` (0 on total failure). The old TSC-referenced helper is intentionally NOT called (TSC rate is not the APIC rate).
+- [x] LAPIC calibration waterfall in `lapic.c`: Tier 1 Hyper-V MSR / VMware-KVM CPUID 0x40000010 / Intel CPUID 0x15 core-crystal rate, Tier 2 HPET (UC-mapped per TODO-10 §1) / ACPI PM Timer measurement, Tier 3 PIT ch2; every tier
+  - range-validated before success; stores `cal_ticks_per_ms` (0 on total failure). The old TSC-referenced helper is intentionally NOT called (TSC rate is not the APIC rate).
 - [x] Run on BSP during `timer_hal_init()` -- confirmed working in serial log
 - [x] Scheduler uses LAPIC periodic timer at 100 Hz; `sched_tick` driven by LAPIC ISR
 - [/] AP LAPIC timer bring-up: per-AP LVT timer programmed + unmasked with BSP calibration, per-CPU `sched_tick` (APs masked today). BLOCKED on per-CPU run queues -> XREF: 03-memory-concurrency/TODO-07 §3 (item: "Allocate `g_rq[MAX_CPUS]`")
@@ -336,7 +337,8 @@ JSON boot timeline on disk plus optional shell charting later (overlay bar remov
 **Files:** `src/kernel/main/boot_progress.c`, `include/kernel/boot_progress.h` -- `src/shell/cmd/boot_timeline.c` deferred (not in tree)
 
 - [x] Overlay bar removed (per user preference) -- JSON timeline is the diagnostic output
-- [x] `boot_timeline_dump_json()`: writes `X:\Perf\boot-timeline.json` (path moved from `X:\Boot\` when FPDT records joined the timeline; see TODO-04 §4) with `[{"stage":"fpdt:reset_end","phase":0,"post":"0x0000","start_ms":0,"duration_ms":50,"target_ms":0,"source":"fpdt","unreliable":false},{"stage":"PMM","phase":0,"post":"0x20","start_ms":86,"duration_ms":7,"target_ms":10,"source":"tsc","unreliable":false},...]` (`target_ms` = per-step boot_perf_budget target, 0 when unbudgeted)
+- [x] `boot_timeline_dump_json()`: writes `X:\Perf\boot-timeline.json` (path moved from `X:\Boot\` when FPDT records joined the timeline; see TODO-04 §4) with
+  - `[{"stage":"fpdt:reset_end","phase":0,"post":"0x0000","start_ms":0,"duration_ms":50,"target_ms":0,"source":"fpdt","unreliable":false},{"stage":"PMM","phase":0,"post":"0x20","start_ms":86,"duration_ms":7,"target_ms":10,"source":"tsc","unreliable":false},...]` (`target_ms` = per-step boot_perf_budget target, 0 when unbudgeted)
 - [x] Called from `boot_desktop.c` (Phase 3 desktop-ready path) after `boot_timing_write_report()`
 - [x] Single-open `VFS_O_WRITE|VFS_O_CREATE|VFS_O_TRUNC` write with fail-closed short-write handling (re-truncate to empty; same pattern as `boot_health.c`) -- added during review; previous bare `VFS_O_WRITE` left stale tail bytes across boots
 - [/] `boot-timeline` shell command -- deferred to `09-desktop-shell/TODO-12-utilities.md` §1 (item: "Kernel diagnostic commands")

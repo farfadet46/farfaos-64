@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-03-kernel-test-harness.md sources=include/kernel/test/test.h,include/kernel/test/klog_suppress.h,src/kernel/klog.c,src/kernel/test/test_runner.c,src/kernel/test/test_usermode.c,src/kernel/test/utest_klog_attr.c,tests/usermode.manifest,include/kernel/mm/heap.h,include/kernel/test/race_barrier.h,include/kernel/test/scratch.h,scripts/test.sh reviewed=2026-11-11T20:00 order=4 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-03-kernel-test-harness.md sources=include/kernel/test/test.h,include/kernel/test/klog_suppress.h,src/kernel/klog.c,src/kernel/test/test_runner.c,src/kernel/test/test_usermode.c,src/kernel/test/utest_klog_attr.c,tests/usermode.manifest,include/kernel/mm/heap.h,include/kernel/test/race_barrier.h,include/kernel/test/scratch.h,scripts/test.sh reviewed=2026-12-20 order=4 -->
 # Kernel Test Harness
 
 ## What is it?

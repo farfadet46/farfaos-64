@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-01-kernel-libraries.md sources=include/libc/string.h,src/libc/string.c,include/libc/math.h,include/kernel/csprng.h,src/kernel/csprng.c,include/kernel/json.h,src/kernel/test/test_klibs.c,Makefile reviewed=2026-09-29 order=1 -->
+<!-- docs: covers=todo/12-user-platform-sdk/TODO-01-kernel-libraries.md sources=include/libc/string.h,src/libc/string.c,include/libc/math.h,include/kernel/csprng.h,src/kernel/csprng.c,include/kernel/json.h,src/kernel/test/test_klibs.c,Makefile reviewed=2026-12-20 order=1 -->
 # Embedded Libraries for Developers
 
 ## What is it?

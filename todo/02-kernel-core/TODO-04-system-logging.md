@@ -435,7 +435,8 @@ Deepen ETW to match Win11's diagnostic surface: per-event call-stack capture (us
 
 The OS Comparison row "Rotated log compress" is listed as planned (LZ4) but no section owns the wiring. Linux logrotate gzip-compresses rotated logs and journald LZ4-compresses its journal; Win11 does not compress rotated logs. FarfaOS 64 has none yet. Compress rotated `.N` files so long-running systems keep more history in the same disk budget. (→ XREF: TODO-03 §3 LZ4 block compression primitive.)
 
-- [x] `klog_compress_archive()` (klog_disk.c): LZ4-compresses the staged log behind a 20-byte `klog_lz4_hdr_t`, atomic `.1.lz4.tmp`->`.1.lz4`; any failure falls back to plain `.1`. Pure half factored as `klog_compress_buffer()` (→ XREF: TODO-03 §3)
+- [x] `klog_compress_archive()` (klog_disk.c): LZ4-compresses the staged log behind a 20-byte `klog_lz4_hdr_t`, atomic `.1.lz4.tmp`->`.1.lz4`; any failure falls back to plain `.1`. Pure half factored as `klog_compress_buffer()`
+  - (→ XREF: TODO-03 §3)
 - [x] LZ4 in/out buffers via `pmm_alloc_contiguous()` (TODO-03 memory rule, sized from `lz4_compress_bound`); staged size validated `>0 && <= LZ4_BLOCK_INPUT_MAX` before the uint32 narrow (no silent truncation)
 - [x] Gate via Registry `HKLM\SYSTEM\Logs\Compress` REG_DWORD (default 1; Registry-driven like MaxSize/MaxRotated). `rotate_log_file()` shifts BOTH families (.N and .N.lz4) so a Compress toggle never strands a generation
 - [x] `klog_decompress_rotated()` for the in-OS viewer + host extractor: validates magic/version/bounds/CRC32 and bounds the decode by the recorded `uncompressed_size` so a hostile block cannot over-expand (→ XREF: 14-host-tools/TODO-08)

@@ -59,7 +59,8 @@ Add `VIRTIO_BLK_T_FLUSH` support and a write-back queue so dirty sectors are per
 > `VIRTIO_BLK_T_FLUSH = 4`. The flush request has no sector field; only the type and status descriptor are needed. The status byte in the completion descriptor must be `VIRTIO_BLK_S_OK (0)`. An `fsync()` syscall must block the calling thread until the flush completion callback fires; use the existing semaphore/wait-queue primitive in the kernel.
 
 - [ ] `virtio_blk_flush(dev)`: build a flush virtqueue descriptor (type=`VIRTIO_BLK_T_FLUSH`, sector=0, no data buffer); enqueue to virtqueue; ring doorbell; wait for completion; check `status == VIRTIO_BLK_S_OK`; return 0 or `-EIO`
-- [ ] Write-back queue: add `dirty_queue[]` ring buffer (512 sector entries) to `virtio_blk_dev_t`; `virtio_blk_write()` enqueues sector on `dirty_queue` after dispatch; timer callback fires every 5 s → calls `virtio_blk_flush(dev)` → clears dirty_queue
+- [ ] Write-back queue: add `dirty_queue[]` ring buffer (512 sector entries) to `virtio_blk_dev_t`; `virtio_blk_write()` enqueues sector on `dirty_queue` after dispatch; timer callback fires every 5 s → calls `virtio_blk_flush(dev)` →
+  - clears dirty_queue
 - [ ] `fsync()` syscall handler: look up `blkdev` from fd's filesystem; call `blkdev->flush(dev)`; which calls `virtio_blk_flush()`; blocks until completion; return 0 to caller
 - [ ] Log: `[VirtIO-BLK] Flush OK / Flush failed EIO`
 - [ ] Commit: `"drivers: virtio-blk flush -- VIRTIO_BLK_T_FLUSH, write-back queue, fsync()"`
@@ -73,7 +74,8 @@ Parse the `status` byte in the completion descriptor. Retry transient errors up 
 > [!NOTE]
 > VirtIO-blk status values: `VIRTIO_BLK_S_OK (0)` = success; `VIRTIO_BLK_S_IOERR (1)` = device error; `VIRTIO_BLK_S_UNSUPP (2)` = unsupported request. `IOERR` is transient-retryable; `UNSUPP` is permanent. Track retry count in the in-flight request struct.
 
-- [ ] Add `uint8_t retry_count` to `virtio_blk_req_t`; on completion: if `status == VIRTIO_BLK_S_IOERR && retry_count < 3`: increment, re-enqueue to virtqueue; else if `status != 0` after retries: log `[VirtIO-BLK] I/O error LBA %llu after %u retries`; call `blkdev_io_error(dev)` and wake caller with `-EIO`
+- [ ] Add `uint8_t retry_count` to `virtio_blk_req_t`; on completion: if `status == VIRTIO_BLK_S_IOERR && retry_count < 3`: increment, re-enqueue to virtqueue; else if `status != 0` after retries: log
+  - `[VirtIO-BLK] I/O error LBA %llu after %u retries`; call `blkdev_io_error(dev)` and wake caller with `-EIO`
 - [ ] `VIRTIO_BLK_S_UNSUPP`: log `[VirtIO-BLK] Unsupported request type 0x%x`; immediately return `-ENOTSUP` without retry
 - [ ] Error counters: increment `dev->stats.errors` in `blkdev_t` on any non-OK completion (feeds §6)
 - [ ] Normal VirtIO-blk gate contenders block with priority awareness instead of yielding: a high-priority reader never starves a low-priority flush that holds the gate until the 60 s deadline (XREF: 05-storage-filesystems/TODO-04 section 17)

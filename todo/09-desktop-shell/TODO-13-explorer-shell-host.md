@@ -56,7 +56,8 @@ title: "TODO-13 -- Explorer Shell Host (`explorer.exe`)"
 
 **Design:** n/a -- process, loader and boot wiring for explorer.exe; the visible shell it hosts is specified under the taskbar, desktop and start-menu sections
 
-- [ ] Enumerate required exports from [`../10-platform-services/TODO-C-shell32-export-master-table.md`](../10-platform-services/TODO-C-shell32-export-master-table.md) Tier 1 and Tier 1b; fail boot with klog if any row still `[ ]` when enabling strict gate (optional debug flag).
+- [ ] Enumerate required exports from [`../10-platform-services/TODO-C-shell32-export-master-table.md`](../10-platform-services/TODO-C-shell32-export-master-table.md) Tier 1 and Tier 1b; fail boot with klog if any row still `[ ]` when
+  - enabling strict gate (optional debug flag).
 - [ ] Commit: `"desktop: explorer shell32 export gate"`
 
 ## 3. Taskbar and desktop integration

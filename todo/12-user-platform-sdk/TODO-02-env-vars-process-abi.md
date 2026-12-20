@@ -176,7 +176,8 @@ int         env_expand_path(struct task *t, const char *templ,
 
 - [ ] **Session cache**: `cmd_cache[8]` in `shell.c` -- cache a hit ONLY if `name` is bare AND every searched PATH entry is drive-qualified (fully CWD-independent); LRU evict; invalidate on `PATH`/`PATHEXT`
 - [ ] **Cache coherency**: a bare-name hit can still go stale via VFS mutation (create/delete/rename an earlier PATH candidate); bind entries to a PATH/PATHEXT/VFS generation counter or bypass. `where` stays cache-free (enumerates ALL matches)
-- [ ] **`where <command>` command**: iterate all PATH directories (no cache shortcut); print every matching path (multiple hits possible); format: one `full_path\n` per match; no match → print `"INFO: Could not find files for the given pattern(s)."` (Windows `where.exe` phrasing)
+- [ ] **`where <command>` command**: iterate all PATH directories (no cache shortcut); print every matching path (multiple hits possible); format: one `full_path\n` per match; no match → print
+  - `"INFO: Could not find files for the given pattern(s)."` (Windows `where.exe` phrasing)
 - [ ] **Executable check**: when probing `dir\name.exe`, use `vfs_stat(path)` -- only report match if file exists and has nonzero size; never execute a 0-byte file
 - [ ] **Extension precedence**: no-extension `name` iterates `PATHEXT` (`env_get`, split `;`, in order) not hardcoded `.exe`; empty/unset -> `.EXE`; default `.EXE` (-> XREF `02-kernel-core/TODO-22 §11`) until a batch processor adds `.CMD`/`.BAT`
 
@@ -200,7 +201,8 @@ int         env_expand_path(struct task *t, const char *templ,
   - Returns `argc` (number of tokens written to `argv_out[]`); always NULL-terminates `argv_out`
   - Limits: max 256 tokens; each token ≤ 4095 chars; silently truncates if exceeded
 - [ ] **`argv[0]` convention**: first token is always the command name / executable path (same as POSIX `argv[0]`); shell prepends the resolved full path from `shell_find_command()` if not an absolute path
-- [ ] **`GetCommandLineA()` / `GetCommandLineW()`**: returns the **original unexpanded** flat command-line string from `PEB->ProcessParameters->CommandLine.Buffer`; apps that want tokens must call `CommandLineToArgvW` (stub → `cmd_tokenize` adapter) or parse themselves
+- [ ] **`GetCommandLineA()` / `GetCommandLineW()`**: returns the **original unexpanded** flat command-line string from `PEB->ProcessParameters->CommandLine.Buffer`; apps that want tokens must call `CommandLineToArgvW`
+  - (stub → `cmd_tokenize` adapter) or parse themselves
 - [ ] **`CommandLineToArgvW(lpCmdLine, pNumArgs)`** Win32 stub: allocates `char **argv` via `LocalAlloc`; calls `cmd_tokenize`; caller must `LocalFree` the result
 
 ---
@@ -274,7 +276,8 @@ Run `bash scripts/build.sh run` for each verification step.
 - [ ] **env_init_defaults**: fresh `task_exec` → `env_get("PATH")` non-null, contains `C:\Impossible\Bin`; `env_get("TEMP")` = `C:\Temp\`; `env_get("USERNAME")` = `"Default"` (or current user)
 - [ ] **`%VAR%` expansion**: shell `echo %PATH%` → prints PATH value; `echo %%` → prints `%`; undefined `echo %NOPE%` → prints `%NOPE%` literal; a value containing `%OTHER%` prints literally (single pass)
 - [ ] **`env_expand_path`**: template `"notepad.exe %1"`, filepath `"C:\file.txt"` → `"notepad.exe \"C:\\file.txt\""`; `%0` → argv0; `%2` with only one arg → empty string substitution
-- [ ] **`SYS_SETENV`**: user-mode `SetEnvironmentVariableA("X", "42")` → `GetEnvironmentVariableA("X", buf, 8)` → `buf == "42"`, return 2; `SetEnvironmentVariableA("X", NULL)` → subsequent `GetEnvironmentVariableA` returns 0 + `ERROR_ENVVAR_NOT_FOUND`
+- [ ] **`SYS_SETENV`**: user-mode `SetEnvironmentVariableA("X", "42")` → `GetEnvironmentVariableA("X", buf, 8)` → `buf == "42"`, return 2; `SetEnvironmentVariableA("X", NULL)` → subsequent `GetEnvironmentVariableA` returns 0 +
+  - `ERROR_ENVVAR_NOT_FOUND`
 - [ ] **PATH lookup**: `where notepad` → prints `C:\Impossible\System32\notepad.exe`; `where nonexistent_cmd` → exit code 1; session cache: second `where notepad` uses cache (serial log shows "cache hit")
 - [ ] **`cmd_tokenize`**: `cmd_tokenize("foo \"bar baz\" qux")` → 3 tokens: `foo`, `bar baz`, `qux`; `"a\"b"` → token `a"b`; `%%1` → literal `%1`
 - [ ] **argv in process**: launch `hello.exe foo bar` → `argc == 3`; `argv[0]` = full path; `argv[1]` = `"foo"`; `argv[2]` = `"bar"`; `GetCommandLineA()` returns `"hello.exe foo bar"` flat string

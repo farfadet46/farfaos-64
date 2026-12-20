@@ -110,7 +110,8 @@ Replace the direct `elf_load()` call in `task_exec()` (`src/kernel/sched/task.c`
 - [x] 3 unit tests: bad magic (ENOEXEC), null data (ENOEXEC), sub-magic-length buffer (ENOEXEC)
 - [/] Refuse an unknown-format file before task_exec's commit point (ENOEXEC, caller intact, as execve does); exec_admit refuses only what a matched format's check rejects today.
   - Parked: `user/test/test_process.c` sub-test 4 uses a garbage file as its post-commit trigger; it needs another (an admitted PE that fails import resolution) first. -> XREF: `10-platform-services/TODO-07-win32-pe-loader.md` §4
-- [x] Exec argument passing: extend `task_exec`/`exec_load` to take a caller argv and populate the user stack + PEB `ProcessParameters.CommandLine` (today argc=1/argv[0]=name is fixed) -- prerequisite for §16 shebang **Verified 2026-07-31:** shipped via 02-kernel-core/TODO-22 sections 4 + 15: SYS_EXEC argv/envp ingestion (src/kernel/sched/syscall.c:646, exec_snapshot_vec) and CommandLine population
+- [x] Exec argument passing: extend `task_exec`/`exec_load` to take a caller argv and populate the user stack + PEB `ProcessParameters.CommandLine` (today argc=1/argv[0]=name is fixed) -- prerequisite for §16 shebang **Verified
+  - 2026-07-31:** shipped via 02-kernel-core/TODO-22 sections 4 + 15: SYS_EXEC argv/envp ingestion (src/kernel/sched/syscall.c:646, exec_snapshot_vec) and CommandLine population
 - [x] Commit: `"kernel: exec -- multi-format exec dispatcher"`
 
 **Test checkpoint:** Serial log shows `"exec: Registered format: ELF (magic 4 bytes)"` and `"exec: Exec subsystem initialized (1 format(s))"` (3 formats once EIF and PE32+ registered). Unit tests: `exec_load` on `0xDEADBEEF` magic returns 0 + ENOEXEC; NULL data returns 0 + ENOEXEC; sub-magic-length (3-byte) buffer returns 0 + ENOEXEC. Adversarial review: 7 findings (2C/2H/1M/2L) all resolved -- SMP barrier, TOCTOU fix, buffer leak fix, input validation, alignment fix.
@@ -210,7 +211,8 @@ Design the Executable Impossible Format -- minimal parsing, native OS metadata, 
   - [x] Read 64-byte header; validate magic (`EIF!`), arch (x86_64), version (1), bounds checks on segment/import tables
   - [x] Load segments: copy file data to vaddr (identity-mapped), zero BSS, validate user range, reserve PMM pages, per-segment R/W/X logging
   - [x] Validate imports: range-check each syscall_id (0x0000-0x03FF); reject required out-of-range imports (side-effect free -- no dispatch)
-  - [x] Write per-process dispatch table at user-space address 0x8F0000 -- `eif_dispatch_entry_t` array with `{syscall_id, available}` pairs; two-pass validation (validate all imports first, then write atomically); segment overlap protection; max 1024 entries
+  - [x] Write per-process dispatch table at user-space address 0x8F0000 -- `eif_dispatch_entry_t` array with `{syscall_id, available}` pairs; two-pass validation (validate all imports first, then write atomically); segment overlap
+    - protection; max 1024 entries
   - [x] If `SIGNED` flag set but no verification: reject with warning (verification deferred to §17)
   - [x] Return `load_base + entry_point`
 - [x] Performance measurement: uptime_ns() delta logged in microseconds
@@ -240,7 +242,8 @@ Design the Executable Impossible Format -- minimal parsing, native OS metadata, 
 
 Every loaded executable and shared library must be registered in the per-process module list so that the debugger (TODO-29), crash dump generator (TODO-27), SEH unwind logic (TODO-23), and `PEB->Ldr` module walks all work. Win11 maintains three linked lists (`InLoadOrder`, `InMemoryOrder`, `InInitializationOrder`) in `PEB_LDR_DATA`. Linux maintains `struct link_map` for `dl_iterate_phdr()`. FarfaOS 64 must populate both for dual-format compat.
 
-- [x] Define `loaded_module_t` in `include/kernel/exec.h`: `{ base_address, size_of_image, entry_point, full_path, name, format (ELF/PE/EIF), pdata_base, pdata_size }` -- 368 bytes, static assert, spinlock-protected global registry (max 64), sorted by base_address
+- [x] Define `loaded_module_t` in `include/kernel/exec.h`: `{ base_address, size_of_image, entry_point, full_path, name, format (ELF/PE/EIF), pdata_base, pdata_size }` -- 368 bytes, static assert, spinlock-protected global registry
+  - (max 64), sorted by base_address
 - [x] `exec_register_module(process_t *proc, loaded_module_t *mod)` -- inserts into per-process module list and global `LOADED_MODULE` crash registry (→ XREF TODO-27 §3) -- SMP-safe via irqsave spinlock, sorted insertion, duplicate detection
 - [x] For PE32+ modules: insert `LDR_DATA_TABLE_ENTRY` into `PEB->Ldr` lists (→ XREF TODO-11 §4) -- allocates entry + UTF-16 strings, inserts into all 3 circular lists (InLoadOrder, InMemoryOrder, InInitializationOrder)
 - [/] For ELF modules: insert into a process-local `link_map` chain for `dl_iterate_phdr()` compat -- registered in global crash registry; per-process link_map deferred to dynamic linker (§14) when process-private address spaces exist
@@ -285,9 +288,11 @@ Every loaded executable and shared library must be registered in the per-process
 
 ## 8. PE32+ Section Loader + `.pdata` Registration
 
-- [x] Parse section headers; for each section: allocate physical frames via `pmm_alloc_frame()`, map at `ImageBase + VirtualAddress` via `vmm_map_page()`, copy `SizeOfRawData` bytes via identity map, zero-fill remainder. Permissions from Characteristics: `MEM_WRITE` -> `VMM_FLAG_WRITABLE`, `!MEM_EXECUTE` -> `VMM_FLAG_NX`. ImageBase validated >= 0x1000000, overflow checked.
+- [x] Parse section headers; for each section: allocate physical frames via `pmm_alloc_frame()`, map at `ImageBase + VirtualAddress` via `vmm_map_page()`, copy `SizeOfRawData` bytes via identity map, zero-fill remainder. Permissions from
+  - Characteristics: `MEM_WRITE` -> `VMM_FLAG_WRITABLE`, `!MEM_EXECUTE` -> `VMM_FLAG_NX`. ImageBase validated >= 0x1000000, overflow checked.
 - [x] Map PE headers (`SizeOfHeaders`) at ImageBase for runtime introspection -- allocated pages, copied via identity map, mapped read-only with User bit
-- [x] Parse DataDirectory entry 3 (`IMAGE_DIRECTORY_ENTRY_EXCEPTION`): extract `.pdata` RVA and size, compute VA as `ImageBase + pdata_rva`, register with module list (§6). `RtlLookupFunctionEntry` (→ XREF TODO-23 §6) can find unwind data via `exec_find_module_by_pc()`.
+- [x] Parse DataDirectory entry 3 (`IMAGE_DIRECTORY_ENTRY_EXCEPTION`): extract `.pdata` RVA and size, compute VA as `ImageBase + pdata_rva`, register with module list (§6). `RtlLookupFunctionEntry` (→ XREF TODO-23 §6) can find unwind
+  - data via `exec_find_module_by_pc()`.
 - [x] Register loaded module via `exec_register_module()` (§6) with base, size, entry, and `.pdata` info -- PE loader calls this directly (task_exec detects via module list, no duplicate registration)
 - [x] task_exec made format-agnostic: uses `exec_find_module_by_pc(entry)` to determine user page range instead of hardcoding ELF range. Works for PE, ELF, and EIF.
 - [x] 3 unit tests: pe_load returns correct entry VA, module registered with correct base/format, rejects low ImageBase
@@ -313,7 +318,8 @@ This bridges PE executables to the FarfaOS 64 Win32 API -- every `CreateFile`, `
 > **Soft dependency on TODO-12 §6** (Nt/Zw naming + syscall migration, now marked `[x]`). §9 is still not fully blocked by remaining API coverage: implement the import-resolution machinery and export-table structure now. Keep stub thunks that return `STATUS_NOT_IMPLEMENTED` for unmigrated SSDT entries so PE binaries load and run while missing APIs fail cleanly instead of crashing.
 
 - [x] Parse Import Directory Table (DataDirectory entry 1): walk `IMAGE_IMPORT_DESCRIPTOR` array, extract DLL name + INT/IAT thunk pairs, resolve by name (`IMAGE_IMPORT_BY_NAME`); ordinal imports logged and stubbed. Max 64 DLLs, 4096 thunks per DLL.
-- [x] Kernel-side export tables: `s_kernel32_exports[]` (8 entries: CloseHandle, CreateFileA/W, ExitProcess, GetLastError, ReadFile, SetLastError, WriteFile), `s_ntdll_exports[]` (5 entries: NtClose, NtCreateFile, NtReadFile, NtTerminateProcess, NtWriteFile) -- sorted by name, binary search lookup. New DLLs added via `s_dll_tables[]` registry.
+- [x] Kernel-side export tables: `s_kernel32_exports[]` (8 entries: CloseHandle, CreateFileA/W, ExitProcess, GetLastError, ReadFile, SetLastError, WriteFile), `s_ntdll_exports[]`
+  - (5 entries: NtClose, NtCreateFile, NtReadFile, NtTerminateProcess, NtWriteFile) -- sorted by name, binary search lookup. New DLLs added via `s_dll_tables[]` registry.
 - [x] Unknown DLL names: imports stubbed with NULL thunk (faults on call); unknown functions within known DLLs also stubbed. No crash on unrecognized DLL.
 - [x] Export table lookup: sorted `pe_export_entry_t` array + binary search (`pe_lookup_export`). Case-insensitive DLL name matching (`pe_stricmp`).
 - [x] Import structures in pe.h: `pe_import_descriptor_t` (20 bytes), `pe_import_by_name_t`, `PE_ORDINAL_FLAG64`, `pe_export_entry_t`, `pe_dll_exports_t`

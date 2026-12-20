@@ -95,7 +95,8 @@ Maintain a per-IRQ-vector `irq_count[]` (u64) array incremented in each IDT stub
 - [ ] `extern uint64_t irq_count[256]` -- one counter per IDT vector; zeroed at init; incremented with `__atomic_fetch_add` (or locked INC for SMP correctness)
 - [ ] `extern uint64_t irq_last_ns[256]` -- timestamp of last occurrence; written in IDT stub via `hpet_read_ns()`
 - [ ] Add `irq_count[vector]++` to the common IDT C dispatch path (after IRQ acknowledgment, before EOI); keep fast path -- one atomic increment
-- [ ] `irq_rate(vec)` -- sample `irq_count[vec]`, sleep 1 s (or use a pre-sampled snapshot), compute delta; return Hz as `uint32_t`; for Device Manager auto-refresh, use a background sampler that updates `irq_rate_cache[256]` every 1 s via a kernel timer
+- [ ] `irq_rate(vec)` -- sample `irq_count[vec]`, sleep 1 s (or use a pre-sampled snapshot), compute delta; return Hz as `uint32_t`; for Device Manager auto-refresh, use a background sampler that updates `irq_rate_cache[256]` every 1 s via
+  - a kernel timer
 - [ ] `irq_stats_snapshot(buf, max)` → fill array of `{ vector, count, last_ns, rate_hz }` structs; used by `/sys/interrupts` and `NtQuerySystemInformation`
 - [ ] `NtQuerySystemInformation(SystemInterruptInformation, buf, size, NULL)`: fill `SYSTEM_INTERRUPT_INFORMATION[256]` with `{ Count, Time, Rate }` per vector
 - [ ] Commit: `"kernel: irq_stats -- irq_count[] per-vector, irq_rate() 1s window, NtQuerySystemInformation"`

@@ -147,7 +147,8 @@ title: "TODO-01 -- Kernel Embedded Libraries"
   - [ ] `mz_stream_inflate_init/push/end` wrappers around `mz_inflate_*`
   - [ ] Used by HTTP gzip (`Content-Encoding: gzip` in 07-networking) and IXFS block compression
 - [ ] **Memory redirect** (if not already done in §4): `#define MZ_MALLOC(sz) kmalloc(sz)`, `MZ_FREE(p) kfree(p)`, custom `MZ_REALLOC` shim using `kmalloc` + `memcpy` + `kfree`; buffers > 4 KB → `pmm_alloc_contiguous`
-- [ ] **Verification**: compress a 64 KB zero-filled buffer → decompress → compare byte-for-byte; open existing 3-file ZIP in-memory → list entries → extract one; create new ZIP → add 2 files → close → re-open as reader → verify entry count
+- [ ] **Verification**: compress a 64 KB zero-filled buffer → decompress → compare byte-for-byte; open existing 3-file ZIP in-memory → list entries → extract one; create new ZIP → add 2 files → close → re-open as reader →
+  - verify entry count
 
 ---
 
@@ -175,11 +176,14 @@ title: "TODO-01 -- Kernel Embedded Libraries"
   - `crypto_ed25519_public_key`, `crypto_ed25519_sign`, `crypto_ed25519_check`: keypair + sign/verify
 - [ ] **Kernel CSPRNG** (`src/libs/monocypher/csprng.c`):
   - [ ] `csprng_fill(uint8_t *buf, size_t len)`:
-    - [ ] Seed entropy pool: 32-byte seed from `RDRAND` -- loop 4× `__asm__ volatile("rdrand %0" : "=r"(val))` (8 bytes each); check carry flag; if RDRAND unavailable (check `cpuid_get()` RDRAND flag), mix `system_get_ticks()` + stack pointer + PML4 address as fallback
+    - [ ] Seed entropy pool: 32-byte seed from `RDRAND` -- loop 4× `__asm__ volatile("rdrand %0" : "=r"(val))` (8 bytes each); check carry flag; if RDRAND unavailable (check `cpuid_get()` RDRAND flag), mix `system_get_ticks()` + stack
+      - pointer + PML4 address as fallback
     - [ ] Derive keystream: `crypto_chacha20_x_init(&ctx, seed, nonce)` → `crypto_chacha20_update(&ctx, buf, len)` → `crypto_chacha20_final(&ctx)`
     - [ ] Re-key after every 64 KB generated (forward secrecy): generate 32 new seed bytes from current stream, reinitialize context
-  - [ ] `SYS_GETRANDOM` syscall: `sys_getrandom(void *buf, size_t len, uint32_t flags)` → validates buf pointer is user-mode address range; calls `csprng_fill`; returns bytes written; add to `include/kernel/syscall.h` as `SYS_GETRANDOM = {next free number}`
-- [ ] **Verification**: Blake2b of `"test"` string → compare against published test vector `0x928b20366943e2...`; `crypto_x25519` key exchange: generate two keypairs, derive shared secret from both sides → must match; `csprng_fill` 1 KB → no zero runs > 8 bytes (statistical sanity)
+  - [ ] `SYS_GETRANDOM` syscall: `sys_getrandom(void *buf, size_t len, uint32_t flags)` → validates buf pointer is user-mode address range; calls `csprng_fill`; returns bytes written; add to `include/kernel/syscall.h` as
+    - `SYS_GETRANDOM = {next free number}`
+- [ ] **Verification**: Blake2b of `"test"` string → compare against published test vector `0x928b20366943e2...`; `crypto_x25519` key exchange: generate two keypairs, derive shared secret from both sides → must match; `csprng_fill` 1 KB
+  - → no zero runs > 8 bytes (statistical sanity)
 
 ---
 
@@ -203,7 +207,8 @@ title: "TODO-01 -- Kernel Embedded Libraries"
   - `cJSON *cJSON_CreateObject()`, `cJSON *cJSON_CreateArray()`, `cJSON *cJSON_CreateString(const char *)`, `cJSON *cJSON_CreateNumber(double)`, `cJSON *cJSON_CreateBool(int)`
   - `cJSON_AddItemToObject`, `cJSON_AddItemToArray` -- for building JSON
 - [ ] **Depth limit**: any parse that exceeds 32 nesting levels returns NULL + serial log `"[cJSON] max depth exceeded"`
-- [ ] **Verification**: parse `{"version":"1.0","name":"FarfaOS 64","flags":[1,2,3]}`; verify `cJSON_GetObjectItem(..., "name")->valuestring == "FarfaOS 64"`; verify array size = 3; `cJSON_Print` → round-trip parse → re-verify; `cJSON_Delete` → no memory leak check via PMM frame delta
+- [ ] **Verification**: parse `{"version":"1.0","name":"FarfaOS 64","flags":[1,2,3]}`; verify `cJSON_GetObjectItem(..., "name")->valuestring == "FarfaOS 64"`; verify array size = 3; `cJSON_Print` → round-trip parse → re-verify;
+  - `cJSON_Delete` → no memory leak check via PMM frame delta
 
 ---
 

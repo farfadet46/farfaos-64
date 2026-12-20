@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-15-visual-post-display.md sources=src/kernel/vpd.c,include/kernel/vpd.h,include/kernel/vpd_font.h,src/kernel/main/boot_progress.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_init.c,src/kernel/boot_splash.c,src/kernel/panic.c,src/kernel/test/test_vpd.c,include/kernel/boot_info.h reviewed=2026-09-28 order=15 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-15-visual-post-display.md sources=src/kernel/vpd.c,include/kernel/vpd.h,include/kernel/vpd_font.h,src/kernel/main/boot_progress.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_init.c,src/kernel/boot_splash.c,src/kernel/panic.c,src/kernel/test/test_vpd.c,include/kernel/boot_info.h reviewed=2026-12-20 order=15 -->
 # Visual POST Display (VPD)
 
 ## What is it?

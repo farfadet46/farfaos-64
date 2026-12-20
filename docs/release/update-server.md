@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/15-installer-release/TODO-03-update-server.md sources=scripts/generate-changelog.sh,.github/workflows/farfa-release.yml,project.json,scripts/site/verify_live.py reviewed=2026-09-30T12:40 order=5 -->
+<!-- docs: covers=todo/15-installer-release/TODO-03-update-server.md sources=scripts/generate-changelog.sh,.github/workflows/farfa-release.yml,project.json,scripts/site/verify_live.py reviewed=2026-12-20 order=5 -->
 # Update Server Infrastructure
 
 ## What is it?

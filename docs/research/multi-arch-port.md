@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/18-future-research/TODO-01-multi-arch-port.md sources=Makefile,include/kernel/eif.h,include/kernel/cpu_security.h,src/kernel/mm/memops_sse.c,src/kernel/gfx/gfx_simd.c reviewed=2026-09-30 order=1 -->
+<!-- docs: covers=todo/18-future-research/TODO-01-multi-arch-port.md sources=Makefile,include/kernel/eif.h,include/kernel/cpu_security.h,src/kernel/mm/memops_sse.c,src/kernel/gfx/gfx_simd.c reviewed=2026-12-20 order=1 -->
 # ARM64 and RISC-V Architecture Port
 
 ## What is it?

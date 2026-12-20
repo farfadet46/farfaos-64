@@ -84,7 +84,8 @@ Define `struct ipv6_header`. Add IPv6 constants. Route `ethertype 0x86DD` frames
 - [ ] Extend `net_interface` (from TODO-01 §5) in `net.h`: add `uint8_t ip6_local[16]; uint8_t ip6_global[16]; uint8_t ip6_prefix_len;`
 - [ ] `ipv6_multicast_mac(dst_ipv6, mac_out)`: derive `33:33` + last 4 bytes of IPv6 dst
 - [ ] `ipv6_send(const uint8_t dst[16], uint8_t next_header, const void *payload, uint16_t len)`: source addr select; fill header (ver=6, tc=0, flow=0, hop=64); `eth_send(dst_mac, ETHERTYPE_IPV6, ...)`
-- [ ] `ipv6_receive(const void *data, uint32_t len)`: validate `IPV6_VERSION(hdr) == 6`; check `payload_len`; dispatch: `case IPPROTO_TCP: tcp_handle6()`; `case IPPROTO_UDP: udp_handle6()`; `case IPPROTO_ICMPV6: icmp6_handle()`; unknown: log warn + drop
+- [ ] `ipv6_receive(const void *data, uint32_t len)`: validate `IPV6_VERSION(hdr) == 6`; check `payload_len`; dispatch: `case IPPROTO_TCP: tcp_handle6()`; `case IPPROTO_UDP: udp_handle6()`; `case IPPROTO_ICMPV6: icmp6_handle()`; unknown:
+  - log warn + drop
 - [ ] `tcp_handle6()` + `udp_handle6()` stubs: forward to existing `tcp_handle()`/`udp_handle()` with IPv6 source address stored in per-connection state (extend `tcp_connection` with `is_ipv6` flag + `remote_ip6[16]`)
 - [ ] Log: `[IPv6] Send dst=%x..%x next=%u len=%u` and `[IPv6] Receive src=%x..%x next=%u`
 - [ ] Commit: `"net/ipv6: ipv6_send + ipv6_receive, multicast MAC derive, tcp/udp/icmp6 dispatch"`
@@ -195,7 +196,8 @@ Activate the `dns_resolve6()` stub from TODO-02 §4. Wire `dns_resolve_dual()` t
 - [ ] `dns_resolve6(hostname, ip6_out)` → 0 or -errno: send AAAA query to `netif->dns6` if non-zero, else to IPv4 DNS via `netif->dns`; parse 16-byte rdata; populate `ip6_out`; insert into cache
 - [ ] `dns_resolve_dual(hostname, ip4_out, ip6_out)`: prefer AAAA if `netif->ip6_global != ::` else force ip4
 - [ ] Extend `dns_cache_entry_t.has_aaaa` flag: already planned in TODO-02 §4; confirm it is used to cache AAAA alongside A
-- [ ] `getaddrinfo(hostname, service, hints, &res)` in `user/lib/socket.c`: call `dns_resolve_dual()`; build `addrinfo` list with `AF_INET6` entry first (if has_aaaa), `AF_INET` entry second; `ai_addrlen` = `sizeof(struct sockaddr_in6)` for IPv6 entries
+- [ ] `getaddrinfo(hostname, service, hints, &res)` in `user/lib/socket.c`: call `dns_resolve_dual()`; build `addrinfo` list with `AF_INET6` entry first (if has_aaaa), `AF_INET` entry second; `ai_addrlen` = `sizeof(struct sockaddr_in6)` for
+  - IPv6 entries
 - [ ] Log: `[DNS] AAAA activated: %s → %x..%x (via %s DNS server)`
 - [ ] Commit: `"net/dns: AAAA activation -- remove ENOTSUP, resolve_dual prefers AAAA when IPv6 active, getaddrinfo dual"`
 

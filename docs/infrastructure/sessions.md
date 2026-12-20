@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-11-lanes-and-integration.md sources=.conclave/sessions.toml,scripts/watcher/sessions.py,scripts/push_lock.py,scripts/run-desktop.sh reviewed=2026-12-16 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-11-lanes-and-integration.md sources=.conclave/sessions.toml,scripts/watcher/sessions.py,scripts/push_lock.py,scripts/run-desktop.sh reviewed=2026-12-20 -->
 # Sessions: What Works Beside the Run
 
 One run builds FarfaOS 64. It works on `main`, section after section, first through [the focus plan](../../todo/focus-plan.md) and then through [the implementation plan](../../todo/implementation-plan.md). This page lists what else may be open beside it and the one rule they share: every push to `main` goes through the push lock.

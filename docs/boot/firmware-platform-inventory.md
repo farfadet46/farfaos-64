@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-04-firmware-table-platform-inventory.md sources=include/kernel/firmware_tables.h,src/kernel/firmware_tables.c,src/kernel/firmware_tables_json.c,src/kernel/firmware_tables_registry.c,src/kernel/firmware_quirks.c,tools/firmware-tables-decode.c reviewed=2026-09-28 order=4 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-04-firmware-table-platform-inventory.md sources=include/kernel/firmware_tables.h,src/kernel/firmware_tables.c,src/kernel/firmware_tables_json.c,src/kernel/firmware_tables_registry.c,src/kernel/firmware_quirks.c,tools/firmware-tables-decode.c reviewed=2026-12-20 order=4 -->
 # Firmware Table Inventory
 
 ## What is it?

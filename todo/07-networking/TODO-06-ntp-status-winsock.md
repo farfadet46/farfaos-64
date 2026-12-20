@@ -72,7 +72,8 @@ Parse DHCP option 51 (lease time) in ACK. Derive T1 (50% of lease) and T2 (87.5%
 - [ ] Extend `dhcp_parse_options()`: add `case 51` → store `lease_time_s` in module-level static; add `case 58` (T1 renewal time option) and `case 59` (T2 rebinding time); fall back to 50%/87.5% if options absent
 - [ ] `dhcp_state` extension: add states `DHCP_BOUND=3`, `DHCP_RENEWING=4`, `DHCP_REBINDING=5`, `DHCP_EXPIRED=6`
 - [ ] On DHCP_ACK: record `lease_start_ms = uptime_ms()`; set `t1_ms = (t1_s ? t1_s : lease_time_s/2) * 1000`; set `t2_ms = (t2_s ? t2_s : lease_time_s*875/1000) * 1000`; set state DHCP_BOUND
-- [ ] `dhcp_renew_thread()`: loop every 1 s; check `elapsed = uptime_ms() - lease_start_ms`; at T1: send unicast REQUEST (RENEWING); at T2: send broadcast REQUEST (REBINDING); at expiry: restart DISCOVER; on new ACK: update `netif->ip4`, `netif->gateway`, `netif->dns`; reset T1/T2 timers
+- [ ] `dhcp_renew_thread()`: loop every 1 s; check `elapsed = uptime_ms() - lease_start_ms`; at T1: send unicast REQUEST (RENEWING); at T2: send broadcast REQUEST (REBINDING); at expiry: restart DISCOVER; on new ACK: update `netif->ip4`,
+  - `netif->gateway`, `netif->dns`; reset T1/T2 timers
 - [ ] On renewal ACK: call `dns_set_server(netif->dns)` to update DNS resolver with new DNS IP
 - [ ] Log: `[DHCP] Lease T1=%us T2=%us expire=%us`, `[DHCP] Renewing (unicast)`, `[DHCP] Rebinding (broadcast)`, `[DHCP] Renewed IP=%u.%u.%u.%u`
 - [ ] Add `SUBSYS_DHCP` and report it: ready on the first valid ACK, degraded when no ACK arrives within the discover timeout or a lease expires
@@ -92,7 +93,8 @@ Parse DHCP option 51 (lease time) in ACK. Derive T1 (50% of lease) and T2 (87.5%
 > [!NOTE]
 > This is `[Opus]` -- NTP timestamp conversion and slew-mode clock adjustment are subtle algorithm design problems with no prior implementation in FarfaOS 64. **NTP packet** (RFC 5905 §7.3): 48 bytes; byte 0 = `(LI<<6) | (VN<<3) | Mode` = `0x1B` (LI=0, VN=3, Mode=3 client); bytes 1-3 = stratum/poll/precision = 0/6/0xEC; bytes 4-39 = 0; bytes 40-47 (transmit timestamp) = a fresh random 64-bit value per request (`csprng_fill()`), kept as the outstanding request id that the reply's origin timestamp must echo. **Transmit Timestamp** offset 40: two uint32_t (big-endian): NTP seconds since 1900-01-01 + fractional seconds. **NTP→FILETIME conversion**: NTP epoch offset = `2208988800` seconds (difference between 1900 and 1970 epochs); FILETIME = (NTP_seconds - 2208988800 + 11644473600) × 10,000,000 (100-ns intervals from 1601). **Slew or step**: already implemented kernel-side by `ke_ntp_adjtime()` (`include/kernel/time/ntp_adj.h`, 1 s step threshold, 500 ppm slew cap); this client only measures the offset and calls it. **DNS for NTP**: `dns_resolve("pool.ntp.org", &ntp_ip)` -- use one NTP server from the pool; rotate to backup `0.pool.ntp.org` on timeout.
 
-- [ ] `struct ntp_packet { uint8_t flags; uint8_t stratum; uint8_t poll; uint8_t precision; uint32_t root_delay; uint32_t root_disp; uint32_t ref_id; uint32_t ref_ts_s, ref_ts_f; uint32_t orig_ts_s, orig_ts_f; uint32_t rx_ts_s, rx_ts_f; uint32_t tx_ts_s, tx_ts_f; } __attribute__((packed));` in `ntp.h`
+- [ ] `struct ntp_packet { uint8_t flags; uint8_t stratum; uint8_t poll; uint8_t precision; uint32_t root_delay; uint32_t root_disp; uint32_t ref_id; uint32_t ref_ts_s, ref_ts_f; uint32_t orig_ts_s, orig_ts_f; uint32_t rx_ts_s, rx_ts_f;
+  - uint32_t tx_ts_s, tx_ts_f; } __attribute__((packed));` in `ntp.h`
 - [ ] `ntp_build_request(buf, &xchg)`: `flags=0x1B`; transmit = fresh non-zero `csprng_fill()` value as `xchg.req_id`, local send time `xchg.t1`, deadline; rest 0; 48 bytes
 - [ ] `ntp_parse_response(buf, len, &reply)` → 0 or -EINVAL: `len >= 48`; decode LI, version, mode, stratum and the origin, receive and transmit timestamps (big-endian)
 - [ ] `ntp_to_filetime(ntp_secs)` → `uint64_t filetime`: `filetime = ((uint64_t)(ntp_secs - 2208988800ULL + 11644473600ULL)) * 10000000ULL`
@@ -107,7 +109,8 @@ Parse DHCP option 51 (lease time) in ACK. Derive T1 (50% of lease) and T2 (87.5%
 - [ ] Discard a measurement that spans a local clock change, applied atomically: add to `src/kernel/time/wall_clock.c` a generation-checked `ke_ntp_adjtime` variant and a set-only-while-unsourced bootstrap
   - The client lock cannot serialise `NtSetSystemTime`: a manual correction between `t1` and arrival turns an accurate reply into a large stale offset, and an unsourced check followed by `KeSetSystemTime()` can overwrite a source set meanwhile. The wall clock already keeps a private generation (`wall_floor_clamp()`, `wall_clock.h:95-101`); expose it for this. Deterministic concurrent-set tests.
   - Reciprocal: `02-kernel-core/TODO-08-time-filetime-management.md` section 17 carries a parked pointer to this item.
-- [ ] `ntp_sync()` → 0 or -errno: `dns_resolve("pool.ntp.org", &ip)`; open UDP reply handler on ephemeral port; `udp_send(ip, ephemeral_port, 123, pkt, 48)`; spin-poll 3 s for reply; on timeout: retry up to 3×; on success: `ntp_apply_time()`; write Registry keys
+- [ ] `ntp_sync()` → 0 or -errno: `dns_resolve("pool.ntp.org", &ip)`; open UDP reply handler on ephemeral port; `udp_send(ip, ephemeral_port, 123, pkt, 48)`; spin-poll 3 s for reply; on timeout: retry up to 3×; on success:
+  - `ntp_apply_time()`; write Registry keys
 - [ ] Registry writes: `RegSetValueEx(HKLM, "SYSTEM\\Time\\LastNTPSync", ...)` (DWORD Unix timestamp); `RegSetValueEx(HKLM, "SYSTEM\\Time\\NTPServer", ...)` (SZ "pool.ntp.org"); `RegSetValueEx(HKLM, "SYSTEM\\Time\\TimeZone", ...)` (SZ "UTC")
 - [ ] `ntp_sync_thread()`: `ntp_sync()` at boot; `ksleep(86400000)` (24 h); loop
 - [ ] Log: `[NTP] Synced to %u.%u.%u.%u: delta=%+d ms (slew=%d)` or `[NTP] Hard set to %04u-%02u-%02u %02u:%02u:%02u UTC`
@@ -175,8 +178,10 @@ Send UDP packets with TTL 1→30. Collect ICMP Time Exceeded (type 11) responses
 
 - [ ] Extend `ipv4_send()`: add `uint8_t ttl` parameter (use `IPV4_TTL_DEFAULT=64` for all existing callers via a compatibility macro); set `hdr->ttl = ttl` in the IPv4 header build
 - [ ] `icmp_set_ttl_exceeded_cb(cb)`: register a callback invoked by `icmp_handle()` when ICMP type=11 received; callback receives `src_ip` (the router that sent the TTL-exceeded), `orig_dest_ip`, and `orig_ttl`
-- [ ] `traceroute_probe(dst_ip, ttl, &reply_ip, &rtt_ms)` → 0 (reply) or -ETIMEDOUT: set `tracert_pending_ttl=ttl`; send 3 UDP datagrams to `dst_ip` port 33434 with TTL=ttl via extended `ipv4_send()`; wait up to 2 s for ICMP Time Exceeded callback; on receipt: store `reply_ip`; record RTT
-- [ ] `cmd_traceroute(argc, argv)`: parse hostname → `dns_resolve()`; print header `traceroute to <host> (<ip>), 30 hops max`; loop TTL 1→30: call `traceroute_probe()` × 3; print `<ttl>  <rtt1> ms  <rtt2> ms  <rtt3> ms  <ip> (hostname)` (reverse DNS via `dns_resolve_reverse()` stub); on target reached (ICMP Port Unreachable type=3 from dst_ip itself): stop
+- [ ] `traceroute_probe(dst_ip, ttl, &reply_ip, &rtt_ms)` → 0 (reply) or -ETIMEDOUT: set `tracert_pending_ttl=ttl`; send 3 UDP datagrams to `dst_ip` port 33434 with TTL=ttl via extended `ipv4_send()`; wait up to 2 s for ICMP Time Exceeded
+  - callback; on receipt: store `reply_ip`; record RTT
+- [ ] `cmd_traceroute(argc, argv)`: parse hostname → `dns_resolve()`; print header `traceroute to <host> (<ip>), 30 hops max`; loop TTL 1→30: call `traceroute_probe()` × 3; print
+  - `<ttl>  <rtt1> ms  <rtt2> ms  <rtt3> ms  <ip> (hostname)` (reverse DNS via `dns_resolve_reverse()` stub); on target reached (ICMP Port Unreachable type=3 from dst_ip itself): stop
 - [ ] `dns_resolve_reverse(ip, hostname_out)` stub: format `N.M.L.K.in-addr.arpa`; send PTR query type=12; return hostname or dotted-decimal if no PTR record
 - [ ] Register `traceroute` (and alias `tracert`) in shell command table
 - [ ] Commit: `"shell/traceroute: TTL probe, ICMP Time Exceeded cb, per-hop RTT×3, reverse DNS, tracert alias"`

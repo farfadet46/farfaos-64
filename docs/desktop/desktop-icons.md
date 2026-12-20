@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/06-desktop-foundation/TODO-06-desktop-icons.md sources=src/desktop/desktop.c,src/kernel/icon_store.c,include/icon_store.h,resources/icons/src reviewed=2026-09-29 order=6 -->
+<!-- docs: covers=todo/06-desktop-foundation/TODO-06-desktop-icons.md sources=src/desktop/desktop.c,src/kernel/icon_store.c,include/icon_store.h,resources/icons/src reviewed=2026-12-20 order=6 -->
 # Desktop Icons
 
 ## What is it?

@@ -67,7 +67,8 @@ Parse the exFAT Volume Boot Record. Verify the 11-sector boot checksum. Fall bac
 > VBR layout (sectors 0–10): sector 0 = Main Boot Sector (`JumpBoot[3]`, `OEMName[8] = "EXFAT   "`, `PartitionOffset:8`, `VolumeLength:8`, `FATOffset:4`, `FATLength:4`, `ClusterHeapOffset:4`, `ClusterCount:4`, `FirstClusterOfRootDirectory:4`, `VolumeSerialNumber:4`, `FileSystemRevision:2 = 0x0100`, `VolumeFlags:2`, `BytesPerSectorShift:1 (9–12, i.e. 512–4096 B)`, `SectorsPerClusterShift:1 (0–25)`, `NumberOfFATs:1 (1 or 2)`, `PercentInUse:1`); sectors 1–8 = Extended Boot Sectors; sector 9 = OEM Parameters; sector 10 = Reserved; sector 11 = Boot Checksum (each of the 4-byte checksum values is the CRC32 of sectors 0–10 combined, excluding `VolumeFlags.ActiveFAT` and `VolumeFlags.VolumeDirty` bits). Backup VBR at sectors 12–23 (same layout, same checksum).
 
 - [ ] `exfat_volume_t` struct: all geometry fields extracted from VBR; computed fields: `bytes_per_sector`, `bytes_per_cluster`, `fat_lba`, `heap_lba`, `root_cluster`
-- [ ] `exfat_vbr_parse(dev, &vol)`: read sector 0; verify OEM ID `"EXFAT   "` at offset 3; verify boot checksum (sum all 4-byte words of sectors 0–10 with exclusions); if fail → read backup VBR (sector 12); if backup valid → restore primary; if both fail → return -1
+- [ ] `exfat_vbr_parse(dev, &vol)`: read sector 0; verify OEM ID `"EXFAT   "` at offset 3; verify boot checksum (sum all 4-byte words of sectors 0–10 with exclusions); if fail → read backup VBR (sector 12); if backup valid → restore
+  - primary; if both fail → return -1
 - [ ] `exfat_cluster_to_lba(vol, cluster)` → `heap_lba + (cluster - 2) * sectors_per_cluster`
 - [ ] `exfat_fat_entry(vol, cluster)` → read FAT sector, return 32-bit cluster entry
 - [ ] `exfat_fat_set(vol, cluster, value)` → write FAT sector entry; write mirror FAT if `NumberOfFATs == 2`
@@ -117,8 +118,10 @@ Parse File Entry (type `0x85`), Stream Extension (type `0xC0`), and Filename Ext
 > Entry set rules: a valid file entry set consists of exactly one File Entry (`0x85`) followed by one Stream Extension (`0xC0`) and 1–17 Filename Extension entries (`0xC1`). All entries in the set must be in consecutive directory slots (no gaps). `SecondaryCount` in the File Entry gives the total number of secondary entries (Stream + Filename extensions). `SetChecksum`: sum of all bytes in all entries, excluding bytes 2–3 of the File Entry (the checksum field itself); algorithm: `checksum = ((checksum << 15) | (checksum >> 1)) + byte` for each byte. The entry set is valid only if `SetChecksum` in the File Entry matches the recomputed value.
 
 - [ ] `struct exfat_file_entry_raw` + `struct exfat_stream_ext_raw` + `struct exfat_fname_ext_raw` -- exact on-disk layout (32 bytes each)
-- [ ] `exfat_inode_t { uint32_t first_cluster; uint64_t data_length; uint64_t valid_data_length; uint16_t attributes; uint32_t file_entry_sector; uint32_t file_entry_offset; exfat_timestamp_t create_time, modified_time, access_time; char name_utf8[768]; uint16_t name_utf16[256]; uint8_t name_len; }`
-- [ ] `exfat_parse_entry_set(vol, buf, offset, &inode)`: read File Entry at `offset`; validate type `0x85`; read `SecondaryCount` secondary entries; assemble Stream + Filename entries; decode UTF-16LE name (concat all `0xC1` entries); verify `SetChecksum`; populate `exfat_inode_t`
+- [ ] `exfat_inode_t { uint32_t first_cluster; uint64_t data_length; uint64_t valid_data_length; uint16_t attributes; uint32_t file_entry_sector; uint32_t file_entry_offset; exfat_timestamp_t create_time, modified_time, access_time; char
+  - name_utf8[768]; uint16_t name_utf16[256]; uint8_t name_len; }`
+- [ ] `exfat_parse_entry_set(vol, buf, offset, &inode)`: read File Entry at `offset`; validate type `0x85`; read `SecondaryCount` secondary entries; assemble Stream + Filename entries; decode UTF-16LE name (concat all `0xC1` entries);
+  - verify `SetChecksum`; populate `exfat_inode_t`
 - [ ] `exfat_compute_set_checksum(entry_set_buf, total_entries)` → recompute and compare
 - [ ] Deleted entry detection: if `entry_type & 0x80 == 0` → skip (deleted); continue scan
 - [ ] UTF-16LE → UTF-8 decode: `exfat_utf16_to_utf8(name_utf16, name_len, name_utf8, 768)`; handle surrogate pairs for emoji (U+1F000+)
@@ -218,7 +221,8 @@ Register exFAT with `vfs_probe()`. Wire dirty-volume auto-fsck. Implement `exfat
 - [ ] `exfat_init(blkdev_t *dev)` → `exfat_vbr_parse()` + `exfat_bitmap_load()` + `exfat_upcase_load()` + root dir scan for special entries; return `exfat_volume_t*`
 - [ ] `exfat_get_driver()` / `exfat_get_root()` → for use by `vfs_probe()` (same pattern as `fat32_get_driver()`/`fat32_get_root()`)
 - [ ] VFS driver vtable: `open`, `close`, `read`, `write`, `finddir`, `readdir`, `create`, `unlink`, `rename`, `mkdir`, `rmdir`, `stat`, `flush`, `setattr` -- all delegating to `exfat_*` functions
-- [ ] `exfat_fsck(vol, fix)`: `visited[]` bitset; walk all directories; collect cluster chains; compare against bitmap; cross-link detection; orphan detection; if `fix`: clear orphaned bits in bitmap; report `[exFAT] fsck: %u errors, %u orphaned clusters`
+- [ ] `exfat_fsck(vol, fix)`: `visited[]` bitset; walk all directories; collect cluster chains; compare against bitmap; cross-link detection; orphan detection; if `fix`: clear orphaned bits in bitmap; report
+  - `[exFAT] fsck: %u errors, %u orphaned clusters`
 - [ ] `chkdsk D: /exfat` → call `exfat_fsck(vol, fix=0)`; `/fix` flag calls with `fix=1`
 - [ ] Clean unmount: `exfat_unmount()` → `exfat_bitmap_flush()` → clear `VolumeFlags.VolumeDirty` bit in VBR + backup VBR
 - [ ] Add to `vfs_probe()` probe chain at step 4 (after FAT32, before ext4)

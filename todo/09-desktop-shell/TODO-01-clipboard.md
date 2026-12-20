@@ -85,7 +85,8 @@ Ctrl+C/X/V in global WM key handler → dispatch to focused window's focused con
 - [ ] `ctrl_copy_selection(control_t *ctrl)` -- read `ctrl->text_buf[sel_start..sel_end]`; return pointer + length
 - [ ] `ctrl_insert_text(control_t *ctrl, const char *text, uint32_t len)` -- if selection: delete; insert at cursor; `wm_mark_dirty()`
 - [ ] `ctrl_delete_selection(control_t *ctrl)` -- remove `text_buf[sel_start..sel_end]`; update cursor
-- [ ] WM key handler: in `wm_handle_key()`: if `KEY_C` + Ctrl: `clipboard_handle_copy()`; consume if handled; if `KEY_V` + Ctrl: `clipboard_handle_paste()`; if `KEY_X` + Ctrl: `clipboard_handle_cut()`; **SIGINT gate**: if focused window `is_terminal` and `!terminal_has_text_selection()` → do NOT intercept; deliver WM_KEYDOWN normally
+- [ ] WM key handler: in `wm_handle_key()`: if `KEY_C` + Ctrl: `clipboard_handle_copy()`; consume if handled; if `KEY_V` + Ctrl: `clipboard_handle_paste()`; if `KEY_X` + Ctrl: `clipboard_handle_cut()`; **SIGINT gate**: if focused window
+  - `is_terminal` and `!terminal_has_text_selection()` → do NOT intercept; deliver WM_KEYDOWN normally
 - [ ] Log on each clipboard op: `[clipboard] set TEXT %u bytes from pid %u`, `[clipboard] paste %u bytes → ctrl %p`
 - [ ] Commit: `"clipboard: Ctrl+C/X/V wiring -- textbox selection copy/cut/paste, terminal SIGINT passthrough gate"`
 

@@ -7993,7 +7993,7 @@ static void test_degraded_reap_poisons_the_boot_verdict(void)
 {
     int saved = test_usermode_boot_verdict();
 
-    TEST_ASSERT_EQ(UTEST_BOOT_OK, 0,
+    _Static_assert(UTEST_BOOT_OK == 0,
                    "OK must be 0: the release stub and every caller test != OK");
     TEST_ASSERT(UTEST_BOOT_POISONED != UTEST_BOOT_OK,
                 "POISONED must be distinguishable from OK");

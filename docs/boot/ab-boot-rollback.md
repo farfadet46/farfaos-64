@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-21-ab-boot-rollback.md sources=include/boot/ab_boot_metadata.h,src/boot/uefi/bootx64.c,src/boot/uefi/boot_info_mirror.h,include/kernel/boot_info.h,src/kernel/fs/partition.c,src/kernel/fs/gpt.c,src/kernel/vpd.c,src/kernel/main/boot_status.c,src/kernel/main/compositor.c,src/kernel/main/boot_hw.c,tools/make-system-disk.c,src/kernel/test/test_ab_boot.c reviewed=2026-12-03 order=21 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-21-ab-boot-rollback.md sources=include/boot/ab_boot_metadata.h,src/boot/uefi/bootx64.c,src/boot/uefi/boot_info_mirror.h,include/kernel/boot_info.h,src/kernel/fs/partition.c,src/kernel/fs/gpt.c,src/kernel/vpd.c,src/kernel/main/boot_status.c,src/kernel/main/compositor.c,src/kernel/main/boot_hw.c,tools/make-system-disk.c,src/kernel/test/test_ab_boot.c reviewed=2026-12-20 order=21 -->
 # A/B Dual-Slot Boot and Automatic Rollback
 
 ## What is it?

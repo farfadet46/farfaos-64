@@ -123,7 +123,8 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
 
 **Source:** extends `src/installer/installer.c`
 
-- [ ] **Answer-file check at installer start**: `answer_parse()` (§1); if answer file found and `InstallMode != Interactive`: set `g_unattended = 1`; skip all `wm_create_window` / `CTRL_*` UI creation; log `[setup] Unattended mode: answer file {path}`
+- [ ] **Answer-file check at installer start**: `answer_parse()` (§1); if answer file found and `InstallMode != Interactive`: set `g_unattended = 1`; skip all `wm_create_window` / `CTRL_*` UI creation; log
+  - `[setup] Unattended mode: answer file {path}`
 - [ ] **Unattended execution path** (mirrors wizard pages from `TODO-11 §3`, executed sequentially):
   1. Disk selection: use `answer.disk.disk_index`; validate `blkdev_count() > disk_index`; log selected disk
   2. Partition: call `gpt_create()` + `gpt_add_partition(EFI, efi_size_mb)` + `gpt_add_partition(SYSTEM, remaining)`; log partition layout
@@ -323,9 +324,11 @@ FarfaOS 64's `⭐` advantage: the entire deployment pipeline -- answer file, sys
 Run `bash scripts/build.sh run` for each verification step.
 
 - [ ] **Answer file parse**: valid `answer.ini` → `answer_parse` returns 0; check all fields populated; invalid key → graceful default (not crash); missing required section → `-EINVAL` + log
-- [ ] **Unattended install (QEMU)**: `scripts/provision-qemu.sh ci-answer.ini` → QEMU boots ISO, serial shows `[setup] Unattended mode: answer file`, each step logged; boot from provisioned disk → kernel boots, user from answer file exists, OOBE skipped
+- [ ] **Unattended install (QEMU)**: `scripts/provision-qemu.sh ci-answer.ini` → QEMU boots ISO, serial shows `[setup] Unattended mode: answer file`, each step logged; boot from provisioned disk → kernel boots, user from answer file
+  - exists, OOBE skipped
 - [ ] **Unattended install error**: answer file with `DiskIndex=99` → serial shows `[setup] FATAL: no disk at index 99` + system halts (does not reboot)
-- [ ] **sysprep**: `sysprep.exe /generalize /oobe /shutdown` → `setup.log` shows all cleared items; reboot → OOBE triggers (`FirstBoot=1`); `HKLM\SYSTEM\MachineGUID` has new value; `HKLM\SYSTEM\ComputerName == "FARFAOS64"`; two sysprep runs produce different `MachineGUID` values (CSPRNG uniqueness)
+- [ ] **sysprep**: `sysprep.exe /generalize /oobe /shutdown` → `setup.log` shows all cleared items; reboot → OOBE triggers (`FirstBoot=1`); `HKLM\SYSTEM\MachineGUID` has new value; `HKLM\SYSTEM\ComputerName == "FARFAOS64"`; two sysprep
+  - runs produce different `MachineGUID` values (CSPRNG uniqueness)
 - [ ] **OEM customization**: create `$OEM$\Drivers\test.kmod` on media; run installer → driver loads; `lsmod` shows `test`; `HKLM\SYSTEM\OEM\Name` populated from `[OEM] CompanyName`
 - [ ] **imagex capture+apply**: `imagex /capture C:\ test.iim "Test"` → file created; duplicate files stored once (verify blob pool size < raw size); `imagex /apply test.iim D:\` → files restored with matching sizes + hashes
 - [ ] **PXE boot**: start `pxesrv start`; boot another QEMU VM with `-netdev user,bootfile=EFI/BOOT/BOOTX64.EFI,tftp=C:\Impossible\PXE`; UEFI loads `BOOTX64.EFI` from TFTP; kernel starts; `pxesrv status` shows 1 active transfer

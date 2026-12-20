@@ -161,7 +161,8 @@ Read the JBD2 journal inode (always inode 8). Replay committed but not yet check
 
 - [ ] `jbd2_sb_t` struct: `j_magic`, `j_sequence`, `j_start`, `j_first`, `j_last`, `j_blocksize`, `j_maxlen`
 - [ ] `jbd2_read_journal_sb(sb, &jsb)`: read inode 8; read first block of its extent; verify `j_magic`; if not present or `s_journal_inum` == 0: skip replay (no journal → read-only mount)
-- [ ] `jbd2_replay(sb, &jsb)`: walk journal from `j_start` in circular order; for each block: read `j_blocktype`; if descriptor (type 1): collect `(journal_block, fs_block)` pairs; if commit (type 2): write all pending pairs to filesystem; if revoke (type 5): remove revoked blocks from pending set; after full scan: log `[ext4] JBD2: replayed %u transactions, %u blocks applied`
+- [ ] `jbd2_replay(sb, &jsb)`: walk journal from `j_start` in circular order; for each block: read `j_blocktype`; if descriptor (type 1): collect `(journal_block, fs_block)` pairs; if commit (type 2): write all pending pairs to filesystem;
+  - if revoke (type 5): remove revoked blocks from pending set; after full scan: log `[ext4] JBD2: replayed %u transactions, %u blocks applied`
 - [ ] `jbd2_transaction_start(sb, &txn)`: allocate a new transaction ID; open a journal descriptor block; record start LBA in `jbd2_txn_t`
 - [ ] `jbd2_transaction_add_block(txn, fs_block, buf)`: copy block data into next journal position; add tag to descriptor
 - [ ] `jbd2_transaction_commit(sb, txn)`: flush all data blocks to journal; write commit block; `fsync` journal area; update `jsb.j_sequence`

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md sources=include/kernel/ob/ob.h,src/kernel/ob/ob.c,src/kernel/ob/ob_ns.c,src/kernel/sched/syscall.c,user/include/syscall.h,user/test/test_syscall.c reviewed=2026-09-29 order=14 -->
+<!-- docs: covers=todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md sources=include/kernel/ob/ob.h,src/kernel/ob/ob.c,src/kernel/ob/ob_ns.c,src/kernel/sched/syscall.c,user/include/syscall.h,user/test/test_syscall.c reviewed=2026-12-20 order=14 -->
 # ObBrowse: Object Namespace Browser
 
 ## What is it?

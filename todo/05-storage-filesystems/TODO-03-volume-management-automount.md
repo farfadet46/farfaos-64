@@ -64,8 +64,10 @@ Implement `vfs_probe(blkdev)` as a priority-ordered filesystem probe that auto-a
 > Probe priority order and identification: (1) IXFS -- read sector 0, check magic `IXFS` at offset 0; (2) NTFS -- read sector 0 BPB OEM ID bytes 3–10 == `"NTFS    "`; (3) FAT32 -- BPB signature `0x28`/`0x29` at offset 66, `"FAT32   "` at offset 82; (4) exFAT -- OEM ID `"EXFAT   "` at offset 3; (5) ext4 -- read LBA 2 (superblock offset 1024), magic `0xEF53` at offset 56; (6) Btrfs -- read LBA 64 (superblock offset 65536), magic `_BHRfS_M` at offset 0x40; (7) ISO 9660 -- read LBA 16 (PVD offset 32768), bytes 1–5 == `"CD001"`. Drive-letter assignment rule: first IXFS partition → C:; remaining partitions assigned D:, E:, F:… in discovery order (skipping EFI and the BlackBox partition, which keeps X:).
 
 - [ ] `fs_identify_result_t { fs_type_t type; char label[64]; uint64_t total_bytes; uint64_t free_bytes; }` -- returned by each probe attempt
-- [ ] `vfs_probe(blkdev_t *dev, char drive_letter)` → read sector 0 (and LBA 2, 16, 64 as needed); try each probe in priority order; on match: call appropriate `fs_init(dev)` + `vfs_mount(letter, driver, root)` + `vfs_probe_registry_write(letter, result)`; return fs_type or `FS_UNKNOWN`
-- [ ] `vfs_probe_registry_write(char letter, fs_identify_result_t *r)`: write `HKLM\SYSTEM\Storage\Drive\{letter}\Device (REG_SZ)`, `Filesystem (REG_SZ)`, `Label (REG_SZ)`, `TotalBytes (REG_QWORD)`, `FreeBytes (REG_QWORD)`, `DriveType (REG_DWORD: 2=removable, 3=fixed, 5=cdrom)`
+- [ ] `vfs_probe(blkdev_t *dev, char drive_letter)` → read sector 0 (and LBA 2, 16, 64 as needed); try each probe in priority order; on match: call appropriate `fs_init(dev)` + `vfs_mount(letter, driver, root)` +
+  - `vfs_probe_registry_write(letter, result)`; return fs_type or `FS_UNKNOWN`
+- [ ] `vfs_probe_registry_write(char letter, fs_identify_result_t *r)`: write `HKLM\SYSTEM\Storage\Drive\{letter}\Device (REG_SZ)`, `Filesystem (REG_SZ)`, `Label (REG_SZ)`, `TotalBytes (REG_QWORD)`, `FreeBytes (REG_QWORD)`,
+  - `DriveType (REG_DWORD: 2=removable, 3=fixed, 5=cdrom)`
 - [ ] `vfs_auto_assign_letters(void)`: enumerate all registered `blkdev` partitions (via `blkdev_iterate()`); assign C: to first IXFS; then assign D:, E:… to remaining non-EFI, non-BlackBox partitions in discovery order
   - Then call `vfs_probe(dev, letter)` for each; X: stays reserved for BlackBox.
 - [ ] exFAT probe: if detected, log `[VFS] %c: exFAT detected -- driver not yet loaded (TODO)` and skip (driver comes in a later TODO)
@@ -106,7 +108,8 @@ On USB MSC hot-plug event from the xHCI driver, probe the new block device, auto
 > Hot-plug events arrive from `04-drivers-hardware/TODO-10-usb-stack.md §8` as `usb_hotplug_notify(dev, ATTACH)`. This callback must run in a deferred context (DPC or kernel thread), not the xHCI interrupt handler, since `vfs_probe()` does block I/O. After mounting, post a desktop notification via `toast_show("USB drive detected -- %c:\\ (%s, %s, '%s')", letter, size_str, fs_name, label)` with two buttons: `Open` (opens File Manager to that drive) and `Dismiss`.
 
 - [ ] `vfs_hotplug_attach(blkdev_t *dev)`: find next free drive letter (D:–Z:); call `vfs_probe(dev, letter)`; on success: log `[VFS] Hot-plug: mounted %c: (%s)`; call `desktop_sidebar_add_drive(letter)`; show toast
-- [ ] `vfs_hotplug_detach(blkdev_t *dev)`: find letter for dev; if mounted and all file handles closed: call `vfs_unmount(letter)`; log `[VFS] Hot-plug: unmounted %c: (device removed)`; call `desktop_sidebar_remove_drive(letter)`; show toast `"Drive removed: %c:\\"`; if handles open: log warning, force unmount after 5 s (timer callback)
+- [ ] `vfs_hotplug_detach(blkdev_t *dev)`: find letter for dev; if mounted and all file handles closed: call `vfs_unmount(letter)`; log `[VFS] Hot-plug: unmounted %c: (device removed)`; call `desktop_sidebar_remove_drive(letter)`; show
+  - toast `"Drive removed: %c:\\"`; if handles open: log warning, force unmount after 5 s (timer callback)
 - [ ] Register callback: `usb_msc_register_hotplug_cb(vfs_hotplug_attach, vfs_hotplug_detach)` at end of `boot_storage_init()`
 - [ ] Toast format: `"USB drive detected -- E:\\ (16.0 GB, exFAT, 'MyDrive')"` with `Open` button → `explorer_open_path("E:\\")`
 - [ ] File Manager sidebar: `desktop_sidebar_add_drive(letter)` posts a message to the File Manager's drive-list window; `desktop_sidebar_remove_drive(letter)` removes it
@@ -123,7 +126,8 @@ Implement safe-remove: tray icon right-click menu → flush + journal + unmount 
 
 - [ ] Safe removal tray icon: registered with `tray_register()` while any removable drive is mounted (overflow chevron flyout, `08-graphics-ui/TODO-11 §4`)
   - Click → context menu (`docs/design/shell.md#context-menus`) with one `"Eject %c:\\"` item per removable drive (DriveType=2); click → `vfs_safe_remove(letter)`
-- [ ] `vfs_safe_remove(letter)`: if `letter == 'C'`: toast error `"Cannot remove the system drive"`; return. Else: flush cache; flush journal; check open handles; if open: start 5 s timeout, show progress toast; force close after timeout; `vfs_unmount(letter)`; `usb_msc_power_down(dev)`; `vfs_probe_registry_delete(letter)`; `desktop_sidebar_remove_drive(letter)`; toast `"Safe to remove %c:\\"` 
+- [ ] `vfs_safe_remove(letter)`: if `letter == 'C'`: toast error `"Cannot remove the system drive"`; return. Else: flush cache; flush journal; check open handles; if open: start 5 s timeout, show progress toast; force close after timeout;
+  - `vfs_unmount(letter)`; `usb_msc_power_down(dev)`; `vfs_probe_registry_delete(letter)`; `desktop_sidebar_remove_drive(letter)`; toast `"Safe to remove %c:\\"` 
 - [ ] Force-unmount: close all VFS nodes with `vfs_node_t.ref_count > 0` for the drive; log `[VFS] Force-unmount %c: after timeout -- %u handles closed`
 - [ ] Commit: `"fs: USB safe removal -- cache/journal flush, handle drain, force-unmount, port power-off"`
 

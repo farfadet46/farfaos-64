@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/11-apps/TODO-02-ftp-wget-wifi.md sources=include/kernel/net/net.h,user/cmd.c,include/desktop/controls.h reviewed=2026-09-29 order=2 -->
+<!-- docs: covers=todo/11-apps/TODO-02-ftp-wget-wifi.md sources=include/kernel/net/net.h,user/cmd.c,include/desktop/controls.h reviewed=2026-12-20 order=2 -->
 # FTP, wget, curl and Wi-Fi Tools
 
 ## What is it?

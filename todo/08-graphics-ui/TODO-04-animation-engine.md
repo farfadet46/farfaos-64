@@ -204,7 +204,8 @@ Per-window `wm_anim_state_t` with tweens for x, y, w, h, opacity, scale (in 16.1
 
 - [ ] `typedef struct { int32_t pos, vel, target, k, d; } spring_t;` in `include/kernel/gfx/gfx_spring.h`
 - [ ] `void spring_init(spring_t *sp, int32_t initial_pos, int32_t target, int32_t k, int32_t d)` -- default k=65536, d=98304 (critically damped in 16.16)
-- [ ] `void spring_update(spring_t *sp, uint32_t delta_ms)` -- if `delta_ms > 16`: iterate in 16 ms substeps; each step: `force = -(sp->k * (sp->pos - sp->target) >> 16) - (sp->d * sp->vel >> 16)`; `sp->vel += force × 16 >> 10`; `sp->pos += sp->vel × 16 >> 10` (division by 1000 approximated as `>> 10` for 16 ms: `16/1024 ≈ 0.0156 ≈ 16/1000`; document approximation)
+- [ ] `void spring_update(spring_t *sp, uint32_t delta_ms)` -- if `delta_ms > 16`: iterate in 16 ms substeps; each step: `force = -(sp->k * (sp->pos - sp->target) >> 16) - (sp->d * sp->vel >> 16)`; `sp->vel += force × 16 >> 10`;
+  - `sp->pos += sp->vel × 16 >> 10` (division by 1000 approximated as `>> 10` for 16 ms: `16/1024 ≈ 0.0156 ≈ 16/1000`; document approximation)
 - [ ] `int spring_settled(const spring_t *sp)` → `abs(sp->vel) < 128 && abs(sp->pos - sp->target) < 256`
 - [ ] `void spring_set_target(spring_t *sp, int32_t new_target)` -- change target mid-flight without resetting velocity (natural direction change)
 - [ ] Apply to: scroll overshoot in scroll view (future `controls.c` scrollbar); window restore bounce: after `wm_anim_restore()` completes, run a spring with k=131072 (2.0), d=65536 (1.0) for a subtle bounce overshoot on y

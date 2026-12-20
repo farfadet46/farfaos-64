@@ -253,7 +253,8 @@ Windows shows "What failed: ntfs.sys" when it can identify the faulting driver. 
 
 **Files:** `src/kernel/panic.c`, `src/kernel/symtab.c`
 
-- [ ] Add `symtab_resolve_module(uint64_t addr, char *module_out, uint32_t max)`: returns the source file or module name for a given kernel address (e.g., "ahci.c", "scheduler", "ntfs"); build on existing `symtab_resolve()` in `symtab.c` (already used by `panic_screen` stack walk)
+- [ ] Add `symtab_resolve_module(uint64_t addr, char *module_out, uint32_t max)`: returns the source file or module name for a given kernel address (e.g., "ahci.c", "scheduler", "ntfs"); build on existing `symtab_resolve()` in `symtab.c`
+  - (already used by `panic_screen` stack walk)
 - [ ] In `panic_screen()`, after stop code, display "What failed: <module>" in PANIC_FG_COLOR if a faulting module can be identified from RIP
 - [ ] If RIP is in user-mode range (0x800000+), show "What failed: <process_name>" from current task's name
 - [ ] Commit: `"kernel: 'What failed' faulting module display on BSOD"`
@@ -318,7 +319,8 @@ The current BSOD only offers auto-restart or halt. Neither Windows nor Linux off
 > **Regression risk:** Keyboard polling in the panic handler must use raw i8042 port reads (inb 0x60/0x64), not the keyboard driver (which may be corrupted). If the i8042 doesn't respond (0xFF), skip the menu silently.
 
 - [ ] During countdown or halt, poll i8042 keyboard for specific scancodes (F1-F8)
-- [ ] F2 = Defer next boot with last-loaded kernel module disabled: if `exec_find_module_by_pc(RIP)` (T17 §6) returns a module record, set `HKLM\SYSTEM\Recovery\BootBlacklistDriver` (REG_SZ) or NVRAM flag for loader to skip that image on next boot; if registry or module walk is unsafe, show "F2 unavailable" and log once to serial
+- [ ] F2 = Defer next boot with last-loaded kernel module disabled: if `exec_find_module_by_pc(RIP)` (T17 §6) returns a module record, set `HKLM\SYSTEM\Recovery\BootBlacklistDriver` (REG_SZ) or NVRAM flag for loader to skip that image on
+  - next boot; if registry or module walk is unsafe, show "F2 unavailable" and log once to serial
 - [ ] F1 = Restart in Safe Mode: set `HKLM\SYSTEM\Recovery\BootToSafeMode = 1` + NVRAM flag, then restart
 - [ ] F5 = Restart with verbose logging: set `boot.conf` debug=1 equivalent via NVRAM flag
 - [ ] F8 = Recovery shell: if implemented, boot directly to recovery environment (-> XREF: `10-platform-services/TODO-04-restore-recovery.md` (`D10 T11`))

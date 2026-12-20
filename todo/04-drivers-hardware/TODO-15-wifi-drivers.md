@@ -97,7 +97,8 @@ Parse and build IEEE 802.11 data frames. Strip the 802.11 header + LLC/SNAP on R
 - [ ] `wifi_rx_data_frame(frame, len)`: turn a received 802.11 data frame into an Ethernet frame for `net_rx()`
   - Check `FC.type == DATA`; skip QoS/HT extension headers; find LLC/SNAP and verify `AA AA 03 00 00 00`; extract `ethertype` and payload
   - If `FC.Protected`: pass to `aes_ccm_decrypt()` first; call `net_rx(payload - 14, len + 14)` with a reconstructed Ethernet header (Addr3=dst, Addr2=src for FromDS)
-- [ ] `wifi_tx_data_frame(dst[6], ethertype, payload, len)`: build 802.11 data header (ToDS=1, Addr1=BSSID, Addr2=own_mac, Addr3=dst); append LLC/SNAP `AA AA 03 00 00 00 ethertype`; if associated and `FC.Protected`: encrypt with CCMP; call `dev->tx(frame, frame_len)`
+- [ ] `wifi_tx_data_frame(dst[6], ethertype, payload, len)`: build 802.11 data header (ToDS=1, Addr1=BSSID, Addr2=own_mac, Addr3=dst); append LLC/SNAP `AA AA 03 00 00 00 ethertype`; if associated and `FC.Protected`: encrypt with CCMP; call
+  - `dev->tx(frame, frame_len)`
 - [ ] Management frames: `wifi_send_probe_request(ssid, ssid_len)`: FC=`0x0040` (PROBE_REQ); Addr1=broadcast, Addr2=own, Addr3=broadcast; body = SSID IE + supported rates IE
 - [ ] `wifi_send_auth(bssid)`: FC=`0x00B0`; algo=0 (open), seq=1, status=0
 - [ ] `wifi_send_assoc_req(bssid, ssid, ssid_len, rsn_ie)`: FC=`0x0000`; capability=`0x0431`; SSID IE + supported rates IE + RSN IE
@@ -109,7 +110,8 @@ Implement `wifi_scan()` (channel sweep with probe requests) and `wifi_connect()`
 
 **Files:** `src/kernel/net/wifi_manager.c` (extend §1)
 
-- [ ] `wifi_scan(callback)`: for each channel 1–13 (2.4 GHz), 36/40/44/48/52…165 (5 GHz): call `dev->set_channel(ch)`; send `PROBE_REQUEST(broadcast SSID)`; dwell 20 ms; collect `PROBE_RESPONSE` and `BEACON` frames; parse SSID IE, BSSID from Addr3, RSSI from driver RX metadata, channel from DS Parameter Set IE, RSN IE presence → security type; after sweep: call `callback(results, count)`
+- [ ] `wifi_scan(callback)`: for each channel 1–13 (2.4 GHz), 36/40/44/48/52…165 (5 GHz): call `dev->set_channel(ch)`; send `PROBE_REQUEST(broadcast SSID)`; dwell 20 ms; collect `PROBE_RESPONSE` and `BEACON` frames; parse SSID IE, BSSID
+  - from Addr3, RSSI from driver RX metadata, channel from DS Parameter Set IE, RSN IE presence → security type; after sweep: call `callback(results, count)`
 - [ ] `wifi_connect(ssid, passphrase, security)` state machine transitions:
   - `DISCONNECTED → SCANNING`: call `wifi_scan()` filtered to target SSID; on found → `AUTHENTICATING`
   - `AUTHENTICATING → ASSOCIATING`: send `AUTH_REQ`; wait `AUTH_RESP` (seq=2, status=0); timeout 2 s; on failure → retry (max 3×)
@@ -301,7 +303,8 @@ The quick settings Airplane mode tile needs one owner that switches every radio 
 ## Verification
 
 - [ ] `bash scripts/build.sh clean` → `tail -1 build/build.log` → `=== BUILD OK ===`
-- [ ] QEMU + USB RTL8188EUS passthrough: `[RTL8188] USB WiFi ... FW ready`; `netsh wlan show networks` lists visible SSIDs; WPA2 network: `netsh wlan connect ssid="TestAP" key="password"` → `Connection request was completed successfully.`; `ping 8.8.8.8` succeeds
+- [ ] QEMU + USB RTL8188EUS passthrough: `[RTL8188] USB WiFi ... FW ready`; `netsh wlan show networks` lists visible SSIDs; WPA2 network: `netsh wlan connect ssid="TestAP" key="password"` →
+  - `Connection request was completed successfully.`; `ping 8.8.8.8` succeeds
 - [ ] Laptop with RTL8821CE: `[RTL8821CE] PCIe WiFi FW ready`; scan + WPA2 connect + DHCP + ping
 - [ ] Laptop with AX200/AX210: `[iwlwifi] AX200/AX210 FW v72`; scan + WPA2 connect + ping
 - [ ] AMD laptop with MT7921: `[MT7921] PCIe WiFi FW ready`; scan + WPA2 connect + ping

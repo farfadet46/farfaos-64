@@ -74,7 +74,8 @@ title: "TODO-05 -- Advanced Virtual Memory"
 - [ ] Add `ref_count` field to each PMM frame descriptor; increment to 2 for every page shared by `fork()`
 - [ ] `fork()`: share the lowest page tables as well as the pages, and protect both against writing one level up, in parent and child
   - Linux copies those tables at every fork, which is most of its cost for a large program; ours are counted, and one is copied only on the first write within its 2 MiB
-- [ ] On write page fault (`PFEC.W=1`) to a read-only page with `ref_count > 1`: allocate new frame, copy contents, install in faulting process, decrement old frame refcount; if `ref_count` reaches 1 re-mark old frame writable in the surviving process
+- [ ] On write page fault (`PFEC.W=1`) to a read-only page with `ref_count > 1`: allocate new frame, copy contents, install in faulting process, decrement old frame refcount; if `ref_count` reaches 1 re-mark old frame writable in the
+  - surviving process
 - [ ] If `ref_count == 1` at write fault time (no other sharer): simply re-mark writable -- no copy needed
 - [ ] Add `SYS_FORK` syscall alias (POSIX number 57); kernel returns child PID to parent, 0 to child
 - [ ] A process's private memory is shared at `fork()` too: `user_vm_fork()` (`src/kernel/mm/user_vm.c`) copies every committed page with interrupts off
@@ -162,7 +163,10 @@ Allow callers to communicate access patterns and reclaim committed pages without
   - Today `NtMapViewOfSection_handler` returns `STATUS_ACCESS_DENIED` for a non-current `ProcessHandle` (`nt_section.c:192`) and `NtUnmapViewOfSection_handler` has a symmetric guard (`nt_section.c:255`).
   - When §5 lands (install PTEs pointing to section frames into the target process's VMM), remove both guards and route the map/unmap through `target->vmm`.
   - This auto-closes TODO-06 §18 Accepted #2 (cross-process map / other-process NtUnmapViewOfSection).
-- [ ] **Implement `SEC_RESERVE` sparse pagefile-backed sections**: today `src/kernel/ob/ob_section.c::ObCreateSectionEx` always calls `pmm_alloc_contiguous(page_count)` + `memset(0)` for pagefile-backed sections even when `AllocationAttributes & SEC_RESERVE` is set. Spec-correct behavior: reserve the address range in the section (track `page_count` as reserved but allocate no physical frames); install zero-page PTEs on `NtMapViewOfSection`; on first write fault, allocate a frame from PMM and install writable PTE. Requires demand paging from TODO-01 §3 (`→ XREF: 03-memory-concurrency/TODO-01-vmm-memory-protection.md §3`). This auto-closes TODO-06 §18 Accepted #3 (SEC_RESERVE-only sparse pagefile sections).
+- [ ] **Implement `SEC_RESERVE` sparse pagefile-backed sections**: today `src/kernel/ob/ob_section.c::ObCreateSectionEx` always calls `pmm_alloc_contiguous(page_count)` + `memset(0)` for pagefile-backed sections even when
+  - `AllocationAttributes & SEC_RESERVE` is set. Spec-correct behavior: reserve the address range in the section (track `page_count` as reserved but allocate no physical frames); install zero-page PTEs on `NtMapViewOfSection`; on first
+  - write fault, allocate a frame from PMM and install writable PTE. Requires demand paging from TODO-01 §3 (`→ XREF: 03-memory-concurrency/TODO-01-vmm-memory-protection.md §3`). This auto-closes TODO-06 §18 Accepted #3
+  - (SEC_RESERVE-only sparse pagefile sections).
 - [ ] Commit: `"mm: Section Object -- NtCreateSection / NtMapViewOfSection / NtUnmapViewOfSection"`
 
 ## 6. Per-Process Memory Limits (Job Objects)

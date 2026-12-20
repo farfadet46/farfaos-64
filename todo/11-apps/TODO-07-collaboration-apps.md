@@ -160,9 +160,11 @@ What is this OS's own work stays here:
 **Source file:** `src/apps/vnc/vncsrv.c`; header `include/apps/vnc/vncsrv.h`
 
 - [ ] **Listen**: `kern_socket(AF_INET, SOCK_STREAM, 0)` + `kern_bind(fd, 0, 5900)` + `kern_listen(fd, 2)` + `kern_accept()` → one client at a time (single-viewer server)
-- [ ] **RFB handshake** (server side): send `"RFB 003.008\n"`; recv client version; send `SecurityTypes=[2]` (VNC auth); recv client selection; send 16-byte random challenge; recv 16-byte DES response; verify against stored password hash (same `des_ecb_encrypt` from §1); send `SecurityResult=0`
+- [ ] **RFB handshake** (server side): send `"RFB 003.008\n"`; recv client version; send `SecurityTypes=[2]` (VNC auth); recv client selection; send 16-byte random challenge; recv 16-byte DES response; verify against stored password hash
+  - (same `des_ecb_encrypt` from §1); send `SecurityResult=0`
 - [ ] **ServerInit**: send compositor framebuffer dimensions (`fb_width`, `fb_height`), pixel format (32 bpp, 24 depth, little-endian, true-color, RGB max=255 each, R-shift=16, G-shift=8, B-shift=0), name `"FarfaOS 64"`
-- [ ] **Framebuffer capture**: `vncsrv_get_framebuffer(dirty_rect)` → pointer into compositor output surface (read-only); dirty tracking: maintain `uint8_t dirty_tiles[fb_w/16][fb_h/16]` -- set on each WM composite call via `wm_register_dirty_cb(vncsrv_dirty_cb)`
+- [ ] **Framebuffer capture**: `vncsrv_get_framebuffer(dirty_rect)` → pointer into compositor output surface (read-only); dirty tracking: maintain `uint8_t dirty_tiles[fb_w/16][fb_h/16]` -- set on each WM composite call via
+  - `wm_register_dirty_cb(vncsrv_dirty_cb)`
 - [ ] **FramebufferUpdateRequest handler**: client sends request → build `FramebufferUpdate` message from dirty tiles; encode as `Raw` (simple, correct); send `NumRects` + each dirty rect header + pixel data; clear dirty flags
 - [ ] **Input injection**:
   - [ ] `KeyEvent` → translate XKeysym back to scan code via reverse `vnc_keysym.h` table → `wm_inject_keyevent(scancode, down)`
@@ -243,7 +245,8 @@ FarfaOS 64 ships RSS news reader and IRC client out of the box -- features Windo
 
 Run `bash scripts/build.sh run` for each verification step.
 
-- [ ] **VNC client:** `vnc.exe 10.0.2.2:5900` with a QEMU VNC server (`-vnc :0`); handshake completes; framebuffer displays desktop; mouse move → pointer moves on server; type key → key input registered on server; `[Ctrl+Alt+Del]` button sends the key combo
+- [ ] **VNC client:** `vnc.exe 10.0.2.2:5900` with a QEMU VNC server (`-vnc :0`); handshake completes; framebuffer displays desktop; mouse move → pointer moves on server; type key → key input registered on server; `[Ctrl+Alt+Del]`
+  - button sends the key combo
 - [ ] **VNC auth:** start QEMU VNC with a password (`-vnc :0,password`); enter wrong password → `"Authentication failed"` error; enter correct password → connects
 - [ ] **IRC connect:** `chat.exe` → connect to `irc.libera.chat:6667`; registration succeeds (`001` Welcome received); join `#test`; send `/msg NickServ help` → response appears in private tab; Tab-complete a partial nickname
 - [ ] **IRC TLS:** connect to port 6697 → TLS handshake via `tls_connect`; chat messages appear encrypted in serial packet trace

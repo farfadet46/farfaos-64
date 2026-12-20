@@ -69,12 +69,15 @@ title: "TODO-32 -- Kernel Logging v2: Lockless, Priority-Lanes, Fail-Proof"
 
 Each CPU owns a single-producer single-consumer ring of `klog_entry_v2_t`. Producer is the enqueueing CPU (interrupt-disabled or preemption-disabled). Consumer is the drain worker thread (§6). Atomic head/tail indices use `__atomic_load_n` / `__atomic_store_n` with `__ATOMIC_RELAXED` for indices and `__ATOMIC_RELEASE` / `__ATOMIC_ACQUIRE` for the data barrier between writing the entry and publishing the new head.
 
-- [ ] Define `klog_entry_v2_t` in `include/kernel/klog_v2.h`: `{uint64_t timestamp_ns; uint32_t cpu_id; uint32_t pid; uint32_t tid; uint8_t level; uint8_t lane; uint16_t tag_id; uint16_t file_id; uint16_t line; uint16_t msg_len; char msg[224];}` -- 256 bytes total, 64-byte cache aligned
-- [ ] Define `klog_ring_v2_t`: `{atomic_uint32_t head; uint32_t _pad1[15]; atomic_uint32_t tail; uint32_t _pad2[15]; klog_entry_v2_t entries[KLOG_RING_V2_DEPTH];}` -- head/tail in separate cache lines (128-byte separation) to prevent producer/consumer false sharing
+- [ ] Define `klog_entry_v2_t` in `include/kernel/klog_v2.h`:
+  - `{uint64_t timestamp_ns; uint32_t cpu_id; uint32_t pid; uint32_t tid; uint8_t level; uint8_t lane; uint16_t tag_id; uint16_t file_id; uint16_t line; uint16_t msg_len; char msg[224];}` -- 256 bytes total, 64-byte cache aligned
+- [ ] Define `klog_ring_v2_t`: `{atomic_uint32_t head; uint32_t _pad1[15]; atomic_uint32_t tail; uint32_t _pad2[15]; klog_entry_v2_t entries[KLOG_RING_V2_DEPTH];}` -- head/tail in separate cache lines (128-byte separation) to prevent
+  - producer/consumer false sharing
 - [ ] `KLOG_RING_V2_DEPTH = 256` per CPU (256 * 256B = 64 KiB per CPU; 64 CPUs = 4 MiB max). Power-of-two for `& (DEPTH-1)` index masking
 - [ ] Add `klog_ring_v2_t klog_ring;` field to `struct per_cpu_data` in `include/kernel/smp.h` -- update T31 §1 5-layer defense (assembly offsets, runtime verification, unit test)
 - [ ] Implement `klog_ring_v2_init(klog_ring_v2_t *r)`: zero head/tail, do NOT zero entries (entries are overwritten on enqueue; zeroing 64 KiB per CPU at boot wastes time)
-- [ ] Implement `int klog_ring_v2_try_enqueue(klog_ring_v2_t *r, const klog_entry_v2_t *e)`: atomic load head, check `(head + 1) & MASK != tail` (full check), copy entry to `entries[head & MASK]` with `__builtin_memcpy`, atomic store-release new head; return 0 on success, -1 if ring full
+- [ ] Implement `int klog_ring_v2_try_enqueue(klog_ring_v2_t *r, const klog_entry_v2_t *e)`: atomic load head, check `(head + 1) & MASK != tail` (full check), copy entry to `entries[head & MASK]` with `__builtin_memcpy`, atomic
+  - store-release new head; return 0 on success, -1 if ring full
 - [ ] Implement `int klog_ring_v2_try_dequeue(klog_ring_v2_t *r, klog_entry_v2_t *out)`: atomic load tail, check `tail != head` (empty check), copy `entries[tail & MASK]` to `out`, atomic store-release new tail; return 0 on success, -1 if empty
 - [ ] Add KLOG_V2_DROP_COUNTER: atomic counter incremented on `try_enqueue` ring-full failure; per-CPU, no global contention
 - [ ] Commit: `"kernel: klog v2 -- per-CPU SPSC ring buffer infrastructure"`
@@ -85,10 +88,12 @@ Each CPU owns a single-producer single-consumer ring of `klog_entry_v2_t`. Produ
 
 The hot-path entry point. Builds a `klog_entry_v2_t` on the caller's stack, copies into the per-CPU ring via §1 atomic enqueue, returns. Never touches a global lock. Format helpers handle the printf-style varargs into the bounded `msg[224]` field with explicit truncation marker.
 
-- [ ] Implement `void klog_v2(uint8_t level, const char *tag, const char *file, int line, const char *fmt, ...)` in `src/kernel/klog_v2.c`: builds `klog_entry_v2_t` on stack, calls `kvsnprintf(e.msg, sizeof(e.msg), fmt, ap)`, fills timestamp via `uptime_ns()`, fills cpu_id via `smp_this_cpu()->cpu_id`, fills pid/tid from current task if scheduler ready, calls `klog_ring_v2_try_enqueue(&smp_this_cpu()->klog_ring, &e)`
+- [ ] Implement `void klog_v2(uint8_t level, const char *tag, const char *file, int line, const char *fmt, ...)` in `src/kernel/klog_v2.c`: builds `klog_entry_v2_t` on stack, calls `kvsnprintf(e.msg, sizeof(e.msg), fmt, ap)`, fills
+  - timestamp via `uptime_ns()`, fills cpu_id via `smp_this_cpu()->cpu_id`, fills pid/tid from current task if scheduler ready, calls `klog_ring_v2_try_enqueue(&smp_this_cpu()->klog_ring, &e)`
 - [ ] Implement `static int kvsnprintf(char *buf, size_t size, const char *fmt, va_list ap)`: bounded printf with explicit `[trunc]` suffix when buffer is full, returns number of chars actually written (not C99-style would-have-written)
 - [ ] Define convenience macros: `KLOG_DEBUG(tag, fmt, ...)`, `KLOG_INFO(...)`, `KLOG_WARN(...)`, `KLOG_ERROR(...)`, `KLOG_FATAL(...)` -- expand to `klog_v2(LEVEL, tag, __FILE__, __LINE__, fmt, ...)`
-- [ ] Tag interning: `tag_id` is a 16-bit index into a static `s_tag_table[256]` populated on first use; `klog_v2` calls `tag_intern(tag)` which does a linear scan + atomic-CAS append on first sighting. Avoids storing arbitrary string pointers in the ring (entry size stays bounded; rendering looks up the tag string from the table)
+- [ ] Tag interning: `tag_id` is a 16-bit index into a static `s_tag_table[256]` populated on first use; `klog_v2` calls `tag_intern(tag)` which does a linear scan + atomic-CAS append on first sighting. Avoids storing arbitrary string
+  - pointers in the ring (entry size stays bounded; rendering looks up the tag string from the table)
 - [ ] File interning: same scheme for `file_id` -- 16-bit index into `s_file_table[512]`
 - [ ] Add `KLOG_V2_NESTED_GUARD` per-CPU recursion-depth counter; if a klog_v2 call originates from inside another klog_v2 (e.g. via panic from format helper), bypass enqueue and write directly to serial via §4 emergency path
 - [ ] Disable preemption + interrupts during `klog_v2` body via `local_irq_save`/`restore` -- the SPSC ring requires the producer to be uninterrupted on its own CPU. Hold time: under 200 cycles (no I/O, no allocation)
@@ -100,7 +105,8 @@ The hot-path entry point. Builds a `klog_entry_v2_t` on the caller's stack, copi
 
 Each priority level has its own slice of the per-CPU ring depth. DEBUG fills a small lane that gets recycled fast; FATAL has a reserved lane that DEBUG cannot consume. A debug flood from one subsystem cannot push out an error from another subsystem.
 
-- [ ] Lane-aware ring layout: split `klog_ring_v2_t::entries[256]` into 5 fixed-size lanes within the same array: `LANE_DEBUG=0..63 (64 slots)`, `LANE_INFO=64..159 (96 slots)`, `LANE_WARN=160..207 (48 slots)`, `LANE_ERROR=208..239 (32 slots)`, `LANE_FATAL=240..255 (16 slots)`. Each lane has its own head/tail pair in a `klog_lane_t` substructure
+- [ ] Lane-aware ring layout: split `klog_ring_v2_t::entries[256]` into 5 fixed-size lanes within the same array: `LANE_DEBUG=0..63 (64 slots)`, `LANE_INFO=64..159 (96 slots)`, `LANE_WARN=160..207 (48 slots)`,
+  - `LANE_ERROR=208..239 (32 slots)`, `LANE_FATAL=240..255 (16 slots)`. Each lane has its own head/tail pair in a `klog_lane_t` substructure
 - [ ] Update `klog_ring_v2_try_enqueue` to take `lane_id` parameter, write to `entries[lane.base + (lane.head & lane.mask)]`
 - [ ] Update `klog_v2` to pick lane from `level`: `lane_for_level(level)` returns 0..4
 - [ ] Drain worker (§6) reads lanes in priority order: FATAL first, then ERROR, WARN, INFO, DEBUG. Within a single drain pass, FATAL is fully drained before WARN gets a chance
@@ -117,7 +123,8 @@ Each priority level has its own slice of the per-CPU ring depth. DEBUG fills a s
 FATAL must NEVER drop. Even if the per-CPU ring is full. Even if serial is hung. Even if we are in NMI context. The emergency path bypasses the ring and the worker entirely, writing directly to serial via a dedicated bounded-retry path that is preemption-safe and reentrant. If serial is unavailable, the message is captured to a static emergency buffer that boot-survival (§9) will recover.
 
 - [ ] Define `klog_emergency_buf[16][256]` static circular buffer (4 KiB total); per-CPU pointer + atomic head; written under `__atomic_compare_exchange_n` on head increment
-- [ ] Implement `void klog_v2_fatal(const char *tag, const char *file, int line, const char *fmt, ...)`: bypasses the ring entirely, formats directly to a stack buffer, writes to serial via `serial_write_emergency()` (a dedicated entry point that takes a bounded-retry spinlock, max 1000 spin-retries, then gives up to avoid hang), simultaneously writes to `klog_emergency_buf` for boot-survival recovery
+- [ ] Implement `void klog_v2_fatal(const char *tag, const char *file, int line, const char *fmt, ...)`: bypasses the ring entirely, formats directly to a stack buffer, writes to serial via `serial_write_emergency()`
+  - (a dedicated entry point that takes a bounded-retry spinlock, max 1000 spin-retries, then gives up to avoid hang), simultaneously writes to `klog_emergency_buf` for boot-survival recovery
 - [ ] `serial_write_emergency()` in `src/kernel/serial.c`: never blocks indefinitely; if hardware UART is wedged, gives up after 1000 polls of LSR THRE bit and increments `s_serial_emergency_drops` counter
 - [ ] FATAL also enqueues into its lane in §3 for normal drain (so non-emergency consumers see the message); the emergency path is additive, not exclusive
 - [ ] Update `KLOG_FATAL` macro to call `klog_v2_fatal` instead of `klog_v2(LEVEL_FATAL, ...)`
@@ -148,7 +155,8 @@ A dedicated kernel thread reads per-CPU rings round-robin, batches entries, and 
 
 - [ ] Spawn `klog_drain_worker_thread` via `kthread_create` at end of boot Phase 3 (after timer + smp ready). Thread runs at IRQL PASSIVE_LEVEL with priority slightly above user threads
 - [ ] Worker loop: for each CPU, dequeue up to `KLOG_DRAIN_BATCH=32` entries by lane priority (FATAL > ERROR > WARN > INFO > DEBUG), build batched serial buffer (~8 KiB), call `serial_write_batched()` once per batch
-- [ ] If all per-CPU rings are empty, the worker calls `event_wait_timeout(&klog_v2_pending_event, 10ms)` to sleep -- the event is signalled by `klog_v2` enqueue when a ring goes from empty to non-empty (avoids busy-poll while keeping latency under 10ms)
+- [ ] If all per-CPU rings are empty, the worker calls `event_wait_timeout(&klog_v2_pending_event, 10ms)` to sleep -- the event is signalled by `klog_v2` enqueue when a ring goes from empty to non-empty
+  - (avoids busy-poll while keeping latency under 10ms)
 - [ ] On rate-limit drop summary: worker emits one `[STUB] klog/<tag> rate-limit dropped N` line per second per affected tag (replaces the v1 recursive klog from rate_check)
 - [ ] On lane drop summary: worker emits one `[STUB] klog/<lane> lane dropped N` line per drain pass when drop counter advanced
 - [ ] Worker exposes runtime stats via `klog_v2_get_stats()`: total enqueued, total dequeued, total drops by lane and by tag, drain batch size avg/max, serial latency avg/max
@@ -162,7 +170,8 @@ A dedicated kernel thread reads per-CPU rings round-robin, batches entries, and 
 
 When serial cannot keep up, the worker batches and the ring exposes a pressure counter. Non-debug messages are NEVER dropped due to backpressure -- only DEBUG lane is sacrificed. Pressure counters surface to user-mode via a new `NtQuerySystemInformation` class so monitoring tools can graph log throughput vs serial saturation.
 
-- [ ] `serial_write_batched(const char *buf, size_t len)`: writes to a 64 KiB serial output ring; the actual UART transmission is driven by serial's own background pump that polls THRE bit. Returns immediately on enqueue; falls back to synchronous write only if output ring is full
+- [ ] `serial_write_batched(const char *buf, size_t len)`: writes to a 64 KiB serial output ring; the actual UART transmission is driven by serial's own background pump that polls THRE bit. Returns immediately on enqueue; falls back to
+  - synchronous write only if output ring is full
 - [ ] When serial output ring is full, worker SUSPENDS draining LANE_DEBUG only; LANE_INFO and above continue to drain. DEBUG entries accumulate until serial catches up
 - [ ] If serial ring is full AND DEBUG lane is full: increment `klog_pressure_critical` counter and rate-drop NEW DEBUG entries at enqueue time (not at drain time). All non-DEBUG continues to enqueue normally
 - [ ] Pressure counters in per-CPU stats: `pressure_low_drops_debug`, `pressure_critical_active`
@@ -176,7 +185,8 @@ When serial cannot keep up, the worker batches and the ring exposes a pressure c
 
 The on-the-wire format for disk + remote consumers is a binary record with a version byte, fixed-size header, and variable-length fields. Plain-text serial render is computed from the same struct -- one source, two outputs. ETW provider (TODO-04 §1) consumes the binary form directly. JSON Lines disk (TODO-04 §8) is rendered from the struct fields, not parsed from a pre-formatted text string.
 
-- [ ] Define wire format `klog_wire_v2_t`: `{uint8_t version=2; uint8_t level; uint16_t tag_id; uint16_t file_id; uint16_t line; uint32_t cpu_id; uint64_t timestamp_ns; uint32_t pid; uint32_t tid; uint16_t msg_len; uint8_t msg[]}` -- variable length, network byte order for portability
+- [ ] Define wire format `klog_wire_v2_t`: `{uint8_t version=2; uint8_t level; uint16_t tag_id; uint16_t file_id; uint16_t line; uint32_t cpu_id; uint64_t timestamp_ns; uint32_t pid; uint32_t tid; uint16_t msg_len; uint8_t msg[]}` --
+  - variable length, network byte order for portability
 - [ ] Add `s_tag_table[256]` and `s_file_table[512]` snapshot at start of every disk flush so consumer can decode `tag_id`/`file_id` without ambiguity (table grows monotonically; snapshot delta written when new entries added)
 - [ ] Update `klog_disk.c` JSON Lines flush to read `klog_entry_v2_t` directly: emit `{"ts":<ns>,"cpu":N,"pid":P,"tid":T,"level":"WARN","tag":"net","file":"net.c","line":42,"msg":"..."}` -- structured fields native, no string parsing
 - [ ] Native `exception_dispatch` event: emit the TODO-23 §16 telemetry as a top-level structured record (type/code/addr/handler/disposition/frames_unwound as fields), not a `msg`-embedded JSON string → XREF: `02-kernel-core/TODO-23 §16`
@@ -208,7 +218,8 @@ Ship v2 alongside v1 behind a build-time flag (`KLOG_V2=1`) until benchmarks pro
 
 - [ ] Build flag `KLOG_V2`: when set, `include/kernel/klog.h` redirects `klog(...)` to `klog_v2(...)` via macro `#define klog(level, tag, fmt, ...) klog_v2((level), (tag), __FILE__, __LINE__, (fmt), ##__VA_ARGS__)`
 - [ ] When `KLOG_V2=0`: existing v1 paths unchanged. Allows side-by-side benchmarks
-- [ ] Benchmark suite `src/kernel/test/test_klog_v2_perf.c`: hot-path cycles/call (target under 200), serial latency end-to-end (target under 10ms under normal load), ring throughput (target 1M msgs/sec aggregate across 64 CPUs), drop rate at 10x normal load (target 0% for non-DEBUG)
+- [ ] Benchmark suite `src/kernel/test/test_klog_v2_perf.c`: hot-path cycles/call (target under 200), serial latency end-to-end (target under 10ms under normal load), ring throughput (target 1M msgs/sec aggregate across 64 CPUs), drop rate
+  - at 10x normal load (target 0% for non-DEBUG)
 - [ ] Run benchmarks on all 4 platforms; record results in `docs/perf/klog-v2-bench.md`
 - [ ] Migration acceptance criteria: v2 must beat v1 on cycles/call by at least 5x, equal or better on drop rate, equal or better on FATAL latency. If any criterion fails, fix v2 first
 - [ ] Once accepted: remove v1 (`klog.c` becomes a thin shim over `klog_v2`). Keep `klog_disk.c` unchanged (already consumes structured format via §8)
@@ -256,7 +267,8 @@ After §10 retires v1: FarfaOS 64 is the only kernel combining lockless per-CPU 
   - `test_klog_v2_backpressure_debug_drop` -- throttle serial; spam DEBUG; assert pressure counter non-zero, INFO+ still drained
   - `test_klog_v2_wire_format_decodes` -- enqueue entry; flush to disk; read binary; assert struct fields match
   - `test_klog_v2_json_lines_native` -- after 10 calls, `events.jsonl` lines parse as JSON with all expected fields (via `cJSON_Parse`)
-- [ ] Note: `test_klog_v2_survival_recovery` requires reboot; covered by manual verification on QEMU WHPX, not by `make test-klog-v2`. Mark as `**Note:** survival recovery test runs during boot recovery path; verify via `X:\Logs\crash_recovery_v2.log` after panic+reboot.`
+- [ ] Note: `test_klog_v2_survival_recovery` requires reboot; covered by manual verification on QEMU WHPX, not by `make test-klog-v2`. Mark as
+  - `**Note:** survival recovery test runs during boot recovery path; verify via `X:\Logs\crash_recovery_v2.log` after panic+reboot.`
 - [ ] Register in `test_runner_init()`: `test_register_klog_v2()`
 - [ ] Commit: `"test: add klog v2 test suite (TEST_CAT_KLOG_V2)"`
 

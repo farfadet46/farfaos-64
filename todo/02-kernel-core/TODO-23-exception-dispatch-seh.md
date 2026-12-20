@@ -305,7 +305,8 @@ Add `NtRaiseException(EXCEPTION_RECORD *, CONTEXT *, BOOLEAN)` and `NtContinue(C
 
 - [/] `ki_deliver_user_exception(frame,rec)`: capture `CONTEXT` (§1) + build a pinned `KI_USER_EXCEPTION_FRAME` (Win64 ABI: 32B home + terminal return slot + `EXCEPTION_POINTERS`/record/context) via CHECKED `rsp` subtraction, reject underflow
       - Waits on: nothing can receive the frame until ntdll exports `KiUserExceptionDispatcher` -> XREF: `12-user-platform-sdk/TODO-04 §5`; frame ownership also needs `03-memory-concurrency/TODO-07 §3` (item: "Per-CPU current-thread cursor").
-- [/] Write the block ONLY via `ProbeForWrite` + `try_copy_to_user` (§13), never a raw `memcpy` through `frame->rsp`; point `EXCEPTION_POINTERS` at the user-stack copies; patch `frame->rip`=dispatcher, `frame->rsp`, `frame->rcx`=`EXCEPTION_POINTERS*`
+- [/] Write the block ONLY via `ProbeForWrite` + `try_copy_to_user` (§13), never a raw `memcpy` through `frame->rsp`; point `EXCEPTION_POINTERS` at the user-stack copies; patch `frame->rip`=dispatcher, `frame->rsp`,
+  - `frame->rcx`=`EXCEPTION_POINTERS*`
       - Waits on: the frame builder above, same blockers.
 - [/] Dispatcher address is PER-PROCESS readiness (a `task`-level VA set only after ntdll maps + its export resolves), NOT a global; `0` = hard delivery failure, never IRET to a placeholder -> XREF: `TODO-11 §7`, `10-platform-services/TODO-07 §7`
       - Waits on: no ntdll image exists to resolve the export from -> XREF: `12-user-platform-sdk/TODO-04 §5`.
@@ -323,7 +324,7 @@ Add `NtRaiseException(EXCEPTION_RECORD *, CONTEXT *, BOOLEAN)` and `NtContinue(C
 
 > **Deferred:** [H] ring-3 exception delivery + `NtContinue`/`NtRaiseException` blocked on the per-CPU current-thread cursor + per-CPU idle task/frame (trap-frame ownership across CPUs; fault-context termination without a re-fault) -> XREF: 03-memory-concurrency/TODO-07-smp-phase2.md (item: "Per-CPU current-thread cursor" at line 121; item: "Per-CPU idle task" at line 120)
 
-- [ ] A stack-overflow fault is delivered on reserved stack: on a guard hit, move the guard one page down so the handler frame fits (Windows guard re-arm, `SetThreadStackGuarantee`)
+- [/] A stack-overflow fault is delivered on reserved stack: on a guard hit, move the guard one page down so the handler frame fits (Windows guard re-arm, `SetThreadStackGuarantee`). BLOCKED on TODO-07 §3 (per-CPU cursor + idle task).
   - From the TODO-01 section 1 plan pass on main (P2): `03-memory-concurrency/TODO-01` installs 1-page `PROT_NONE` guards below main and secondary user stacks and classifies a hit as `EXCEPTION_STACK_OVERFLOW`, but the frame write above needs writable stack the overflow has used up.
   - Done when an undebugged main thread and a secondary thread each catch a genuine stack exhaustion in a test, and a second overflow after the reserve is used terminates the process.
 - [/] Commit: `"kernel: implement KiUserExceptionDispatcher and NtRaiseException/NtContinue"` Waits on: the items above.

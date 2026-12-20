@@ -272,18 +272,22 @@ The "already complete" §1-§14 baseline (line 14) lists `mutex_t` as shipped, b
 > [!IMPORTANT]
 > This backfills a defect in the §14 SMP-Phase-1 mutex shipping; it is NOT a forward-looking new feature. Existing callers depend on `mutex_t` being SMP-safe.
 
-- [ ] **Wait-queue protection**: add a per-mutex `spinlock_t wait_lock` (or reuse the lock word as a low-bit gate) around enqueue / dequeue / wake. Enqueue path: acquire `wait_lock`, assign `num_waiters++` slot, write task+thread, set `THREAD_BLOCKED`, release `wait_lock`, then `schedule()`. Unlock path: acquire `wait_lock`, dequeue the head waiter, release, then wake.
-- [ ] **Duplicate-enqueue prevention**: a thread retrying CAS after a spurious wake must not double-enqueue. Either record the enqueued slot index on `struct thread` for idempotent re-enqueue, or skip enqueue if `THREAD_BLOCKED` already set on this mutex.
+- [ ] **Wait-queue protection**: add a per-mutex `spinlock_t wait_lock` (or reuse the lock word as a low-bit gate) around enqueue / dequeue / wake. Enqueue path: acquire `wait_lock`, assign `num_waiters++` slot, write task+thread, set
+  - `THREAD_BLOCKED`, release `wait_lock`, then `schedule()`. Unlock path: acquire `wait_lock`, dequeue the head waiter, release, then wake.
+- [ ] **Duplicate-enqueue prevention**: a thread retrying CAS after a spurious wake must not double-enqueue. Either record the enqueued slot index on `struct thread` for idempotent re-enqueue, or skip enqueue if `THREAD_BLOCKED` already set
+  - on this mutex.
 - [ ] **Atomic block-vs-wake**: setting `THREAD_BLOCKED` and the corresponding wake check in `mutex_unlock` must observe each other. Wake-before-block races are closed by holding `wait_lock` across both the state transition AND the queue mutation.
 - [ ] **Unlock ownership-clear ordering** (`mutex.c`): clear `owner_task`/`owner_thread` BEFORE releasing `locked` (SMP re-acquire in the gap else strands `locked=1`) -> XREF: `TODO-22-environment-variables.md` §12 (`chdir_lock`)
 - [ ] **Consumer -- kernel quota transactions**: `quota_policy_lock` is a SPINLOCK only because of this ownership-clear race; restore a sleepable mutex once repaired. -> XREF: `02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md §8`
-- [ ] **Regression test**: `src/kernel/test/test_mutex_smp.c` -- spawn N kernel threads (N = NR_CPUS), all contending on one mutex; assert no waiter is lost across M iterations of lock/unlock round-trips. Hardware-dependent (SMP); use `TEST_SKIP` on UP builds.
+- [ ] **Regression test**: `src/kernel/test/test_mutex_smp.c` -- spawn N kernel threads (N = NR_CPUS), all contending on one mutex; assert no waiter is lost across M iterations of lock/unlock round-trips. Hardware-dependent (SMP); use
+  - `TEST_SKIP` on UP builds.
 - [ ] **Audit other `mutex_t` consumers**: `s_rt_mutex` is the canonical caller from the UEFI Runtime Services Sleepable Lock Migration; grep for `MUTEX_INIT` and confirm none have additional waiter-queue invariants the fix must preserve.
 - [ ] **Waiter-cap overflow strands the thread, not just the queue** (distinct from the race above)
       Verified 2026-09-03 at `src/kernel/sched/mutex.c:73-105`: when `m->num_waiters == MUTEX_MAX_WAITERS` (16), the `if (m->num_waiters < MUTEX_MAX_WAITERS)` guard skips the enqueue, but the code falls through unconditionally to `cur_thread->state = THREAD_BLOCKED; yield();` regardless. That thread is now in NO waiter array, so `mutex_unlock()`'s wake scan (`mutex.c:158-165`, iterating `m->waiter_tasks[0..num_waiters)`) can never find or wake it -- a permanent hang for the 17th+ concurrent contender on any single mutex.
       -> XREF: `02-kernel-core/TODO-12-native-api-ssdt.md` §32 (found during design review; that section's redesign is blocked pending this fix if it ends up using one shared mutex)
 - [ ] **`rwlock_t` acquire linearizability** (`rwlock.c`): read_lock check-then-inc + write_lock atomic_set-not-CAS let a reader+writer or two writers both enter; gate with a spinlock/CAS + test. Consumer: ERESOURCE (TODO-06 §10).
-- [ ] **Semaphore + event atomicity** (`semaphore.c`, `event.c`): count check-then-decrement + waiter arrays race under SMP; serialize NtReleaseSemaphore max-guard + WaitAll rollback in the same protocol; auto-reset event_set must direct-handoff to a queued waiter so event_try_consume pollers cannot steal the wake. Consumer: 02-kernel-core/TODO-12 §8 waits.
+- [ ] **Semaphore + event atomicity** (`semaphore.c`, `event.c`): count check-then-decrement + waiter arrays race under SMP; serialize NtReleaseSemaphore max-guard + WaitAll rollback in the same protocol; auto-reset event_set must
+  - direct-handoff to a queued waiter so event_try_consume pollers cannot steal the wake. Consumer: 02-kernel-core/TODO-12 §8 waits.
 - [x] The self-deadlock check reads the owner under the mutex's guard (`mutex_held_by_current`, `mutex_take_or_wait` returns -1 for the holder), so an unlock cannot present a half-cleared owner
   - Shipped with 05-storage-filesystems/TODO-04 section 17 round 1 (XREF), whose volume lock tests ownership before it waits.
 - [ ] Priority inheritance follows a chain of waits: a boost reaches the owner of the mutex the boosted thread waits on, and unlock keeps the highest boost of the mutexes still held

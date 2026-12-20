@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/06-desktop-foundation/TODO-05-desktop-shell.md sources=src/desktop/desktop.c,include/desktop/desktop.h,src/kernel/main/compositor.c reviewed=2026-09-29 order=5 -->
+<!-- docs: covers=todo/06-desktop-foundation/TODO-05-desktop-shell.md sources=src/desktop/desktop.c,include/desktop/desktop.h,src/kernel/main/compositor.c reviewed=2026-12-20 order=5 -->
 # Desktop Shell Today
 
 ## What is it?

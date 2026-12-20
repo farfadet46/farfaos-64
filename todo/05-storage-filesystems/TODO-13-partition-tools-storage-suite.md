@@ -65,10 +65,12 @@ Add `gpt_partition_create`, `gpt_partition_delete`, and `gpt_partition_resize` t
 > [!NOTE]
 > GPT mutation must maintain invariants: (1) primary GPT header at LBA 1; (2) backup GPT header at the last LBA of the disk; (3) both headers contain an identical CRC of the partition entry array (`part_entry_crc32`); (4) each header's own CRC (`header_crc32`) covers the header with the CRC field zeroed. Write order: write the partition entry array sectors first, then write the backup header (at last LBA), then write the primary header (at LBA 1) -- this ensures that on power failure, the backup is always consistent. `guid_generate()` (RDRAND-backed) already exists in `gpt.c` for generating the new partition GUID.
 
-- [ ] `gpt_partition_create(dev, start_lba, end_lba, type_guid, name_utf16, &entry_idx)`: find first free slot (`entry.type_guid == all zeros`); populate `gpt_entry`: `partition_guid = guid_generate()`, `first_lba = start_lba`, `last_lba = end_lba`, `type_guid`, `name[36]` (UTF-16LE, from `name_utf16`); call `gpt_write_all(dev)` → return `entry_idx`
+- [ ] `gpt_partition_create(dev, start_lba, end_lba, type_guid, name_utf16, &entry_idx)`: find first free slot (`entry.type_guid == all zeros`); populate `gpt_entry`: `partition_guid = guid_generate()`, `first_lba = start_lba`,
+  - `last_lba = end_lba`, `type_guid`, `name[36]` (UTF-16LE, from `name_utf16`); call `gpt_write_all(dev)` → return `entry_idx`
 - [ ] `gpt_partition_delete(dev, entry_idx)`: zero out `gpt_entry[entry_idx]`; call `gpt_write_all(dev)`
 - [ ] `gpt_partition_resize(dev, entry_idx, new_end_lba)`: validate `new_end_lba < next partition start_lba`; update `entry.last_lba`; call `gpt_write_all(dev)`
-- [ ] `gpt_write_all(dev, table)`: (1) write partition entry array (LBA 2, count=128, 512 bytes each) and compute `part_entry_crc32`; (2) update `header.part_entry_crc32`; (3) write backup header (last LBA); (4) write primary header (LBA 1); return 0 or -EIO
+- [ ] `gpt_write_all(dev, table)`: (1) write partition entry array (LBA 2, count=128, 512 bytes each) and compute `part_entry_crc32`; (2) update `header.part_entry_crc32`; (3) write backup header (last LBA); (4) write primary header
+  - (LBA 1); return 0 or -EIO
 - [ ] `gpt_find_free_range(dev, size_lba, &start_lba)`: scan gaps between partitions (sorted by `first_lba`); return first gap ≥ `size_lba` sectors
 - [ ] `gpt_partition_set_attribute(dev, entry_idx, attr_bit, value)`: set/clear bits in `entry.attributes` (bit 2 = required, bit 60 = read-only, bit 62 = hidden, bit 63 = no-automount)
 - [ ] Reconcile a primary/backup GPT divergence on the READ path in `gpt_parse()`: the write side keeps both headers identical, so a reader that trusts the primary alone silently accepts a split-brain disk
@@ -147,7 +149,8 @@ Fragmentation analysis per filesystem. Journal-safe block relocation engine runn
 - [ ] `defrag_engine_run(letter, progress_cb, ctx)`: on `SCHED_IDLE` thread; iterate fragmented files sorted by severity; for each: journal-safe move; yield after each file (check `should_stop` flag); call `progress_cb` after each file
 - [ ] `defrag_trim_free(letter)`: enumerate free block runs from filesystem bitmap; issue `blkdev_discard(start, count)` for each; skip if device doesn't support TRIM
 - [ ] CLI: `defrag <drive> [/analyze] [/trim] [/pause] [/resume] [/verbose]`; `/analyze` prints report without moving any blocks; real-time per-file progress output
-- [ ] GUI dialog `dlg_defrag_open(letter)`: volume list with fragmentation % column; animated 256-color block map (blue=used, white=free, red=fragmented, green=in-progress); `Analyze` / `Defragment` / `Trim` buttons; stop button; progress bar with ETA; schedule weekly/monthly picker
+- [ ] GUI dialog `dlg_defrag_open(letter)`: volume list with fragmentation % column; animated 256-color block map (blue=used, white=free, red=fragmented, green=in-progress); `Analyze` / `Defragment` / `Trim` buttons; stop button; progress
+  - bar with ETA; schedule weekly/monthly picker
 - [ ] Defrag schedule: write `HKLM\SYSTEM\Storage\Defrag\Schedule\{letter}` with `{interval_days, last_run}`; kernel scheduler wakes the defrag thread on schedule
 - [ ] Commit: `"shell: defrag CLI + GUI -- journal-safe relocation, TRIM, SCHED_IDLE thread, animated block map"`
 
@@ -186,7 +189,8 @@ Deleted file recovery: IXFS (scan inode table for `i_links == 0`), FAT32 (scan `
 - [ ] `recover_carve(vol, &results, progress_cb)`: enumerate unallocated blocks from filesystem bitmap; scan for known file signatures; carve runs; assign type + estimated size; confidence = % of carved data sequential
 - [ ] `recover_extract(result, dst_path)`: copy recovered data to `dst_path`; return 0 or partial-byte count
 - [ ] CLI: `recover <drive> [/scan] [/carve] [/dest=<dir>] [/type=ixfs|fat32|carve]`; prints results table; interactive file selection; writes to destination
-- [ ] GUI wizard `dlg_recover_open()`: page 1: drive selector + scan options (IXFS / FAT32 / Data Carving checkboxes); page 2: scan progress; page 3: results table (filename/path, size, type, confidence %, recoverable?); multi-select; page 4: destination picker + `Recover` button; page 5: per-file success/failure summary
+- [ ] GUI wizard `dlg_recover_open()`: page 1: drive selector + scan options (IXFS / FAT32 / Data Carving checkboxes); page 2: scan progress; page 3: results table (filename/path, size, type, confidence %, recoverable?); multi-select; page
+  - 4: destination picker + `Recover` button; page 5: per-file success/failure summary
 - [ ] Commit: `"shell: recover CLI + GUI -- IXFS inode scan, FAT32 0xE5, data carving JPEG/PNG/PDF/ZIP, wizard"`
 
 ## 8. Disk Management GUI
@@ -206,7 +210,8 @@ Two-panel window: upper table (drives + partitions + health), lower graphical pa
   - Partition sub-rows: letter, fs, size, used%, status
 - [ ] Lower bar: `WM_PAINT` → for each disk: draw proportional rectangles; color-coded by filesystem; labels with size; hover tooltip shows full partition info
 - [ ] Context menu: right-click on partition rect → pop-up menu; `Format...` → open `dlg_format_wizard`; `Delete` → confirm dialog → `gpt_partition_delete()`; `Assign Letter` → input dialog → `vfs_mount()`
-- [ ] SMART panel: side panel shows attribute table; Reallocated Sectors > 0 → critical, Temperature > 55°C → caution, each shown as the status glyph and a text label in the `status_*` colour (never colour alone); Power-On Hours for wear indicator
+- [ ] SMART panel: side panel shows attribute table; Reallocated Sectors > 0 → critical, Temperature > 55°C → caution, each shown as the status glyph and a text label in the `status_*` colour (never colour alone); Power-On Hours for
+  - wear indicator
 - [ ] `New Simple Volume` wizard: size slider (min 8 MiB, max free space); filesystem picker; label; drive letter; creates partition + formats
 - [ ] Commit: `"desktop: Disk Management GUI -- partition bar, SMART panel, context menus, New Simple Volume wizard"`
 
@@ -224,7 +229,8 @@ Recursive directory size walker. CLI tree output. GUI treemap (rectangles sized 
 - [ ] `diskuse_walk(path, max_depth, &node_tree, progress_cb)`: BFS via `vfs_readdir_entry`/`vfs_stat`, skipping mountpoints and symlinks to avoid loops
   - Build `du_node_t { name[256], path[1024], size_bytes, child_count, children[] }`; follow `GetFileSizeEx` for files
 - [ ] CLI: `diskuse <path> [/depth=N] [/sort=size|name] [/top=N]`; default depth = 2; tree output with size prefixes; `/top=N` prints largest N files flat
-- [ ] GUI `dlg_diskuse_open(path)`: header: drive letter + total/used/free; tab 1 "Treemap": squarified rectangles; click → drill in; breadcrumb nav; hover tooltip with size + %; tab 2 "Largest Files": sortable table (name, path, size, last modified); tab 3 "Tree": collapsible directory tree with size column; right-click on any item: `Open`, `Delete`, `Properties`
+- [ ] GUI `dlg_diskuse_open(path)`: header: drive letter + total/used/free; tab 1 "Treemap": squarified rectangles; click → drill in; breadcrumb nav; hover tooltip with size + %; tab 2 "Largest Files": sortable table
+  - (name, path, size, last modified); tab 3 "Tree": collapsible directory tree with size column; right-click on any item: `Open`, `Delete`, `Properties`
 - [ ] Delete from diskuse: `DeleteFileW` / `RemoveDirectoryW` → refresh treemap
 - [ ] Export: `Save Report...` → writes a flat CSV of `path, size_bytes, is_dir`
 - [ ] Commit: `"shell: diskuse CLI + GUI -- recursive walker, squarified treemap, largest files, right-click actions"`
@@ -240,7 +246,8 @@ CRUD wrapper over the IXFS snapshot API. CLI: `snapshot create|list|restore|dele
 > [!NOTE]
 > Backend: `ixfs_snapshot_create()`, `ixfs_snapshot_list()`, `ixfs_snapshot_restore()`, `ixfs_snapshot_delete()`, `ixfs_snapshot_diff()` from `05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md §8`. `snapshot diff` returns a list of `{path, change_type (ADD/MOD/DEL), old_size, new_size}` tuples by comparing inode generation numbers between the snapshot's B-tree and the live filesystem. CLI: plain table output. GUI timeline: horizontal scrollable timeline; each snapshot = labeled dot with creation time and name; click → show diff in right panel; Create (names from timestamp by default) / Restore (requires confirmation) / Delete buttons. Auto-schedule: `HKLM\SYSTEM\Storage\Snapshots\Schedule\{letter}` registry key = `{interval_hours, retain_count, last_snapshot_xid}`; a kernel timer fires the snapshot thread.
 
-- [ ] CLI: `snapshot create <drive> [name]` → `ixfs_snapshot_create(letter, name)` → print snapshot ID; `snapshot list <drive>` → print table (ID, name, creation time, size on disk); `snapshot restore <drive> <id>` → confirm + `ixfs_snapshot_restore()`; `snapshot delete <drive> <id>` → `ixfs_snapshot_delete()`; `snapshot diff <drive> <id1> [id2]` → print diff table
+- [ ] CLI: `snapshot create <drive> [name]` → `ixfs_snapshot_create(letter, name)` → print snapshot ID; `snapshot list <drive>` → print table (ID, name, creation time, size on disk); `snapshot restore <drive> <id>` → confirm +
+  - `ixfs_snapshot_restore()`; `snapshot delete <drive> <id>` → `ixfs_snapshot_delete()`; `snapshot diff <drive> <id1> [id2]` → print diff table
 - [ ] GUI `dlg_snapshot_open(letter)`: snapshot timeline on the left, diff tree on the right, Create / Restore / Delete, status bar
   - Left panel: timeline of snapshots with creation times
   - Right panel: diff tree for the selected snapshot vs live (or vs another snapshot); change type as glyph plus text (Added, Modified, Deleted) in `status_success` / `status_caution` / `status_critical`

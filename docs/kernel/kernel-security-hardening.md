@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-10-kernel-security-hardening.md sources=src/kernel/cpu_security.c,include/kernel/msr.h,include/kernel/mm/vmm.h,src/kernel/mm/vmm.c,src/kernel/mm/heap.c,src/kernel/security/stack_canary.c,src/kernel/security/wx.c,src/kernel/kpti.c,include/kernel/kpti.h,Makefile,scripts/check-release-symbols.sh reviewed=2026-09-28 order=10 -->
+<!-- docs: covers=todo/02-kernel-core/TODO-10-kernel-security-hardening.md sources=src/kernel/cpu_security.c,include/kernel/msr.h,include/kernel/mm/vmm.h,src/kernel/mm/vmm.c,src/kernel/mm/heap.c,src/kernel/security/stack_canary.c,src/kernel/security/wx.c,src/kernel/kpti.c,include/kernel/kpti.h,Makefile,scripts/check-release-symbols.sh reviewed=2026-12-20 order=10 -->
 # Kernel Security Hardening
 
 ## What is it?

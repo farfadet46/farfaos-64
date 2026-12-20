@@ -564,3 +564,9 @@ Section 8 (Each judge use names its key and its providers) stopped its review ch
 
 ---
 
+## OS Comparison
+
+| ⭐  | Feature                                         | 🪟 Win11 | 🐧 Linux | 🚀 FarfaOS 64                                                          |
+| --- | ----------------------------------------------- | -------- | -------- | ---------------------------------------------------------------------- |
+| ⭐  | The spiral detector refuses on a repeated class | ❌ None  | ❌ None  | ✅ §5 refuses only on a class repeated across two fixes; plateau stops |
+| 💎  | Each judge use names its key and provider order | ❌ None  | ❌ None  | ✅ §8 provider acts only once that use's replay passes on it           |

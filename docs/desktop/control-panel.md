@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-11-control-panel.md sources=src/desktop/desktop.c,include/icon_store.h,include/desktop/theme_tokens.h,include/registry.h reviewed=2026-09-29 order=17 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-11-control-panel.md sources=src/desktop/desktop.c,include/icon_store.h,include/desktop/theme_tokens.h,include/registry.h reviewed=2026-12-20 order=17 -->
 # Control Panel and Settings
 
 ## What is it?

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-05-screensaver-widgets-display.md sources=include/kernel/boot_info.h,src/kernel/main/boot_interrupts.c,src/boot/uefi/bootx64.c,include/gfx.h,include/kernel/drivers/framebuffer.h,include/kernel/timer.h,include/kernel/mm/pmm.h,include/desktop/wm.h reviewed=2026-09-29 order=5 -->
+<!-- docs: covers=todo/10-platform-services/TODO-05-screensaver-widgets-display.md sources=include/kernel/boot_info.h,src/kernel/main/boot_interrupts.c,src/boot/uefi/bootx64.c,include/gfx.h,include/kernel/drivers/framebuffer.h,include/kernel/timer.h,include/kernel/mm/pmm.h,include/desktop/wm.h reviewed=2026-12-20 order=5 -->
 # Screensaver, Widgets and Display
 
 ## What is it?

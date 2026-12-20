@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-13-boot-splash-recovery.md sources=src/kernel/boot_splash.c,include/kernel/boot_splash.h,include/kernel/spinner.h,src/boot/uefi/bootx64.c,include/kernel/config.h reviewed=2026-09-29 order=13 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-13-boot-splash-recovery.md sources=src/kernel/boot_splash.c,include/kernel/boot_splash.h,include/kernel/spinner.h,src/boot/uefi/bootx64.c,include/kernel/config.h reviewed=2026-12-20 order=13 -->
 # Boot Splash and F8 Recovery
 
 ## What is it?

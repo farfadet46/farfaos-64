@@ -278,9 +278,12 @@ Reserve virtual address space without backing frames; commit pages on-demand wit
 - [ ] A release gives back page tables it empties, and the region list moves less than its whole tail per change (`user_vm.c`; 1 MiB and 80 KiB at most)
   - -> XREF: `02-kernel-core/TODO-33-higher-half-kernel-relocation.md §23`
 - [ ] Wire `NtFreeVirtualMemory(handle, &base, &size, MEM_RELEASE)` → unmap committed pages and remove reservation
-- [ ] **Per-process physical isolation:** `vmm_create_user_pml4()` must allocate unique physical pages per process instead of cloning the kernel's identity-mapped frames. Currently all processes share the same physical pages at the same virtual addresses -- process A can read/write process B's data. `MEM_COMMIT` must allocate fresh zero-filled frames from PMM and map them into the per-process PML4 only. Prerequisite for multi-process Win32 and `02-kernel-core/TODO-20-eif-full-implementation.md §9` EIF dispatch-table isolation (→ XREF D10/T7§4, D10/T7§7)
+- [ ] **Per-process physical isolation:** `vmm_create_user_pml4()` must allocate unique physical pages per process instead of cloning the kernel's identity-mapped frames. Currently all processes share the same physical pages at the same
+  - virtual addresses -- process A can read/write process B's data. `MEM_COMMIT` must allocate fresh zero-filled frames from PMM and map them into the per-process PML4 only. Prerequisite for multi-process Win32 and
+  - `02-kernel-core/TODO-20-eif-full-implementation.md §9` EIF dispatch-table isolation (→ XREF D10/T7§4, D10/T7§7)
   - PE images too: they live in one global page-table tree, a new root copies its top-level slots, and `vmm_set_user_range` sets User on shared leaves, so a forked child that execs keeps reach to the parent image's backed (writable) pages; the grant revoke in `task_exec_commit_cr3_grants` is software only -> XREF: `10-platform-services/TODO-07` section 4
-- [ ] **Per-process PML4 spinlock:** when multi-threaded process creation or `VirtualAlloc` from user threads calls `vmm_set_user_page()` concurrently on the same PML4, add a per-process lock to serialize PD splitting and User bit propagation. Currently safe because PML4 manipulation is task-local and single-threaded (documented in vmm.c)
+- [ ] **Per-process PML4 spinlock:** when multi-threaded process creation or `VirtualAlloc` from user threads calls `vmm_set_user_page()` concurrently on the same PML4, add a per-process lock to serialize PD splitting and User bit
+  - propagation. Currently safe because PML4 manipulation is task-local and single-threaded (documented in vmm.c)
 - [ ] A commit takes no frames under the space mutex, so frame pressure never holds up a query, protect or release of the same process (`user_vm.c` `vm_commit_held`; §1 performance pass, P2)
 - [ ] A first touch fills up to 16 neighbouring committed pages at once, and one page when memory is short
 - [ ] Idle processors keep a supply of cleared pages, so a first touch rarely waits for clearing; every processor takes from it without a shared lock
@@ -405,7 +408,8 @@ Implement `vmm_map_mmio()` / `MmMapIoSpace()` to create uncacheable (UC) mapping
 - [ ] PE loader takes reserved kernel VA ranges from the central allocator: `pe_preflight` already refuses an image span over the fixed mmap and MMIO windows (PE_ERR_ALLOC); what remains is asking the central VA allocator, once it owns the ranges.
 - [ ] Implement `MmMapIoSpace(phys, size, cache_type)` Win32 wrapper -- routes to `vmm_map_mmio()` with cache type translation (`MmNonCached` → UC, `MmWriteCombined` → WC via PAT).
 - [ ] HPET validation: read General Capabilities register via UC mapping; reject if `REV_ID == 0`, `COUNTER_CLK_PERIOD == 0`, or `COUNTER_CLK_PERIOD > 100000000` (>100ns/tick).
-- [ ] HPET quirk table: static table of `{ vendor_id, device_id, quirk_flags }` for known-broken HPET implementations (AMD SB700/SB800 HPET counter freeze, Intel ICH9 64-bit read errata). Check against HPET's `VENDOR_ID` field in the capabilities register.
+- [ ] HPET quirk table: static table of `{ vendor_id, device_id, quirk_flags }` for known-broken HPET implementations (AMD SB700/SB800 HPET counter freeze, Intel ICH9 64-bit read errata). Check against HPET's `VENDOR_ID` field in the
+  - capabilities register.
 - [ ] Migrate HPET calibration in `lapic.c` from raw identity-mapped MMIO to `vmm_map_mmio()`.
 - [ ] Migrate AHCI ABAR access to `vmm_map_mmio()` (currently identity-mapped).
 - [ ] Audit all `volatile uint32_t *reg = (volatile uint32_t *)(uintptr_t)phys_addr` patterns in drivers -- each is a candidate for `vmm_map_mmio()`.
@@ -423,11 +427,13 @@ Map an arbitrary PMM-allocated physical frame into a specific process PML4 at a 
 
 → XREF: [`02-kernel-core/TODO-11-peb-teb-user-abi.md §14`](../02-kernel-core/TODO-11-peb-teb-user-abi.md) -- consumer (uthread_create per-thread user stack mapping)
 
-- [x] Implement `int vmm_map_user_page(uintptr_t cr3, uintptr_t virt, uintptr_t phys)` in `src/kernel/mm/vmm.c` -- walks per-process PML4, creates intermediate tables with User+Writable flags, auto-splits 2 MiB huge pages, installs final PTE with Present+Writable+User+NX, invlpg after. Returns 0/-1.
+- [x] Implement `int vmm_map_user_page(uintptr_t cr3, uintptr_t virt, uintptr_t phys)` in `src/kernel/mm/vmm.c` -- walks per-process PML4, creates intermediate tables with User+Writable flags, auto-splits 2 MiB huge pages, installs final
+  - PTE with Present+Writable+User+NX, invlpg after. Returns 0/-1.
 - [x] Implement `void vmm_unmap_user_page(uintptr_t cr3, uintptr_t virt)` -- walks PML4, extracts frame from PTE, clears PTE, pmm_free_frame(), invlpg. Does not free intermediate tables.
 - [x] Add declarations to `include/kernel/mm/vmm.h`
 - [x] Zero-fill the physical frame BEFORE mapping via `zero_page(phys)` (identity-mapped, so phys == kernel VA). Prevents kernel data leaking to user mode.
-- [x] Unit test in `test_vmm.c`: `test_vmm_map_user_page_roundtrip` -- allocates frame, maps at 0x200000000 via kernel PML4, writes pattern through identity map, reads back through mapped VA, asserts match + vmm_get_physical resolve, unmaps, verifies PTE cleared. 5 assertions, no live boot calls.
+- [x] Unit test in `test_vmm.c`: `test_vmm_map_user_page_roundtrip` -- allocates frame, maps at 0x200000000 via kernel PML4, writes pattern through identity map, reads back through mapped VA, asserts match + vmm_get_physical resolve,
+  - unmaps, verifies PTE cleared. 5 assertions, no live boot calls.
 - [x] Commit: `"mm: vmm_map_user_page -- map arbitrary phys frame into per-process PML4 at user VA"` (ce91b05a)
 - [ ] Kernel-root page-table mutations do not reach existing process roots: this clone copies the kernel PD BY VALUE, so a later guard install or split is invisible under an older CR3 (consumer: `02-kernel-core/TODO-21 §19`)
       Filed 2026-07-28 from TODO-21 §19's adversarial review. A runtime `vmm_install_guard_page()` splits the kernel PD entry and clears a PTE in the new page table; a process root cloned earlier still holds the original 2 MiB huge value, so the guard is not present under that CR3 and a stack overflow crosses it silently. Needs either a live-root registry that replays kernel-PD mutations, or sharing the kernel PD by reference -- which conflicts with the per-entry User clearing this clone performs.

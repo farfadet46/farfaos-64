@@ -175,7 +175,8 @@ Turn `Select` values and boot outcomes into deterministic control-set choice ins
 Represent safe mode as a first-class kernel policy object, not a scattered collection of booleans.
 
 - [x] Define `safe_mode_t` {OFF,MINIMAL,NETWORK,DSREPAIR} + `safe_mode_reason_t` {NONE,OPERATOR,BOOT_POLICY,RECOVERY} in `config.h`.
-- [x] Gate drivers, network, desktop, third-party modules, integrity relaxations, services via `safe_mode_component_allowed(level, SAFE_COMP_*)` in `config.c`; cross-domain consumers (D04 T05 §5, D09 T03 §6/§8, T19 §1/§8) wired via the XREFs above.
+- [x] Gate drivers, network, desktop, third-party modules, integrity relaxations, services via `safe_mode_component_allowed(level, SAFE_COMP_*)` in `config.c`; cross-domain consumers (D04 T05 §5, D09 T03 §6/§8, T19 §1/§8) wired via the
+  - XREFs above.
 - [/] Surface safe-mode reason, control set, and recovery trigger through `kernel_config_get()`. Reason + recovery trigger (`boot_reason`/`boot_mode`) surfaced; control-set field deferred. -> XREF: §4
 - [x] Mirror `boot_config.boot_mode` (T07 §8 producer) into KUSD `SafeBootMode` + `KdDebuggerEnabled` + `MitigationPolicies`; the latter carries EFFECTIVE CI policy (raw flags masked when safe mode gates `SAFE_COMP_CI_RELAX`).
 - [x] Ensure Safe Mode cannot be disabled by a registry value once requested by boot policy: `safe_mode_resolve()` enforces a monotonic boot-policy floor that operator/registry input can only raise.

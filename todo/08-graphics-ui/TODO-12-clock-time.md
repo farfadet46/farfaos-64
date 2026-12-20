@@ -150,7 +150,8 @@ Render the time over the date in the caption style (12/16), right-aligned in a `
 - [ ] `void clock_tray_draw(gfx_surface_t *s, int32_t x, int32_t y, int32_t w)`: call `time_format_clock()` every `PIT_TARGET_FREQ` ticks; draw `g_clock_str` right-aligned in tray zone; date string below if taskbar height permits
 - [ ] `void clock_flyout_open(void)`: open the shared 360 px flyout (flyout acrylic, radius 8, `THEME_ELEV_FLYOUT_*`) anchored 12 px from the right edge and 12 px above the taskbar; draw the notification list then the calendar
 - [ ] `void clock_flyout_close(void)`: `wm_destroy_window(flyout_wh)`; called on outside click
-- [ ] Calendar grid draw: `clock_draw_calendar(s, year, month)`: day-of-week header row; compute first weekday of month (`datetime_to_time()` then `time_to_datetime()`); fill 6×7 grid; today = accent circle; pad with prev/next month days in muted color
+- [ ] Calendar grid draw: `clock_draw_calendar(s, year, month)`: day-of-week header row; compute first weekday of month (`datetime_to_time()` then `time_to_datetime()`); fill 6×7 grid; today = accent circle; pad with prev/next month days
+  - in muted color
 - [ ] Previous/next chevron click: `g_cal_month--/++` with year rollover; `clock_draw_calendar()` re-renders
 - [ ] Clock click in `systray_mouse_handler()`: if hit-test in clock area → `clock_flyout_open()`
 - [ ] Clock and calendar to `docs/design/shell.md#taskbar` and `docs/design/shell.md#notifications-and-calendar`: time over date in the caption style, right-aligned, beside the notification bell
@@ -170,7 +171,8 @@ The Date & time page of the Settings / Control Panel host (`09-desktop-shell/TOD
 
 - [ ] `void datetime_page_build(settings_page_t *pg)`: registers as the `timedate.cpl` page with the host (`09-desktop-shell/TODO-11 §3`); page title "Date & time"
 - [ ] Rows: "Set time automatically" (toggle, NTP), "Time zone" (combo box from `tz_get_all()` of §5), "Adjust for daylight saving time automatically" (toggle), "Use 24-hour clock" (toggle, `HKLM\SYSTEM\DateTime\Use24Hour`)
-- [ ] "Set the date and time manually": "Change" button, disabled while automatic time is on, opens a dialog (`controls.md#dialog`) with a date picker (`controls.md#date-picker`) and hour/minute text boxes; OK → `datetime_to_time()` → `time_set()`
+- [ ] "Set the date and time manually": "Change" button, disabled while automatic time is on, opens a dialog (`controls.md#dialog`) with a date picker (`controls.md#date-picker`) and hour/minute text boxes; OK → `datetime_to_time()` →
+  - `time_set()`
 - [ ] "Sync now" row: button + caption "Last successful sync: HH:MM" (`text_secondary`); `ntp_sync()` (`07-networking/TODO-06`); shows a progress ring while syncing
 - [ ] Commit: `"datetime: Date & time settings page -- automatic time, time zone, DST, 24-hour, manual change dialog, sync now"`
 
@@ -184,7 +186,8 @@ Embedded minimal timezone table: UTC, UTC±1 through ±14, plus named entries (U
 > DST rules: `struct tz_dst_rule { uint8_t month; uint8_t week; uint8_t weekday; uint8_t hour; }` -- "Nth weekday of month M at HH:00" (covers US, EU, AU rules). Example: US Eastern DST start = 2nd Sunday of March at 02:00 (`{ 3, 2, 0, 2 }`); end = 1st Sunday of November at 02:00 (`{ 11, 1, 0, 2 }`). `tz_is_dst(ts, rule_start, rule_end)`: compute the exact Unix timestamp for that year's DST start/end boundary; return 1 if `ts` is between them. `time_now_local()`: `offset_sec = g_tz_entry->offset_min * 60`; if DST enabled and `tz_is_dst(time_now(), ...)`: `offset_sec += g_tz_entry->dst_offset_min * 60`; return `time_now() + offset_sec`. Table size: ~30 entries at ~40 bytes each = ~1.2 KB static data.
 
 - [ ] `typedef struct { char name[32]; int16_t offset_min; int16_t dst_offset_min; struct tz_dst_rule dst_start; struct tz_dst_rule dst_end; } tz_entry_t;` in `tz_table.h`
-- [ ] `static const tz_entry_t tz_table[]` in `tz_table.c` -- ~30 entries: UTC, UTC-12 through UTC+14, US/Eastern, US/Central, US/Mountain, US/Pacific, Europe/London, Europe/Paris, Europe/Berlin, Asia/Tokyo, Asia/Shanghai, Asia/Kolkata, Australia/Sydney, Pacific/Auckland
+- [ ] `static const tz_entry_t tz_table[]` in `tz_table.c` -- ~30 entries: UTC, UTC-12 through UTC+14, US/Eastern, US/Central, US/Mountain, US/Pacific, Europe/London, Europe/Paris, Europe/Berlin, Asia/Tokyo, Asia/Shanghai, Asia/Kolkata,
+  - Australia/Sydney, Pacific/Auckland
 - [ ] `const tz_entry_t *tz_find_by_name(const char *name)` -- linear search `tz_table`; NULL if not found
 - [ ] `const tz_entry_t *tz_find_by_offset(int16_t offset_min)` -- find first match; fallback for unnamed offsets
 - [ ] `int tz_is_dst(int64_t ts, const tz_entry_t *tz)` -- compute DST boundary timestamps for current year; return 1 if in DST window; return 0 if `dst_offset_min == 0` (no DST)

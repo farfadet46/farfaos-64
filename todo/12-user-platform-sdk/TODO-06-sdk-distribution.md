@@ -212,7 +212,8 @@ title: "TODO-06 -- SDK Distribution & Developer Experience"
   #define ITEST_EXPECT_FAIL(expr) \
       do { int __r = (int)(expr); (void)__r; /* mark expected failure, continue */ } while(0)
   ```
-- [ ] **`itest_run_all()`**: walks `itest_suites` linker section; for each suite: runs all registered test cases; prints `[PASS] suite::case` or `[FAIL] suite::case: <message> at file:line`; at end: prints `Passed: N / Total: M`; returns 0 if all pass, 1 if any fail; calls `ExitProcess(result)` when used as standalone binary
+- [ ] **`itest_run_all()`**: walks `itest_suites` linker section; for each suite: runs all registered test cases; prints `[PASS] suite::case` or `[FAIL] suite::case: <message> at file:line`; at end: prints `Passed: N / Total: M`; returns 0
+  - if all pass, 1 if any fail; calls `ExitProcess(result)` when used as standalone binary
 - [ ] **Output format**:
   ```
   [RUN ] string_suite
@@ -244,7 +245,8 @@ title: "TODO-06 -- SDK Distribution & Developer Experience"
     4. Recurse up to 64 frames; stop at `0xFFFFFFFFFFFFFFFF` sentinel or `rip < 0x1000`
   - Print: `#N  0x{addr:016x}  {symbol_name}+{offset}  ({module}.exe)`
 - [ ] **Register dump with symbolic names**: `debugger regs <pid>`: call `GetThreadContext`; print all 16 GPRs + `RIP`/`RFLAGS`/`CS`/`SS` with symbolic names; flag decode: `OF ZF SF CF PF AF` + numeric value
-- [ ] **Breakpoint list management**: `debugger bplist` shows all breakpoints with index, address, hit count, enable state; `debugger bp clear <index>` removes one; `debugger bp enable/disable <index>` toggles; persist breakpoint list to `C:\Temp\dbg-{pid}.bps` Registry key
+- [ ] **Breakpoint list management**: `debugger bplist` shows all breakpoints with index, address, hit count, enable state; `debugger bp clear <index>` removes one; `debugger bp enable/disable <index>` toggles; persist breakpoint list to
+  - `C:\Temp\dbg-{pid}.bps` Registry key
 - [ ] **Minimal x86-64 disassembler** (`src/tools/debugger/disasm.c`, ~600 lines):
   - Single-instruction decode: opcode prefix scan (REX, 66h, F2h/F3h), 1–3-byte opcode, ModRM/SIB, displacement, immediate
   - Cover ~80 most common instructions: `MOV`, `ADD`, `SUB`, `CMP`, `TEST`, `JMP`, `JCC`, `CALL`, `RET`, `PUSH`, `POP`, `LEA`, `XOR`, `AND`, `OR`, `NOT`, `NEG`, `INC`, `DEC`, `MUL`, `IMUL`, `DIV`, `IDIV`, `NOP`, `INT3`, `SYSCALL`, `SYSRET`, `HLT`, `XCHG`, `MOVSX`, `MOVZX`, SSE `MOVAPS`/`MOVDQU`

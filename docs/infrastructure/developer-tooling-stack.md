@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-01-developer-tooling-stack.md sources=scripts/setup.sh,scripts/build.sh,scripts/test.sh,scripts/lint.sh,scripts/tooling-doctor.sh,scripts/install-hooks.sh,scripts/run-with-boot-conf.sh,scripts/patch-boot-conf.sh,scripts/run-qemu.sh,scripts/lib/boot-conf-lock.sh,scripts/with-boot-conf-lock.sh,scripts/test-swtpm.sh,Makefile,scripts/lint/check_make_duplicates.sh reviewed=2026-11-13T17:20 order=2 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-01-developer-tooling-stack.md sources=scripts/setup.sh,scripts/build.sh,scripts/test.sh,scripts/lint.sh,scripts/tooling-doctor.sh,scripts/install-hooks.sh,scripts/run-with-boot-conf.sh,scripts/patch-boot-conf.sh,scripts/run-qemu.sh,scripts/lib/boot-conf-lock.sh,scripts/with-boot-conf-lock.sh,scripts/test-swtpm.sh,Makefile,scripts/lint/check_make_duplicates.sh reviewed=2026-12-20 order=2 -->
 # Developer Tooling Stack
 
 ## What is it?

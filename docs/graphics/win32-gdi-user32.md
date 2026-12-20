@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md sources=src/kernel/pe.c,include/gfx.h,include/desktop/wm.h,include/cursor.h,include/icon_store.h,user/include/win32.h reviewed=2026-09-29 order=14 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md sources=src/kernel/pe.c,include/gfx.h,include/desktop/wm.h,include/cursor.h,include/icon_store.h,user/include/win32.h reviewed=2026-12-20 order=14 -->
 # Win32 GDI and USER32 Desktop API
 
 ## What is it?

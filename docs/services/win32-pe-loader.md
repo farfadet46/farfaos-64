@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-07-win32-pe-loader.md sources=src/kernel/pe.c,src/kernel/pe_validate.c,include/kernel/pe.h,src/kernel/exec.c,include/kernel/exec.h,src/kernel/sched/syscall_fast.c,src/kernel/sched/syscall_entry.asm,include/kernel/gdt.h,src/kernel/test/test_exec.c,user/test/test_loader_pe.c reviewed=2026-12-03T22:55 order=7 -->
+<!-- docs: covers=todo/10-platform-services/TODO-07-win32-pe-loader.md sources=src/kernel/pe.c,src/kernel/pe_validate.c,include/kernel/pe.h,src/kernel/exec.c,include/kernel/exec.h,src/kernel/sched/syscall_fast.c,src/kernel/sched/syscall_entry.asm,include/kernel/gdt.h,src/kernel/test/test_exec.c,user/test/test_loader_pe.c reviewed=2026-12-20 order=7 -->
 # Win32 PE Loader
 
 ## What is it?

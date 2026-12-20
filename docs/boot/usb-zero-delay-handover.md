@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,src/kernel/drivers/xhci.c,src/kernel/drivers/xhci_ring.c reviewed=2026-09-28 order=20 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,src/kernel/drivers/xhci.c,src/kernel/drivers/xhci_ring.c reviewed=2026-12-20 order=20 -->
 # USB Zero-Delay Handover
 
 ## What is it?

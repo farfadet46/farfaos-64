@@ -3303,3 +3303,33 @@ Operator decision 2026-12-16 (`todo/answers.md` Q160), superseding the three int
   - The worktree goes when no session is open in it and it holds nothing that is not on main.
 
 **Test checkpoint:** the runner suites and `scripts/test-ai-system.sh` pass; `git grep` finds no lane code outside git history, specs and closed sections; a run started from a fresh shell builds and ships a section.
+
+## OS Comparison
+
+| ⭐  | Feature                                                | 🪟 Win11  | 🐧 Linux | 🚀 FarfaOS 64                                               |
+| --- | ------------------------------------------------------ | --------- | -------- | ----------------------------------------------------------- |
+| ⭐  | Two engines, one gate set for every lane               | ❌ Closed | ❌ None  | ✅ §1 only operator-started lanes commit; one gate set      |
+| 💎  | A named lane map, checked at commit                    | ❌ None   | ❌ None  | ✅ §2 lanes.toml; live lane state files                     |
+| ⭐  | Four-lane workflow with a parallel test runner         | ❌ None   | ❌ None  | ✅ §14 lane_bus.py leases + heartbeats; four worktrees      |
+| 💎  | Lane lifecycle under ONE deadline                      | ❌ None   | ❌ None  | ✅ §15 expiry refuses rc 2; stop records before waiting     |
+| ⭐  | Review receipts bind to the reviewed diff              | ❌ None   | ❌ None  | ✅ §18 diff_id on every receipt; stamp gate credits imports |
+| 💎  | Integration checks follow the touched paths            | ❌ None   | ❌ None  | ✅ §19 verify_tier.py: one tier list, one boot-path list    |
+| ⭐  | A scripted integrator runs a shadow cycle              | ❌ None   | ❌ None  | ✅ §20 up to six ready handoffs, oldest first, no model     |
+| 💎  | The runner hands integration to the integrator         | ❌ None   | ❌ None  | ✅ §21 one admission rule asks the shadow record            |
+| ⭐  | Receipt binding survives transcript and lock fixes     | ❌ None   | ❌ None  | ✅ §22 relocated worker blocked by its old transcript       |
+| 💎  | Integration scope: path equivalence, no stalled checks | ❌ None   | ❌ None  | ✅ §23 equivalent paths cannot skip checks                  |
+| ⭐  | The scripted integrator lands live batches             | ❌ None   | ❌ None  | ✅ §24 one push under lock; green CI lands, red reverts     |
+| 💎  | A red batch names its culprit handoff                  | ❌ None   | ❌ None  | ✅ §25 judge first, halving fallback; starts with lanes     |
+| ⭐  | Shadow cycle isolated from global Git config           | ❌ None   | ❌ None  | ✅ §26 candidate reads no global push destination           |
+| 💎  | The lane bus serves an integrator checkout             | ❌ None   | ❌ None  | ✅ §27 pre-push verbs inspect the candidate ref             |
+| ⭐  | The integrator builds stamped live candidates          | ❌ None   | ❌ None  | ✅ §28 per-handoff begin/record/import, own-tip stamps      |
+| 💎  | Shadow report judges landings by survival              | ❌ None   | ❌ None  | ✅ §29 bus survival check vs the pinned fetched tip         |
+| ⭐  | Stale calls cannot overwrite newer receipts            | ❌ None   | ❌ None  | ✅ §30 an old done call cannot clobber a landing receipt    |
+| 💎  | Ambiguous handoff records settle deterministically     | ❌ None   | ❌ None  | ✅ §33 missing attempt ID settles the rejection             |
+| ⭐  | Temporary lanes carry strict pins                      | ❌ None   | ❌ None  | ✅ §38 TEMP_LANES 11-14; temporary=true required            |
+| 💎  | Every lane 1-16 known to integrator and watcher        | ❌ None   | ❌ None  | ✅ §39 one registry merges map and registry.toml            |
+| ⭐  | Lane 14: Codex writer, Astra review                    | ❌ None   | ❌ None  | ✅ §40 pinned to phase 4 directories; engine codex          |
+| 💎  | New SDK needs never block a commit                     | ❌ None   | ❌ None  | ✅ §43 Check 42 warns; needs job files within minutes       |
+| ⭐  | Lane 5 engine is one line of the map                   | ❌ None   | ❌ None  | ✅ §45 per-engine models; validated engine+model pair       |
+| 💎  | Workers build rows touching orchestrator-only files    | ❌ None   | ❌ None  | ✅ §46 protected edits travel as a main-applied request     |
+| ⭐  | Every Codex session held like the others               | ❌ None   | ❌ None  | ✅ §47 .codex/hooks.json Stop hook + heartbeat              |

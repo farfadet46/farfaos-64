@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-02-memory-security.md sources=include/kernel/cpu_security.h,src/kernel/cpu_security.c,include/kernel/kpti.h,src/kernel/kpti.c,src/kernel/security/wx.c,include/kernel/nt/mitigation_policy.h,src/kernel/test/test_cpu_security.c,src/kernel/mm/vmm.c,src/kernel/main/boot_hw.c reviewed=2026-09-28 order=2 -->
+<!-- docs: covers=todo/03-memory-concurrency/TODO-02-memory-security.md sources=include/kernel/cpu_security.h,src/kernel/cpu_security.c,include/kernel/kpti.h,src/kernel/kpti.c,src/kernel/security/wx.c,include/kernel/nt/mitigation_policy.h,src/kernel/test/test_cpu_security.c,src/kernel/mm/vmm.c,src/kernel/main/boot_hw.c reviewed=2026-12-20 order=2 -->
 # Memory Security Hardening
 
 ## What is it?

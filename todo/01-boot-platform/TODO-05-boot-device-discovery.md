@@ -85,7 +85,9 @@ Use UEFI `EFI_LOADED_IMAGE_PROTOCOL` to find which device the bootloader was loa
 - [x] Store `DeviceHandle` in a single bootloader global (or `boot_info` handoff struct) for `parse_boot_conf()` and for §3--§8 consumers -- `load_kernel()` refactored to use `g_boot_device_handle` instead of its own local LoadedImage lookup
 - [x] Log: `"[BOOT] Boot device: handle=0x%x"` on serial -- full 64-bit hex printed
 - [x] `POST16(0xB090)` on entry, `POST16(0xB091)` on success -- `POST16_BL_BOOT_DEV` / `POST16_BL_BOOT_DEV_OK` in `bootx64.c`
-- [x] Add matching `#define POST16_BL_*` names in `src/boot/uefi/bootx64.c` in the `0xB000` bootloader range -- `POST16_BL_BOOT_DEV` (0xB090) / `POST16_BL_BOOT_DEV_OK` (0xB091) added; no collision with 0xB080-0xB085 USB/xHCI range. Note: the 0xB0xx range is owned by `bootx64.c` (source of truth for serial-emitted codes); the previously-mirrored `POST16_BOOT_DEV*` defines in `include/kernel/boot_init.h` were removed as part of TODO-01 §10 POST16 manifest work (had 0 kernel callers and carried misleading semantic labels).
+- [x] Add matching `#define POST16_BL_*` names in `src/boot/uefi/bootx64.c` in the `0xB000` bootloader range -- `POST16_BL_BOOT_DEV` (0xB090) / `POST16_BL_BOOT_DEV_OK` (0xB091) added; no collision with 0xB080-0xB085 USB/xHCI range. Note:
+  - the 0xB0xx range is owned by `bootx64.c` (source of truth for serial-emitted codes); the previously-mirrored `POST16_BOOT_DEV*` defines in `include/kernel/boot_init.h` were removed as part of TODO-01 §10 POST16 manifest work
+  - (had 0 kernel callers and carried misleading semantic labels).
 - [x] Commit: `"boot: identify boot device via EFI_LOADED_IMAGE_PROTOCOL"` (6b2aa73e)
 
 **Test checkpoint:** Serial output shows `"Boot device: handle=0x..."` on all platforms (QEMU WHPX, TCG, VirtualBox, bare metal). Handle is non-zero. Verify on bare metal -- firmware LoadedImage behavior may differ from emulated.
@@ -305,7 +307,8 @@ Populate `HKLM\SYSTEM\Boot\Device\` Registry keys with boot device information s
 Log the full boot device enumeration to serial for debugging. This is the comprehensive diagnostic section that ties together all previous sections.
 
 - [x] At boot start: enumerate all `SIMPLE_FILE_SYSTEM_PROTOCOL` handles via `LocateHandleBuffer()` -- `bootx64.c` efi_main §10 block after §6 boot variables
-- [x] For each: log device path text (80-char truncated), kernel presence (`[kernel]` tag), removable status (`[removable]`/`[fixed]`), boot device marked `*BOOT*` -- per-handle Open+Close for kernel check, BlockIO for removable, DevicePathToText for path
+- [x] For each: log device path text (80-char truncated), kernel presence (`[kernel]` tag), removable status (`[removable]`/`[fixed]`), boot device marked `*BOOT*` -- per-handle Open+Close for kernel check, BlockIO for removable,
+  - DevicePathToText for path
 - [x] Log UEFI `BootCurrent` variable -- already logged in §6 block above (`[BOOT] BootCurrent=0x...`)
 - [x] Log `BootOrder` variable -- already logged in §6 block above (`[BOOT] BootOrder=[...]`)
 - [x] If `BootNext` was set -- already logged in §6 block above (`[BOOT] BootNext=0x... (one-shot override)`)
@@ -337,7 +340,8 @@ Read basic health indicators from the boot device before loading the kernel. Nei
 - [x] Read `BlockSize` and `LastBlock`: compute capacity as `(LastBlock+1)*BlockSize / 1MiB`; log `"[BOOT] Boot disk: NNN MiB (SATA)"` -- BlockSize==0 guarded
 - [x] If `ReadOnly == TRUE` on a non-USB device: `"[WARN] Boot disk is read-only -- possible hardware failure"` -- USB excluded (USB sticks with write-protect switch are normal)
 - [x] If `MediaPresent == FALSE`: `"[WARN] Boot media not present (reported by firmware -- may be stale)"` -- warning only (boot_fatal would false-trigger on partition handles where we already loaded from the device)
-- [x] SATA link status via PCI: skipped -- requires AHCI BAR MMIO access from UEFI bootloader which is risky on real firmware (BAR may not be mapped, MMIO access could crash). Media fields cover critical health indicators. Bare-metal SATA link errors are caught by the kernel's AHCI driver at Port 0 init.
+- [x] SATA link status via PCI: skipped -- requires AHCI BAR MMIO access from UEFI bootloader which is risky on real firmware (BAR may not be mapped, MMIO access could crash). Media fields cover critical health indicators. Bare-metal SATA
+  - link errors are caught by the kernel's AHCI driver at Port 0 init.
 - [x] Commit: `"boot: pre-boot device health check -- early warning for failing disks"` (a9a6e5c3)
 
 **Test checkpoint:** Normal boot: serial shows `"Boot disk: NNN MiB (SATA)"` with correct capacity. QEMU with read-only disk (`-drive ...,readonly=on`): serial shows `"read-only"` warning. Verify on bare metal -- SATA link status bits should be clean on healthy hardware.
@@ -470,7 +474,8 @@ Firmware boot entry **`Boot####`** variables hold an **`EFI_LOAD_OPTION`**: attr
 > Test registration: `src/kernel/test/test_runner.c`, `include/kernel/test/test.h`
 
 - [x] Smoke test patterns: skipped per feedback -- don't add patterns to test-smoke.sh (breaks Windows QEMU tests)
-- [x] Create `src/kernel/test/test_boot_device.c` with 9 test suites: type valid (0--4), path non-empty, type known (not UNKNOWN on QEMU), partition style GPT, partition GUID non-zero, SATA not removable (with SKIP for non-SATA), media present, boot order count bounded, Registry Type matches boot_info
+- [x] Create `src/kernel/test/test_boot_device.c` with 9 test suites: type valid (0--4), path non-empty, type known (not UNKNOWN on QEMU), partition style GPT, partition GUID non-zero, SATA not removable (with SKIP for non-SATA), media
+  - present, boot order count bounded, Registry Type matches boot_info
 - [x] Register in `test_runner_init()`: `test_register_boot_device()` under `/* Boot */` category at `test_runner.c:231`
 - [x] Commit: `"test: add boot device discovery unit tests"` (9d230ab5)
 

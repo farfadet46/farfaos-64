@@ -234,7 +234,8 @@ title: "TODO-22 -- Environment Variables & Process Arguments"
   - `task_set_argv` + (if `envp != NULL`) `env_adopt_block`, both return-checked, BEFORE `task_exec` (a later `task_exec` failure returns -1 and the child exits, so no surviving process sees half-updated state); else inherit environ
   - Residual closed by `02-kernel-core/TODO-23` §13: `copy_from_user` now recovers a fault on the user operand and returns -1 (`src/kernel/cpu_security.c:652`)
   - `task_exec` frame builder reads `task->argv`, pushes argv (16-byte `&argc` alignment), FAILS the exec on unfit/OOM (never silently diverges from the PEB); `crt0` loads `argc`/`argv` into RDI/RSI for `main`
-- [x] `argv_to_cmdline(argc, argv, out, max)` **encode** (Windows quoting rules, `src/kernel/env.c`) wired into the PEB `CommandLine` builder (bounded to the RTLPP page) so `GetCommandLineW()` (§6) reflects full argv; decode + round-trip owned by §15
+- [x] `argv_to_cmdline(argc, argv, out, max)` **encode** (Windows quoting rules, `src/kernel/env.c`) wired into the PEB `CommandLine` builder (bounded to the RTLPP page) so `GetCommandLineW()` (§6) reflects full argv; decode + round-trip
+  - owned by §15
 - [ ] Follow-up: make SYS_EXEC argv/env commit transactional -- stage `task_set_argv`/`env_adopt_block` inside `task_exec` at its no-return point (after `exec_load_fmt`) so a loader failure leaves old argv/env intact; terminate on post-commit OOM
 - [ ] Follow-up: give `argv_to_cmdline` a Windows program-name encoder for `argv[0]` (today it over-escapes argv[0], so an embedded-quote argv[0] does not round-trip through §15's special argv[0] decode) -> XREF `02-kernel-core/TODO-22 §15`
 
@@ -770,7 +771,7 @@ Real Win11 resolves env access entirely in user-mode via ntdll `Rtl*Environment*
 - [x] Refuse a non-NULL `Environment` in `RtlQueryEnvironmentVariable_U` with `STATUS_NOT_SUPPORTED`: reading a foreign block derefs untrusted memory with no trusted extent, as §20 found for expansion. §24's probe+copy restores it
 - [x] Extracted `env_buf_alloc`/`env_buf_free` (env.h/env.c). Inventory was larger than drafted: `sp_alloc` (`env_searchpath.c`) was an uncounted THIRD copy, and all three disagreed on `n == 0` -- Gate 10
 - [/] kernel32 `GetEnvironmentVariable`/`SetEnvironmentVariable` (§6) route through these exports. BLOCKED twice: §6 is deferred (no kernel32 env wrapper exists), and the gate below forbids a kernel32 caller while §20's PMM item is open
-- [ ] Before opening the user-mode export gate: add fault-recoverable user-space CAS publication for `RtlSetEnvironmentVariable`'s `void **Environment` cell -> XREF `02-kernel-core/TODO-22` §24
+- [/] Before opening the user-mode export gate: add fault-recoverable user-space CAS publication for `RtlSetEnvironmentVariable`'s `void **Environment` cell -> XREF `02-kernel-core/TODO-22` §24. BLOCKED on §24.
 - [x] Gate: no export is user-reachable -- no SSDT row, no ntdll export row, pinned by `test_rtlenv_exports_not_user_reachable` (`pe_ntdll_export_ssdt` == -1 x4), so wiring one must first close §20's BLOCKING item
 - [x] Commit: `"ntdll: Rtl environment exports over the Nt env syscalls"`
 
@@ -1019,7 +1020,8 @@ The `source` / `.` command (section 8 above) remains a differentiator over Windo
 - [ ] **NtQueryEnvironmentVariable**: user-mode test calls `NtQueryEnvironmentVariable` with `"PATH"` → returns the PATH string.
 - [ ] **GetEnvironmentVariableW**: `GetEnvironmentVariableW(L"SYSTEMROOT", buf, MAX_PATH)` → `L"C:\\Impossible"`.
 - [ ] **.profile**: create `C:\Users\Default\.profile` with `SET TEST_VAR=from_profile`; restart shell; run `ECHO %TEST_VAR%` → `"from_profile"`.
-- [ ] **Remaining limits**: `ExpandEnvironmentStringsW` with deeply nested `%A%%B%%C%` (> 4 levels) must return the partially expanded string rather than hanging; `WM_SETTINGCHANGE` broadcast requires the window manager to be running (§9): skip in headless QEMU test.
+- [ ] **Remaining limits**: `ExpandEnvironmentStringsW` with deeply nested `%A%%B%%C%` (> 4 levels) must return the partially expanded string rather than hanging; `WM_SETTINGCHANGE` broadcast requires the window manager to be running (§9):
+  - skip in headless QEMU test.
 - [ ] **Sorted block**: `GetEnvironmentStrings()` output is alphabetically sorted; insert `ZZZ` then `AAA`; `AAA` must appear before `ZZZ` in the block.
 - [ ] **PATHEXT**: set `PATHEXT=.CMD;.EXE`; create both `test.cmd` and `test.exe` in `C:\Impossible\Bin\`; type `test` in shell; `test.cmd` must be selected (`.CMD` first in PATHEXT).
 - [ ] **Hidden drive vars**: after `SetCurrentDirectory("D:\\Docs")`, `GetEnvironmentStrings()` block contains `=D:=D:\Docs` before any letter-named variable.

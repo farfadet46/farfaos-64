@@ -174,7 +174,8 @@ Control Panel Windows Update applet: "Check for updates" button, auto-check togg
 > ```
 > `ipkg_parse(path, manifest, install)`: `zip_open()` → `zip_extract_file("manifest.ini")` + `zip_extract_file("install.ini")` to tmp buffers → parse via `ini_parse()` (existing or simple key=value scanner). Validate required fields; `klog_err()` if missing.
 
-- [ ] `include/kernel/ipkg.h`: `struct ipkg_manifest { name[64], version[32], author[64], icon_path[128], description[256], install_path[128]; int start_menu, desktop; }`, `struct ipkg_install { file_map[64][2][128], reg_entries[32][2][256], shortcuts[4][64], assoc[16][3][128]; int file_count, reg_count, shortcut_count, assoc_count; }`
+- [ ] `include/kernel/ipkg.h`: `struct ipkg_manifest { name[64], version[32], author[64], icon_path[128], description[256], install_path[128]; int start_menu, desktop; }`,
+  - `struct ipkg_install { file_map[64][2][128], reg_entries[32][2][256], shortcuts[4][64], assoc[16][3][128]; int file_count, reg_count, shortcut_count, assoc_count; }`
 - [ ] `int ipkg_parse(const char *ipkg_path, struct ipkg_manifest *m, struct ipkg_install *i)` -- `zip_open()` → extract + parse both INI files
 - [ ] Simple INI parser: `ini_parse(buf, section_cb, kv_cb)` for flat key=value sections; or reuse Registry INI loader if available
 - [ ] Validate required fields: Name, Version, InstallPath; return error if missing

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md sources=src/kernel/pe.c,include/kernel/sched/syscall.h,user/test/test_win32.c reviewed=2026-11-23 order=7 -->
+<!-- docs: covers=todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md sources=src/kernel/pe.c,include/kernel/sched/syscall.h,user/test/test_win32.c reviewed=2026-12-20 order=7 -->
 # Win32 Compatibility Matrix and Bring-Up Ladder
 
 ## What is it?

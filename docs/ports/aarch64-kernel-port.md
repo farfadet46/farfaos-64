@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md sources=Makefile,src/boot/uefi/bootx64.c,scripts/machines/run-qemu.ps1 reviewed=2026-09-30 order=2 -->
+<!-- docs: covers=todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md sources=Makefile,src/boot/uefi/bootx64.c,scripts/machines/run-qemu.ps1 reviewed=2026-12-20 order=2 -->
 # AArch64 Kernel Port
 
 ## What is it?

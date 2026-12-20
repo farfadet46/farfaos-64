@@ -190,7 +190,8 @@ title: "TODO-29 -- Kernel Debugger (KD Protocol)"
   ```
 - [ ] `kd_init()` -- called from Phase 1 kernel init (-> XREF `T01 §3`); sets `kd_present = true` if the boot command line contains `kddebug=serial` or `HKLM\SYSTEM\KernelDebugger\Enabled = 1`; calls `kd_serial_init()` (§1, §2)
 
-- [ ] The serial RX ISR checks: if the received byte is `0x62` ('b') and the 4-byte accumulator becomes `0x62626262` (BREAKIN_PACKET_LEADER): call `kd_handle_breakin()` -- sets a flag `kd_breakin_requested`; the next call to `kd_poll()` or any `#DB`/`#BP` handler picks it up
+- [ ] The serial RX ISR checks: if the received byte is `0x62` ('b') and the 4-byte accumulator becomes `0x62626262` (BREAKIN_PACKET_LEADER): call `kd_handle_breakin()` -- sets a flag `kd_breakin_requested`; the next call to `kd_poll()` or
+  - any `#DB`/`#BP` handler picks it up
 - [ ] `kd_poll()` -- called from the idle thread (`T26 §2`) and from the timer ISR every 100 ms when `kd_present`; if `kd_breakin_requested`: clear flag, invoke `kd_enter_command_loop(NULL)` (§5)
 
 - [ ] When the first BREAKIN bytes arrive:
@@ -288,14 +289,18 @@ title: "TODO-29 -- Kernel Debugger (KD Protocol)"
 
 ## 7. Memory Read / Write
 
-- [ ] **Virtual read (`DbgKdReadVirtualMemoryApi`):** request `{BaseAddress (uint64_t), TransferCount (uint32_t)}`; response `{ActualBytesRead (uint32_t)}` plus raw bytes; walk page tables to verify each page is mapped and present before `memcpy`; on absent page return partial read; cap `TransferCount` at 4096 bytes per KD request
-- [ ] **Virtual write (`DbgKdWriteVirtualMemoryApi`):** request `{BaseAddress, TransferCount}` plus raw payload; same page-walk validation as read; if PTE is read-only (NX or RO), temporarily set `PTE_WRITE`, perform write, restore original PTE (supports kernel `INT3` patches under `TODO-10-kernel-security-hardening.md §1`); return `ActualBytesWritten`
+- [ ] **Virtual read (`DbgKdReadVirtualMemoryApi`):** request `{BaseAddress (uint64_t), TransferCount (uint32_t)}`; response `{ActualBytesRead (uint32_t)}` plus raw bytes; walk page tables to verify each page is mapped and present before
+  - `memcpy`; on absent page return partial read; cap `TransferCount` at 4096 bytes per KD request
+- [ ] **Virtual write (`DbgKdWriteVirtualMemoryApi`):** request `{BaseAddress, TransferCount}` plus raw payload; same page-walk validation as read; if PTE is read-only (NX or RO), temporarily set `PTE_WRITE`, perform write, restore original
+  - PTE (supports kernel `INT3` patches under `TODO-10-kernel-security-hardening.md §1`); return `ActualBytesWritten`
 
-- [ ] Implement `kd_phys_to_kva(uintptr_t pa, size_t *max_contiguous)` (or reuse an existing MM helper) that maps `pa` only inside the boot-time identity window described in `include/kernel/boot_info.h` (and/or a small fixed low-memory policy); reject `pa` outside allowed ranges; do not add a Linux-style `phys_to_virt()` name (tree has none: `rg phys_to_virt` only hits this TODO)
+- [ ] Implement `kd_phys_to_kva(uintptr_t pa, size_t *max_contiguous)` (or reuse an existing MM helper) that maps `pa` only inside the boot-time identity window described in `include/kernel/boot_info.h`
+  - (and/or a small fixed low-memory policy); reject `pa` outside allowed ranges; do not add a Linux-style `phys_to_virt()` name (tree has none: `rg phys_to_virt` only hits this TODO)
 - [ ] `DbgKdReadPhysicalMemoryApi (0x313F)` -- read using `kd_phys_to_kva()` + bounds; verify each mapped host VA with `vmm_get_physical()` round-trip where applicable
 - [ ] `DbgKdWritePhysicalMemoryApi (0x3140)` -- same for write with identical bounds rules
 
-- [ ] **Search memory:** request `{SearchAddress, SearchLength, PatternLength}` plus pattern bytes; scan `[SearchAddress, SearchAddress + SearchLength)`; return first matching VA or `0xFFFFFFFFFFFFFFFF`; used by WinDbg `s` for pool tags and magic values
+- [ ] **Search memory:** request `{SearchAddress, SearchLength, PatternLength}` plus pattern bytes; scan `[SearchAddress, SearchAddress + SearchLength)`; return first matching VA or `0xFFFFFFFFFFFFFFFF`; used by WinDbg `s` for pool tags and
+  - magic values
 
 - [ ] Commit: `"kernel/kd: DbgKdReadVirtualMemory, WriteVirtualMemory, Physical variants, SearchMemory"`
 
@@ -323,7 +328,8 @@ title: "TODO-29 -- Kernel Debugger (KD Protocol)"
 - [ ] Request: `{BreakPointHandle}`
 - [ ] Restore `*(uint8_t*)address = orig_byte` (using the same write bypass); mark slot `active = false`
 
-- [ ] In `kd_breakpoint_exception_handler` (§5): scan the breakpoint table for an entry matching `frame->rip - 1` (the `INT3` is one byte); if found: set `ExceptionRecord.ExceptionInformation[0] = handle` in the `KD_STATE_CHANGE64` so WinDbg can match the breakpoint to its `bp` command
+- [ ] In `kd_breakpoint_exception_handler` (§5): scan the breakpoint table for an entry matching `frame->rip - 1` (the `INT3` is one byte); if found: set `ExceptionRecord.ExceptionInformation[0] = handle` in the `KD_STATE_CHANGE64` so
+  - WinDbg can match the breakpoint to its `bp` command
 
 - [ ] Commit: `"kernel/kd: software breakpoint table, WriteBP/RestoreBP, INT3 hit identification"`
 
@@ -495,15 +501,18 @@ Register user-mode debug API entry points in the SSDT so debuggers can attach/de
 > [!WARNING]
 > `kd_freeze_aps()` must not resurrect deprecated broadcast Init Level De-Assert IPI sequences; follow `CLAUDE.md` AP bring-up guidance and use only supported per-CPU freeze vectors plus LAPIC rules already used for SMP stop-machine class work.
 
-- [ ] In `docs/guides/windbg-kd-setup.md` (first commit of that file), document milestone order: (1) COM1/COM2 serial + IRQ path per §1-§2, (2) QEMU `-serial pipe` / TCP-pty bridge examples from §13, (3) defer Win11-style KDNET (`windbg -k net:port=...,key=...`, host `kdnet.exe` flow) until a verified-NIC allowlist story exists for FarfaOS 64 (-> XREF Microsoft Learn "Set up KDNET network kernel debugging automatically")
-- [ ] Extend the same guide with a short "Linux operator cross-walk" covering `kgdboc`, `kgdbwait`, SysRq-G, and kdb versus kgdb so developers know FarfaOS 64 matches WinDbg wire format, not GDB remote (-> XREF Linux kernel.org kgdb documentation v6.12)
+- [ ] In `docs/guides/windbg-kd-setup.md` (first commit of that file), document milestone order: (1) COM1/COM2 serial + IRQ path per §1-§2, (2) QEMU `-serial pipe` / TCP-pty bridge examples from §13, (3) defer Win11-style KDNET
+  - (`windbg -k net:port=...,key=...`, host `kdnet.exe` flow) until a verified-NIC allowlist story exists for FarfaOS 64 (-> XREF Microsoft Learn "Set up KDNET network kernel debugging automatically")
+- [ ] Extend the same guide with a short "Linux operator cross-walk" covering `kgdboc`, `kgdbwait`, SysRq-G, and kdb versus kgdb so developers know FarfaOS 64 matches WinDbg wire format, not GDB remote
+  - (-> XREF Linux kernel.org kgdb documentation v6.12)
 - [ ] Mirror `TODO-26-power-management.md §16`: while `kd_breakin_requested` is set, the idle governor must not select a C-state deeper than C1 (-> XREF `TODO-26-power-management.md` §16)
   - It should also invoke `kd_poll()` before descending, so breakin bytes are not held behind a deep-state exit latency.
   - RETARGETED 2026-09-03 from TODO-26 §2, which no longer describes what this item asked for. §2 was redesigned from S1 idle to a C1 primitive that ALWAYS halts: `pm_deep_idle_allowed()` reports readiness and never gates the halt, because refusing there spins a parked AP forever. Suppressing C1 would therefore be both impossible through that API and wrong -- a plain `HLT` wakes on the COM IRQ anyway, so breakin bytes are not delayed behind it.
   - The real hazard this item is about only appears once §16 can select a state with a real exit latency, which is why the work moves there rather than being dropped. `sched_idle_cpu()` never existed and is not a valid target.
 - [ ] Mirror `T28 §1`: when `kd_active`, defer `panic_screen()` until the debugger continues or a documented timeout elapses; keep first-chance path in `ki_dispatch_exception` ahead of BSOD (-> XREF `TODO-28-bsod-ux-enhancements.md` §1)
 - [ ] Mirror `TODO-01-kernel-init-sequencing.md §3`: call `kd_init()` only after COM IRQ registration and IDT slots for vectors used by KD are live; document ordering relative to `sti` (-> XREF `TODO-01-kernel-init-sequencing.md §3`)
-- [ ] Add release-build policy notes: compile-time `KERNEL_KD` (name TBD) plus registry must both allow KD in production-equivalent images, analogous to disabling `bcdedit /debug` on shipping Windows SKUs (-> XREF `TODO-10-kernel-security-hardening.md` hardening themes)
+- [ ] Add release-build policy notes: compile-time `KERNEL_KD` (name TBD) plus registry must both allow KD in production-equivalent images, analogous to disabling `bcdedit /debug` on shipping Windows SKUs
+  - (-> XREF `TODO-10-kernel-security-hardening.md` hardening themes)
 - [ ] Commit: `"docs/kernel: KD transport roadmap + idle/BSOD coexistence"`
 
 **Test checkpoint:** No kernel binary requirement yet; verify markdown links and mirrored TODO bullets exist. After `kd_init` lands, expect `klog(LOG_INFO, "[KD] transport policy ...")` once at boot when `kd_present` is true. Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.
@@ -567,7 +576,8 @@ After §1-§14, WinDbg-compatible KD on COM1 plus user-mode debug SSDT surface. 
 - [ ] **Hardware watchpoint**: `ba w4 fffff80000100000`; write to that VA from kernel code; WinDbg must break at the store instruction.
 - [ ] **Single-step**: `t` command -- must execute exactly one instruction and break again; `r rip` increments by the instruction length.
 - [ ] **Module list**: `lm` in WinDbg -- must show at least `kernel.exe` with its load address matching `KernBase` in `DbgKdGetVersionApi`.
-- [ ] **Remaining limits**: KGDB-style reverse debugging (record & replay) is out of scope; the `KdDebuggerDataBlock` offsets enable WinDbg commands like `!process` only after the process list (-> `TODO-21-process-model-extensions.md`) is wired in; the `!analyze -v` for live crashes requires the crash dump path (-> `TODO-27-crash-dump-generation.md §5`) to have run first.
+- [ ] **Remaining limits**: KGDB-style reverse debugging (record & replay) is out of scope; the `KdDebuggerDataBlock` offsets enable WinDbg commands like `!process` only after the process list (-> `TODO-21-process-model-extensions.md`) is
+  - wired in; the `!analyze -v` for live crashes requires the crash dump path (-> `TODO-27-crash-dump-generation.md §5`) to have run first.
 - [ ] **Platforms:** repeat WinDbg serial checks on QEMU WHPX, QEMU TCG, VirtualBox, and bare metal (VM serial timing can hide IRQ races).
 - [ ] Commit: `"kernel/kd: WinDbg-compatible KD stub -- serial, packet framing, breakpoints, context, module list"`
 

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-05-boot-device-discovery.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/efi.h,include/kernel/boot_info.h,src/kernel/main/boot_hw.c,src/kernel/test/test_boot_device.c reviewed=2026-09-28 order=5 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-05-boot-device-discovery.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/efi.h,include/kernel/boot_info.h,src/kernel/main/boot_hw.c,src/kernel/test/test_boot_device.c reviewed=2026-12-20 order=5 -->
 # Boot Device Discovery and Fallback Chain
 
 ## What is it?

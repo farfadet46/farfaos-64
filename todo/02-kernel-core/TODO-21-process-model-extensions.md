@@ -471,7 +471,8 @@ Register Job Object management syscalls in the SSDT for process-group resource c
 Central cleanup point for all per-process resources when a process terminates. Windows calls this from `PspExitProcess()` -- it walks every subsystem that holds per-process state and releases it. Without this, resources leak on process exit. FarfaOS 64 splits the walk across the DEAD transition (`task_death_teardown`, shared by every death path) and the off-CPU reap barrier (`task_cleanup`): resources reclaimable immediately go at death; stacks/CR3/page tables wait for the reap where the task is proven off-CPU.
 
 - [/] Per-process resource release via `task_death_teardown(struct task *)`, a shared DEAD-transition helper wired into all four death paths; reap-barrier memory (stacks/CR3/PML4) stays in `task_cleanup`:
-  - [x] Release timer-resolution requests held by this PID -- `timer_resolution_release_process()` bulk-clears the pid's slots and re-arbitrates (-> XREF: `TODO-08-time-filetime-management.md §8` `KeSetTimerResolution`, which accepted process-exit reaping to here)
+  - [x] Release timer-resolution requests held by this PID -- `timer_resolution_release_process()` bulk-clears the pid's slots and re-arbitrates
+    - (-> XREF: `TODO-08-time-filetime-management.md §8` `KeSetTimerResolution`, which accepted process-exit reaping to here)
   - [x] Close all open handles in the process handle table -- `ob_handle_table_destroy` at the reap barrier + a cleanup-count log (-> XREF: `TODO-05-object-manager.md §3` OB handle table)
   - [x] Release share-mode entries + trigger delete-on-close -- driven by `ObpFreeHandle -> file_on_close -> vfs_close` during the handle sweep (-> XREF: `05-storage-filesystems/TODO-04 §8` `vfs_open_handle_t`, `§9` delete-on-close)
   - [x] Free per-process address space -- user stack, TLS expansion, secondary-thread stacks/TEBs, and the whole per-process PML4 via `vmm_destroy_user_pml4` at the reap barrier

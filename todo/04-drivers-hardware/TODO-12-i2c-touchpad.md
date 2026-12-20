@@ -84,7 +84,8 @@ Send the Synaptics PS/2 magic identify sequence to detect Synaptics capability b
 > Synaptics magic identify sequence: `0xF3 0xC8` then `0xF3 0x64` then `0xF3 0x50` then `0xE9` (Status Request) → byte 1 bits 6+2 both set → Synaptics present. Extended absolute mode: `Set Resolution (0xE8) + 0x00` four times → `0xF0` then `0x18` enables extended mode. 6-byte absolute packet: bytes `{b0,b1,b2,b3,b4,b5}` where absolute X = `((b3 & 0x10)<<8) | ((b1 & 0x0F)<<8) | b4`, absolute Y = `((b3 & 0x20)<<7) | ((b1 & 0x30)<<4) | b5`, pressure = `b1 & 0xC0) | (b0 & 0x04)<<4 | b2>>4`, width = `(b0 >> 4) & 0x0F`.
 
 - [ ] `synaptics_probe()`: send identify sequence; check byte 1 bits 6+2; if present enable extended absolute mode; set `synaptics_active = true`; set `i2c_touchpad_active = false` (PS/2 takes lower priority than I2C)
-- [ ] `synaptics_parse_6byte(buf)`: extract absolute X (0–6143), Y (0–6143), pressure (0–255), width; convert to relative delta using exponential moving average: `delta = (abs_pos - prev_pos) * alpha` where `alpha` loaded from Registry `SynapticsSensitivity`
+- [ ] `synaptics_parse_6byte(buf)`: extract absolute X (0–6143), Y (0–6143), pressure (0–255), width; convert to relative delta using exponential moving average: `delta = (abs_pos - prev_pos) * alpha` where `alpha` loaded from
+  - Registry `SynapticsSensitivity`
 - [ ] Two-finger detection: `pressure > 40 && width > 4` heuristic → active two fingers; while active: `Δy` → `MOUSE_WHEEL`; `Δx` → `MOUSE_HWHEEL` (horizontal scroll)
 - [ ] Scroll zone: if absolute X > `(6143 * 90 / 100)` (right 10% of pad) → vertical scroll instead of pointer movement; if Y < `(6143 * 10 / 100)` (bottom 10%) → horizontal scroll
 - [ ] `i2c_touchpad_active` flag: set by PTP probe (§6); `synaptics_parse_6byte()` checks this flag and returns early if set (PS/2 yields to I2C)
@@ -101,7 +102,8 @@ Walk the ACPI namespace for I2C slave children under each I2C controller node. E
 > → XREF: `04-drivers-hardware/TODO-03-acpi-power-management.md §1` -- ACPICA `AcpiGetHandle` / `AcpiWalkNamespace` / `AcpiGetCurrentResources` must be available. I2C slave devices appear as ACPI namespace objects directly under the I2C controller's ACPI node, with `_CRS` containing a `I2CSerialBusV2` resource descriptor (descriptor type `0x8E`) holding the slave address and bus speed.
 
 - [ ] After ACPICA init: for each registered I2C controller, call `AcpiWalkNamespace(ACPI_TYPE_DEVICE, controller_handle, 1, i2c_enum_callback, ...)` to find direct children
-- [ ] `i2c_enum_callback`: call `AcpiGetObjectInfo(handle, &info)` for `_HID` and `_CID` strings; call `AcpiGetCurrentResources` → parse `I2CSerialBusV2` descriptor for slave address; parse `Interrupt` resource for IRQ; parse `GpioInt` resource for GPIO pin + controller
+- [ ] `i2c_enum_callback`: call `AcpiGetObjectInfo(handle, &info)` for `_HID` and `_CID` strings; call `AcpiGetCurrentResources` → parse `I2CSerialBusV2` descriptor for slave address; parse `Interrupt` resource for IRQ; parse `GpioInt`
+  - resource for GPIO pin + controller
 - [ ] `i2c_device_entry_t { uint8_t ctrl_id; uint16_t addr; char hid[16]; char cid[16]; uint8_t irq; uint8_t gpio_pin; }` -- stored in `i2c_device_db[MAX_I2C_DEVICES]`
 - [ ] After enumeration, iterate `i2c_device_db[]` and call `i2c_device_probe(entry)` which dispatches to registered probe functions (HoI2C, ELAN, Goodix) matching by HID string
 - [ ] Boot log: `[I2C] Enumerated %u devices from ACPI (DSDT)`; per-device: `[I2C] %s @ 0x%02x IRQ %u`
@@ -134,9 +136,11 @@ Parse binary HID report descriptors into a `hid_field[]` array mapping byte+bit 
 > HID report descriptor items: short items are 1–5 bytes (`bTag[7:4] | bType[3:2] | bSize[1:0]`); long items start with `0xFE`. Main items: `Input (0x80)`, `Output (0x90)`, `Feature (0xB0)`, `Collection (0xA0)`, `End Collection (0xC0)`. Global items: `Usage Page (0x04)`, `Logical Min (0x14)`, `Logical Max (0x24)`, `Physical Min (0x34)`, `Physical Max (0x44)`, `Unit Exponent (0x54)`, `Unit (0x64)`, `Report Size (0x74)`, `Report ID (0x84)`, `Report Count (0x94)`. Local items: `Usage (0x08)`, `Usage Min (0x18)`, `Usage Max (0x28)`.
 
 - [ ] `hid_parse_report_descriptor(buf, len, fields_out, max_fields)` → returns count of parsed `hid_field_t`
-- [ ] `hid_field_t { uint8_t report_id; uint32_t usage_page; uint32_t usage; int32_t logical_min, logical_max; int32_t physical_min, physical_max; uint8_t report_size; uint8_t report_count; uint16_t bit_offset; uint8_t flags; }` (flags: Data/Const, Array/Variable, Absolute/Relative)
+- [ ] `hid_field_t { uint8_t report_id; uint32_t usage_page; uint32_t usage; int32_t logical_min, logical_max; int32_t physical_min, physical_max; uint8_t report_size; uint8_t report_count; uint16_t bit_offset; uint8_t flags; }`
+  - (flags: Data/Const, Array/Variable, Absolute/Relative)
 - [ ] Parser state machine: maintain global/local item state stack; on `Input` main item, emit `report_count` × `hid_field_t` entries with sequential `bit_offset` tracking
-- [ ] Supported usage pages: `Generic Desktop (0x01)`: X=0x30, Y=0x31, Z=0x32, Wheel=0x38; `Digitizer (0x0D)`: Tip Switch=0x42, Contact Id=0x51, Contact Count=0x54, Confidence=0x47, Azimuth=0x3F, Width=0x48, Height=0x49; `Button (0x09)`: Button 1–8 mapped by index
+- [ ] Supported usage pages: `Generic Desktop (0x01)`: X=0x30, Y=0x31, Z=0x32, Wheel=0x38; `Digitizer (0x0D)`: Tip Switch=0x42, Contact Id=0x51, Contact Count=0x54, Confidence=0x47, Azimuth=0x3F, Width=0x48, Height=0x49; `Button (0x09)`:
+  - Button 1–8 mapped by index
 - [ ] `hid_get_field_value(report_buf, field)` → extract signed integer from report buffer at `field->bit_offset` with `field->report_size` bits; apply logical min/max clamping
 - [ ] `hid_find_field(fields, count, usage_page, usage)` → find first matching field; used by PTP to locate contact array
 - [ ] Commit: `"drivers: HID report descriptor parser -- hid_field[], hid_get_field_value, Digitizer+Desktop usage"`
@@ -151,7 +155,8 @@ Detect PTP via HID usage `Digitizer/TouchPad (0x0D/0x05)` in the parsed descript
 > PTP reports contain a `Contact Count` field (usage `0x0D/0x54`) indicating the number of valid contacts in the current report. Each contact is a separate logical collection (`Collection(Physical)` or via indexed `Report Count`). The gesture engine (§8) receives the full `touch_contact[]` array on each report cycle, not individual contact events.
 
 - [ ] Detect PTP: after `hid_parse_report_descriptor()`, check if any field has `usage_page=0x0D, usage=0x05` (TouchPad collection); if present, probe as PTP
-- [ ] Per-contact field lookup: `hid_find_field(ContactId)`, `hid_find_field(TipSwitch)`, `hid_find_field(X)`, `hid_find_field(Y)`, `hid_find_field(Confidence)`, `hid_find_field(Azimuth)`, `hid_find_field(Width)`, `hid_find_field(Height)`; store field pointers in `ptp_device_t`
+- [ ] Per-contact field lookup: `hid_find_field(ContactId)`, `hid_find_field(TipSwitch)`, `hid_find_field(X)`, `hid_find_field(Y)`, `hid_find_field(Confidence)`, `hid_find_field(Azimuth)`, `hid_find_field(Width)`, `hid_find_field(Height)`;
+  - store field pointers in `ptp_device_t`
 - [ ] `ptp_parse_report(dev, buf, len)`: read `Contact Count`; for each contact (0..count-1): extract all per-contact fields via `hid_get_field_value()`; populate `touch_contact_t { id, tip, x, y, confidence, azimuth, width_mm, height_mm }`
 - [ ] `ptp_device_t { touch_contact_t contacts[10]; uint8_t contact_count; bool btn_left, btn_right, btn_middle; uint64_t timestamp_ns; }` -- updated on each report
 - [ ] After parsing: call `touchpad_gesture_process(&ptp_dev)` (§8) and `mouse_driver_handle_ptp(&ptp_dev)` (absolute position tracking)
@@ -169,7 +174,8 @@ Register device-specific probe functions for ELAN (`ELAN1000`–`ELAN9008`) and 
 > ELAN wake-up: `i2c_write(addr, {0x00, 0x0B})` (wake command); wait 10 ms; then proceed with standard HoI2C init. ELAN ACPI HIDs: `ELAN1000`, `ELAN1200`, `ELAN1300`, `ELAN2000`, `ELAN9008` (non-exhaustive). Goodix GT9x: I2C address `0x14` (INT active low) or `0x5D` (INT active high, toggled by GPIO at boot); product ID at register `0x8140`; config checksum at `0x813C`.
 
 - [ ] ELAN probe: match ACPI HID prefix `"ELAN"` in `i2c_device_db[]`; issue wake-up `{0x00, 0x0B}`; wait 10 ms; then call `hoi2c_probe()` as normal HoI2C device; register in `i2c_device_probe_table[]`
-- [ ] Goodix probe: match ACPI HID `"GDIX"` or PCI equivalent; determine I2C address by toggling GPIO `INT` line high/low during probe; read product ID from register `0x8140`; read config length from `0x8143`; read full config from `0x8047..0x8047+len`
+- [ ] Goodix probe: match ACPI HID `"GDIX"` or PCI equivalent; determine I2C address by toggling GPIO `INT` line high/low during probe; read product ID from register `0x8140`; read config length from `0x8143`; read full config from
+  - `0x8047..0x8047+len`
 - [ ] Goodix firmware check: compute XOR checksum of config bytes; compare to `config[len-1]`; if mismatch, write corrected config + checksum; trigger soft reset (`0x8040 = 0x02`)
 - [ ] Goodix report read: interrupt-driven; read from register `0x814E` (status); if `status & 0x80` (buffer ready): read `status & 0x0F` contacts from `0x8150` (6 bytes per contact: x_lo, x_hi, y_lo, y_hi, size, reserved); clear status register
 - [ ] Goodix contacts → `touch_contact_t[]` → `touchpad_gesture_process()` (§8); Goodix does not produce a HID report descriptor -- hard-code field layout
@@ -186,7 +192,8 @@ Recognise two-finger scroll, pinch-to-zoom, three-finger swipe, tap-to-click, tw
 > All gesture parameters are loaded from Registry at probe and hot-reloaded on `WM_SETTINGS_CHANGED`. Default values in parentheses. Gesture decisions run entirely within the kernel on each report interrupt -- no user-space daemon latency.
 
 - [ ] `gesture_state_t { uint8_t n_contacts; uint64_t contact_start_ns[10]; float start_x[10], start_y[10]; gesture_phase_t phase; }` -- maintained across reports
-- [ ] **Two-finger scroll**: 2 contacts moving with `|Δy| > |Δx|` (vertical) or vice versa → `MOUSE_WHEEL(delta)` or `MOUSE_HWHEEL(delta)`; speed = distance / time; natural scroll direction from `HKLM\...\NaturalScroll` (default true); scroll speed multiplier from `ScrollSpeed` (1–10, default 5)
+- [ ] **Two-finger scroll**: 2 contacts moving with `|Δy| > |Δx|` (vertical) or vice versa → `MOUSE_WHEEL(delta)` or `MOUSE_HWHEEL(delta)`; speed = distance / time; natural scroll direction from `HKLM\...\NaturalScroll` (default true);
+  - scroll speed multiplier from `ScrollSpeed` (1–10, default 5)
 - [ ] **Pinch-to-zoom**: 2 contacts, inter-contact distance changing > 20 px threshold → `WM_GESTURE_ZOOM(scale_factor)` where `scale = current_dist / start_dist`; enabled via `PinchZoom` (default true)
 - [ ] **Three-finger swipe**: 3 contacts all moving > 30 px in same direction within 300 ms → `WM_GESTURE_SWIPE(direction)`: LEFT=back, RIGHT=forward, UP=task view, DOWN=show desktop; enabled via `ThreeFingerSwipe` (default true)
 - [ ] **Tap-to-click**: 1 contact lifts within 100 ms + position delta < 5 px → synthesise left click (`WM_LBUTTONDOWN`/`UP`); two-finger tap within 100 ms → right click; enabled via `TapToClick` (default true)
@@ -207,7 +214,8 @@ Extend `mouse.cpl` with a "Touchpad" settings tab: enable/disable toggle, tap-to
 > → XREF: `09-desktop-shell` domain -- `mouse.cpl` is a control-panel applet opened from the Settings app or Start Menu; it is a compositor-managed window. The "Touchpad" tab appears only if `ptp_device_t` or `synaptics_active` is true at runtime; hidden on desktops with no touchpad detected.
 
 - [ ] Touchpad tab added to `mouse.cpl` window (tab control, only shown if touchpad detected)
-- [ ] Controls: enable/disable toggle (`TouchpadEnabled`), tap-to-click checkbox (`TapToClick`), scroll direction radio (`NaturalScroll`), scroll speed slider 1–10 (`ScrollSpeed`), two-finger scroll checkbox (`TwoFingerScroll`), three-finger gestures checkbox (`ThreeFingerSwipe`), pinch-zoom checkbox (`PinchZoom`), palm rejection slider 10–40 mm (`PalmRejectWidth`)
+- [ ] Controls: enable/disable toggle (`TouchpadEnabled`), tap-to-click checkbox (`TapToClick`), scroll direction radio (`NaturalScroll`), scroll speed slider 1–10 (`ScrollSpeed`), two-finger scroll checkbox (`TwoFingerScroll`),
+  - three-finger gestures checkbox (`ThreeFingerSwipe`), pinch-zoom checkbox (`PinchZoom`), palm rejection slider 10–40 mm (`PalmRejectWidth`)
 - [ ] On any control change: write to `HKLM\SYSTEM\Input\Touchpad\<key>` (`REG_DWORD`); set `g_gesture_config_dirty = 1` so gesture engine hot-reloads on next report interrupt
 - [ ] Live preview: a touchpad diagram shows active contact positions updating in real-time (reads `ptp_device_t.contacts[]`); refreshed every 33 ms (30 Hz)
 - [ ] "Reset to defaults" button: restore all Registry keys to documented defaults
@@ -221,7 +229,8 @@ Print connected input devices and detailed touchpad diagnostics from the shell. 
 
 - [ ] `xinput list`: print one line per input device: `⎜ ↳ Precision Touchpad  id=2 [slave pointer (3)]` (Linux `xinput list` format); includes keyboard, mouse, touchpad; device IDs from `input_device_db[]`
 - [ ] `xinput list-props <id>`: print all input device properties (e.g., `libinput Tapping Enabled (280): 1`); map FarfaOS 64 Registry keys to libinput-style property names for script compatibility
-- [ ] `touchpad-info`: print: model name/ACPI HID string, firmware version (from Goodix `0x8140` or ELAN version register), max contacts, physical dimensions (mm), current Registry settings (all `HKLM\SYSTEM\Input\Touchpad\*`), Synaptics vs I2C active path
+- [ ] `touchpad-info`: print: model name/ACPI HID string, firmware version (from Goodix `0x8140` or ELAN version register), max contacts, physical dimensions (mm), current Registry settings (all `HKLM\SYSTEM\Input\Touchpad\*`), Synaptics vs
+  - I2C active path
 - [ ] `touchpad-info --contacts`: enter live contact-display mode (ncurses-style); refresh at 30 Hz; print `Contact 0: x=%d y=%d tip=%d width=%.1fmm` per active contact; Ctrl+C to exit
 - [ ] Register both commands in `src/shell/shell.c` dispatch table
 - [ ] Commit: `"shell: xinput list + touchpad-info -- device list, properties, live contact display"`

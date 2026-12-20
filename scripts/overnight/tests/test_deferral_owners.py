@@ -105,3 +105,59 @@ def test_the_baseline_passes_old_debt_takes_no_new_and_only_shrinks(tree, capsys
     (tree.root / ".git/HEAD").write_text("broken\n")
     with pytest.raises(subprocess.CalledProcessError):
         own.main(run)                                      # no comparison is no verdict
+
+
+def _git(root, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-C", str(root), *args],
+                   check=True, capture_output=True, timeout=30)
+
+
+def _commit(tree, *firsts):
+    """Baseline = the keys of `firsts`, committed with the tree that carries them."""
+    keys = [k for k, *_, text in own.unowned(tree.root) if text in firsts]
+    (tree.root / own.BASELINE).write_text("# c\n" + "".join(f"{k} x\n" for k in keys))
+    _git(tree.root, "init", "-q")
+    _git(tree.root, "add", "-A")
+    _git(tree.root, "commit", "-qm", "one")
+    return ["--root", str(tree.root)]
+
+
+def _rekey(tree, *firsts):
+    """Baseline rewritten to the current keys of `firsts` (the tree itself is not committed)."""
+    keys = [k for k, *_, text in own.unowned(tree.root) if text in firsts]
+    (tree.root / own.BASELINE).write_text("# c\n" + "".join(f"{k} x\n" for k in keys))
+
+
+def test_a_shortened_first_line_is_a_rename_not_new_debt(tree, capsys):
+    tree.closed("- [/] load the saved settings at boot")
+    run = _commit(tree, "load the saved settings at boot")
+    assert own.main(run) == 0
+    tree.closed("- [/] load the saved\n  - settings at boot")   # the tail moved into a continuation bullet
+    _rekey(tree, "load the saved")
+    assert own.main(run) == 0 and "only shrinks" not in capsys.readouterr().out
+    _git(tree.root, "add", "-A")
+    assert own.main([*run, "--staged"]) == 0                       # and the commit itself passes
+
+
+def test_a_new_label_is_still_new_debt(tree, capsys):
+    tree.closed("- [/] load the saved settings at boot")
+    run = _commit(tree, "load the saved settings at boot")
+    tree.closed("- [/] frobnicate the wuzzle")
+    _rekey(tree, "frobnicate the wuzzle")
+    assert own.main(run) == 1 and "only shrinks" in capsys.readouterr().out
+
+
+def test_one_old_entry_proves_one_rename(tree, capsys):
+    tree.closed("- [/] load the saved settings at boot")
+    run = _commit(tree, "load the saved settings at boot")
+    tree.closed("- [/] load the saved\n  - settings at boot\n- [/] load the\n  - saved settings at boot now")
+    _rekey(tree, "load the saved", "load the")
+    assert own.main(run) == 1 and "only shrinks" in capsys.readouterr().out
+
+
+def test_a_rename_into_another_section_is_not_a_rename(tree, capsys):
+    tree.closed("- [/] load the saved settings at boot")
+    run = _commit(tree, "load the saved settings at boot")
+    tree.write("TODO-01-x.md", {1: ("x", "- [x] done", STAMPS), 4: ("x", "- [/] load the saved", STAMPS)})
+    _rekey(tree, "load the saved")
+    assert own.main(run) == 1 and "only shrinks" in capsys.readouterr().out

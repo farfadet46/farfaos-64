@@ -167,8 +167,10 @@ Verify the desktop actually rendered after boot: not a black screen or crash.
 
 Simulate keyboard and mouse events from kernel test code or QEMU monitor.
 
-- [x] Kernel-side: `test_inject_keypress(uint8_t scancode)` in `src/kernel/test/test_desktop.c` -- pass-through to the existing `keyboard_inject_scancode()` primitive (`src/kernel/drivers/keyboard.c:318`); paired with a new `keyboard_reset_state()` driver helper that clears modifier latches + E0 prefix between tests
-- [x] Kernel-side: `test_inject_mouse_click(int32_t x, int32_t y, uint8_t button)` plus split `test_inject_mouse_press()` / `test_inject_mouse_release()` primitives for callers that need to observe the press edge (e.g., WM-delivery tests); wraps `mouse_inject_state()` (`src/kernel/drivers/mouse.c:300`) which already clamps out-of-bounds coordinates
+- [x] Kernel-side: `test_inject_keypress(uint8_t scancode)` in `src/kernel/test/test_desktop.c` -- pass-through to the existing `keyboard_inject_scancode()` primitive (`src/kernel/drivers/keyboard.c:318`); paired with a new
+  - `keyboard_reset_state()` driver helper that clears modifier latches + E0 prefix between tests
+- [x] Kernel-side: `test_inject_mouse_click(int32_t x, int32_t y, uint8_t button)` plus split `test_inject_mouse_press()` / `test_inject_mouse_release()` primitives for callers that need to observe the press edge (e.g., WM-delivery tests);
+  - wraps `mouse_inject_state()` (`src/kernel/drivers/mouse.c:300`) which already clamps out-of-bounds coordinates
 - [x] QEMU-side: `sendkey` monitor command for keyboard, `mouse_move` / `mouse_button` for mouse; exposed via `scripts/qemu-input.sh` sending HMP commands through the same telnet channel used by `scripts/qemu-screenshot.sh`
 - [x] Script wrapper: `scripts/qemu-input.sh sendkey ret` sends Enter via monitor; also supports `mouse_move`, `mouse_button`, and `sendstring` (chains per-char `sendkey` calls for ASCII literals)
 - [x] Commit: `"test: input event injection; simulate keyboard and mouse from tests"`
@@ -193,11 +195,14 @@ Simulate keyboard and mouse events from kernel test code or QEMU monitor.
 
 Verify the terminal window displays correct text after commands.
 
-- [x] Kernel-side `terminal_get_buffer(char *dest, int cap)` in `src/desktop/terminal.c` -- row-major flat copy of `term_cells[TERM_ROWS][TERM_COLS]` into a caller buffer; returns bytes copied, 0 when the terminal is not open, -1 on NULL / too-small dest. No null terminator; callers use explicit lengths.
+- [x] Kernel-side `terminal_get_buffer(char *dest, int cap)` in `src/desktop/terminal.c` -- row-major flat copy of `term_cells[TERM_ROWS][TERM_COLS]` into a caller buffer; returns bytes copied, 0 when the terminal is not open, -1 on NULL /
+  - too-small dest. No null terminator; callers use explicit lengths.
 - [x] Kernel-side `terminal_buffer_contains(const char *needle)` -- O(n*m) substring search across the flat grid that ignores row boundaries, matching how the rendered terminal reads to a human. Guards NULL / empty / oversized needles.
-- [x] Test-only seam: `terminal_test_force_open()` / `terminal_test_force_close()` gated by `KERNEL_TESTS` so kernel tests (which run in Phase 3 before `boot_desktop.c` creates the WM window) can exercise the introspection success paths against a real `term_cells` grid. Host is set to a sentinel >= 0 so `terminal_is_open()` returns true without calling `wm_create_window`.
+- [x] Test-only seam: `terminal_test_force_open()` / `terminal_test_force_close()` gated by `KERNEL_TESTS` so kernel tests (which run in Phase 3 before `boot_desktop.c` creates the WM window) can exercise the introspection success paths
+  - against a real `term_cells` grid. Host is set to a sentinel >= 0 so `terminal_is_open()` returns true without calling `wm_create_window`.
 - [x] OCR path explicitly rejected: kernel-side buffer readback is cheaper, deterministic, font-independent, and survives future font/theme swaps. `## 9. Perceptual Diff` still owns pixel-level content checks.
-- [x] `test_desktop.c` coverage: 4 new suites (`terminal_get_buffer_when_closed`, `terminal_get_buffer_null_or_small`, `terminal_buffer_contains_guards`, `terminal_dir_roundtrip_synthesized`). The roundtrip case synthesizes a cmd.exe prompt + echoed `dir` + file list via `terminal_puts`, then asserts `terminal_get_buffer()` copies the full grid and `terminal_buffer_contains()` finds `C:\>`, `dir`, and `hello.txt` while rejecting an absent needle.
+- [x] `test_desktop.c` coverage: 4 new suites (`terminal_get_buffer_when_closed`, `terminal_get_buffer_null_or_small`, `terminal_buffer_contains_guards`, `terminal_dir_roundtrip_synthesized`). The roundtrip case synthesizes a cmd.exe prompt
+  - + echoed `dir` + file list via `terminal_puts`, then asserts `terminal_get_buffer()` copies the full grid and `terminal_buffer_contains()` finds `C:\>`, `dir`, and `hello.txt` while rejecting an absent needle.
 - [x] Commit: `"test: terminal output verification; inject command, verify response"`
 
 **Test checkpoint:** Inject `dir` command; `terminal_get_buffer()` contains the `C:\>` prompt string AND at least one directory entry from `C:\` within 500 ms.
@@ -221,9 +226,12 @@ Verify the terminal window displays correct text after commands.
 Compare current screenshots against known-good reference images.
 
 - [x] Reference screenshots live in `tests/references/` (PNG, naming convention `<scenario>-<resolution>.png`) with a `README.md` that documents the capture recipe (`run-qemu --monitor` + `qemu-screenshot.sh`) and the update protocol.
-- [x] `scripts/compare-screenshot.sh <reference.png> <current.png> [diff.png] [--threshold N] [--fuzz N]` -- ImageMagick `compare -metric AE -fuzz <pct>%` across both inputs, emits a diff image highlighting changed pixels, prints percent-identical to 2 decimal places.
-- [x] Tolerance is configurable: default `--threshold 95` (allow up to 5% different pixels) + `--fuzz 2` (per-channel anti-alias budget). Both percentages are validated against a strict `^[0-9]+(\.[0-9]+)?$` regex and range-checked to `[0, 100]` so `.`, `1.2.3`, or `150` are rejected with exit 1 before hitting ImageMagick.
-- [x] Diff image output: `compare` always writes the diff (all-white on a perfect match, red overlay elsewhere). Written atomically via a `.tmp.$$` path + `mv -f` and a cleanup trap so a stale diff never survives a failed run. A pre-run `rm -f` removes any previous artifact before compare starts.
+- [x] `scripts/compare-screenshot.sh <reference.png> <current.png> [diff.png] [--threshold N] [--fuzz N]` -- ImageMagick `compare -metric AE -fuzz <pct>%` across both inputs, emits a diff image highlighting changed pixels, prints
+  - percent-identical to 2 decimal places.
+- [x] Tolerance is configurable: default `--threshold 95` (allow up to 5% different pixels) + `--fuzz 2` (per-channel anti-alias budget). Both percentages are validated against a strict `^[0-9]+(\.[0-9]+)?$` regex and range-checked to
+  - `[0, 100]` so `.`, `1.2.3`, or `150` are rejected with exit 1 before hitting ImageMagick.
+- [x] Diff image output: `compare` always writes the diff (all-white on a perfect match, red overlay elsewhere). Written atomically via a `.tmp.$$` path + `mv -f` and a cleanup trap so a stale diff never survives a failed run. A pre-run
+  - `rm -f` removes any previous artifact before compare starts.
 - [x] Pass format: `"Visual match: <pct>% identical (threshold: <T>%)"` on stdout, exit 0.
 - [x] Fail format: `"Visual MISMATCH: <pct>% identical (expected <T>%+) -- diff: <path>"` on stderr, exit 5; the diff image path echoed is always the current run's output (atomic rename guarantees it).
 - [x] Five-level exit code surface: 0 pass, 1 tooling/bad args, 2 missing input, 3 dimension mismatch, 4 compare/decode failure, 5 visual regression. Documented in the script header; lets CI distinguish "script broken" from "screenshot regressed".
@@ -249,16 +257,21 @@ Compare current screenshots against known-good reference images.
 
 Run desktop tests in CI and catch visual regressions.
 
-- [x] `.github/workflows/visual-regression.yml` -- new GHA workflow: caches LLVM, installs deps (ImageMagick + netcat alongside the build set), builds OS, runs `scripts/test-visual-regression.sh --accel tcg`, uploads diff artifacts on failure. Boots QEMU with `-display none` via the delegated `scripts/test-desktop.sh` call.
+- [x] `.github/workflows/visual-regression.yml` -- new GHA workflow: caches LLVM, installs deps (ImageMagick + netcat alongside the build set), builds OS, runs `scripts/test-visual-regression.sh --accel tcg`, uploads diff artifacts on
+  - failure. Boots QEMU with `-display none` via the delegated `scripts/test-desktop.sh` call.
 - [x] Capture after DESKTOP_READY: reuses `scripts/test-desktop.sh` for the boot + first-paint wait + `screendump` via HMP monitor, then copies `build/desktop-smoke.png` into `build/visual-<scenario>.png` for the comparison step.
 - [x] Compare against stored reference images via `scripts/compare-screenshot.sh` (§6) at the default 95% threshold / 2% fuzz.
 - [x] Upload diff images as artifacts on failure: `build/visual-*.png`, `build/visual-*.diff.png`, `build/desktop-smoke.png`, and the serial log tail; 7-day retention.
 - [x] Step summary: `scripts/test-visual-regression.sh` writes the markdown block (`### UI Tests: N/M visual checks passed ✅` plus a per-scenario table) to `$GITHUB_STEP_SUMMARY` when GHA sets it, and to stdout otherwise.
-- [x] `make update-ui-refs` captures new baselines by running the runner with `--update-refs`, which copies each `build/visual-<scenario>.png` into `tests/references/<scenario>-<WxH>.png`. `workflow_dispatch` with `update_refs=true` runs the same path in CI and uploads the fresh reference set as an artifact for review (NOT auto-committed).
+- [x] `make update-ui-refs` captures new baselines by running the runner with `--update-refs`, which copies each `build/visual-<scenario>.png` into `tests/references/<scenario>-<WxH>.png`. `workflow_dispatch` with `update_refs=true` runs
+  - the same path in CI and uploads the fresh reference set as an artifact for review (NOT auto-committed).
 - [x] `make test-visual` shortcut for the local run; both targets are listed in `.PHONY`.
-- [x] Four-level exit code surface documented in the runner header: 0 pass (or advisory pristine state), 2 capture/boot failure, 3 product regression, 4 harness/compare internal error. Compare-internal failures (dim mismatch, decode error) are tracked separately from true mismatches so the workflow surfaces "harness broken" vs "screenshot regressed" as distinct states. Codex [H] adversarial review.
-- [x] Pristine baseline-set handling: when `tests/references/` has no PNG for the expected `<scenario>-<WxH>.png`, the job exits 0 AND emits a `::warning title=Visual regression gate advisory::` annotation so the Checks tab surfaces that gating is off until a maintainer seeds the set. Codex [M].
-- [x] Concurrency group keyed by event name AND ref so a manual `update_refs=true` dispatch on `main` does not cancel the regular push/PR validation on the same ref; `cancel-in-progress` stays true for push/PR but false for `workflow_dispatch`. Codex [M].
+- [x] Four-level exit code surface documented in the runner header: 0 pass (or advisory pristine state), 2 capture/boot failure, 3 product regression, 4 harness/compare internal error. Compare-internal failures (dim mismatch, decode error)
+  - are tracked separately from true mismatches so the workflow surfaces "harness broken" vs "screenshot regressed" as distinct states. Codex [H] adversarial review.
+- [x] Pristine baseline-set handling: when `tests/references/` has no PNG for the expected `<scenario>-<WxH>.png`, the job exits 0 AND emits a `::warning title=Visual regression gate advisory::` annotation so the Checks tab surfaces that
+  - gating is off until a maintainer seeds the set. Codex [M].
+- [x] Concurrency group keyed by event name AND ref so a manual `update_refs=true` dispatch on `main` does not cancel the regular push/PR validation on the same ref; `cancel-in-progress` stays true for push/PR but false for
+  - `workflow_dispatch`. Codex [M].
 - [x] Commit: `"ci: visual regression testing; screenshot comparison in GitHub Actions"`
 
 **Test checkpoint:** Intentional compositor diff in a PR triggers visual-regression job; job exits non-zero, uploads diff PNG, step summary shows `MISMATCH`. Clean PR (no compositor changes) exits zero with `### UI Tests: N/N visual checks passed`.
@@ -288,10 +301,13 @@ Verify WM state without screenshots -- pure data inspection.
 - [x] `wm_get_focused_window()` -- returns the focused handle, or -1 when no window has focus OR when `focused_window` points to an inactive slot (stale-focus guard).
 - [x] `wm_get_window_rect(handle, *x, *y, *w, *h)` -- fills out-params with outer position + client-area size; returns 0 on success, -1 on oob / inactive handle, -2 on any NULL out-pointer.
 - [x] Alt+F4 close path: keyboard driver traps `alt_held && scancode == SC_F4` in BOTH the real IRQ path (`keyboard_irq_callback`) and the inject path (`keyboard_inject_scancode`), and calls `wm_close_focused_window()`.
-- [x] Deferred-close queue: `wm_close_focused_window()` only ENQUEUES the focused handle into a `volatile int pending_close_handle` slot; actual `wm_destroy_window()` (which calls `pmm_free_pages`) runs from thread context via `wm_process_pending_closes()`. This keeps PMM mutation and compositor traversal out of IRQ-preemption races. Codex [H] adversarial review required this refactor.
+- [x] Deferred-close queue: `wm_close_focused_window()` only ENQUEUES the focused handle into a `volatile int pending_close_handle` slot; actual `wm_destroy_window()` (which calls `pmm_free_pages`) runs from thread context via
+  - `wm_process_pending_closes()`. This keeps PMM mutation and compositor traversal out of IRQ-preemption races. Codex [H] adversarial review required this refactor.
 - [x] Compositor integration: `src/kernel/main/compositor.c` calls `wm_process_pending_closes()` once per frame under `scheduler_disable()`, before `wm_composite()`, so Alt+F4 user-visible latency stays within one frame.
-- [x] Test seams (KERNEL_TESTS-gated): `wm_test_reset()`, `wm_test_install_window(x, y, w, h)`, `wm_test_set_focused(handle)`. Let kernel tests exercise the introspection + Alt+F4 paths without `wm_init()` or `wm_create_window()` (which need framebuffer allocation and run after `boot_tests_run()` in Phase 3).
-- [x] Kernel-side tests: 4 new `TEST_CAT_DESKTOP` suites covering count, focus (including stale-focus cleanup after `wm_destroy_window`), rect roundtrip + NULL / oob / inactive guards, and Alt+F4 enqueue + deferred drain including F4-without-Alt and Alt+F4-with-no-focus edge cases.
+- [x] Test seams (KERNEL_TESTS-gated): `wm_test_reset()`, `wm_test_install_window(x, y, w, h)`, `wm_test_set_focused(handle)`. Let kernel tests exercise the introspection + Alt+F4 paths without `wm_init()` or `wm_create_window()`
+  - (which need framebuffer allocation and run after `boot_tests_run()` in Phase 3).
+- [x] Kernel-side tests: 4 new `TEST_CAT_DESKTOP` suites covering count, focus (including stale-focus cleanup after `wm_destroy_window`), rect roundtrip + NULL / oob / inactive guards, and Alt+F4 enqueue + deferred drain including
+  - F4-without-Alt and Alt+F4-with-no-focus edge cases.
 - [x] Commit: `"test: WM state verification; window count, focus, rect inspection"`
 
 **Test checkpoint:** After boot: `wm_get_window_count() == 2`, `wm_get_focused_window()` returns the terminal handle, `wm_get_window_rect(terminal)` and `wm_get_window_rect(gallery)` both return non-zero width and height. Inject Alt+F4; within 200 ms `wm_get_window_count() == 1`.
@@ -316,16 +332,27 @@ Upgrades §6 beyond flat pixel-percent: adds SSIM / SSIMULACRA2 perceptual diff 
 > [!TIP]
 > Win11 has no in-box perceptual diff (WACK compares binaries, not pixels). Linux has openQA needles but they ship as an external SUSE tool. Owning a structured + perceptual diff in the OS tree means every compositor change gets a rigorous visual gate without a third-party service.
 
-- [x] Perceptual diff backend: SSIM via `skimage.metrics.structural_similarity` is the default; SSIMULACRA2 available via the external `ssimulacra2` binary (build from libjxl); raw pixel-percent retained as `--mode pixel` for the simple section 6 callers.
-- [x] `scripts/compare-screenshot.sh --mode pixel|ssim|ssimulacra2 --threshold N reference.png current.png` -- pixel stays on the bash / ImageMagick path (backwards-compatible with section 6); non-pixel modes `exec` into the new `scripts/needle-compare.py` helper. Pixel mode with `--needle` also forwards to Python so the region-aware comparator is reachable from either mode knob.
-- [x] Needle schema v1: JSON sidecar `<reference>.needle.json` with `{version, regions[{name, x, y, w, h, tolerance, ocr?}]}`. Strict schema validation: top-level must be an object, `version == 1`, non-empty `regions` array, each region must be an object with non-negative `x/y` + positive `w/h` ints, `tolerance in {strict, relaxed, ignored}`, optional `name` / `ocr` strings. Every violation routes through `die(4, ...)` so malformed needles never escape the documented exit-code contract. Codex [M] review.
-- [x] Per-region tolerance: `strict` = pixel-exact (SSIM >= 0.99 in SSIM mode), `relaxed` = uses the caller's `--threshold` / `--fuzz`, `ignored` = skip comparison (rendered as gray overlay in the diff image so humans can confirm the exclude zone landed correctly).
-- [x] Region OCR assertion via `tesseract` (`--psm 6 -l eng`): crop the region, run OCR, require the needle's `ocr` string to appear in the recognized text after whitespace normalization. `--allow-missing-ocr` soft-skips when tesseract is absent; otherwise a missing binary is a hard `die(4)` so CI regressions are visible.
-- [x] Host toolchain: `python3-pil` + `python3-numpy` + `python3-skimage` (SSIM) + `tesseract-ocr` (OCR) + `imagemagick` added to `.github/workflows/visual-regression.yml`. SSIMULACRA2 binary stays optional; absent -> graceful `die(4)` with install pointer.
-- [x] Tiny-region SSIM crash guard: crops smaller than 7x7 previously raised `ValueError` from scikit-image (`win_size exceeds image extent`) and aborted the whole run. `ssim_score()` now picks the largest odd `win_size <= min(w, h)` so a thin 3x10 needle region works; crops < 2x2 fail cleanly via `die(4)`. Codex [H] review.
-- [x] Region-result bookkeeping: the previous slice-assign tidy-dance at the end of the per-region loop caused exponential list growth (`a -> 1, b -> 2, c -> 4, d -> 8 entries`). Replaced with a single `regions_result.append(...)` per region. Codex [H] review. 200-region needle runs in 0.13 s.
-- [x] Reference + needle documentation: `tests/references/README.md` adds the schema v1 spec, invocation examples, tolerance semantics, and regeneration protocol. `make update-ui-refs` still captures PNGs only (needle JSON is a reviewed, hand-tuned artifact; auto-generating skeletons from one capture would embed resolution-specific hacks into tracked files).
-- [x] Atomic diff image: `write_diff()` writes to `<out>.tmp.$$` and `os.replace()`s into the final path with explicit `format="PNG"` so Pillow doesn't barf on the temp-suffix. Diff overlay draws green outlines around passed regions, red around failed / OCR-failed regions, and gray fills on ignored regions.
+- [x] Perceptual diff backend: SSIM via `skimage.metrics.structural_similarity` is the default; SSIMULACRA2 available via the external `ssimulacra2` binary (build from libjxl); raw pixel-percent retained as `--mode pixel` for the simple
+  - section 6 callers.
+- [x] `scripts/compare-screenshot.sh --mode pixel|ssim|ssimulacra2 --threshold N reference.png current.png` -- pixel stays on the bash / ImageMagick path (backwards-compatible with section 6); non-pixel modes `exec` into the new
+  - `scripts/needle-compare.py` helper. Pixel mode with `--needle` also forwards to Python so the region-aware comparator is reachable from either mode knob.
+- [x] Needle schema v1: JSON sidecar `<reference>.needle.json` with `{version, regions[{name, x, y, w, h, tolerance, ocr?}]}`. Strict schema validation: top-level must be an object, `version == 1`, non-empty `regions` array, each region
+  - must be an object with non-negative `x/y` + positive `w/h` ints, `tolerance in {strict, relaxed, ignored}`, optional `name` / `ocr` strings. Every violation routes through `die(4, ...)` so malformed needles never escape the documented
+  - exit-code contract. Codex [M] review.
+- [x] Per-region tolerance: `strict` = pixel-exact (SSIM >= 0.99 in SSIM mode), `relaxed` = uses the caller's `--threshold` / `--fuzz`, `ignored` = skip comparison
+  - (rendered as gray overlay in the diff image so humans can confirm the exclude zone landed correctly).
+- [x] Region OCR assertion via `tesseract` (`--psm 6 -l eng`): crop the region, run OCR, require the needle's `ocr` string to appear in the recognized text after whitespace normalization. `--allow-missing-ocr` soft-skips when tesseract is
+  - absent; otherwise a missing binary is a hard `die(4)` so CI regressions are visible.
+- [x] Host toolchain: `python3-pil` + `python3-numpy` + `python3-skimage` (SSIM) + `tesseract-ocr` (OCR) + `imagemagick` added to `.github/workflows/visual-regression.yml`. SSIMULACRA2 binary stays optional; absent -> graceful `die(4)` with
+  - install pointer.
+- [x] Tiny-region SSIM crash guard: crops smaller than 7x7 previously raised `ValueError` from scikit-image (`win_size exceeds image extent`) and aborted the whole run. `ssim_score()` now picks the largest odd `win_size <= min(w, h)` so a
+  - thin 3x10 needle region works; crops < 2x2 fail cleanly via `die(4)`. Codex [H] review.
+- [x] Region-result bookkeeping: the previous slice-assign tidy-dance at the end of the per-region loop caused exponential list growth (`a -> 1, b -> 2, c -> 4, d -> 8 entries`). Replaced with a single `regions_result.append(...)` per
+  - region. Codex [H] review. 200-region needle runs in 0.13 s.
+- [x] Reference + needle documentation: `tests/references/README.md` adds the schema v1 spec, invocation examples, tolerance semantics, and regeneration protocol. `make update-ui-refs` still captures PNGs only
+  - (needle JSON is a reviewed, hand-tuned artifact; auto-generating skeletons from one capture would embed resolution-specific hacks into tracked files).
+- [x] Atomic diff image: `write_diff()` writes to `<out>.tmp.$$` and `os.replace()`s into the final path with explicit `format="PNG"` so Pillow doesn't barf on the temp-suffix. Diff overlay draws green outlines around passed regions, red
+  - around failed / OCR-failed regions, and gray fills on ignored regions.
 - [x] Commit: `"test: perceptual diff + structured needles (SSIM, exclude regions, OCR)"`
 
 **Test checkpoint:** Shift wallpaper hue by 5 percent: raw pixel-percent at 95 percent threshold passes (false negative), SSIM catches the structural change. Mark clock region as exclude-zone: two consecutive-second captures still compare equal. Region OCR asserts `C:\>` prompt string present in the cropped terminal region.
@@ -348,11 +375,16 @@ Upgrades §6 beyond flat pixel-percent: adds SSIM / SSIMULACRA2 perceptual diff 
 
 Parity for Win11 `DwmGetCompositionTimingInfo` and Linux Wayland `presentation-time` protocol. Exposes compositor frame counters and per-frame VSYNC / present timestamps so tests can assert "zero dropped frames during animation X."
 
-- [x] Kernel type `struct wm_frame_stats` in `include/desktop/wm.h` with the six uint64 fields (`frames_presented`, `frames_queued`, `frames_late`, `frames_dropped`, `last_vsync_qpc`, `last_present_qpc`). Timestamp unit is `mono_ns()` nanoseconds since boot (the `_qpc` suffix is a Win32-terminology nod, not a raw PIT/TSC count).
-- [x] `wm_get_frame_stats(struct wm_frame_stats *out)` -- seqlock-protected snapshot: readers loop until they observe a stable even sequence number on both sides of the copy, so a concurrent compositor update never returns a torn mix of old + new fields. NULL out-pointer is a safe no-op.
-- [x] Counter-bump API: `wm_frame_stats_on_mark_dirty(was_already_dirty)` bumps `frames_queued`, and `frames_dropped` on coalesce. `wm_frame_stats_on_present(vsync_ns, present_ns)` bumps `frames_presented`, records `last_vsync_qpc` / `last_present_qpc`, and bumps `frames_late` when the elapsed budget exceeds `WM_FRAME_BUDGET_NS` (16.67 ms / 60 Hz).
-- [x] Compositor wiring in `src/kernel/main/compositor.c`: stamps `vsync_ns = mono_ns()` at frame start; calls `wm_frame_stats_on_present(vsync_ns, mono_ns())` after `fb_swap()` (or the partial-drag swap path). `wm_mark_dirty()` inside the compositor loop replaced with new silent `wm_mark_dirty_internal()` so compositor-internal reinvalidation (after `wm_process_pending_closes()`) does not inflate the external queued-frame counter.
-- [x] ETW event `WM_FRAME_PRESENTED` (`ETW_EVT_WM_FRAME_PRESENTED = 0x1001` in `include/kernel/etw.h`) emitted from `wm_frame_stats_on_present()`. New `etw_emit_kernel_event(event_id, level, payload, size)` helper walks `ETW_MAX_SESSIONS` under `s_etw_lock` and writes the snapshot into every RUNNING session; no-op when none are running. `etw_emit_wm_frame_presented(stats)` is the thin wrapper.
+- [x] Kernel type `struct wm_frame_stats` in `include/desktop/wm.h` with the six uint64 fields (`frames_presented`, `frames_queued`, `frames_late`, `frames_dropped`, `last_vsync_qpc`, `last_present_qpc`). Timestamp unit is `mono_ns()`
+  - nanoseconds since boot (the `_qpc` suffix is a Win32-terminology nod, not a raw PIT/TSC count).
+- [x] `wm_get_frame_stats(struct wm_frame_stats *out)` -- seqlock-protected snapshot: readers loop until they observe a stable even sequence number on both sides of the copy, so a concurrent compositor update never returns a torn mix of old
+  - + new fields. NULL out-pointer is a safe no-op.
+- [x] Counter-bump API: `wm_frame_stats_on_mark_dirty(was_already_dirty)` bumps `frames_queued`, and `frames_dropped` on coalesce. `wm_frame_stats_on_present(vsync_ns, present_ns)` bumps `frames_presented`, records `last_vsync_qpc` /
+  - `last_present_qpc`, and bumps `frames_late` when the elapsed budget exceeds `WM_FRAME_BUDGET_NS` (16.67 ms / 60 Hz).
+- [x] Compositor wiring in `src/kernel/main/compositor.c`: stamps `vsync_ns = mono_ns()` at frame start; calls `wm_frame_stats_on_present(vsync_ns, mono_ns())` after `fb_swap()` (or the partial-drag swap path). `wm_mark_dirty()` inside the
+  - compositor loop replaced with new silent `wm_mark_dirty_internal()` so compositor-internal reinvalidation (after `wm_process_pending_closes()`) does not inflate the external queued-frame counter.
+- [x] ETW event `WM_FRAME_PRESENTED` (`ETW_EVT_WM_FRAME_PRESENTED = 0x1001` in `include/kernel/etw.h`) emitted from `wm_frame_stats_on_present()`. New `etw_emit_kernel_event(event_id, level, payload, size)` helper walks `ETW_MAX_SESSIONS`
+  - under `s_etw_lock` and writes the snapshot into every RUNNING session; no-op when none are running. `etw_emit_wm_frame_presented(stats)` is the thin wrapper.
 - [x] Namespace exposure `\\?\ObjectManager\FrameStats` read-only pseudo-file -- shipped `dfcac910` via [09-desktop-shell/TODO-14 §6](../09-desktop-shell/TODO-14-ob-namespace-info-files.md), not §15 as first routed.
   - Verified at source 2026-08-13: Ob driver in `src/kernel/ob/ob_info_file.c` (`ObpInfoFileType` + `ob_info_file_register/_open_handle/_read`); the `\ObjectManager` directory is created by `ob_ns_init` (`src/kernel/ob/ob_ns.c:538`).
   - `wm_framestats_register_info_file()` (`src/desktop/wm.c:594`) is called from `wm_init` (`src/desktop/wm.c:228`); coverage in `src/kernel/test/test_ob.c:2230+`.
@@ -384,13 +416,20 @@ Extends §4 from one-shot inject to full record + replay traces. Linux `libinput
 > [!TIP]
 > Deterministic regression: a recorded trace + §12 headless mode gives byte-identical replay across runs. Neither Win11 nor Linux ships this combination in-tree.
 
-- [x] Trace format: JSONL in-memory (kernel test phase has no filesystem); `{"ts_ns":N, "kind":"key|mouse|ime_compose|ime_commit", payload...}`. Keys: `scancode`/`codepoint` (key), `x`/`y`/`buttons` (mouse), `codepoint`/`candidate` (ime_compose), `utf8` (hex-encoded bytes, ime_commit). Freestanding JSON encoder + parser in `src/kernel/test/input_record.c`; no libc dependency.
+- [x] Trace format: JSONL in-memory (kernel test phase has no filesystem); `{"ts_ns":N, "kind":"key|mouse|ime_compose|ime_commit", payload...}`. Keys: `scancode`/`codepoint` (key), `x`/`y`/`buttons` (mouse), `codepoint`/`candidate`
+  - (ime_compose), `utf8` (hex-encoded bytes, ime_commit). Freestanding JSON encoder + parser in `src/kernel/test/input_record.c`; no libc dependency.
 - [x] Key events carry scancode AND resolved Unicode codepoint; IME events carry compose codepoint + candidate index + raw UTF-8 commit bytes (up to 4 bytes per commit).
-- [x] `input_record_begin(capacity)` / `input_record_stop()` / `input_record_release()`: tee mode via `input_record_key` / `input_record_mouse` / `input_record_ime_compose` / `input_record_ime_commit` writer entry points. Captures do NOT suppress delivery. Under `spin_lock_irqsave` so keyboard IRQ / compositor thread / test thread can all call writers concurrently without races.
-- [x] `input_replay_from_jsonl(jsonl, len, speed_num, speed_den)`: rational-fraction speed (no float lib in freestanding kernel). `0/1` = as-fast-as-possible; `1/1` = realtime; `1/2` = half speed. Drives `keyboard_inject_scancode()`, `mouse_inject_state()` (the existing primitive at `src/kernel/drivers/mouse.c:300` -- `mouse_event_inject()` in the TODO item naming is the `D10 T06 §6` anticipated rename and stays valid when that land), and `terminal_key_input()` for IME-commit UTF-8 bytes.
-- [x] Replay determinism + §12 headless mode: wall-clock replay spins on `mono_ns()` and is best-effort; deterministic byte-identical replay requires §12's virtual clock which is still `[ ]` in the Implementation Order. `speed_num=0` avoids the wall-clock sleep entirely.
-- [x] Sample traces: the in-memory capture + serialize-to-JSONL path IS the "sample trace" surface today. Committed `tests/traces/<name>.input.jsonl` sample files are deferred to §15 because the kernel test phase has no filesystem; the test-harness owner section will wire file I/O through the desktop-init late-phase harness (same owner as the cmd.exe roundtrip deferral from §5).
-- [x] Consumer of existing inject primitives: replay calls `keyboard_inject_scancode()` + `mouse_inject_state()` directly; no new inject primitive shipped here. When `D10 T06 §6` renames `mouse_inject_state` to `mouse_event_inject`, this section is a pure consumer and needs no code change.
+- [x] `input_record_begin(capacity)` / `input_record_stop()` / `input_record_release()`: tee mode via `input_record_key` / `input_record_mouse` / `input_record_ime_compose` / `input_record_ime_commit` writer entry points. Captures do NOT
+  - suppress delivery. Under `spin_lock_irqsave` so keyboard IRQ / compositor thread / test thread can all call writers concurrently without races.
+- [x] `input_replay_from_jsonl(jsonl, len, speed_num, speed_den)`: rational-fraction speed (no float lib in freestanding kernel). `0/1` = as-fast-as-possible; `1/1` = realtime; `1/2` = half speed. Drives `keyboard_inject_scancode()`,
+  - `mouse_inject_state()` (the existing primitive at `src/kernel/drivers/mouse.c:300` -- `mouse_event_inject()` in the TODO item naming is the `D10 T06 §6` anticipated rename and stays valid when that land), and `terminal_key_input()` for
+  - IME-commit UTF-8 bytes.
+- [x] Replay determinism + §12 headless mode: wall-clock replay spins on `mono_ns()` and is best-effort; deterministic byte-identical replay requires §12's virtual clock which is still `[ ]` in the Implementation Order. `speed_num=0`
+  - avoids the wall-clock sleep entirely.
+- [x] Sample traces: the in-memory capture + serialize-to-JSONL path IS the "sample trace" surface today. Committed `tests/traces/<name>.input.jsonl` sample files are deferred to §15 because the kernel test phase has no filesystem; the
+  - test-harness owner section will wire file I/O through the desktop-init late-phase harness (same owner as the cmd.exe roundtrip deferral from §5).
+- [x] Consumer of existing inject primitives: replay calls `keyboard_inject_scancode()` + `mouse_inject_state()` directly; no new inject primitive shipped here. When `D10 T06 §6` renames `mouse_inject_state` to `mouse_event_inject`, this
+  - section is a pure consumer and needs no code change.
 - [x] Commit: `"test: input record + replay with Unicode + IME composition"`
 
 **Test checkpoint:** Record 3-second shell session typing `dir<Enter>`; replay; `terminal_get_buffer()` contents match byte-for-byte. Record CJK via IME composition; replay; committed UTF-8 string matches original byte sequence.
@@ -417,13 +456,21 @@ Runs the compositor without a physical display and with a virtual clock the test
 > [!WARNING]
 > Headless mode disables real VSYNC and swap; do NOT use it for CPU / hardware-timing regression tests. Bare-metal platforms require real display; gate this mode to `boot.conf compositor=headless` and assert it is off on bare metal boot.
 
-- [x] `boot.conf` key `compositor=headless|normal` parsed by `src/boot/uefi/bootx64.c` `parse_conf_kv()`. Default 0 (normal) via bootloader zero-fill. New field at the next free slot in `struct boot_config` (kernel) + `boot_info_mirror.h` (bootloader); `_reserved[]` shrinks by 1 so the 512-byte struct size and all downstream static asserts stay intact.
-- [x] When headless: `compositor_run()` HLT-idles the BSP instead of running the input/composite/swap loop. Tests (or any external driver) advance frames via `compositor_step_frames(N)`. `fb_swap()` is skipped under headless so VRAM is never touched and a physical monitor would stay black.
-- [x] `compositor_step_frames(uint32_t n)` in `src/kernel/main/compositor.c` -- drives N iterations of {`wm_process_pending_closes`, `wm_mark_dirty_internal`, `wm_composite`, optional `fb_swap`, `wm_frame_stats_on_present(mono_ns, mono_ns)`}. Returns N (explicit return value so future "refuse a step because the WM is quiescing" logic lands as a counter-return, not a silent no-op).
-- [x] `compositor_set_test_seed(uint64_t)` + `compositor_get_test_seed()` store a deterministic seed in a `volatile uint64_t` slot for future animation / transition RNG. No compositor feature consumes the seed today; shipping the API ahead of the animation work unblocks §11 replay-determinism tooling committing to the contract.
-- [x] Kernel test driver: 4 new `TEST_CAT_DESKTOP` suites (`compositor_set_headless toggle`, `compositor_set_test_seed roundtrip`, `compositor_step_frames advances frame stats` including same-seed determinism + `step(0)` no-op, `boot_config.compositor field present`) exercise the API without needing the boot.conf path. Live boot-time `compositor=headless` ingestion is verified by the struct-drift static asserts + the field-present test.
-- [x] Replay from §11 uses frame-lock: `compositor_step_frames(N)` drives `wm_frame_stats_on_present` per iteration so an §11 replay that calls `step_frames(1)` between events advances the §10 `frames_presented` / `last_present_qpc` counters deterministically (one tick per step, no wall-clock variance).
-- [x] Headless refused on bare metal: `src/kernel/main/boot_desktop.c` checks `platform_get() == PLATFORM_BARE_METAL` when `config.compositor == 1`, emits a `klog(LOG_FATAL, "compositor", ...)` explaining the misconfig, and HLT-halts. Hypervisor platforms (QEMU/VBox/WHPX) pass through.
+- [x] `boot.conf` key `compositor=headless|normal` parsed by `src/boot/uefi/bootx64.c` `parse_conf_kv()`. Default 0 (normal) via bootloader zero-fill. New field at the next free slot in `struct boot_config` (kernel) + `boot_info_mirror.h`
+  - (bootloader); `_reserved[]` shrinks by 1 so the 512-byte struct size and all downstream static asserts stay intact.
+- [x] When headless: `compositor_run()` HLT-idles the BSP instead of running the input/composite/swap loop. Tests (or any external driver) advance frames via `compositor_step_frames(N)`. `fb_swap()` is skipped under headless so VRAM is
+  - never touched and a physical monitor would stay black.
+- [x] `compositor_step_frames(uint32_t n)` in `src/kernel/main/compositor.c` -- drives N iterations of {`wm_process_pending_closes`, `wm_mark_dirty_internal`, `wm_composite`, optional `fb_swap`,
+  - `wm_frame_stats_on_present(mono_ns, mono_ns)`}. Returns N (explicit return value so future "refuse a step because the WM is quiescing" logic lands as a counter-return, not a silent no-op).
+- [x] `compositor_set_test_seed(uint64_t)` + `compositor_get_test_seed()` store a deterministic seed in a `volatile uint64_t` slot for future animation / transition RNG. No compositor feature consumes the seed today; shipping the API ahead
+  - of the animation work unblocks §11 replay-determinism tooling committing to the contract.
+- [x] Kernel test driver: 4 new `TEST_CAT_DESKTOP` suites
+  - (`compositor_set_headless toggle`, `compositor_set_test_seed roundtrip`, `compositor_step_frames advances frame stats` including same-seed determinism + `step(0)` no-op, `boot_config.compositor field present`) exercise the API without
+  - needing the boot.conf path. Live boot-time `compositor=headless` ingestion is verified by the struct-drift static asserts + the field-present test.
+- [x] Replay from §11 uses frame-lock: `compositor_step_frames(N)` drives `wm_frame_stats_on_present` per iteration so an §11 replay that calls `step_frames(1)` between events advances the §10 `frames_presented` / `last_present_qpc`
+  - counters deterministically (one tick per step, no wall-clock variance).
+- [x] Headless refused on bare metal: `src/kernel/main/boot_desktop.c` checks `platform_get() == PLATFORM_BARE_METAL` when `config.compositor == 1`, emits a `klog(LOG_FATAL, "compositor", ...)` explaining the misconfig, and HLT-halts.
+  - Hypervisor platforms (QEMU/VBox/WHPX) pass through.
 - [x] Commit: `"test: headless compositor + frame-lock stepping"`
 
 **Test checkpoint:** Headless TCG boot: `compositor_step_frames(10)` returns in under 50 ms; §10 `frames_presented` increases by exactly 10. Re-run same test with same seed: framebuffer hash is byte-identical.
@@ -449,10 +496,13 @@ GNOME Shell tests against fixed virtual monitors at multiple DPIs; Win11 CI is s
 
 - [/] QEMU multi-display `-device virtio-gpu-pci,max_outputs=3` -- blocked on the virtio-gpu multi-output driver -> XREF: [`09-desktop-shell/TODO-14 §5`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md).
   - Today's GOP/Bochs path is single-output. Owner item verified still `- [ ]` on 2026-08-13 ("VirtIO 1.2 GPU device init"); neither `src/kernel/drivers/virtio_gpu.c` nor its header exists in the tree yet.
-- [x] `boot.conf` key `test_monitors=` parsed in `src/boot/uefi/bootx64.c`. Accepts an integer count (`test_monitors=2`) OR a comma-separated geometry list (`1920x1080@96,1920x1080@144,3840x2160@192`); both forms collapse to a count today and store it in the new `boot_config.test_monitors_count` field. Counts > 3 clamp to 0 (use hardware default). Forward-compat: when virtio-gpu multi-output ships, the parser extends to capture per-monitor WxH@DPI metadata.
+- [x] `boot.conf` key `test_monitors=` parsed in `src/boot/uefi/bootx64.c`. Accepts an integer count (`test_monitors=2`) OR a comma-separated geometry list (`1920x1080@96,1920x1080@144,3840x2160@192`); both forms collapse to a count today
+  - and store it in the new `boot_config.test_monitors_count` field. Counts > 3 clamp to 0 (use hardware default). Forward-compat: when virtio-gpu multi-output ships, the parser extends to capture per-monitor WxH@DPI metadata.
 - [/] Compositor places the desktop across virtual outputs -- same virtio-gpu blocker -> XREF: [`09-desktop-shell/TODO-14 §5`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md).
-- [x] `fb_snapshot_monitor(uint32_t index, void *dst, uint32_t *w, uint32_t *h)` in `src/kernel/drivers/framebuffer.c`: returns 0 on success, -1 on NULL/uninit, -2 on `index >= fb_get_output_count()`. Index 0 routes to `fb_snapshot()` for the single output today; the array of per-output back-buffers lands with the virtio-gpu driver. `fb_get_output_count()` returns 1 today.
-- [x] Runner matrix in `scripts\debug\desktop\run-matrix-desktop-tests.bat`: iterates monitor count {1,2,3} x DPI {96,144,192}. Single-monitor cells (3) run today; multi-monitor cells (3) print `[SKIP] -- needs virtio-gpu multi-output driver` and become real runs the moment the §15 prereq lands. Matrix shape is committed so future driver work just removes the SKIP guards.
+- [x] `fb_snapshot_monitor(uint32_t index, void *dst, uint32_t *w, uint32_t *h)` in `src/kernel/drivers/framebuffer.c`: returns 0 on success, -1 on NULL/uninit, -2 on `index >= fb_get_output_count()`. Index 0 routes to `fb_snapshot()` for
+  - the single output today; the array of per-output back-buffers lands with the virtio-gpu driver. `fb_get_output_count()` returns 1 today.
+- [x] Runner matrix in `scripts\debug\desktop\run-matrix-desktop-tests.bat`: iterates monitor count {1,2,3} x DPI {96,144,192}. Single-monitor cells (3) run today; multi-monitor cells (3) print
+  - `[SKIP] -- needs virtio-gpu multi-output driver` and become real runs the moment the §15 prereq lands. Matrix shape is committed so future driver work just removes the SKIP guards.
 - [/] Per-monitor smoke assertion -- same virtio-gpu blocker -> XREF: [`09-desktop-shell/TODO-14 §5`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md).
   - The single-output baseline is the existing §3 smoke and already runs; only the per-monitor non-black assertion is parked.
 - [x] Commit: `"test: multi-monitor + DPI scaling test matrix"`
@@ -482,10 +532,13 @@ Consumes the deterministic automation transport from `D08 T07 §6`. Runs WCAG 2.
 
 - [x] XREF confirmed: tree provider owned by `D08 T07 §6` (currently `[ ]` -- not started). §14 stays pure consumer; this section ships the test-framework scaffolding that lights up the moment D08 T07 §6 lands.
 - [/] `test_ui_tree_walk(cb, ctx)` -- BLOCKED on D08 T07 §6 (automation_node_t type and root iterator not yet defined). When the provider ships, the walk body goes in `src/kernel/test/wcag.c wcag_sweep_run()` at the documented insertion point.
-- [x] WCAG rule enum in `include/kernel/test/wcag.h`: `WCAG_RULE_1_4_3_CONTRAST` / `WCAG_RULE_1_4_11_NONTEXT` / `WCAG_RULE_2_1_1_KEYBOARD` / `WCAG_RULE_2_4_3_FOCUS_ORDER` / `WCAG_RULE_4_1_2_NAME_ROLE`. Values stable; append-only going forward. Rule semantics documented in the header comment blocks.
-- [x] Structured finding schema: `wcag_finding_t { wcag_rule_id_t rule_id; uint32_t node_id; wcag_severity_t severity; const char *message; }` in `include/kernel/test/wcag.h`. JSON artifact format is the natural serialization of this struct; CI runner drops when the sweep can actually produce findings.
+- [x] WCAG rule enum in `include/kernel/test/wcag.h`: `WCAG_RULE_1_4_3_CONTRAST` / `WCAG_RULE_1_4_11_NONTEXT` / `WCAG_RULE_2_1_1_KEYBOARD` / `WCAG_RULE_2_4_3_FOCUS_ORDER` / `WCAG_RULE_4_1_2_NAME_ROLE`. Values stable; append-only going
+  - forward. Rule semantics documented in the header comment blocks.
+- [x] Structured finding schema: `wcag_finding_t { wcag_rule_id_t rule_id; uint32_t node_id; wcag_severity_t severity; const char *message; }` in `include/kernel/test/wcag.h`. JSON artifact format is the natural serialization of this
+  - struct; CI runner drops when the sweep can actually produce findings.
 - [x] CI gate contract: `wcag_severity_t` {`WCAG_SEV_INFO`, `WCAG_SEV_WARN`, `WCAG_SEV_ERROR`}; runner fails the job on any `WCAG_SEV_ERROR` finding; `WCAG_SEV_WARN` is report-only. Enum + doc in the header.
-- [x] `make test-wcag` wired in `Makefile` (runs under `TEST_CAT_DESKTOP`). Today the sweep returns 0 findings because `wcag_sweep_run()` has no tree to walk; TEST_PENDING entry in `test_desktop.c` flags this as blocked on D08 T07 §6 so the boot log surfaces the block until the provider lands.
+- [x] `make test-wcag` wired in `Makefile` (runs under `TEST_CAT_DESKTOP`). Today the sweep returns 0 findings because `wcag_sweep_run()` has no tree to walk; TEST_PENDING entry in `test_desktop.c` flags this as blocked on D08 T07 §6 so
+  - the boot log surfaces the block until the provider lands.
 - [x] Commit: `"test: WCAG sweep consumer over automation tree"` (ships the rule enum + finding struct + sweep skeleton + Make target; the actual rule loops remain blocked on D08 T07 §6).
 
 **Test checkpoint:** Boot desktop: `test_ui_tree_walk` reaches at least taskbar + terminal + gallery nodes. WCAG 1.4.3 contrast rule: all default-theme text passes >= 4.5:1. Inject a broken theme (white text on light-gray bg): rule fails with the offending node id on serial.
@@ -508,8 +561,11 @@ Consumes the deterministic automation transport from `D08 T07 §6`. Runs WCAG 2.
 
 Per-test fresh-desktop isolation and automatic artifact bundles on failure, so a developer can diagnose a flake from CI logs without re-running. This section owns the **isolation half + CI artifact-upload step** only; the capture hook + late-phase harness + every other cross-section loose end previously parked here moved to [`../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) (2026-04-23) so TODO-05 stays scoped to the in-tree desktop-test framework.
 
-- [x] `test_desktop_reset()` + `test_desktop_reset_action(ctx)` wrapper in `include/kernel/test/test_desktop_reset.h` + `src/kernel/test/test_desktop_reset.c`: zeroes WM slots/focus/pending-close queue, keyboard modifier latches + input ring, terminal ring drain, compositor test seed + headless flag. Idempotent. `src/kernel/test/test_runner.c` auto-invokes it before every `TEST_CAT_DESKTOP` suite body so existing 42+ desktop suites get isolation without per-test wiring.
-- [x] CI uploads `build/test-artifacts/` on job failure -- new step in `.github/workflows/farfa-ci.yml` "Upload desktop test-artifacts on failure" using `actions/upload-artifact@v4` with 1-day retention and `if-no-files-found: ignore` so it stays a no-op today (capture hook owned by [`../09-desktop-shell/TODO-14`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) §2) and lights up the moment the late-phase harness starts populating the directory.
+- [x] `test_desktop_reset()` + `test_desktop_reset_action(ctx)` wrapper in `include/kernel/test/test_desktop_reset.h` + `src/kernel/test/test_desktop_reset.c`: zeroes WM slots/focus/pending-close queue, keyboard modifier latches + input
+  - ring, terminal ring drain, compositor test seed + headless flag. Idempotent. `src/kernel/test/test_runner.c` auto-invokes it before every `TEST_CAT_DESKTOP` suite body so existing 42+ desktop suites get isolation without per-test
+  - wiring.
+- [x] CI uploads `build/test-artifacts/` on job failure -- new step in `.github/workflows/farfa-ci.yml` "Upload desktop test-artifacts on failure" using `actions/upload-artifact@v4` with 1-day retention and `if-no-files-found: ignore` so it
+  - stays a no-op today (capture hook owned by [`../09-desktop-shell/TODO-14`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) §2) and lights up the moment the late-phase harness starts populating the directory.
 - [x] Commit: `"test: per-test isolation + crash artifact capture"`
 
 > [!NOTE]
@@ -589,7 +645,8 @@ Sections 1 through 12 + §15 have shipped. Sections 1 through 5 give basic autom
 - [/] `test_multi_monitor_snapshot_per_output` (§13): TEST_PENDING -- depends on virtio-gpu multi-output driver owned by 09-desktop-shell/TODO-14 §5; tracked there.
 - [/] `test_wcag_contrast_default_theme` (§14): blocked on `D08 T07 §6` automation tree provider; tracked at 08-graphics-ui/TODO-07 §6. WCAG sweep scaffolding shipped (§14 enum + finding struct + sentinel).
 - [/] `test_wcag_tree_walk_reaches_taskbar` (§14): blocked on `D08 T07 §6` automation tree provider; tracked at 08-graphics-ui/TODO-07 §6.
-- [/] `test_artifact_bundle_on_fail` (§15): TEST_PENDING -- depends on the post-desktop-init test harness + capture hook owned by 09-desktop-shell/TODO-14 §1 + §2; tracked there. §15 itself ships `test_desktop_reset` (4 new suites) + GHA artifact-upload step.
+- [/] `test_artifact_bundle_on_fail` (§15): TEST_PENDING -- depends on the post-desktop-init test harness + capture hook owned by 09-desktop-shell/TODO-14 §1 + §2; tracked there. §15 itself ships `test_desktop_reset` (4 new suites) +
+  - GHA artifact-upload step.
 - [x] Register all cases via `test_suite_register_cat("desktop_ui", fn, TEST_CAT_DESKTOP)` in `src/kernel/test/test_desktop.c` -- 46 suites registered (KVM 2026-04-23).
 - [x] Add `TEST_CAT_DESKTOP` to the `test_category_t` enum in `include/kernel/test/test.h` -- shipped via §1.
 - [x] Wire `test_desktop_init()` into `test_runner_init()` -- shipped via §1.
@@ -600,10 +657,15 @@ Sections 1 through 12 + §15 have shipped. Sections 1 through 5 give basic autom
 
 ## Verification
 
-- [x] `make test-ui` boots desktop, captures screenshot, comparison passes -- delivered as `bash scripts/test-visual-regression.sh` (§7); current idle-scenario run exits 0 with a `::warning::` advisory until the reference set is seeded via `make update-ui-refs` (documented in §7 Notes).
-- [x] `make test-desktop` runs `TEST_CAT_DESKTOP` suite under QEMU TCG; all non-pending cases pass -- KVM 2026-04-23 baseline: `bash scripts/test.sh SUITE=desktop QUIET=1` -> `PASS: 223 kernel + 16 user-mode tests passed` (exit=0); serial shows `=== 223 tests passed, 0 failed, 0 skipped, 1 pending, 0 leaked ===` across 46 suites. TCG via `FORCE_TCG=1` (TODO-03 §9 coverage sweep confirmed the same suite on TCG 2026-04-23).
-- [/] Break compositor (change background color); visual regression caught in CI -- requires a committed reference baseline set under `tests/references/` (today's `test-visual-regression.sh` emits `::warning::` + exits 0 on pristine baselines per §7). The destructively-reversible demo is blocked on `make update-ui-refs` + a maintainer reviewing + committing baseline PNGs, which is a human-in-the-loop policy step, not a test-framework gap.
-- [/] Inject `dir` command; terminal shows correct output -- TEST_PENDING on the post-desktop-init test harness owned by 09-desktop-shell/TODO-14 §1; §5 stamp documents the deferral (the `test_terminal_dir_roundtrip_synthesized` case is `TEST_PENDING` until the harness lands).
+- [x] `make test-ui` boots desktop, captures screenshot, comparison passes -- delivered as `bash scripts/test-visual-regression.sh` (§7); current idle-scenario run exits 0 with a `::warning::` advisory until the reference set is seeded via
+  - `make update-ui-refs` (documented in §7 Notes).
+- [x] `make test-desktop` runs `TEST_CAT_DESKTOP` suite under QEMU TCG; all non-pending cases pass -- KVM 2026-04-23 baseline: `bash scripts/test.sh SUITE=desktop QUIET=1` -> `PASS: 223 kernel + 16 user-mode tests passed` (exit=0); serial
+  - shows `=== 223 tests passed, 0 failed, 0 skipped, 1 pending, 0 leaked ===` across 46 suites. TCG via `FORCE_TCG=1` (TODO-03 §9 coverage sweep confirmed the same suite on TCG 2026-04-23).
+- [/] Break compositor (change background color); visual regression caught in CI -- requires a committed reference baseline set under `tests/references/`
+  - (today's `test-visual-regression.sh` emits `::warning::` + exits 0 on pristine baselines per §7). The destructively-reversible demo is blocked on `make update-ui-refs` + a maintainer reviewing + committing baseline PNGs, which is a
+  - human-in-the-loop policy step, not a test-framework gap.
+- [/] Inject `dir` command; terminal shows correct output -- TEST_PENDING on the post-desktop-init test harness owned by 09-desktop-shell/TODO-14 §1; §5 stamp documents the deferral
+  - (the `test_terminal_dir_roundtrip_synthesized` case is `TEST_PENDING` until the harness lands).
 - [x] WM state: correct window count and focus after boot -- shipped via §8 (`test_wm_window_count_after_boot`, `test_wm_focused_window_terminal`, `test_wm_window_rect_nonzero` all in `src/kernel/test/test_desktop.c`, pass on the 46-suite KVM run).
 - [x] Commit: `"test: desktop UI test framework complete"` -- delivered piecewise across §1-§15 stamps; the whole-TODO close-out commit for the Unit Tests + Verification sweep lands alongside this edit.
 

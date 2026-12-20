@@ -1241,7 +1241,7 @@ The kernel's own model comes straight after boot because every driver, filesyste
 | [x]  | `D02 T09 §19` | Additional CPU Feature Adoption: WAITPKG, SERIALIZE, RDPID                                        | none       |     6 |
 | [ ]  | `D02 T09 §20` | Post-Ship Follow-Up Backfill (orphan cohort 2026-07-31)                                           | none       |     1 |
 | [x]  | `D02 T10 §1`  | NX Bit: EFER.NXE + PTE NX on All Non-Code Mappings                                                | none       |    10 |
-| [x]  | `D02 T10 §2`  | SMEP & SMAP: CR4 Activation + CLAC/STAC Wrappers                                                  | none       |    13 |
+| [x]  | `D02 T10 §2`  | SMEP & SMAP: CR4 Activation + CLAC/STAC Wrappers                                                  | none       |    12 |
 | [x]  | `D02 T10 §3`  | KPTI Trampoline Page + Per-CPU CR3 Fields                                                         | none       |     5 |
 | [x]  | `D02 T10 §4`  | KPTI SYSCALL CR3 Swap                                                                             | none       |     6 |
 | [x]  | `D02 T10 §5`  | KPTI IDT CR3 Swap (All 256 Vectors)                                                               | none       |     7 |

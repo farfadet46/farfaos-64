@@ -272,12 +272,25 @@ title: "TODO-14 -- Registry System Completion"
   - Waits on s9 and s11: there is no KTM transaction object to bind to.
 - [ ] `NtLoadKey2(TargetKey, SourceFile, Flags)`: flag-scoped load; `NtLoadKey3`: extended-parameter array (`CmExtendedParameterFileAccessToken` for token-scoped load), not a bare token arg
 - [ ] `NtUnloadKey2(TargetKey, Flags)`: `REG_FORCE_UNLOAD (0x1)` unloads a hive with open handles; `NtSaveMergedKeys(High, Low, FileHandle)`: High-over-Low precedence merge to one `.hive` file
-- [ ] `ObjectAttributes` for key paths: `RootDirectory` handle + `ObjectName` (`UNICODE_STRING` for future UTF-16; for now accept UTF-8 `ANSI_STRING` wrapper); resolve absolute paths starting with `\Registry\Machine` → `HKLM`, `\Registry\User\{SID}` → `HKCU`
+- [ ] `ObjectAttributes` for key paths: `RootDirectory` handle + `ObjectName` (`UNICODE_STRING` for future UTF-16; for now accept UTF-8 `ANSI_STRING` wrapper); resolve absolute paths starting with `\Registry\Machine` → `HKLM`,
+  - `\Registry\User\{SID}` → `HKCU`
 - [ ] Wrap every user-mode pointer argument in `ProbeForRead(ptr, size, align)` / `ProbeForWrite(ptr, size, align)` (→ XREF `TODO-23-exception-dispatch-seh.md §13`) before any dereference; return `STATUS_ACCESS_VIOLATION` if probe faults
 - [ ] `UNICODE_STRING` / `ANSI_STRING` struct fields: validate both the struct pointer AND the embedded `Buffer` pointer separately
-- [ ] **UTF-16 decode for `UNICODE_STRING` inputs (kernel-wide)**: current Nt handlers across §14/§15/§17 cast `UNICODE_STRING.Buffer` (uint16_t*) directly to `const char*`, which treats real UTF-16 input as a one-byte ASCII string truncated at the first high byte. Add `int nt_decode_unicode_string(const UNICODE_STRING *us, char *buf, uint32_t buf_size)` in NEW file `src/kernel/nt/nt_string.c` (declared in `include/kernel/nt/nt_string.h`). Implementation: read `us->Length` bytes (counted, NOT NUL-terminated), validate each UTF-16 code unit fits in ASCII (high byte == 0), validate `us->Length <= us->MaximumLength`, validate `us->Length / 2 + 1 <= buf_size`, write to `buf` as NUL-terminated ASCII, return `STATUS_SUCCESS` or `STATUS_INVALID_PARAMETER`. The helper is kernel-wide because all NT names (registry keys, token values, namespace paths, file paths) are ASCII per MSDN. **Retrofit consumers across all §-handlers**: (a) registry §14 `NtSetValueKey` / `NtQueryValueKey` / `NtDeleteValueKey` / `NtEnumerateValueKey` and §15 `NtRenameKey` in `src/kernel/nt/nt_registry.c` (replace `(const char *)vname->Buffer` casts and `reg_oa_path` ASCII assumption); (b) token §16 (no UNICODE_STRING parsing currently: handler args are HANDLE / ACCESS_MASK / struct-by-pointer); (c) namespace §17 `oa_name`, `path_within_bounds`, `NtCreateSymbolicLinkObject_handler` target read in `src/kernel/nt/nt_namespace.c` (cast UNICODE_STRING.Buffer to char*, scan with bounded_strlen); (d) section §18 `oa_probe_ascii_name` in `src/kernel/nt/nt_section.c:39` and timer §19 `oa_probe_ascii_name` in `src/kernel/nt/nt_timer.c` (both return the raw `UNICODE_STRING.Buffer` pointer after probing `Length` bytes; callers feed it to `snprintf("%s")` in `ObCreateSectionEx`/`ObCreateTimerEx`/`ObOpenTimer` which reads past `Length` if the buffer lacks an embedded NUL); (e) future NT handlers must use `nt_decode_unicode_string` directly: never cast.
+- [ ] **UTF-16 decode for `UNICODE_STRING` inputs (kernel-wide)**: current Nt handlers across §14/§15/§17 cast `UNICODE_STRING.Buffer` (uint16_t*) directly to `const char*`, which treats real UTF-16 input as a one-byte ASCII string
+  - truncated at the first high byte. Add `int nt_decode_unicode_string(const UNICODE_STRING *us, char *buf, uint32_t buf_size)` in NEW file `src/kernel/nt/nt_string.c` (declared in `include/kernel/nt/nt_string.h`). Implementation: read
+  - `us->Length` bytes (counted, NOT NUL-terminated), validate each UTF-16 code unit fits in ASCII (high byte == 0), validate `us->Length <= us->MaximumLength`, validate `us->Length / 2 + 1 <= buf_size`, write to `buf` as NUL-terminated
+  - ASCII, return `STATUS_SUCCESS` or `STATUS_INVALID_PARAMETER`. The helper is kernel-wide because all NT names (registry keys, token values, namespace paths, file paths) are ASCII per MSDN. **Retrofit consumers across all §-handlers**:
+  - (a) registry §14 `NtSetValueKey` / `NtQueryValueKey` / `NtDeleteValueKey` / `NtEnumerateValueKey` and §15 `NtRenameKey` in `src/kernel/nt/nt_registry.c` (replace `(const char *)vname->Buffer` casts and `reg_oa_path` ASCII assumption);
+  - (b) token §16 (no UNICODE_STRING parsing currently: handler args are HANDLE / ACCESS_MASK / struct-by-pointer); (c) namespace §17 `oa_name`, `path_within_bounds`, `NtCreateSymbolicLinkObject_handler` target read in
+  - `src/kernel/nt/nt_namespace.c` (cast UNICODE_STRING.Buffer to char*, scan with bounded_strlen); (d) section §18 `oa_probe_ascii_name` in `src/kernel/nt/nt_section.c:39` and timer §19 `oa_probe_ascii_name` in `src/kernel/nt/nt_timer.c`
+  - (both return the raw `UNICODE_STRING.Buffer` pointer after probing `Length` bytes; callers feed it to `snprintf("%s")` in `ObCreateSectionEx`/`ObCreateTimerEx`/`ObOpenTimer` which reads past `Length` if the buffer lacks an embedded
+  - NUL); (e) future NT handlers must use `nt_decode_unicode_string` directly: never cast.
 - [x] **Per-key `NtFlushKey` scope**: §1's `RegFlushKey(hKey)` does single-hive flush (persisted-root handle flushes all hives); `NtFlushKey_handler` routes through it so an unrelated hive I/O error cannot fail the call
-- [ ] **Migrate HKEY to OB handle table**: current TODO-12 §14 returns raw `HKEY` pointers (into `reg_handle_pool`) as NT `HANDLE` values. `NtClose` (TODO-12 §9) cannot release them, so long-running processes exhaust the 128-entry pool. Register a new `ObpKeyType` via `ob_create_type("Key", sizeof(reg_key_handle_t), ...)` with an `on_close` callback that calls `RegCloseKey` on the underlying `reg_handle_t*`, then change `NtCreateKey_handler` / `NtOpenKey_handler` / `NtOpenKeyEx_handler` / `NtLoadKey_handler` in `src/kernel/nt/nt_registry.c` to allocate via `ObpAllocateHandle(ht, reg_handle, access, 0)` instead of casting HKEY to HANDLE. All §14/§15 handlers that currently do `hkey = (HKEY)(uintptr_t)a1` then `hkey->key` must route through `ObpLookupHandle + type-check against ObpKeyType + recover reg_handle_t*`. This auto-closes Finding §14 "HKEY-to-HANDLE ABI gap" and removes the 128-handle exhaustion limit.
+- [ ] **Migrate HKEY to OB handle table**: current TODO-12 §14 returns raw `HKEY` pointers (into `reg_handle_pool`) as NT `HANDLE` values. `NtClose` (TODO-12 §9) cannot release them, so long-running processes exhaust the 128-entry pool.
+  - Register a new `ObpKeyType` via `ob_create_type("Key", sizeof(reg_key_handle_t), ...)` with an `on_close` callback that calls `RegCloseKey` on the underlying `reg_handle_t*`, then change `NtCreateKey_handler` / `NtOpenKey_handler` /
+  - `NtOpenKeyEx_handler` / `NtLoadKey_handler` in `src/kernel/nt/nt_registry.c` to allocate via `ObpAllocateHandle(ht, reg_handle, access, 0)` instead of casting HKEY to HANDLE. All §14/§15 handlers that currently do
+  - `hkey = (HKEY)(uintptr_t)a1` then `hkey->key` must route through `ObpLookupHandle + type-check against ObpKeyType + recover reg_handle_t*`. This auto-closes Finding §14 "HKEY-to-HANDLE ABI gap" and removes the 128-handle exhaustion
+  - limit.
 - [ ] **KeyNodeInformation output struct in NtQueryKey/NtEnumerateKey**: both handlers fill `KEY_NODE_INFORMATION`
   - TODO-12 §14 `NtEnumerateKey` returns `STATUS_INVALID_PARAMETER` for `KeyNodeInformation`; `KeyFullInformation` reads the child through `reg_query_child_full_info` with no handle (its second lookup by name is TODO-12 section 40).
   - Define `KEY_NODE_INFORMATION` in `include/kernel/nt/nt_registry.h` (`LastWriteTime`, `TitleIndex`, `ClassOffset`, `ClassLength`, `NameLength`, `Name[1]`) and fill it in `NtQueryKey_handler` and `NtEnumerateKey_handler`.
@@ -309,24 +322,35 @@ title: "TODO-14 -- Registry System Completion"
   - `KeySetDebugInformation` (4): debug information
   - `KeySetHandleTagsInformation` (5): set handle tags
   - `KeySetLayerInformation` (6): layered-key set metadata -- DEFERRED with layered keys / hive stacking (see Deferred features note)
-- [ ] `NtNotifyChangeKey`: **replace the existing `STATUS_NOT_IMPLEMENTED` stub** in `src/kernel/nt/nt_registry.c::NtNotifyChangeKey_handler` (currently tagged `SCOPE-GAP-ALLOWED: blocked on TODO-14 §4`) with real wiring: validates `KeyHandle`, resolves to `reg_key_t`, calls `reg_notify_register()` from §4; if `Asynchronous == FALSE`, blocks calling thread on the watcher's semaphore (interruptible via APC). Remove the `SCOPE-GAP-ALLOWED` comment when the stub is replaced.
+- [ ] `NtNotifyChangeKey`: **replace the existing `STATUS_NOT_IMPLEMENTED` stub** in `src/kernel/nt/nt_registry.c::NtNotifyChangeKey_handler` (currently tagged `SCOPE-GAP-ALLOWED: blocked on TODO-14 §4`) with real wiring: validates
+  - `KeyHandle`, resolves to `reg_key_t`, calls `reg_notify_register()` from §4; if `Asynchronous == FALSE`, blocks calling thread on the watcher's semaphore (interruptible via APC). Remove the `SCOPE-GAP-ALLOWED` comment when the stub is
+  - replaced.
 - [ ] Win32 `RegNotifyChangeKeyValue`(hKey, hEvent, fAsync): KEY_NOTIFY-gated; references hEvent (`ObReferenceObjectByHandle`, deref on close); sync semaphore + `ERROR_KEY_DELETED`; `RegCloseKey` handle-scoped unregister -> XREF §3
 - [/] APC completion: if `ApcRoutine != NULL`, queue a user-mode APC to the calling thread when the notification fires (→ XREF `05-storage-filesystems/TODO-05-win32-file-io-api.md §9`)
   - Owner: `02-kernel-core/TODO-07-irql-model-dpcs` s12 (item: "User-mode APC delivery"), parked on ring-3 delivery.
-- [ ] `NtNotifyChangeMultipleKeys(MasterKeyHandle, Count, SubordinateObjects[], ...)`: register notifications on `MasterKeyHandle` plus up to `Count` additional subordinate keys in a single call; fires when *any* of the watched keys changes; shares implementation with §3 but registers multiple watchers atomically
-- [ ] `NtSetInformationKey(KeyHandle, KeySetInfoClass, KeySetInfo, Length)`: set key metadata; initial implementation covers `KeyWriteTimeInformation` (set `LastWriteTime`) and `KeyControlFlagsInformation` (set virtualization control flags -- see §6)
-- [ ] `NtQueryMultipleValueKey(KeyHandle, ValueEntries[], EntryCount, ValueBuffer, BufferLength, RequiredLength)`: query multiple values in a single syscall; `ValueEntries` is an array of `KEY_VALUE_ENTRY` structs (name + type + data offset); reduces syscall overhead for batch reads (e.g., reading 10 display settings at once)
+- [ ] `NtNotifyChangeMultipleKeys(MasterKeyHandle, Count, SubordinateObjects[], ...)`: register notifications on `MasterKeyHandle` plus up to `Count` additional subordinate keys in a single call; fires when *any* of the watched keys
+  - changes; shares implementation with §3 but registers multiple watchers atomically
+- [ ] `NtSetInformationKey(KeyHandle, KeySetInfoClass, KeySetInfo, Length)`: set key metadata; initial implementation covers `KeyWriteTimeInformation` (set `LastWriteTime`) and `KeyControlFlagsInformation`
+  - (set virtualization control flags -- see §6)
+- [ ] `NtQueryMultipleValueKey(KeyHandle, ValueEntries[], EntryCount, ValueBuffer, BufferLength, RequiredLength)`: query multiple values in a single syscall; `ValueEntries` is an array of `KEY_VALUE_ENTRY` structs
+  - (name + type + data offset); reduces syscall overhead for batch reads (e.g., reading 10 display settings at once)
 - [ ] `NtReplaceKey(NewFile, TargetHandle, OldFile)`: atomically replace a hive file; used during upgrade/restore; copies `NewFile` over the hive backing `TargetHandle`, saves current hive to `OldFile`; requires `SeRestorePrivilege`
-- [ ] `NtFreezeRegistry(TimeOutInSeconds)`: temporarily freeze all registry write operations system-wide for up to `TimeOutInSeconds`; used by backup software (VSS) to get a consistent snapshot; pending writes block until `NtThawRegistry()` is called or timeout expires
+- [ ] `NtFreezeRegistry(TimeOutInSeconds)`: temporarily freeze all registry write operations system-wide for up to `TimeOutInSeconds`; used by backup software (VSS) to get a consistent snapshot; pending writes block until `NtThawRegistry()`
+  - is called or timeout expires
 - [ ] `NtThawRegistry()`: unfreeze registry after `NtFreezeRegistry`; resumes all blocked writes
-- [ ] `NtInitializeRegistry(BootCondition)`: called by SMSS during boot to signal that the registry is ready; `REG_INIT_BOOT_SM (0)` = normal, `REG_INIT_BOOT_SETUP (1)` = setup/install mode, `REG_INIT_BOOT_ACCEPTED_BASE (2)` = accept the current control set as "last known good"
+- [ ] `NtInitializeRegistry(BootCondition)`: called by SMSS during boot to signal that the registry is ready; `REG_INIT_BOOT_SM (0)` = normal, `REG_INIT_BOOT_SETUP (1)` = setup/install mode, `REG_INIT_BOOT_ACCEPTED_BASE (2)` = accept the
+  - current control set as "last known good"
 - [ ] `NtQueryOpenSubKeys(TargetKey, HandleCount)` / `NtQueryOpenSubKeysEx(...)`: return how many handles are open to subkeys of `TargetKey`; used before `NtUnloadKey` to check if a hive can be safely unloaded
 - [ ] `NtCompactKeys(Count, KeyArray[])`: move the specified keys into the same hive bin to improve spatial locality; `NtCompressKey(KeyHandle)`: compress a key and all subkeys (reduces hive file size)
 - [ ] `NtLockRegistryKey(KeyHandle)`: mark a key as immutable for the remainder of the boot session; used for security-critical keys like `HKLM\SAM`
-- [ ] `HKCU` redirect: `NtOpenKey` with a path under `\Registry\User` resolves to the *current process's* per-session user subtree rather than a global `HKCU`; each process inherits its user SID from its primary token (→ XREF `TODO-15-security-reference-monitor.md §4`); `\Registry\User\S-1-5-21-...-1001` is the actual physical path; `NtOpenKey` with `RootDirectory=HKCU` resolves via the task's token
-- [ ] **Per-process sandbox** ⭐ -- `NtSetInformationProcess(ProcessRegistrySandbox, root_path)`: future API that restricts all registry access for a process to a sub-tree; used by browser renderer and low-IL processes; deferred until process isolation (→ XREF `TODO-21-process-model-extensions.md`) matures
-- [ ] **Rate limiting** ⭐ -- per-task `reg_ops_this_sec` counter reset every 1 000 ms by scheduler tick; if > 10 000 registry ops per second: `schedule_yield()` and re-check; soft throttle prevents runaway registry hammering from buggy apps; counter tracked in `struct task`
-- [ ] **Audit log** ⭐ -- if `HKLM\SYSTEM\Registry\AuditEnabled = 1`: write a compact audit entry to `X:\Logs\registry-audit.log` on each `NtSetValueKey` / `NtDeleteKey`: `{timestamp, pid, key_path, value_name, old_type, new_type, result_ntstatus}`; uses the existing `klog` ring buffer at LOG_AUDIT level; auto-rotated at 4 MiB
+- [ ] `HKCU` redirect: `NtOpenKey` with a path under `\Registry\User` resolves to the *current process's* per-session user subtree rather than a global `HKCU`; each process inherits its user SID from its primary token
+  - (→ XREF `TODO-15-security-reference-monitor.md §4`); `\Registry\User\S-1-5-21-...-1001` is the actual physical path; `NtOpenKey` with `RootDirectory=HKCU` resolves via the task's token
+- [ ] **Per-process sandbox** ⭐ -- `NtSetInformationProcess(ProcessRegistrySandbox, root_path)`: future API that restricts all registry access for a process to a sub-tree; used by browser renderer and low-IL processes; deferred until
+  - process isolation (→ XREF `TODO-21-process-model-extensions.md`) matures
+- [ ] **Rate limiting** ⭐ -- per-task `reg_ops_this_sec` counter reset every 1 000 ms by scheduler tick; if > 10 000 registry ops per second: `schedule_yield()` and re-check; soft throttle prevents runaway registry hammering from buggy
+  - apps; counter tracked in `struct task`
+- [ ] **Audit log** ⭐ -- if `HKLM\SYSTEM\Registry\AuditEnabled = 1`: write a compact audit entry to `X:\Logs\registry-audit.log` on each `NtSetValueKey` / `NtDeleteKey`:
+  - `{timestamp, pid, key_path, value_name, old_type, new_type, result_ntstatus}`; uses the existing `klog` ring buffer at LOG_AUDIT level; auto-rotated at 4 MiB
 - [ ] NT raw-HKEY access enforcement: route `NtUnloadKey`/`NtLoadKey`/`NtUnloadKey2` through the §1 checked resolver so hive unload/load direct-pointer paths enforce access rights -> XREF §1
 - [ ] Commit: `"kernel/registry: NtOpenKey/NtSetValueKey/NtNotifyChangeKey syscalls, pointer validation, audit"`
 
@@ -366,11 +390,13 @@ title: "TODO-14 -- Registry System Completion"
 - [ ] `HKCR` write path: `RegCreateKeyEx(HKCR, sub_key, ...)` → always write to `HKCU\Software\Classes\<sub_key>` (per-user override)
 - [ ] `RegEnumKeyEx(HKCR, ...)`: merge results from both HKCU\Software\Classes and HKLM\SOFTWARE\Classes, deduplicate by name, return union; HKCU entries shadow HKLM entries with same name
 
-- [ ] `reg_ntstatus_to_win32(NTSTATUS)` table: `STATUS_OBJECT_NAME_NOT_FOUND` → `ERROR_FILE_NOT_FOUND`, `STATUS_ACCESS_DENIED` → `ERROR_ACCESS_DENIED`, `STATUS_BUFFER_TOO_SMALL` → `ERROR_MORE_DATA`, `STATUS_NO_MORE_ENTRIES` → `ERROR_NO_MORE_ITEMS`, `STATUS_INSUFFICIENT_RESOURCES` → `ERROR_OUTOFMEMORY`, default → `ERROR_INVALID_FUNCTION`
+- [ ] `reg_ntstatus_to_win32(NTSTATUS)` table: `STATUS_OBJECT_NAME_NOT_FOUND` → `ERROR_FILE_NOT_FOUND`, `STATUS_ACCESS_DENIED` → `ERROR_ACCESS_DENIED`, `STATUS_BUFFER_TOO_SMALL` → `ERROR_MORE_DATA`, `STATUS_NO_MORE_ENTRIES` →
+  - `ERROR_NO_MORE_ITEMS`, `STATUS_INSUFFICIENT_RESOURCES` → `ERROR_OUTOFMEMORY`, default → `ERROR_INVALID_FUNCTION`
 - [/] Win32 API wrappers call `SetLastError(reg_ntstatus_to_win32(status))` on failure before returning; `GetLastError()` returns the correct code
   - No advapi32 exists in the tree. Owner: `12-user-platform-sdk/TODO-07` s10 (item: "advapi32 `RegXxx` A/W exports"). Also waits on s4.
 
-- [ ] **Tracing toggle** ⭐ -- `HKLM\SYSTEM\Registry\TraceEnabled = 1` (default 0) enables per-call tracing: each `RegXxx` call logs to the serial log at `LOG_TRACE` level: `[REG] RegSetValueEx HKLM\System\Display Width=1920 (pid=42)` with PID, key path, value name, type, and `NTSTATUS` result
+- [ ] **Tracing toggle** ⭐ -- `HKLM\SYSTEM\Registry\TraceEnabled = 1` (default 0) enables per-call tracing: each `RegXxx` call logs to the serial log at `LOG_TRACE` level: `[REG] RegSetValueEx HKLM\System\Display Width=1920 (pid=42)` with
+  - PID, key path, value name, type, and `NTSTATUS` result
 - [ ] `reg_trace(func_name, hKey, value_name, type, status)` helper function; only evaluated when `reg_trace_enabled` global is 1 (set from `HKLM\SYSTEM\Registry\TraceEnabled` on `registry_init`)
 
 - [/] Commit: `"kernel/registry: advapi32 A/W shims, HKCR merged view, error mapping, API tracing"` Waits on: the parked items above.
@@ -389,7 +415,8 @@ title: "TODO-14 -- Registry System Completion"
 ## 6. Registry Virtualization & .reg Import/Export
 
 - [ ] Low-IL and non-elevated processes that write to `HKLM\SOFTWARE\<path>` are silently redirected to `HKCU\Software\VirtualStore\MACHINE\SOFTWARE\<path>`
-- [ ] Condition for redirect: `current_task()->Token->IntegrityLevelSid == SeILMedium` AND write is to `HKLM\SOFTWARE` subtree AND the key does not have `REG_FLAG_READONLY` AND the calling process is NOT running elevated (→ XREF `TODO-15-security-reference-monitor.md §6`)
+- [ ] Condition for redirect: `current_task()->Token->IntegrityLevelSid == SeILMedium` AND write is to `HKLM\SOFTWARE` subtree AND the key does not have `REG_FLAG_READONLY` AND the calling process is NOT running elevated
+  - (→ XREF `TODO-15-security-reference-monitor.md §6`)
 - [ ] `NtCreateKey` / `NtSetValueKey`: check for virtualization condition before the write; if active, silently rewrite the path to VirtualStore and notify caller of success -- the caller is unaware of the redirect
 - [ ] Read path: `NtOpenKey` / `NtQueryValueKey` for virtualized paths: try VirtualStore first; fall back to real HKLM path
 - [/] **Virtualization control flags** -- per-key opt-out via `NtSetInformationKey(KeyControlFlagsInformation)`:
@@ -507,7 +534,8 @@ title: "TODO-14 -- Registry System Completion"
 - [/] DEFERRED (with delta-flush): speedup -- a single `RegSetValueEx` on a 10 MiB hive flushes 4 KiB not 10 MiB; critical for fast boot. -> XREF: 02-kernel-core/TODO-14 §16 (item: "Incremental hive flush")
 - [/] DEFERRED (with delta-flush): lazy writer -- call `hive_flush_incremental` every 5 s from a timer DPC, plus `RegFlushKey`/shutdown paths (DPC infra ready). -> XREF: 02-kernel-core/TODO-35 §1 (item: "Lazy writer")
 
-- [/] DEFERRED (user-mode shell has no registry/hive parse surface; same block as §7 regedit -- needs advapi32 trampoline / user-mode hive parser) -> XREF: 02-kernel-core/TODO-14 §16 (item: "`chkregistry`") -- `chkregistry <hive_path>` shell command:
+- [/] DEFERRED (user-mode shell has no registry/hive parse surface; same block as §7 regedit -- needs advapi32 trampoline / user-mode hive parser) -> XREF: 02-kernel-core/TODO-14 §16 (item: "`chkregistry`") -- `chkregistry <hive_path>`
+  - shell command:
   - Open hive file directly (not via the live registry)
   - Validate header CRC32; check `magic`, `version`, `key_count`, `value_count` fields
   - Walk all `reg_key_t` entries: verify parent pointers are valid, verify child-list linkage is consistent (no cycles, no dangling pointers)
@@ -518,7 +546,8 @@ title: "TODO-14 -- Registry System Completion"
 - [x] Format versioning: only version 2 is read; an older hive is refused as damaged, a newer one is never written over (shipped with §17, `todo/answers.md` Q168)
   - A version 1 file already on a disk: its settings are not read. A load takes a whole version 2 journal or backup beside it if there is one, else the system keeps its defaults
   - The next save then writes a version 2 hive over it, without a backup of it, so its settings are gone; only development builds wrote such files
-- [/] DEFERRED (pool is monotonic bump-only, no live-count; slot reclaim + util<60% trigger need a non-monotonic allocator first) -> XREF: 02-kernel-core/TODO-14 §16 (item: "Registry pool slots are reused") **Compaction** ⭐ -- `hive_compact(hive)`:
+- [/] DEFERRED (pool is monotonic bump-only, no live-count; slot reclaim + util<60% trigger need a non-monotonic allocator first) -> XREF: 02-kernel-core/TODO-14 §16 (item: "Registry pool slots are reused") **Compaction** ⭐ --
+  - `hive_compact(hive)`:
   - Allocate new hive buffer
   - Walk all live (non-deleted) `reg_key_t` and `reg_value_t` entries in BFS order; pack them tightly into the new buffer
   - Write new hive atomically: write to `.hive.tmp` → fsync → rename over old file (atomic on IXFS/NTFS)
@@ -854,7 +883,8 @@ From the stamped section 10:
 - [ ] Iterative/heap-backed hive parser: replace `hive_parse_key` recursion (capped at HIVE_MAX_PARSE_DEPTH=12 for 8 KiB-stack safety) with a heap-backed parse stack so hives up to REG_MAX_KEY_DEPTH round-trip. -> XREF: 02-kernel-core/TODO-14 §8
 
 From the stamped section 12:
-- [ ] Symlink loop detection: `reg_resolve_path()` already follows `REG_LINK` transparently; add a `max_link_depth = 32` counter; if exceeded, return `STATUS_REPARSE_POINT_NOT_RESOLVED`; prevents infinite loops from circular symlinks (`A → B → A`)
+- [ ] Symlink loop detection: `reg_resolve_path()` already follows `REG_LINK` transparently; add a `max_link_depth = 32` counter; if exceeded, return `STATUS_REPARSE_POINT_NOT_RESOLVED`; prevents infinite loops from circular symlinks
+  - (`A → B → A`)
   - The walk has no bound today: `registry.c:974-981` recurses through `reg_walk_path` per link, so a link cycle overflows the kernel stack.
 - [ ] Built-in symlinks created during `registry_populate_defaults()`:
   - `\Registry\Machine\System\CurrentControlSet` → `\Registry\Machine\System\ControlSet001` (selected by `Select` / `Current` value)
@@ -1140,16 +1170,20 @@ Sections §8--10 + §13 deliver exclusive features that exceed Windows 11: incre
 
 - [ ] **Access rights**: `RegOpenKeyEx(HKLM\SOFTWARE, KEY_SET_VALUE)` from a `Medium` IL process against a key with `Admins-only` DACL → returns `ERROR_ACCESS_DENIED`; `RegOpenKeyEx` as SYSTEM → returns `ERROR_SUCCESS`.
 - [ ] **API limits**: `RegCreateKeyEx` with a 256-char key name → returns `ERROR_INVALID_PARAMETER`; with a 255-char name → succeeds.
-- [ ] **Notifications**: register watcher on `HKLM\SYSTEM\Display`; call `RegSetValueEx("Width", ...)` from another thread; verify callback fires within 1 ms with correct `key_path`, `change_type == REG_NOTIFY_CHANGE_LAST_SET`, `value_name = "Width"`, and correct old/new values.
+- [ ] **Notifications**: register watcher on `HKLM\SYSTEM\Display`; call `RegSetValueEx("Width", ...)` from another thread; verify callback fires within 1 ms with correct `key_path`, `change_type == REG_NOTIFY_CHANGE_LAST_SET`,
+  - `value_name = "Width"`, and correct old/new values.
 - [ ] **NtOpenKey syscall**: user-mode process calls `NtOpenKey` with `\Registry\Machine\SYSTEM\Display`; reads `Width` via `NtQueryValueKey`; value matches `HKLM\SYSTEM\Display\Width` in kernel.
 - [ ] **.reg round-trip**: `regedit export HKLM\SYSTEM\Display /tmp/test.reg`; delete key; `regedit import /tmp/test.reg`; verify all values restored byte-for-byte.
 - [ ] **Dual-log WAJ**: corrupt `SYSTEM.hive.log1` mid-write simulation; `registry_init` mounts from `log2`; all data intact.
 - [ ] **Delta flush timing**: modify one value in a 1 MiB hive; measure `hive_flush_incremental` write size -- must be exactly 4 KiB (one dirty page), not 1 MiB.
-- [ ] **Symlinks**: `HKLM\SYSTEM\CurrentControlSet` resolves to `ControlSet001`; `NtOpenKey("...\\CurrentControlSet\\Control")` returns same key as `NtOpenKey("...\\ControlSet001\\Control")`. Create and follow custom symlink via `NtCreateKey(REG_OPTION_CREATE_LINK)` + `NtSetValueKey(REG_LINK)`.
-- [ ] **Schema enforcement**: set schema `_AllowedTypes = "REG_DWORD"`, `_MaxValue = 1000` on a test key; write `REG_DWORD 500` → success; write `REG_DWORD 2000` → `STATUS_INTEGER_OVERFLOW`; write `REG_SZ "hello"` → `STATUS_OBJECT_TYPE_MISMATCH`.
+- [ ] **Symlinks**: `HKLM\SYSTEM\CurrentControlSet` resolves to `ControlSet001`; `NtOpenKey("...\\CurrentControlSet\\Control")` returns same key as `NtOpenKey("...\\ControlSet001\\Control")`. Create and follow custom symlink via
+  - `NtCreateKey(REG_OPTION_CREATE_LINK)` + `NtSetValueKey(REG_LINK)`.
+- [ ] **Schema enforcement**: set schema `_AllowedTypes = "REG_DWORD"`, `_MaxValue = 1000` on a test key; write `REG_DWORD 500` → success; write `REG_DWORD 2000` → `STATUS_INTEGER_OVERFLOW`; write `REG_SZ "hello"` →
+  - `STATUS_OBJECT_TYPE_MISMATCH`.
 - [ ] **Freeze/thaw**: `NtFreezeRegistry(5)` → all `NtSetValueKey` calls from another thread block; `NtThawRegistry()` → blocked writes complete.
 - [ ] **NtQueryMultipleValueKey**: query 5 values in a single syscall; all values returned with correct types and data.
-- [ ] **Remaining limits**: mmap hive (§10) requires → XREF `TODO-05-object-manager.md §7` (Section Object / NtMapViewOfSection) to be stable; B-tree cell format (§10) is a stretch-goal redesign of the on-disk format and should be prototyped in a separate branch first. Layered keys / hive stacking deferred until container infrastructure matures.
+- [ ] **Remaining limits**: mmap hive (§10) requires → XREF `TODO-05-object-manager.md §7` (Section Object / NtMapViewOfSection) to be stable; B-tree cell format (§10) is a stretch-goal redesign of the on-disk format and should be
+  - prototyped in a separate branch first. Layered keys / hive stacking deferred until container infrastructure matures.
 - [ ] Commit: `"kernel/registry: registry system complete -- access rights, notifications, NtXxx syscalls, advapi32, virtualization, regedit, dual-log WAJ, transactions, search API, snapshot/diff, B-tree hive"`
 
 **Test checkpoint:** Every unchecked Verification bullet above passes on QEMU WHPX, QEMU TCG, VirtualBox, and bare metal. When `test_registry_ext` lands, `bash scripts/test.sh SUITE=abi` (or `make test-abi`) shows new cases PASS.

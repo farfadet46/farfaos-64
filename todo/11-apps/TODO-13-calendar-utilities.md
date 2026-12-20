@@ -195,7 +195,8 @@ What the viewer of §10 tells about a font, beyond its sample. The items come fr
 
 - [ ] **`ui_dialog_about(const char *name, const char *version, int icon_id, const char *copyright, const char *website)`**:
   - [ ] `wm_create_window("About {name}", 360, 220, WM_FIXED | WM_MODAL)` with `[OK]` button
-  - [ ] Layout: 48×48 app icon (left, `icon_draw_scaled(icon_id, 48)`); bold large app name; version below; horizontal rule; copyright text (word-wrapped); website as underlined text (`gfx_draw_string` in accent color; click → no-op for now, stretch: `browser.exe {url}`)
+  - [ ] Layout: 48×48 app icon (left, `icon_draw_scaled(icon_id, 48)`); bold large app name; version below; horizontal rule; copyright text (word-wrapped); website as underlined text
+    - (`gfx_draw_string` in accent color; click → no-op for now, stretch: `browser.exe {url}`)
   - [ ] `[OK]` or Escape → close
 - [ ] **Every app wires `Help→About`** with its own name, version, icon and copyright
   - `notes.exe`, `calc.exe`, `wordpad.exe`, `photos.exe`, `player.exe`, `archiver.exe`, `sniptool.exe`, `sysinfo.exe`, `osk.exe`, `colorpick.exe`, `fontview.exe`, `calendar.exe`, `sticky.exe`
@@ -354,7 +355,8 @@ Run `bash scripts/build.sh run` for each verification step.
 - [ ] **ICS export**: File→Export → `.ics` file created; open in any text editor → valid `BEGIN:VCALENDAR … BEGIN:VEVENT … RRULE:FREQ=WEEKLY … END:VEVENT … END:VCALENDAR`
 - [ ] **Sticky Notes**: create 3 notes with different colors; reboot → all 3 restore at saved positions with correct colors and text; move a note → position saved; delete → confirm → note gone
 - [ ] **Sysinfo**: `sysinfo.exe` → CPU brand string matches serial log; RAM total matches `pmm_get_total_frames() × 4096`; disk list shows attached drives; [Copy All] → paste in Notepad shows all rows
-- [ ] **OSK**: open Notepad; press Win+Ctrl+O → OSK appears at bottom; click keys → characters appear in Notepad; CapsLock toggle → labels change to uppercase; close Notepad focus → keys still inject into last window; OSK window click does not steal focus
+- [ ] **OSK**: open Notepad; press Win+Ctrl+O → OSK appears at bottom; click keys → characters appear in Notepad; CapsLock toggle → labels change to uppercase; close Notepad focus → keys still inject into last window; OSK window
+  - click does not steal focus
 - [ ] **Color Picker**: Win+Shift+C → crosshair cursor + magnifier loupe tracks mouse; click on a green pixel → popup shows correct RGB/HSL/HEX; clipboard contains `"#RRGGBB"`; history strip shows the color; "Pick again" re-enters eyedropper
 - [ ] **Font viewer**: double-click a `.ttf` → samples, names and licence; Unicode coverage shows Basic Latin for a Latin font and "CJK Unified Ideographs" for Neodymium; Install adds it to the Fonts folder
 - [ ] **About dialog**: Help→About in any app → compact window with app icon + name + version + copyright; `[OK]` closes; all 13+ apps use the same dialog

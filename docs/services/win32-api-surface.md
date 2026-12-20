@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-08-win32-api-surface.md sources=src/kernel/pe.c,include/kernel/nt/service_numbers.h,include/registry.h,user/include/win32.h,user/lib/win32.c,user/test/test_win32.c,include/kernel/ob/teb.h reviewed=2026-11-23 order=8 -->
+<!-- docs: covers=todo/10-platform-services/TODO-08-win32-api-surface.md sources=src/kernel/pe.c,include/kernel/nt/service_numbers.h,include/registry.h,user/include/win32.h,user/lib/win32.c,user/test/test_win32.c,include/kernel/ob/teb.h reviewed=2026-12-20 order=8 -->
 # Win32 API Surface
 
 ## What is it?

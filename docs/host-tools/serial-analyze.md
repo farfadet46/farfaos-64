@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/14-host-tools/TODO-05-serial-analyze.md sources=src/kernel/boot_timing.c,tools/boot-timeline/boot_timeline.py,scripts/test-smoke.sh reviewed=2026-09-30 order=5 -->
+<!-- docs: covers=todo/14-host-tools/TODO-05-serial-analyze.md sources=src/kernel/boot_timing.c,tools/boot-timeline/boot_timeline.py,scripts/test-smoke.sh reviewed=2026-12-20 order=5 -->
 # Boot Log Analyzer (serial-analyze)
 
 ## What is it?

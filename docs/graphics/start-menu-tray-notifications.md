@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md sources=src/desktop/desktop.c,include/desktop/desktop.h,include/icon_store.h,src/kernel/drivers/keyboard.c reviewed=2026-09-29 order=11 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md sources=src/desktop/desktop.c,include/desktop/desktop.h,include/icon_store.h,src/kernel/drivers/keyboard.c reviewed=2026-12-20 order=11 -->
 # Start Menu, System Tray and Notifications
 
 ## What is it?

@@ -110,7 +110,8 @@ Minimal `struct user_account` (uid, username, home_dir, privilege_level). Create
 
 - [ ] `int task_is_alive(uint32_t pid)` -- add to `task.h`; scan task table; return 1 if pid exists and not ZOMBIE/DEAD
 - [ ] `uint32_t g_svc_backoff_ticks[7]` -- `{1,2,4,8,16,32,60} * PIT_TARGET_FREQ` -- pre-computed constants
-- [ ] `void svc_monitor_tick(void)` -- called from workqueue every `PIT_TARGET_FREQ` ticks (1 s); iterate `g_services[]`; take spinlock; for each RUNNING: `task_is_alive(pid)` → if dead: record `last_exit_ticks`; for each with pending backoff: if elapsed ≥ backoff: `svc_restart_deferred()`
+- [ ] `void svc_monitor_tick(void)` -- called from workqueue every `PIT_TARGET_FREQ` ticks (1 s); iterate `g_services[]`; take spinlock; for each RUNNING: `task_is_alive(pid)` → if dead: record `last_exit_ticks`; for each with pending
+  - backoff: if elapsed ≥ backoff: `svc_restart_deferred()`
 - [ ] `void svc_restart_deferred(service_t *svc)` -- check `restart_policy`; if NEVER: `state=STOPPED`; return; increment `restart_count`; if ≥ 5: `state=SVC_FAILED`; `notify_send(...)`; return; compute next backoff; `svc_start(svc->name)`
 - [ ] 60 s success reset: in `svc_monitor_tick()`: for each RUNNING where `system_get_ticks() - start_ticks >= 60 * PIT_TARGET_FREQ` and `restart_count > 0`: reset `restart_count = 0`
 - [ ] `svc_monitor_tick()` registered as a workqueue item scheduled every `PIT_TARGET_FREQ` ticks from the PIT interrupt handler
@@ -212,7 +213,8 @@ Scan `C:\Users\Default\AppData\Startup\` for `.lnk` files after desktop fully in
 > [!NOTE]
 > Win32 `SYSTEM_INFO` struct layout: `wProcessorArchitecture=9` (PROCESSOR_ARCHITECTURE_AMD64), `dwPageSize=4096`, `dwNumberOfProcessors = smp_cpu_count()`, `wProcessorLevel=6`, `wProcessorRevision=0`. `OSVERSIONINFOA` struct: `dwMajorVersion=11`, `dwMinorVersion=0`, `dwBuildNumber=22000`, `dwPlatformId=2` (VER_PLATFORM_WIN32_NT), `szCSDVersion="FarfaOS 64 1.0"`. `GetComputerNameA`: `RegGetValue(HKLM, "SYSTEM\\Network\\Hostname", ...)` → copy into buffer; default "ImpossiblePC" if key absent. `GetUserNameA`: `user_get_name()` from §9. `GetTempPathA`: return `"C:\\Temp\\"` (always). `GetSystemDirectoryA`: return `"C:\\Impossible\\System32\\"`. `GetWindowsDirectoryA`: return `"C:\\Impossible\\"`.
 
-- [ ] `typedef struct { uint16_t wProcessorArch; uint16_t reserved; uint32_t dwPageSize; void *lpMinAppAddr; void *lpMaxAppAddr; uintptr_t dwActiveProcMask; uint32_t dwNumOfProcs; uint32_t dwProcType; uint32_t dwAllocGranularity; uint16_t wProcLevel; uint16_t wProcRevision; } SYSTEM_INFO;`
+- [ ] `typedef struct { uint16_t wProcessorArch; uint16_t reserved; uint32_t dwPageSize; void *lpMinAppAddr; void *lpMaxAppAddr; uintptr_t dwActiveProcMask; uint32_t dwNumOfProcs; uint32_t dwProcType; uint32_t dwAllocGranularity; uint16_t
+  - wProcLevel; uint16_t wProcRevision; } SYSTEM_INFO;`
 - [ ] `void GetSystemInfo(SYSTEM_INFO *si)` -- fill from `smp_cpu_count()` + constants
 - [ ] `typedef struct { uint32_t dwOSVersionInfoSize; uint32_t dwMajor; uint32_t dwMinor; uint32_t dwBuildNum; uint32_t dwPlatformId; char szCSDVersion[128]; } OSVERSIONINFOA;`
 - [ ] `int GetVersionExA(OSVERSIONINFOA *osvi)` -- fill; return 1

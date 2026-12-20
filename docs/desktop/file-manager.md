@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-09-file-manager.md sources=src/desktop/desktop.c,include/icon_store.h,include/kernel/fs/vfs.h,include/desktop/controls.h reviewed=2026-12-12 order=15 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-09-file-manager.md sources=src/desktop/desktop.c,include/icon_store.h,include/kernel/fs/vfs.h,include/desktop/controls.h reviewed=2026-12-20 order=15 -->
 # File Manager
 
 ## What is it?

@@ -174,7 +174,8 @@ WAV files (22050 Hz mono 16-bit) in `resources/sounds/`; install to `C:\Impossib
 - [ ] `int wav_play(const char *path)` -- `vfs_open()` + `vfs_read()`; `wav_parse_header()`; `audio_write_pcm(pcm_samples, sample_count)` stub; return 0
 - [ ] `typedef enum { SOUND_STARTUP, SOUND_CLICK, SOUND_ERROR, SOUND_NOTIFY, SOUND_SHUTDOWN, SOUND_RECYCLE } sound_event_t;`
 - [ ] `void system_sound_play(sound_event_t ev)` -- check `HKLM\SYSTEM\Sound\SystemSounds` DWORD; if disabled: return; map event → WAV path; `wav_play()`
-- [ ] Wire: `boot_splash_finish()` → `system_sound_play(SOUND_STARTUP)`; `notify_send()` (08-graphics-ui/TODO-11 §5) → `system_sound_play(SOUND_NOTIFY)` if sound enabled; `MessageBox(MB_ICONERROR)` → `SOUND_ERROR`; `trash_delete()` → `SOUND_RECYCLE`
+- [ ] Wire: `boot_splash_finish()` → `system_sound_play(SOUND_STARTUP)`; `notify_send()` (08-graphics-ui/TODO-11 §5) → `system_sound_play(SOUND_NOTIFY)` if sound enabled; `MessageBox(MB_ICONERROR)` → `SOUND_ERROR`; `trash_delete()`
+  - → `SOUND_RECYCLE`
 - [ ] Build: add `resources/sounds/` with stub silent WAV files (44-byte header + 1 sample); replace with real assets later
 - [ ] Commit: `"system_sounds: WAV parser, PCM output stub, SOUND_* events wired to splash/notify/dialog"`
 

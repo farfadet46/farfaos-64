@@ -98,7 +98,8 @@ Load the chunk tree. Build an in-memory logical→physical chunk map. Implement 
 - [ ] `btrfs_chunk_entry_t { uint64_t logical; uint64_t length; uint64_t physical; uint64_t devid; }` -- flattened single-stripe representation
 - [ ] `btrfs_chunk_map_t { btrfs_chunk_entry_t *entries; uint32_t count; }` -- sorted by `logical`
 - [ ] `btrfs_chunk_map_parse_sys_array(vol, super_buf, &map)`: parse `sys_chunk_array` pairs; add entries to map; populate `vol->chunks` with bootstrap entries only
-- [ ] `btrfs_chunk_map_load(vol)`: now that bootstrap entries exist, read full chunk tree from `super.chunk_root`; walk all `CHUNK_ITEM` (type `0xE4`, objectid `0x100`) leaf items; add each chunk to map; sort by `logical` (insertion sort sufficient for typical < 1000 entries)
+- [ ] `btrfs_chunk_map_load(vol)`: now that bootstrap entries exist, read full chunk tree from `super.chunk_root`; walk all `CHUNK_ITEM` (type `0xE4`, objectid `0x100`) leaf items; add each chunk to map; sort by `logical`
+  - (insertion sort sufficient for typical < 1000 entries)
 - [ ] `btrfs_logical_to_physical(vol, logical, &devid, &physical)`: binary search chunk map; compute `physical = entry.physical + (logical - entry.logical)`; return -ERANGE if not found
 - [ ] Wire into `btrfs_node_read()` (§2): replace stub with real translation
 - [ ] Commit: `"fs/btrfs: chunk tree -- sys_chunk_array bootstrap, full chunk map load, logical→physical, RAID1 fallback"`
@@ -113,7 +114,8 @@ Generic B-tree descent by key. `btrfs_tree_search()` for single-item point looku
 > B-tree descent: start at the root logical address; read node; if internal: binary search `key_ptr` array for largest key ≤ target key; follow `blockptr` (a logical address); recurse; if leaf: binary search items for exact key match. Path depth is bounded by tree depth (typically ≤ 4 for normal volumes; ≤ 8 for theoretical max). `btrfs_tree_walk(root_logical, min_key, max_key, callback)`: walk all leaf items with key in `[min_key, max_key]`; cache the current leaf node to avoid re-reading for sequential item access; call `callback(key, item_data, item_size, ctx)` for each match.
 
 - [ ] `btrfs_tree_search(vol, root_logical, key, &item_buf, &item_size)`: descend from `root_logical`; binary search at each level; on leaf: find exact key match; copy item data into `item_buf`; return 0 or -ENOENT
-- [ ] `btrfs_tree_walk(vol, root_logical, min_key, callback, ctx)`: descend to leaf containing `min_key`; iterate items on leaf; when exhausted: follow rightmost path upward until a sibling exists; descend into sibling; continue; stop when `item.key > max_key` or end of tree
+- [ ] `btrfs_tree_walk(vol, root_logical, min_key, callback, ctx)`: descend to leaf containing `min_key`; iterate items on leaf; when exhausted: follow rightmost path upward until a sibling exists; descend into sibling; continue; stop when
+  - `item.key > max_key` or end of tree
 - [ ] `btrfs_path_t { uint64_t nodes[8]; int slots[8]; int depth; }` -- path context for efficient traversal (avoids re-reading nodes already in path)
 - [ ] `btrfs_node_cache_t` -- LRU cache of last 16 nodes (node logical addr → heap buffer); `btrfs_node_read()` checks cache first; evict LRU on miss
 - [ ] Commit: `"fs/btrfs: tree search + walk -- B-tree descent, min_key walk, path context, 16-entry node cache"`
@@ -182,7 +184,8 @@ Walk `DIR_INDEX` items for fast readdir. Decode `DIR_ITEM` entries for name look
 > Two directory item types: `DIR_ITEM` (type `0x54`, key offset = CRC32 hash of name) -- used for name lookups; `DIR_INDEX` (type `0x60`, key offset = sequential 64-bit index starting at 2, since `.` = 0 and `..` = 1) -- used for enumeration. Both have the same body: `struct btrfs_dir_item { btrfs_key location; uint64_t transid; uint16_t data_len; uint16_t name_len; uint8_t type (1=file, 2=dir, 7=symlink, etc.); char name[name_len]; char data[data_len]; }`. Name lookup: `btrfs_tree_search(tree_root, {dir_ino, DIR_ITEM, btrfs_name_hash(name)})` -- the key offset is `btrfs_crc32c(name, name_len)`; if multiple names hash to the same value, each is stored as a list within the same item (chained `btrfs_dir_item` entries). Readdir: `btrfs_tree_walk(tree_root, {dir_ino, DIR_INDEX, 2}, ...)` iterates all entries in insertion order.
 
 - [ ] `btrfs_name_hash(name, len)` → `btrfs_crc32c(name, len)` (reuse §1's CRC32C implementation)
-- [ ] `btrfs_dir_lookup(vol, tree_root, dir_ino, name, name_len, &result_ino, &result_type)`: `btrfs_tree_search({dir_ino, DIR_ITEM, hash})`; if item found: linear scan chained `btrfs_dir_item` for exact name match; return `location.objectid` and `type`
+- [ ] `btrfs_dir_lookup(vol, tree_root, dir_ino, name, name_len, &result_ino, &result_type)`: `btrfs_tree_search({dir_ino, DIR_ITEM, hash})`; if item found: linear scan chained `btrfs_dir_item` for exact name match; return
+  - `location.objectid` and `type`
 - [ ] `btrfs_readdir(vol, tree_root, dir_ino, callback, ctx)`: `btrfs_tree_walk` with min_key `{dir_ino, DIR_INDEX, 2}`; for each item: decode `btrfs_dir_item`; call `callback(ctx, name, name_len, child_ino, type)`; stop when objectid ≠ `dir_ino`
 - [ ] VFS `finddir` callback: `btrfs_vfs_finddir(vfs_node, name)` → `btrfs_dir_lookup()` → `btrfs_read_inode()` → `btrfs_inode_to_vfs_node()`
   - Name comparison must be case-insensitive (ASCII fold) -- VFS passes names verbatim

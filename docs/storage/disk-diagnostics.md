@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md sources=include/kernel/drivers/virtio/blk_internal.h,src/kernel/drivers/virtio/blk_telemetry.c,include/kernel/drivers/blkdev.h,src/kernel/boot_timing.c reviewed=2026-09-28 order=14 -->
+<!-- docs: covers=todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md sources=include/kernel/drivers/virtio/blk_internal.h,src/kernel/drivers/virtio/blk_telemetry.c,include/kernel/drivers/blkdev.h,src/kernel/boot_timing.c reviewed=2026-12-20 order=14 -->
 # Disk Benchmark and I/O Diagnostics
 
 ## What is it?

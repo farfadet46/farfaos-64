@@ -118,7 +118,8 @@ Create `src/win32/kernel32.c`. File I/O functions are **re-exports** of the nati
 - [ ] `SetConsoleTitleA/W(title)` → update the terminal emulator window title via WM
 - [ ] `SetConsoleTextAttribute(hConsole, attrs)` → map Win32 color attribute bits to ANSI escape codes
 - [ ] `GetConsoleWindow()` → return the HWND of the associated console window (or NULL)
-- [ ] File I/O re-exports (same function pointers as native kernel): `CreateFileA/W`, `ReadFile`, `WriteFile`, `CloseHandle`, `SetFilePointer`, `GetFileSize`, `FindFirstFileA/W`, `FindNextFileA/W`, `FindClose`, `DeleteFileA`, `CreateDirectoryA`, `RemoveDirectoryA`, `MoveFileA`, `CopyFileA`, `GetFileAttributesA`, `GetCurrentDirectoryA`, `SetCurrentDirectoryA`
+- [ ] File I/O re-exports (same function pointers as native kernel): `CreateFileA/W`, `ReadFile`, `WriteFile`, `CloseHandle`, `SetFilePointer`, `GetFileSize`, `FindFirstFileA/W`, `FindNextFileA/W`, `FindClose`, `DeleteFileA`,
+  - `CreateDirectoryA`, `RemoveDirectoryA`, `MoveFileA`, `CopyFileA`, `GetFileAttributesA`, `GetCurrentDirectoryA`, `SetCurrentDirectoryA`
 - [ ] `ExitProcess(code)` → `SYS_EXIT`
 - [ ] `GetCommandLineA/W()` → read from `PEB.CommandLine` (set in `TODO-07 §7`)
 - [ ] `GetModuleHandleA/W(name)` → NULL → return current `ImageBase`; named → walk PEB loaded-modules list
@@ -129,7 +130,10 @@ Create `src/win32/kernel32.c`. File I/O functions are **re-exports** of the nati
 - [ ] `GetEnvironmentVariableA/W(name, buf, size)` / `SetEnvironmentVariableA/W(name, value)` → TEB env-block read/write
 - [ ] `GetExitCodeProcess(hProcess, lpExitCode)` → read exit code from completed task
 - [ ] Registry re-exports (already implemented): `RegOpenKeyExA/W`, `RegQueryValueExA/W`, `RegSetValueExA/W`, `RegCloseKey`, `RegCreateKeyExA/W`, `RegEnumKeyExA/W`
-- [ ] Firmware variable trampolines for kernel32 exports reserved in [`src/kernel/pe.c`](../../src/kernel/pe.c) `s_kernel32_exports[]` (TODO-02 firmware variable + table surface XREF). Each implements ANSI/Wide name conversion, EFI_GUID string parsing (`{8be4df61-93ca-11d2-aa0d-00e098032b8c}` form), and dispatches the existing `SSDT_NtQuerySystemEnvironmentValueEx` / `SSDT_NtSetSystemEnvironmentValueEx` / `SSDT_NtQuerySystemInformation` slots. Privilege gating (`SE_SYSTEM_ENVIRONMENT_NAME` for the Set path) defers to the privilege table TODO. Trampolines: `GetFirmwareEnvironmentVariableA/W`, `SetFirmwareEnvironmentVariableA/W`, `GetSystemFirmwareTable`, `EnumSystemFirmwareTables`. Without these the kernel32 imports resolve but first calls decode arguments wrong (Codex design F1 2026-04-29 against the kernel-side reservation).
+- [ ] Firmware variable trampolines for kernel32 exports reserved in [`src/kernel/pe.c`](../../src/kernel/pe.c) `s_kernel32_exports[]` (TODO-02 firmware variable + table surface XREF). Each implements ANSI/Wide name conversion, EFI_GUID
+  - string parsing (`{8be4df61-93ca-11d2-aa0d-00e098032b8c}` form), and dispatches the existing `SSDT_NtQuerySystemEnvironmentValueEx` / `SSDT_NtSetSystemEnvironmentValueEx` / `SSDT_NtQuerySystemInformation` slots. Privilege gating
+  - (`SE_SYSTEM_ENVIRONMENT_NAME` for the Set path) defers to the privilege table TODO. Trampolines: `GetFirmwareEnvironmentVariableA/W`, `SetFirmwareEnvironmentVariableA/W`, `GetSystemFirmwareTable`, `EnumSystemFirmwareTables`. Without
+  - these the kernel32 imports resolve but first calls decode arguments wrong (Codex design F1 2026-04-29 against the kernel-side reservation).
   - The Set privilege check belongs in the kernel handlers (0x00D3, 0x00D5), which check none today: a trampoline can be bypassed.
 - [ ] Align the test shim's comments when `kernel32.dll` lands: `win32.h` says the file calls use SYSCALL and `win32.c` says all five use `INT 0x80`; only the file calls do (pid reads gs:0x40, ticks read KUSD)
 - [ ] Pseudo-console host: the console implementation backs `CreatePseudoConsole` / `ResizePseudoConsole` / `ClosePseudoConsole` -> XREF: `09-desktop-shell/TODO-08-terminal.md` §8 (Pseudo-Console (ConPTY))
@@ -215,8 +219,10 @@ Add to `src/win32/kernel32.c`. All Win32 sync objects are thin wrappers over ker
 
 Add to `src/win32/kernel32.c` and extend `src/win32/pe_loader.c`. Enables loading PE DLLs (same loader as EXEs but `IMAGE_FILE_DLL` flag) and resolving exports at runtime.
 
-- [ ] `LoadLibraryA/W(path)` → detect if already loaded (walk PEB loaded-modules list by `BaseDllName`); if not: `pe_load(path)`, validate `IMAGE_FILE_DLL`, `pe_apply_relocations()`, `pe_resolve_imports()`, call `DllMain(hModule, DLL_PROCESS_ATTACH, NULL)` if present; add to PEB loaded-modules list; return `HMODULE` = `ImageBase`
-- [ ] `GetProcAddress(hModule, lpProcName)` → walk PE export directory (`IMAGE_DIRECTORY_ENTRY_EXPORT`): if `lpProcName` is ordinal (high bit set) → look up by ordinal; else → binary search `AddressOfNames[]`; return function pointer; return NULL + `SetLastError(ERROR_PROC_NOT_FOUND)` on miss
+- [ ] `LoadLibraryA/W(path)` → detect if already loaded (walk PEB loaded-modules list by `BaseDllName`); if not: `pe_load(path)`, validate `IMAGE_FILE_DLL`, `pe_apply_relocations()`, `pe_resolve_imports()`, call
+  - `DllMain(hModule, DLL_PROCESS_ATTACH, NULL)` if present; add to PEB loaded-modules list; return `HMODULE` = `ImageBase`
+- [ ] `GetProcAddress(hModule, lpProcName)` → walk PE export directory (`IMAGE_DIRECTORY_ENTRY_EXPORT`): if `lpProcName` is ordinal (high bit set) → look up by ordinal; else → binary search `AddressOfNames[]`; return function pointer;
+  - return NULL + `SetLastError(ERROR_PROC_NOT_FOUND)` on miss
 - [ ] `FreeLibrary(hModule)` → decrement reference count in loaded-modules list; if ref == 0: call `DllMain(DLL_PROCESS_DETACH)`, unmap image pages, remove from list
 - [ ] Per-process loaded-modules list in PEB: `struct ldr_module { void *base; char name[64]; uint32_t ref_count; }` array (max 64 entries)
 - [ ] Built-in DLLs (`kernel32.dll`, `user32.dll`, `gdi32.dll`, `ntdll.dll`, `msvcrt.dll`) registered at process init with their stub export tables -- `GetProcAddress` hits these without disk I/O
@@ -228,7 +234,8 @@ Add to `src/win32/kernel32.c` and extend `src/win32/pe_loader.c`. Enables loadin
 
 - [ ] `GetLastError()` → read `TEB.LastErrorValue` (set during all Win32 API failures)
 - [ ] `SetLastError(code)` → write `TEB.LastErrorValue`
-- [ ] `FormatMessageA(flags, source, msgId, langId, buf, size, args)` → `FORMAT_MESSAGE_FROM_SYSTEM`: look up `msgId` in a built-in table of Win32 error strings (at minimum: `ERROR_SUCCESS`, `ERROR_FILE_NOT_FOUND`, `ERROR_ACCESS_DENIED`, `ERROR_INVALID_HANDLE`, `ERROR_NOT_ENOUGH_MEMORY`, `ERROR_INVALID_PARAMETER`, `ERROR_PROC_NOT_FOUND`, `ERROR_MOD_NOT_FOUND`); copy to `buf`
+- [ ] `FormatMessageA(flags, source, msgId, langId, buf, size, args)` → `FORMAT_MESSAGE_FROM_SYSTEM`: look up `msgId` in a built-in table of Win32 error strings
+  - (at minimum: `ERROR_SUCCESS`, `ERROR_FILE_NOT_FOUND`, `ERROR_ACCESS_DENIED`, `ERROR_INVALID_HANDLE`, `ERROR_NOT_ENOUGH_MEMORY`, `ERROR_INVALID_PARAMETER`, `ERROR_PROC_NOT_FOUND`, `ERROR_MOD_NOT_FOUND`); copy to `buf`
 - [ ] `OutputDebugStringA/W(str)` → write to serial output (via `klog_debug` or serial port)
 - [ ] Commit: `"win32: error API and debug output"`
 
@@ -250,8 +257,10 @@ Prevents crashes when a PE calls a function not yet implemented. Maps to FarfaOS
 
 Create `src/win32/user32.c`. Maps Win32 window and message API to the native WM (`wm_create_window`, `wm_destroy_window`).
 
-- [ ] Per-export tracking and Done bits: authoritative table in [`TODO-A-user32-export-master-table.md`](TODO-A-user32-export-master-table.md) (Tier 1 core pump; Tier 2 TODO-11 bridge). Mark each row `[x]` only when callable from a PE and tested per [`../12-user-platform-sdk/TODO-07-win32-compat-matrix.md`](../12-user-platform-sdk/TODO-07-win32-compat-matrix.md) tiers.
-- [ ] Implement Tier 1 behaviors: class registration, `CreateWindowEx`, message loop (`GetMessage` / `TranslateMessage` / `DispatchMessage`), `DefWindowProc` integration with [`../12-user-platform-sdk/TODO-05-win32-subsystem.md`](../12-user-platform-sdk/TODO-05-win32-subsystem.md), `PostQuitMessage` / `PostMessage` / `SendMessage`, `MessageBox` syscall path, `SetWindowText`, `GetClientRect`.
+- [ ] Per-export tracking and Done bits: authoritative table in [`TODO-A-user32-export-master-table.md`](TODO-A-user32-export-master-table.md) (Tier 1 core pump; Tier 2 TODO-11 bridge). Mark each row `[x]` only when callable from a PE and
+  - tested per [`../12-user-platform-sdk/TODO-07-win32-compat-matrix.md`](../12-user-platform-sdk/TODO-07-win32-compat-matrix.md) tiers.
+- [ ] Implement Tier 1 behaviors: class registration, `CreateWindowEx`, message loop (`GetMessage` / `TranslateMessage` / `DispatchMessage`), `DefWindowProc` integration with
+  - [`../12-user-platform-sdk/TODO-05-win32-subsystem.md`](../12-user-platform-sdk/TODO-05-win32-subsystem.md), `PostQuitMessage` / `PostMessage` / `SendMessage`, `MessageBox` syscall path, `SetWindowText`, `GetClientRect`.
 - [ ] Wire exports into the built-in DLL table per [`TODO-07-win32-pe-loader.md`](TODO-07-win32-pe-loader.md) Section 6; ship with the on-disk name contract in TODO-A (`C:\Windows\System32\user32.dll`).
 - [ ] Commit: `"win32: user32.dll window management"`
 
@@ -263,8 +272,11 @@ Create `src/win32/user32.c`. Maps Win32 window and message API to the native WM 
 
 Create `src/win32/gdi32.c`. Maps GDI primitives to the kernel `gfx_*` and `ttf_*` APIs.
 
-- [ ] Optional future: add `TODO-D-gdi32-export-master-table.md` in this folder for export-by-export parity with TODO-A style. Until then, use [`../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md`](../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md) plus [`../08-graphics-ui/TODO-A-Win32k-Shadow-SSDT-Master-Table.md`](../08-graphics-ui/TODO-A-Win32k-Shadow-SSDT-Master-Table.md) for NtGdi mapping.
-- [ ] Device context model, `GetDC` / `ReleaseDC`, `BeginPaint` / `EndPaint`, `CreateCompatibleDC`, `DeleteDC`, `BitBlt`, `TextOut` / `DrawText`, `FillRect`, `SetTextColor` / `SetBkColor`, `SetPixel` / `GetPixel`, `MoveToEx` / `LineTo`, `CreateSolidBrush`, `SelectObject`, PE smoke test (window draws text and rectangle).
+- [ ] Optional future: add `TODO-D-gdi32-export-master-table.md` in this folder for export-by-export parity with TODO-A style. Until then, use
+  - [`../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md`](../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md) plus
+  - [`../08-graphics-ui/TODO-A-Win32k-Shadow-SSDT-Master-Table.md`](../08-graphics-ui/TODO-A-Win32k-Shadow-SSDT-Master-Table.md) for NtGdi mapping.
+- [ ] Device context model, `GetDC` / `ReleaseDC`, `BeginPaint` / `EndPaint`, `CreateCompatibleDC`, `DeleteDC`, `BitBlt`, `TextOut` / `DrawText`, `FillRect`, `SetTextColor` / `SetBkColor`, `SetPixel` / `GetPixel`, `MoveToEx` / `LineTo`,
+  - `CreateSolidBrush`, `SelectObject`, PE smoke test (window draws text and rectangle).
 - [ ] Commit: `"win32: gdi32.dll rendering"`
 
 ---

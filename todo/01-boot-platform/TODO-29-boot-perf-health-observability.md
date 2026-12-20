@@ -158,7 +158,8 @@ The §1 budget check catches absolute breaches, but a slow drift inside the budg
 - [x] RMW cycle in `boot_trend_publish_json`: read+parse -> prepend current boot -> trim to 16 -> write `.tmp` -> `vfs_rename_ex(... VFS_RENAME_REPLACE_EXISTING)`.
 - [x] Top-level schema validation only; bad `schema_version` or non-array `boots` -> rename to `.corrupt-<seq>` + fresh v1 write.
 - [x] 3-run median per phase (prior=`boots[3..5]`, newest=`boots[0..2]`); emits BOOT-TREND WARN when growth >15%; first 5 boots silent.
-- [x] CI hook stays owned by the boot-validation matrix (this section ships data file + warn line only). -> XREF: `TODO-28-boot-validation-certification-matrix.md §9` (release gate + dashboard; owns the median->fail CI gate that consumes `boot-trend.json`).
+- [x] CI hook stays owned by the boot-validation matrix (this section ships data file + warn line only). -> XREF: `TODO-28-boot-validation-certification-matrix.md §9`
+  - (release gate + dashboard; owns the median->fail CI gate that consumes `boot-trend.json`).
 - [x] Commit: `"boot: rolling boot-trend.json + regression alarms"`
 
 **Test checkpoint:** Synthetic 6-boot fixture with prior-3 `SMBIOS=[80,80,80]` and newest-3 `[150,150,150]` produces an 87% regression alarm. Same shape but newest-3 `[80,82,84]` stays silent (median 82 within 15% band). Unit test seeds the file with 16 fixture entries and asserts prepend+trim to 16. Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.

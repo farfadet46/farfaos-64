@@ -63,12 +63,14 @@ Define `struct fw_rule`. Implement the 64-rule ordered table with first-match-wi
 
 - [ ] `fw_action_t { FW_ALLOW=0, FW_BLOCK=1 }` and `fw_proto_t { FW_PROTO_ANY=0, FW_PROTO_TCP=6, FW_PROTO_UDP=17, FW_PROTO_ICMP=1, FW_PROTO_ICMPV6=58 }` in `firewall.h`
 - [ ] `fw_dir_t { FW_DIR_IN=0, FW_DIR_OUT=1, FW_DIR_BOTH=2 }` in `firewall.h`
-- [ ] `fw_rule_t { uint32_t src_ip4; uint8_t src_prefix4; uint32_t dst_ip4; uint8_t dst_prefix4; uint8_t src_ip6[16]; uint8_t src_prefix6; uint8_t dst_ip6[16]; uint8_t dst_prefix6; uint16_t src_port_min, src_port_max; uint16_t dst_port_min, dst_port_max; fw_proto_t proto; fw_dir_t dir; fw_action_t action; uint8_t log; uint8_t enabled; uint64_t hits; }` (see §5 for hits)
+- [ ] `fw_rule_t { uint32_t src_ip4; uint8_t src_prefix4; uint32_t dst_ip4; uint8_t dst_prefix4; uint8_t src_ip6[16]; uint8_t src_prefix6; uint8_t dst_ip6[16]; uint8_t dst_prefix6; uint16_t src_port_min, src_port_max; uint16_t dst_port_min,
+  - dst_port_max; fw_proto_t proto; fw_dir_t dir; fw_action_t action; uint8_t log; uint8_t enabled; uint64_t hits; }` (see §5 for hits)
 - [ ] `fw_table[64]` + `fw_rule_count` + `fw_default_policy` (default `FW_ALLOW` for outbound, `FW_BLOCK` for inbound at init) + `fw_enabled` flag + `fw_lock` (spinlock)
 - [ ] `fw_ip4_match(pkt_ip, rule_ip, prefix)` → bool: mask = `(prefix==0) ? 0 : (~0u << (32-prefix))`; return `(pkt_ip & mask) == (rule_ip & mask)`
 - [ ] `fw_ip6_match(pkt_ip6, rule_ip6, prefix)` → bool: full-byte compare + partial byte mask
 - [ ] `fw_port_match(pkt_port, min, max)` → bool: `min==0 && max==0` → true; else `pkt_port >= min && pkt_port <= max`
-- [ ] `fw_check(src_ip4, dst_ip4, src_ip6, dst_ip6, src_port, dst_port, proto, dir)` → `fw_action_t`: if `!fw_enabled` return FW_ALLOW; lock; scan `fw_table[0..fw_rule_count-1]`; per rule: check `enabled`, `dir`, `proto`, src/dst IP match, src/dst port match; on first match: unlock; return rule action (+ increment hits in §5); unlock; return `fw_default_policy`
+- [ ] `fw_check(src_ip4, dst_ip4, src_ip6, dst_ip6, src_port, dst_port, proto, dir)` → `fw_action_t`: if `!fw_enabled` return FW_ALLOW; lock; scan `fw_table[0..fw_rule_count-1]`; per rule: check `enabled`, `dir`, `proto`, src/dst IP
+  - match, src/dst port match; on first match: unlock; return rule action (+ increment hits in §5); unlock; return `fw_default_policy`
 - [ ] `fw_add_rule(rule)` → index or -ENOSPC: lock; find first slot with `!enabled`; copy rule; increment count; unlock
 - [ ] `fw_remove_rule(index)` → 0 or -EINVAL: lock; validate index < 64 + enabled; clear `enabled`; decrement count; unlock
 - [ ] `fw_set_default_policy(dir, action)`: set `fw_default_in_policy` or `fw_default_out_policy`
@@ -100,7 +102,8 @@ Before the rule table scan, `fw_check()` for inbound packets consults the CT tab
 > [!NOTE]
 > This is `[Opus]` -- the CT auto-allow is security-critical: incorrect CT matching could allow spoofed packets to bypass the rule table. The CT lookup from TODO-01 §7 is `ct_lookup(src_ip, src_port, dst_ip, dst_port, proto)` returning a `ct_entry_t*` or NULL. For inbound auto-allow, the 4-tuple is **reversed** relative to the outbound connection: an inbound TCP packet with `src=remote, dst=local` matches a CT entry whose `src_ip=local, dst_ip=remote`. Auto-allow applies only to `CT_ESTABLISHED` and `CT_UDP` entries; `CT_SYN_SENT` entries (incomplete handshakes) do **not** auto-allow -- they must pass the rule table. This prevents SYN-flood bypass. The CT check must happen under the firewall lock (or use the CT table's own spinlock) to avoid TOCTOU between the CT check and packet delivery.
 
-- [ ] Add CT auto-allow path to `fw_check()`: if `dir == FW_DIR_IN` and `proto == TCP or UDP`: call `ct_lookup(dst_ip, dst_port, src_ip, src_port, proto)` (reversed 4-tuple for inbound); if found and `entry->state == CT_ESTABLISHED || entry->state == CT_UDP`: increment `fw_ct_bypass_count`; return FW_ALLOW immediately (before rule scan)
+- [ ] Add CT auto-allow path to `fw_check()`: if `dir == FW_DIR_IN` and `proto == TCP or UDP`: call `ct_lookup(dst_ip, dst_port, src_ip, src_port, proto)` (reversed 4-tuple for inbound); if found and
+  - `entry->state == CT_ESTABLISHED || entry->state == CT_UDP`: increment `fw_ct_bypass_count`; return FW_ALLOW immediately (before rule scan)
 - [ ] `fw_ct_bypass_count` global counter (for `fw status` display); atomic increment
 - [ ] TCP SYN-flood guard: if CT entry state is `CT_SYN_SENT` (incomplete handshake): do NOT auto-allow; fall through to rule scan
 - [ ] ICMP echo-reply auto-allow: if `proto == ICMP` and ICMP type == 0 (echo reply): check CT for a matching `CT_UDP`-style entry keyed on ICMP identifier + source IP; if found: auto-allow
@@ -126,7 +129,8 @@ Load the default allow-outbound / block-inbound ruleset on boot. Allow establish
   6. UDP src_port=123 inbound ALLOW (NTP response from server)
   7. All outbound ALLOW (dir=OUT, proto=ANY, src/dst any) -- belt-and-suspenders; default policy handles this
   8. (slot 8 reserved for user rules loaded from Registry)
-- [ ] `fw_load_registry()` → rule count loaded or -ENOENT: open `HKLM\SYSTEM\Network\Firewall\Rules`; enumerate subkeys `Rule0`…`RuleN`; read each DWORD/string value; call `fw_add_rule()`; set `fw_enabled` from `HKLM\SYSTEM\Network\Firewall\Enabled`
+- [ ] `fw_load_registry()` → rule count loaded or -ENOENT: open `HKLM\SYSTEM\Network\Firewall\Rules`; enumerate subkeys `Rule0`…`RuleN`; read each DWORD/string value; call `fw_add_rule()`; set `fw_enabled` from
+  - `HKLM\SYSTEM\Network\Firewall\Enabled`
 - [ ] `fw_init()`: call `fw_load_registry()`; if -ENOENT: call `fw_install_defaults()`; log loaded rule count
 - [ ] Log: `[FW] Loaded N rules from Registry` or `[FW] No Registry config -- installing defaults (N rules)`
 - [ ] Commit: `"net/fw: default ruleset -- allow-out/block-in, ICMP/DHCP/DNS/NTP allow, Registry load at boot"`
@@ -194,7 +198,8 @@ Enable/disable toggle. Rule list with add/remove buttons (inbound/outbound tabs)
 > [!NOTE]
 > The applet is a desktop window registered with the compositor. UI layout: top section has enable/disable toggle button + status label (`"Firewall: ON -- blocking inbound"`). Tab bar with `Inbound Rules` and `Outbound Rules` tabs. Each tab: scrollable rule list (index, direction, protocol, port, action, hits); `Add Rule` button opens a modal dialog with protocol dropdown, port field, direction toggle, action toggle; `Remove Rule` button removes the selected rule. `Blocked Packets Log` third tab: circular 100-entry buffer of `{ timestamp_ms, src_ip, dst_ip, src_port, dst_port, proto, direction }`; auto-refreshes every 2 s. All rule changes call `fw_add_rule()`/`fw_remove_rule()` which in turn calls `fw_save_registry()`. The applet opens on `fw_open_cpl()` call; register in the Control Panel launcher.
 
-- [ ] `fw_log_entry_t { uint64_t ts_ms; uint32_t src4, dst4; uint8_t src6[16], dst6[16]; uint16_t src_port, dst_port; uint8_t proto; uint8_t dir; }` -- circular 100-entry ring `fw_block_log[100]` + `fw_log_head`; populated in `fw_check()` when action==BLOCK and `rule->log` flag set (or default policy block)
+- [ ] `fw_log_entry_t { uint64_t ts_ms; uint32_t src4, dst4; uint8_t src6[16], dst6[16]; uint16_t src_port, dst_port; uint8_t proto; uint8_t dir; }` -- circular 100-entry ring `fw_block_log[100]` + `fw_log_head`; populated in `fw_check()`
+  - when action==BLOCK and `rule->log` flag set (or default policy block)
 - [ ] `fw_open_cpl()`: create desktop window `"Windows Firewall"`; 640×480; draw enable toggle + two rule tabs + log tab
 - [ ] Enable toggle: reads `fw_enabled`; on click: calls `fw_enable()`/`fw_disable()` + redraws label
 - [ ] Rule list widget: iterate `fw_table[0..63]`; draw rows for enabled rules; selected row highlighted; `Add`/`Remove` buttons call `fw_add_rule()`/`fw_remove_rule()` + redraw

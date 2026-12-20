@@ -62,7 +62,8 @@ Extend `ahci_atapi.c` with READ TOC (CDB `0x43`), DISC INFORMATION (`0x51`), and
 - [ ] `atapi_read_toc(atapi_idx, &toc_buf, buf_len)`: issue READ TOC Format=0x00; fill caller's buffer; return number of track descriptors
 - [ ] `atapi_disc_information(atapi_idx, &disc_info_raw)`: issue DISC INFORMATION; parse `disc_status`, `erasable`, `n_sessions`
 - [ ] `atapi_read_track_info(atapi_idx, track_or_lba, addr_type, &track_raw)`: issue READ TRACK INFO; return track start LBA + size + data mode
-- [ ] `atapi_disc_info_t { uint8_t track_count; uint8_t first_track_lba_sec; uint8_t disc_type (audio/data/mixed/unknown); uint8_t disc_status; uint8_t n_sessions; uint8_t erasable; atapi_track_t tracks[99]; }` where `atapi_track_t { uint32_t start_lba; uint32_t size_lba; uint8_t audio; }`
+- [ ] `atapi_disc_info_t { uint8_t track_count; uint8_t first_track_lba_sec; uint8_t disc_type (audio/data/mixed/unknown); uint8_t disc_status; uint8_t n_sessions; uint8_t erasable; atapi_track_t tracks[99]; }` where
+  - `atapi_track_t { uint32_t start_lba; uint32_t size_lba; uint8_t audio; }`
 - [ ] `atapi_get_disc_info(atapi_idx, &info)`: call TOC + DISC INFORMATION + TRACK INFO; populate `atapi_disc_info_t`; log `[ATAPI] Disc: %u tracks, type=%s, sessions=%u`
 - [ ] `atapi_read_cd(atapi_idx, lba, count, buf)`: wrapper around existing `ahci_atapi_read()`; explicit cooked 2 KiB sector path; used by §2–§5
 - [ ] Commit: `"drivers/atapi: READ TOC, DISC INFO, TRACK INFO, atapi_disc_info_t, atapi_read_cd wrapper"`
@@ -79,7 +80,8 @@ Scan sectors 16–31 for the Primary Volume Descriptor. Parse the root directory
 - [ ] `iso9660_vol_t` struct: `root_extent_lba`, `root_extent_len`, `vol_size_sectors`, `label[33]`, `atapi_idx`
 - [ ] `iso9660_parse_pvd(atapi_idx, &vol)`: read sector 16; verify `type == 0x01` and standard identifier `"CD001"`; extract root directory record (LBA + length) and volume label
 - [ ] `iso9660_dir_record_t` struct: all parsed fields; `name[256]` (decoded from file identifier)
-- [ ] `iso9660_readdir(vol, dir_lba, dir_len, callback, ctx)`: read all sectors in range `[dir_lba, dir_lba + ceil(dir_len/2048))`; for each sector: walk records by `LEN_DR`; skip padding entries (`LEN_DR == 0`); skip `.` and `..`; call `callback(ctx, &record)`
+- [ ] `iso9660_readdir(vol, dir_lba, dir_len, callback, ctx)`: read all sectors in range `[dir_lba, dir_lba + ceil(dir_len/2048))`; for each sector: walk records by `LEN_DR`; skip padding entries (`LEN_DR == 0`); skip `.` and `..`; call
+  - `callback(ctx, &record)`
 - [ ] `iso9660_file_read(vol, extent_lba, data_len, offset, buf, len)`: compute starting sector; `atapi_read_cd()` loop; handle partial first/last sectors
 - [ ] VFS `finddir` callback: `iso9660_vfs_finddir(vfs_node, name)` → `iso9660_readdir()` + name compare (case-insensitive for base ISO 9660 names; uppercase compare)
 - [ ] VFS `readdir` callback: `iso9660_vfs_readdir_entry(vfs_node, index, &ent)` → `iso9660_readdir()` counting to `index`-th entry
@@ -97,7 +99,8 @@ Walk the System Use Sharing Protocol (SUSP) area appended to each directory reco
 > [!NOTE]
 > SUSP area: starts at offset `33 + LEN_FI + (1 if LEN_FI is even else 0)` within the directory record (padding for even alignment). `RR` indicator entry at the start (signature `"RR"`) signals Rock Ridge extensions are present -- but many discs omit it; scan for known signatures regardless. Each SUSP entry: `signature[2]`, `length(1)`, `version(1)`, `data[length-4]`. Key entries: `PX` (POSIX attrs): `mode(4)`, `nlinks(4)`, `uid(4)`, `gid(4)`, `ino(4)`; `SL` (symlink): continuation flag + component records (`flags(1)`, `length(1)`, `data[length]`; flags: `0x02`=current, `0x04`=parent, `0x08`=root); `NM` (alternate name): flags + name bytes; may span multiple `NM` entries (continuation flag bit 0); `TF` (timestamps): short form (7 bytes, ISO date) or long form (17 bytes, ISO 8601); flags byte selects which timestamps are present; `CL` (child link): relocated directory's real location; `RE` (relocated entry): marks the directory as relocated (skip in parent listing, use `CL` location instead).
 
-- [ ] `rrip_parse_susp(record_buf, record_len, &rrip_out)`: scan SUSP area; decode all known signatures; populate `rrip_entry_t { char nm[256]; mode_t mode; uid_t uid; gid_t gid; uint64_t ino; char sl_target[1024]; int has_px, has_nm, has_sl, has_tf; time_t mtime, atime, ctime; uint32_t cl_lba; int is_re; }`
+- [ ] `rrip_parse_susp(record_buf, record_len, &rrip_out)`: scan SUSP area; decode all known signatures; populate
+  - `rrip_entry_t { char nm[256]; mode_t mode; uid_t uid; gid_t gid; uint64_t ino; char sl_target[1024]; int has_px, has_nm, has_sl, has_tf; time_t mtime, atime, ctime; uint32_t cl_lba; int is_re; }`
 - [ ] NM assembly: concatenate multiple `NM` continuation entries into `nm` buffer (up to 255 bytes)
 - [ ] SL assembly: decode component records into a POSIX path string (handle `/` = root, `.` = current, `..` = parent components)
 - [ ] TF: parse 7-byte date format (`YY MM DD HH MM SS OFFSET`) to FILETIME; handle long 17-byte format if present
@@ -137,10 +140,13 @@ Read the AVDP at sector 256. Parse the Volume Descriptor Sequence (Partition + L
 - [ ] `udf_parse_avdp(atapi_idx, &avdp)`: read sector 256; verify tag `0x0002`; extract `MainVDSExtent`; if CRC fail: try sector 257 (AVDP backup)
 - [ ] `udf_parse_vds(atapi_idx, &avdp, &vol)`: scan VDS sectors; decode Partition Descriptor and Logical Volume Descriptor; validate `IntegritySequenceExtent` (open = warn + read-only flag)
 - [ ] `udf_partition_to_sector(vol, partition_ref, lbn)` → `vol->partition_start_sector + lbn`
-- [ ] `udf_read_icb(atapi_idx, vol, icb_lba, part, &inode_out)`: read sector at `udf_partition_to_sector(part, icb_lba)`; parse File Entry or Extended File Entry; decode ICB tag (`file_type`), `informationLength`, `logicalBlocksRecorded`, allocation descriptor list type (from `ICBTag.flags & 0x0007`: 0=short, 1=long, 2=extended, 3=inline)
-- [ ] `udf_readdir(atapi_idx, vol, dir_icb_lba, part, callback, ctx)`: read dir ICB's Short/Long ADs; for each sector: parse File Identifier Descriptors (`TagIdentifier=0x0101`): `L_FI(1)`, `L_ICB(1)`, `L_IU(2)`, `ICB(16 long_ad)`, `FileCharacteristics(1)` (bit1=dir, bit3=deleted), `FileIdentifier[L_FI]` (CS0-encoded name → UTF-8); skip deleted entries; call callback
+- [ ] `udf_read_icb(atapi_idx, vol, icb_lba, part, &inode_out)`: read sector at `udf_partition_to_sector(part, icb_lba)`; parse File Entry or Extended File Entry; decode ICB tag (`file_type`), `informationLength`, `logicalBlocksRecorded`,
+  - allocation descriptor list type (from `ICBTag.flags & 0x0007`: 0=short, 1=long, 2=extended, 3=inline)
+- [ ] `udf_readdir(atapi_idx, vol, dir_icb_lba, part, callback, ctx)`: read dir ICB's Short/Long ADs; for each sector: parse File Identifier Descriptors (`TagIdentifier=0x0101`): `L_FI(1)`, `L_ICB(1)`, `L_IU(2)`, `ICB(16 long_ad)`,
+  - `FileCharacteristics(1)` (bit1=dir, bit3=deleted), `FileIdentifier[L_FI]` (CS0-encoded name → UTF-8); skip deleted entries; call callback
 - [ ] `udf_cs0_to_utf8(cs0_buf, cs0_len, utf8_out, out_max)`: CS0 byte 0 = compression ID: 8=UTF-8 bytes direct, 16=UTF-16BE (convert); decode accordingly
-- [ ] `udf_file_read(atapi_idx, vol, icb_lba, part, offset, buf, len)`: read ICB; walk ADs; map to physical sectors; for Short ADs with inline data (`L_EA > 0`): memcpy from ICB extended attribute area; for allocated extents: `atapi_read_cd()` loop; for unallocated (sparse): memset 0
+- [ ] `udf_file_read(atapi_idx, vol, icb_lba, part, offset, buf, len)`: read ICB; walk ADs; map to physical sectors; for Short ADs with inline data (`L_EA > 0`): memcpy from ICB extended attribute area; for allocated extents:
+  - `atapi_read_cd()` loop; for unallocated (sparse): memset 0
 - [ ] `udf_probe(atapi_idx)`: try `udf_parse_avdp()`; return 1 if tag `0x0002` found and CRC valid, 0 otherwise
 - [ ] VFS callbacks: `udf_vfs_finddir`, `udf_vfs_readdir_entry`, `udf_vfs_read`, `udf_vfs_stat`, `udf_vfs_readlink` (symlink ICB: inline Short AD with text target)
 - [ ] Commit: `"fs/udf: AVDP, VDS parse, Partition+LV+FileSet, ICB read, directory + file walk, CS0→UTF-8"`
@@ -221,6 +227,7 @@ Detect audio tracks from the TOC. Issue READ CD (CDB `0xBE`) for raw 2 352-byte 
 - [ ] Auto-probe priority: disc image with both ISO 9660 PVD and UDF AVDP; UDF is selected; `GetVolumeInformationW` returns `"UDF 2.01"`
 - [ ] Disc label: `GetVolumeInformationW("D:", ...)` returns correct label for ISO, Joliet, and UDF volumes; `GetDriveTypeW("D:")` returns `DRIVE_CDROM (5)`
 - [ ] Write protection: `WriteFile` to any optical drive letter → `ERROR_WRITE_PROTECT`; no crash
-- [ ] Audio CD: audio-only ISO image (tracks with `audio=1` in TOC); log `[optical] D: audio disc with N audio track(s)`; `ahci_atapi_read_audio(idx, lba, 1, buf)` returns 2352 bytes without error; sector 0 starts with 12-byte sync header `0x00 0xFF...0xFF 0x00`
+- [ ] Audio CD: audio-only ISO image (tracks with `audio=1` in TOC); log `[optical] D: audio disc with N audio track(s)`; `ahci_atapi_read_audio(idx, lba, 1, buf)` returns 2352 bytes without error; sector 0 starts with 12-byte sync header
+  - `0x00 0xFF...0xFF 0x00`
 - [ ] Open UDF integrity: UDF volume with `IntegrityType=0` (open/dirty); mount → `[UDF] volume integrity open -- mounting read-only`; `WriteFile` returns `ERROR_WRITE_PROTECT`
 - [ ] Commit: `"fs/optical: complete ISO9660 + Rock Ridge + Joliet + UDF + auto-probe + audio CD read"`

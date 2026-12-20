@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-10-bare-metal-hardening.md sources=src/kernel/main/boot_hw.c,include/kernel/boot_init.h,src/kernel/main/boot_init.c,src/kernel/gdt.c,src/kernel/mm/boot_stack.c,include/kernel/mm/boot_stack.h,src/kernel/isr_stubs.asm,src/boot/uefi/bootx64.c reviewed=2026-11-10 order=10 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-10-bare-metal-hardening.md sources=src/kernel/main/boot_hw.c,include/kernel/boot_init.h,src/kernel/main/boot_init.c,src/kernel/gdt.c,src/kernel/mm/boot_stack.c,include/kernel/mm/boot_stack.h,src/kernel/isr_stubs.asm,src/boot/uefi/bootx64.c reviewed=2026-12-20 order=10 -->
 # Bare Metal Boot Hardening
 
 ## What is it?

@@ -665,7 +665,8 @@ Intra-desktop: drag desktop icon to reposition (§4 extends). File drag from Fil
 - [ ] `void drag_start(int source_wh, int type, const void *payload, uint32_t len)`: create ghost window at cursor; set `g_drag.active = 1`
 - [ ] Ghost window: `wm_create_window(NULL, mx-24, my-24, 48, 48, WM_FLAG_VISIBLE)` at z_order=15000; draw icon at 50% opacity; updated on mouse-move
 - [ ] `void drag_tick(int32_t mx, int32_t my)`: called from `wm_handle_mouse()` while drag active; move ghost window to `(mx-24, my-24)`; highlight drop target window (`wm_window_at(mx, my)`)
-- [ ] `void drag_end(int32_t mx, int32_t my)`: destroy ghost; compute target = `wm_window_at(mx, my)`; if target is desktop → `desktop_drop_handler(type, payload, mx, my)`; else → `drag_on_drop(target_wh, type, payload, mx, my)`; clear `g_drag.active`
+- [ ] `void drag_end(int32_t mx, int32_t my)`: destroy ghost; compute target = `wm_window_at(mx, my)`; if target is desktop → `desktop_drop_handler(type, payload, mx, my)`; else → `drag_on_drop(target_wh, type, payload, mx, my)`; clear
+  - `g_drag.active`
 - [ ] Desktop drop handler: `DRAG_FILES` → for each path: `desktop_icons_create_shortcut(path, drop_x, drop_y)`
 - [ ] Verify window title-bar drag and edge-resize use `wm_get_drag_dirty_rect()` optimization path; add if missing
 - [ ] Commit: `"desktop: drag+drop -- ghost window, file drag to desktop, drag_start/end/tick protocol"`

@@ -335,7 +335,9 @@ Windows maps a single physical page at fixed virtual address `0x7FFE0000` (user 
 
 - [x] `KUSER_SHARED_DATA` struct in `kusd.h` -- packed, all fields at exact Windows x64 offsets (0x000-0x340), padded to page size
 - [x] `KSYSTEM_TIME` struct with `ksystem_time_write()` inline triple-write protocol
-- [x] 16 `_Static_assert` offset checks for all key fields (TickCountMultiplier, InterruptTime, SystemTime, TimeZoneBias, NtSystemRoot, NtBuildNumber, NtProductType, NtMajorVersion, NtMinorVersion, ProcessorFeatures, NumberOfPhysicalPages, QpcFrequency, SystemCall, TickCount, Cookie, sizeof == 4096)
+- [x] 16 `_Static_assert` offset checks for all key fields
+  - (TickCountMultiplier, InterruptTime, SystemTime, TimeZoneBias, NtSystemRoot, NtBuildNumber, NtProductType, NtMajorVersion, NtMinorVersion, ProcessorFeatures, NumberOfPhysicalPages, QpcFrequency, SystemCall, TickCount, Cookie, sizeof ==
+  - 4096)
 - [x] Physical page allocated, mapped at `0x7FFE0000` user read-only + NX, kernel writes via identity alias
 - [x] `kusd_init()`: populates all static fields:
   - `NtSystemRoot` = `L"C:\\Impossible"` (WCHAR), `ImageNumber` = 0x8664 (AMD64)
@@ -366,7 +368,8 @@ Windows supports 1088 TLS slots per thread: 64 static slots in `TEB.TlsSlots[64]
 - [x] `tls_free(pid, index)`: handles both static (0-63) and expansion (64-1087) ranges; zeros the slot in TEB; under `tls_lock`
 - [x] `tls_get_value(pid, index)` / `tls_set_value(pid, index, value)`: dispatch to `TEB.TlsSlots[index]` or `TEB.TlsExpansionSlots[index-64]`; under `tls_lock`
 - [x] Demand-allocate expansion array via `pmm_alloc_contiguous(2)` + `vmm_map_page()` at `0x7FFD0000`; two-phase commit: PMM alloc outside spinlock, mapping/zero-fill/commit under spinlock; race-loser frees its frames via `pmm_free_frame()`
-- [/] On thread create: per-thread expansion arrays -- §15 landed per-thread TEBs, so static TLS slots (TEB.TlsSlots[64]) are now per-thread. However, expansion slots (TEB.TlsExpansionSlots) still point at one task-shared array. Full per-thread TLS expansion deferred to future TODO.
+- [/] On thread create: per-thread expansion arrays -- §15 landed per-thread TEBs, so static TLS slots (TEB.TlsSlots[64]) are now per-thread. However, expansion slots (TEB.TlsExpansionSlots) still point at one task-shared array. Full
+  - per-thread TLS expansion deferred to future TODO.
 - [x] On task cleanup: `task_cleanup()` unmaps expansion pages via `vmm_unmap_page(virt, 1)` and clears `TEB.TlsExpansionSlots` under `tls_lock` to prevent races
 - [x] `TLS_MINIMUM_AVAILABLE = 64`, `TLS_EXPANSION_SLOTS = 1024`, `TLS_MAXIMUM_AVAILABLE = 1088`, `TLS_EXPANSION_BITMAP_WORDS = 16` constants in `task.h`
 - [x] 6 unit tests in `test_peb_teb.c` (TLS constants, static alloc/free, expansion alloc, expansion reuse, expansion boundary 1088 slots, POST codes)
@@ -442,12 +445,14 @@ The current `thread_create()` in `src/kernel/sched/task.c:1924` builds a ring-0 
 **Files:** `src/kernel/sched/task.c`, `include/kernel/sched/task.h`, `src/kernel/nt/nt_process.c`
 
 - [x] Rename `thread_create()` to `kthread_create()` -- all 11 in-tree callers updated (test_ipc.c: 10, test_sched.c: 1). Legacy `thread_create()` wrapper kept for back-compat (dispatches based on `peb`).
-- [x] `uthread_create()` implemented in task.c -- ring-3 iret frame, PMM kernel stack (3 pages: guard + 8 KiB), PMM user stack (4 pages: 16 KiB) mapped via `vmm_map_user_page()`, full error rollback (Codex double-free fix applied), page-aligned size enforcement.
+- [x] `uthread_create()` implemented in task.c -- ring-3 iret frame, PMM kernel stack (3 pages: guard + 8 KiB), PMM user stack (4 pages: 16 KiB) mapped via `vmm_map_user_page()`, full error rollback (Codex double-free fix applied),
+  - page-aligned size enforcement.
 - [x] The secondary threads' stacks are below `USER_THREAD_STACK_BASE`, `0x7FFB0000` since 2026-12-11, each in the highest free range.
 - [x] Static asserts keep the thread stacks below the TEBs and above the kernel region.
 - [x] `NtCreateThread_handler` uses `thread_create()` wrapper which dispatches to `uthread_create` (PEB present) or `kthread_create` (no PEB). No handler code change needed.
 - [x] `kthread_create` + `uthread_create` + `thread_create` declarations in task.h.
-- [x] User stack pages reclaimed at `task_cleanup()` time via `vmm_unmap_user_page()` per thread. Deferred from `thread_join()` per TLB shootdown constraint. User stack ownership tracked via `user_stack_va` + `user_stack_pages` fields on `struct thread`.
+- [x] User stack pages reclaimed at `task_cleanup()` time via `vmm_unmap_user_page()` per thread. Deferred from `thread_join()` per TLB shootdown constraint. User stack ownership tracked via `user_stack_va` + `user_stack_pages` fields on
+  - `struct thread`.
 - [x] `task_cleanup()` walks secondary threads and reclaims user stack pages. Thread 0 uses task-level `kfree` (unchanged).
 - [x] `task_exec()` guarded with `current_thread == 0` check -- rejects exec from secondary threads.
 - [x] Unit tests in test_peb_teb.c: `test_kthread_create_smoke` (smoke), `test_uthread_stack_layout` (VA range checks), `test_uthread_rejects_kernel_task` (PEB guard). 3 tests, no live boot calls.
@@ -480,14 +485,21 @@ Currently, all threads in a process share `tasks[pid].teb` (one TEB per task), w
 **Prerequisites:** §14 (uthread_create), and ideally `03-memory-concurrency/TODO-06 §2` (TLB shootdown) for runtime unmap; without §06 §2, cleanup is deferred to `task_cleanup()`.
 
 - [x] Add `void *teb` field to `struct thread` in `include/kernel/sched/task.h`
-- [x] Add `uint64_t kernel_gs_base` field to `struct thread`. Keep `tasks[pid].kernel_gs_base` and `tasks[pid].teb` as a mirror of `threads[0]` -- they remain in lockstep so single-thread fast-paths and TLS code (which still indexes by pid) work unchanged.
-- [x] Place per-thread TEBs at distinct user VAs via the existing `TEB_USER_BASE - tid * 0x1000` formula in `teb_alloc_for_task()` (formula already accepts `tid`; today only `task_exec()` calls it with 0). After §14, `uthread_create()` calls it with the new tid. This is the bounded-TID implementation; allocator-backed TEB placement after TID/slot decoupling is tracked in `03-memory-concurrency/TODO-06-scheduler-enhancement.md §12`.
-- [x] In `uthread_create()` (added by §14): after building the ring-3 frame, call `teb_alloc_for_task(pid, new_tid, ustack_base, USER_STACK_SIZE, parent->peb)` and store result in `t->threads[new_tid].teb`. Set `t->threads[new_tid].kernel_gs_base = (uint64_t)(uintptr_t)t->threads[new_tid].teb`. NULL TEB allocation -> roll back the user stack and return -1.
-- [x] Update `schedule()` and `schedule_now()`: change KERNEL_GS_BASE swap condition from `prev_task != next_task` to `prev_task != next_task || prev_thread != next_thread`. Read from `tasks[next_task].threads[next_thread].kernel_gs_base`. NULL guard: if the new value is 0 (kernel thread), do NOT write the MSR.
+- [x] Add `uint64_t kernel_gs_base` field to `struct thread`. Keep `tasks[pid].kernel_gs_base` and `tasks[pid].teb` as a mirror of `threads[0]` -- they remain in lockstep so single-thread fast-paths and TLS code (which still indexes by pid)
+  - work unchanged.
+- [x] Place per-thread TEBs at distinct user VAs via the existing `TEB_USER_BASE - tid * 0x1000` formula in `teb_alloc_for_task()` (formula already accepts `tid`; today only `task_exec()` calls it with 0). After §14, `uthread_create()`
+  - calls it with the new tid. This is the bounded-TID implementation; allocator-backed TEB placement after TID/slot decoupling is tracked in `03-memory-concurrency/TODO-06-scheduler-enhancement.md §12`.
+- [x] In `uthread_create()` (added by §14): after building the ring-3 frame, call `teb_alloc_for_task(pid, new_tid, ustack_base, USER_STACK_SIZE, parent->peb)` and store result in `t->threads[new_tid].teb`. Set
+  - `t->threads[new_tid].kernel_gs_base = (uint64_t)(uintptr_t)t->threads[new_tid].teb`. NULL TEB allocation -> roll back the user stack and return -1.
+- [x] Update `schedule()` and `schedule_now()`: change KERNEL_GS_BASE swap condition from `prev_task != next_task` to `prev_task != next_task || prev_thread != next_thread`. Read from `tasks[next_task].threads[next_thread].kernel_gs_base`.
+  - NULL guard: if the new value is 0 (kernel thread), do NOT write the MSR.
 - [x] `NtCurrentTeb()` semantics: `gs:[0x30]` (NtTib.Self) must point at the current thread's TEB after swapgs. This falls out automatically once the MSR write is per-thread; no source change needed beyond the schedule() update.
-- [x] Update `NtCreateThread_handler` in `nt_process.c`: verify the new thread has a non-NULL TEB, return STATUS_NO_MEMORY if NULL. Update `NtQueryInformationThread_handler` to read `thr->teb` (per-thread) with fallback to `owner->teb` for kernel threads.
-- [x] On thread exit: per-thread TEB reclaimed at `task_cleanup()` via `vmm_unmap_user_page(cr3, teb)` for each secondary thread. Deferred from `thread_join()` because runtime unmap lacks SMP TLB shootdown (-> XREF [03-memory-concurrency/TODO-06 §2](../03-memory-concurrency/TODO-07-smp-phase2.md)).
-- [x] §12 TLS expansion remains task-scoped after §15. Static TLS slots (`TEB.TlsSlots[64]`) become per-thread automatically because they live inside the per-thread TEB struct, but expansion slots (`TEB.TlsExpansionSlots`) still point at one task-shared expansion array. Full per-thread TLS expansion is deferred to a future TODO.
+- [x] Update `NtCreateThread_handler` in `nt_process.c`: verify the new thread has a non-NULL TEB, return STATUS_NO_MEMORY if NULL. Update `NtQueryInformationThread_handler` to read `thr->teb` (per-thread) with fallback to `owner->teb` for
+  - kernel threads.
+- [x] On thread exit: per-thread TEB reclaimed at `task_cleanup()` via `vmm_unmap_user_page(cr3, teb)` for each secondary thread. Deferred from `thread_join()` because runtime unmap lacks SMP TLB shootdown
+  - (-> XREF [03-memory-concurrency/TODO-06 §2](../03-memory-concurrency/TODO-07-smp-phase2.md)).
+- [x] §12 TLS expansion remains task-scoped after §15. Static TLS slots (`TEB.TlsSlots[64]`) become per-thread automatically because they live inside the per-thread TEB struct, but expansion slots (`TEB.TlsExpansionSlots`) still point at
+  - one task-shared expansion array. Full per-thread TLS expansion is deferred to a future TODO.
 - [x] Update `test_peb_teb.c`: `_Static_assert` for `teb` and `kernel_gs_base` fields, smoke test `threads[0].teb == NULL` in kernel context, per-thread TEB VA stride formula check across THREAD_MAX tids.
 - [x] Commit: `"kernel: peb -- per-thread TEB allocation at uthread_create()"` (65cf3586)
 
@@ -605,9 +617,11 @@ The §5 review (Codex 3x) found the PEB/RTLPP/env setup proceeds through uncheck
 
 - [ ] [HIGH] peb_alloc_for_task (1369) ignores the 3 vmm_map_page returns then writes the fixed VAs; a failed map corrupts what is mapped there + still returns non-NULL. Fix: checked per-process mapping, roll back frames, return NULL before writing
   - The checked-map half stands alone. Per-process mapping does not: PEB, RTLPP and env sit in the same shared 1-2 GiB PD as the TEB, see §16's mapping item, so that half moves with §16.
-- [ ] [HIGH] teb_alloc_for_task ignores its vmm_map_page return the same way peb_alloc_for_task ignores its three; it then writes the TEB VA and returns non-NULL, so a caller's NULL check cannot see a failed mapping. Fix with the same checked-map + rollback shape. Raised by `D02 T21 §19` round-2 review, which added NULL checks that this gap defeats
+- [ ] [HIGH] teb_alloc_for_task ignores its vmm_map_page return the same way peb_alloc_for_task ignores its three; it then writes the TEB VA and returns non-NULL, so a caller's NULL check cannot see a failed mapping. Fix with the same
+  - checked-map + rollback shape. Raised by `D02 T21 §19` round-2 review, which added NULL checks that this gap defeats
 - [ ] [HIGH] peb_build_ustr (1332) has no page bound + casts byte-length to uint16_t; an unbounded task name (written 4x) can overrun the RTLPP/PEB pages + wrap Length. Fix: pass a capacity, bounded-copy/truncate, validate before the uint16_t assign
-- [x] [HIGH] The initial iret frame set RCX from tasks[pid].peb BEFORE peb_alloc_for_task ran -- NULL on first exec, stale on re-exec. FIXED in `D02 T21 §19`: the frame builder leaves the slot 0 and task_exec patches RCX from the new PEB inside its publication block. -> XREF: `D02 T21 §19` (item: "Publication race closed by making publication the LAST act")
+- [x] [HIGH] The initial iret frame set RCX from tasks[pid].peb BEFORE peb_alloc_for_task ran -- NULL on first exec, stale on re-exec. FIXED in `D02 T21 §19`: the frame builder leaves the slot 0 and task_exec patches RCX from the new PEB
+  - inside its publication block. -> XREF: `D02 T21 §19` (item: "Publication race closed by making publication the LAST act")
 - [ ] [HIGH] pp->MaximumLength = sizeof(RTLPP) (1400) but UNICODE_STRING buffers are written after the struct; Windows makes MaximumLength the full process-params extent. Fix: set it to the full used block + bound every Buffer to it
 - [ ] [MEDIUM] StandardInput/Output/Error = UHANDLE_INVALID (1420-1423) -- the Win32 failure sentinel; once console I/O reads them GetStdHandle/WriteConsole fail. Fix: publish NULL until real handles, or wire handle-table slots
 - [ ] Commit: `"kernel: peb -- PEB alloc robustness (checked map, bounded ustr, RCX ordering, RTLPP extent)"`
@@ -692,7 +706,8 @@ The §8 PEB Ldr main-module entry publishes wrong module identity: `peb_alloc_fo
 ## 26. auxv Hardening: Classified AT_RANDOM + Validated AT_PHDR
 §13's auxv is structurally clean (§7 verified the stack layout), but the AT_RANDOM entropy grade is unenforced and AT_PHDR is unvalidated. -> XREF: §13 (auxv emission + the open TSC-fallback item), `D02 T03 §5` (csprng classified API), `D02 T17` (ELF load-result phdr).
 
-- [ ] [HIGH] AT_RANDOM uses the unclassified csprng_fill (1851); it can emergency-seed pre-init or return DEGRADED-class bytes -> weak canary on low-entropy boot. Fix: csprng_fill_classified()/csprng_crypto_ok() gate (subsumes the stale §13 TSC item)
+- [ ] [HIGH] AT_RANDOM uses the unclassified csprng_fill (1851); it can emergency-seed pre-init or return DEGRADED-class bytes -> weak canary on low-entropy boot. Fix: csprng_fill_classified()/csprng_crypto_ok() gate
+  - (subsumes the stale §13 TSC item)
   - Still plain `csprng_fill` at `task.c:4142`, no `csprng_crypto_ok` gate. `-fno-stack-protector` is still set (`Makefile:1058`), so no current binary consumes the canary.
 - [ ] [MEDIUM] AT_PHDR is emitted from elf_extract_phdr_info without proving phdr_vaddr is the loaded user VA (trusts PT_PHDR.p_vaddr); validate phdr_vaddr..+phnum*phent lies in the loaded PT_LOAD range or carry phdr from the load result
 - [ ] Commit: `"kernel: exec -- classified AT_RANDOM entropy gate + validated AT_PHDR"`
@@ -791,15 +806,19 @@ A 2-CPU `SUITE=exec` run halted at the FIRST user-mode binary with `[CRIT] sched
 
 > **Done:** 5 suites, 18 assertions (2026-04-02). Offset tests always pass (compile-time). OS version + populated field tests skip gracefully if PEB not yet allocated (tests run before task_exec). TEB runtime tests deferred to §6.
 
-- [x] TLS expansion tests: `tls_alloc` returns 0 -- 63 for first 64 calls; 65th call returns 64 (expansion); `tls_set_value(pid, 64, 0xCAFE)` + `tls_get_value(pid, 64)` == 0xCAFE; `tls_alloc` up to 1087 succeeds; 1088th returns -1 -- DONE: covered by §12's 6 suites in `test_peb_teb.c` (TLS constants, static alloc/free, expansion alloc, expansion reuse, expansion boundary at 1088, POST codes)
-- [x] Extended auxv tests: after `task_exec` of ELF binary, stack contains AT_RANDOM pointing to 16 non-zero bytes; AT_PHDR non-NULL; AT_PHNUM > 0; AT_PAGESZ == 4096; AT_HWCAP non-zero and equal to raw CPUID 1 EDX -- 9 suites in `test_peb_teb.c` (auxv constants, rdrand_bytes smoke + boundaries, elf_extract PT_PHDR / PT_LOAD fallback / PT_PHDR vaddr=0 fallback / no coverage / invalid, user auxv populated PID 2)
-- [ ] KUSER_SHARED_DATA tests are NOT in `test_peb_teb.c` today. The time/version core of §11 is verified at runtime via cmd.exe accessing `0x7FFE0000`, but no compile-time offset checks or unit assertions exist for the KUSD struct fields and the policy publication bits are still pending. Tracked as a deferred test gap; rolls into the next test-coverage pass on §11.
+- [x] TLS expansion tests: `tls_alloc` returns 0 -- 63 for first 64 calls; 65th call returns 64 (expansion); `tls_set_value(pid, 64, 0xCAFE)` + `tls_get_value(pid, 64)` == 0xCAFE; `tls_alloc` up to 1087 succeeds; 1088th returns -1 -- DONE:
+  - covered by §12's 6 suites in `test_peb_teb.c` (TLS constants, static alloc/free, expansion alloc, expansion reuse, expansion boundary at 1088, POST codes)
+- [x] Extended auxv tests: after `task_exec` of ELF binary, stack contains AT_RANDOM pointing to 16 non-zero bytes; AT_PHDR non-NULL; AT_PHNUM > 0; AT_PAGESZ == 4096; AT_HWCAP non-zero and equal to raw CPUID 1 EDX -- 9 suites in
+  - `test_peb_teb.c` (auxv constants, rdrand_bytes smoke + boundaries, elf_extract PT_PHDR / PT_LOAD fallback / PT_PHDR vaddr=0 fallback / no coverage / invalid, user auxv populated PID 2)
+- [ ] KUSER_SHARED_DATA tests are NOT in `test_peb_teb.c` today. The time/version core of §11 is verified at runtime via cmd.exe accessing `0x7FFE0000`, but no compile-time offset checks or unit assertions exist for the KUSD struct fields
+  - and the policy publication bits are still pending. Tracked as a deferred test gap; rolls into the next test-coverage pass on §11.
 
 ## Verification
 
 - [x] `bash scripts/build.sh clean` -> `=== BUILD OK ===` -- PASS: build 1967 (WHPX, 2026-04-02)
 - [x] Serial log: `PID 2: PEB=0x7FFDE000 TEB=0x7FFDB000 (Win 10.0.22621, 2 CPUs)` at 35.170s -- PASS (WHPX, 2026-04-02)
-- [x] In ring 3: `gs:[0x30]` returns TEB self-pointer -- PASS: implicit via `cmd.exe` running. The shell is built against the same TEB layout; if `gs:[0x30]` self-pointer were broken, `NtCurrentTeb()`-derived calls would crash on entry. cmd.exe reaches the prompt (WHPX, 2026-04-02)
+- [x] In ring 3: `gs:[0x30]` returns TEB self-pointer -- PASS: implicit via `cmd.exe` running. The shell is built against the same TEB layout; if `gs:[0x30]` self-pointer were broken, `NtCurrentTeb()`-derived calls would crash on entry.
+  - cmd.exe reaches the prompt (WHPX, 2026-04-02)
 - [x] In ring 3: `gs:[0x60]` returns PEB -- PASS: implicit via `cmd.exe` running and ntdll-style PEB reads succeeding (WHPX, 2026-04-02)
 - [x] In ring 3: `gs:[0x68]` reads LastErrorValue = 0 -- PASS: implicit via `cmd.exe` initial state -- LastError starts at 0 from `teb_alloc_for_task()` zero-fill, no syscall has set it before the prompt appears (WHPX, 2026-04-02)
 - [x] After INT 0x80 entry: GS points to per-CPU data -- PASS: 109 unit tests pass, all use smp_this_cpu() via GS (WHPX, 2026-04-02)

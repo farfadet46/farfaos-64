@@ -149,7 +149,8 @@ Built in Mail, where the items of this section are kept in `docs/os-roadmap`. Th
 
 What is this OS's own work stays here:
 
-- [ ] **Toast notification**: on `new_count > 0`: `notify_send("New mail", "New email from {From}: {Subject}", ICON_MAIL, 5000)` via `SYS_NOTIFY_SEND=54`; show at most one toast per check cycle even if multiple new messages (bundle: `"3 new messages from {From1}, {From2}…"`)
+- [ ] **Toast notification**: on `new_count > 0`: `notify_send("New mail", "New email from {From}: {Subject}", ICON_MAIL, 5000)` via `SYS_NOTIFY_SEND=54`; show at most one toast per check cycle even if multiple new messages
+  - (bundle: `"3 new messages from {From1}, {From2}…"`)
 - [ ] **Taskbar badge** (unread count): call the taskbar badge API owned by `08-graphics-ui/TODO-10` per `docs/design/shell.md#taskbar` (accent pill, 16 px tall, "99+" above 99)
   - Add the badge there once the spec defines it, and do not add a `SYS_TASKBAR_SET_BADGE` syscall here
 - [ ] **System tray icon**: register `tray_icon_t { .icon_id=ICON_MAIL_ENVELOPE, .tooltip="Mail -- {n} unread", .click_cb=mail_show_window }` via `tray_register()` at startup; `tray_unregister()` on exit

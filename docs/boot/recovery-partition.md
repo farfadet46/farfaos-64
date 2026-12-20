@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-22-recovery-partition.md sources=tools/make-system-disk.c,src/kernel/fs/gpt.c,include/kernel/fs/gpt.h,src/kernel/fs/partition.c,include/kernel/fs/partition.h,src/kernel/fs/ixfs/ixfs_fsck.c,include/kernel/fs/ixfs.h,src/kernel/test/test_ixfs_fsck.c,Makefile reviewed=2026-09-30 order=22 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-22-recovery-partition.md sources=tools/make-system-disk.c,src/kernel/fs/gpt.c,include/kernel/fs/gpt.h,src/kernel/fs/partition.c,include/kernel/fs/partition.h,src/kernel/fs/ixfs/ixfs_fsck.c,include/kernel/fs/ixfs.h,src/kernel/test/test_ixfs_fsck.c,Makefile reviewed=2026-12-20 order=22 -->
 # Recovery Partition
 
 ## What is it?

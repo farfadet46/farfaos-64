@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md sources=include/kernel/env.h,src/kernel/env.c,include/kernel/env_searchpath.h,src/kernel/nt/nt_env.c,include/kernel/nt/service_numbers.h,user/include/stdlib.h,user/lib/stdlib.c,user/cmd.c reviewed=2026-09-29 order=2 -->
+<!-- docs: covers=todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md sources=include/kernel/env.h,src/kernel/env.c,include/kernel/env_searchpath.h,src/kernel/nt/nt_env.c,include/kernel/nt/service_numbers.h,user/include/stdlib.h,user/lib/stdlib.c,user/cmd.c reviewed=2026-12-20 order=2 -->
 # Environment Variables and Process ABI for Developers
 
 ## What is it?

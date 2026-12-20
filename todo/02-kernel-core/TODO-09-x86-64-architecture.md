@@ -125,7 +125,8 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 ## 2. AVX/AVX2 Kernel Memops + Framebuffer Blit
 
 - [x] `cpu_configure_xcr0()` (§1) enables `XCR0[2]` (AVX YMM halves); this is the gate; `simd_avx2_ok` flag already exists in `gfx_simd.c`
-- [x] Add `-mavx2` to a per-file `AVX2_CFLAGS` (not all kernel files) and implement in `src/kernel/mm/memops.c`: `memcpy_avx(dst, src, len)` using 256-bit `vmovdqu` loop with scalar tail; `memset_avx(dst, val, len)` using `vpbroadcastb` + `vmovdqu` store loop; also SSE2 fallbacks `memcpy_sse2`/`memset_sse2` using 128-bit `movdqu`
+- [x] Add `-mavx2` to a per-file `AVX2_CFLAGS` (not all kernel files) and implement in `src/kernel/mm/memops.c`: `memcpy_avx(dst, src, len)` using 256-bit `vmovdqu` loop with scalar tail; `memset_avx(dst, val, len)` using `vpbroadcastb` +
+  - `vmovdqu` store loop; also SSE2 fallbacks `memcpy_sse2`/`memset_sse2` using 128-bit `movdqu`
 - [x] `vzeroupper` at the end of every AVX kernel function (`memcpy_avx`, `memset_avx`, `fb_blit_avx`, `fb_fill_avx`) to prevent AVX->SSE transition penalties
 - [x] `memcpy_fast` / `memset_fast` dispatch: `if (cpu_has(CPU_FEATURE_AVX2))` -> AVX2 path; else `if (cpu_has(CPU_FEATURE_SSE2))` -> SSE2 path; else scalar fallback
 - [x] Framebuffer blit: `fb_blit_avx()` and `fb_fill_avx()` in `gfx_simd.c` using YMM registers (8 pixels/iteration); `framebuffer.c` dispatches via `simd_avx2_ok` flag in `mem_cpy32`/`mem_set32`
@@ -142,9 +143,11 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 
 ## 3. AVX-512 Opt-In + Future Silicon Detection
 
-- [x] Enable `XCR0` bits 5-7 if `cpu_has(CPU_FEATURE_AVX512F)` and a frequency-throttle check passes: read `IA32_MPERF`/`IA32_APERF` ratio before and after a 10 us AVX-512 burst; if ratio drops > 5%, disable AVX-512 (core throttling detected; common on consumer CPUs)
+- [x] Enable `XCR0` bits 5-7 if `cpu_has(CPU_FEATURE_AVX512F)` and a frequency-throttle check passes: read `IA32_MPERF`/`IA32_APERF` ratio before and after a 10 us AVX-512 burst; if ratio drops > 5%, disable AVX-512
+  - (core throttling detected; common on consumer CPUs)
 - [x] Update XSAVE area allocation to use `xsave_size_max` (includes ZMM) **Note:** already done in §1; `task_alloc_xsave()` at `task.c:212` uses `g_cpu.xsave_size_max` which includes ZMM state when AVX-512 is detected by CPUID leaf 0x0D
-- [x] `memcpy_avx512` and `fb_blit_avx512` (16 pixels/iteration) with `vmovdqu64`; gated by `simd_avx512_ok` flag. Separate TUs: `memops_avx512.c` compiled with `-mavx512f`, `gfx_simd_avx512.c` compiled with `-mavx512f`. `memset_avx512` and `fb_fill_avx512` also implemented
+- [x] `memcpy_avx512` and `fb_blit_avx512` (16 pixels/iteration) with `vmovdqu64`; gated by `simd_avx512_ok` flag. Separate TUs: `memops_avx512.c` compiled with `-mavx512f`, `gfx_simd_avx512.c` compiled with `-mavx512f`. `memset_avx512` and
+  - `fb_fill_avx512` also implemented
 - [x] `vzeroupper` at exit of every AVX-512 function (`memcpy_avx512`, `memset_avx512`, `fb_blit_avx512`, `fb_fill_avx512`, `simd_avx512_burst`)
 - [x] If `cpu_has(CPU_FEATURE_AVX10)`: log `[SIMD] AVX10 v%u detected; not yet enabled`; reads version from CPUID leaf 0x24 EBX[7:0]
 - [x] If `CPUID.(7,1):EDX[21]` (APX): log detected; future work to set `XCR0[19]` and compile with `-mapx`
@@ -210,10 +213,12 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 ## 5. UMIP + PKU Protection Keys
 
 - [x] `cpu_enable_umip()`: `if (cpu_has(CPU_FEATURE_UMIP)) { write_cr4(read_cr4() | CR4_UMIP); }` where `CR4_UMIP = (1ULL << 11)`; called from `cpu_harden()` on BSP and each AP
-- [x] Effect: user-space `SGDT`, `SIDT`, `SLDT`, `SMSW`, `STR` raise `#GP` instead of revealing GDT/IDT base addresses; eliminates a trivial kernel address leak. **Note:** ring-3 SGDT #GP verification requires user-mode test on WHPX/bare metal; kernel-mode tests verify CR4.UMIP bit is set
+- [x] Effect: user-space `SGDT`, `SIDT`, `SLDT`, `SMSW`, `STR` raise `#GP` instead of revealing GDT/IDT base addresses; eliminates a trivial kernel address leak. **Note:** ring-3 SGDT #GP verification requires user-mode test on WHPX/bare
+  - metal; kernel-mode tests verify CR4.UMIP bit is set
 - [x] `cpu_enable_pku()`: sets CR4.PKE (bit 22) after verifying XCR0 bit 9 is active; called from `cpu_harden()` on BSP and each AP
 - [x] Add PKRU to XCR0 (bit 9) in `cpu_configure_xcr0()` (from §1); **fixed bug**: was gated on `CPU_FEATURE_UMIP` instead of `CPU_FEATURE_PKU`. PKRU XSAVE offset queried from CPUID leaf 0x0D subleaf 9 and stored in `g_cpu.pkru_xsave_offset`
-- [x] Kernel API in `src/kernel/security/pku.c` and `include/kernel/security/pku.h`: `pku_alloc_key()` (returns 1-15, -1 on exhaust, spinlock-protected bitmap), `pku_free_key()`, `pku_set_permissions()` (WRPKRU wrapper), `pku_read()` (RDPKRU), `pku_init()`. Constants: `PKU_ACCESS_DISABLE = 0x1`, `PKU_WRITE_DISABLE = 0x2`, `PKU_INITIAL_PKRU = 0x55555554`
+- [x] Kernel API in `src/kernel/security/pku.c` and `include/kernel/security/pku.h`: `pku_alloc_key()` (returns 1-15, -1 on exhaust, spinlock-protected bitmap), `pku_free_key()`, `pku_set_permissions()` (WRPKRU wrapper), `pku_read()`
+  - (RDPKRU), `pku_init()`. Constants: `PKU_ACCESS_DISABLE = 0x1`, `PKU_WRITE_DISABLE = 0x2`, `PKU_INITIAL_PKRU = 0x55555554`
 - [x] PTE key field: `VMM_PKU_KEY(k)` encodes key into bits 62:59, `VMM_PKU_KEY_GET(pte)` extracts key. Added to `include/kernel/mm/vmm.h`
 - [x] Win32 API surface: kernel-side `pku_set_permissions()` wraps WRPKRU (~1 ns). SSDT wiring for `pku_alloc_key`/`pku_free_key` deferred to SSDT domain (-> XREF: TODO-12)
   - The user-mode `SetThreadMemoryZone()` wrapper is DESIGN, not shipped: the symbol appears nowhere under `src/`, `include/` or `user/`. It would execute WRPKRU directly from user libc (no syscall needed, WRPKRU is ring-0/3). The OS Comparison row "PKU Win32 wrapper" already scopes this section as kernel-only; the `Commit:` line below quotes the real commit message `d3ad09b5f` verbatim and is left as history.
@@ -235,7 +240,8 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 
 - [x] Check `cpu_has(CPU_FEATURE_PAGE1GB)` before use; `vmm_map_huge_1g()` and `vmm_promote_to_1g()` both gate on the CPUID feature
 - [x] `vmm_map_huge_1g(va, pa, flags)`: single-entry helper in `vmm.c`; sets PDPTE PS bit (bit 7) with physical address in bits 51:30; validates 1 GiB alignment on both addresses; returns -1 on misalignment or missing feature
-- [x] `vmm_promote_to_1g()`: promotes identity-mapped GiB 1-3 from PD trees to single 1 GiB PDPTE entries; skips PDPT[0] (first GiB, contains kernel text that needs NX at 2 MiB granularity); flushes TLB after promotion; called from boot_phase0 after vmm_apply_nx_policy()
+- [x] `vmm_promote_to_1g()`: promotes identity-mapped GiB 1-3 from PD trees to single 1 GiB PDPTE entries; skips PDPT[0] (first GiB, contains kernel text that needs NX at 2 MiB granularity); flushes TLB after promotion; called from
+  - boot_phase0 after vmm_apply_nx_policy()
 - [x] Fallback: if `PAGE1GB` not set, `vmm_promote_to_1g()` logs "not supported" and keeps 2 MiB identity map unchanged
 - [x] PAT MSR entry 1 = WC: **already done** in `boot_hw.c:376-393`; PAT reprogrammed from `0x0007040600070406` to `0x0007040600010406` (entry 1: WT -> WC) with readback verification
 - [x] WC PTE flag: **already done** as `VMM_MMIO_WC` in `vmm.c:734-758` (PWT=1, PCD=0 selects PAT entry 1 = WC); `vmm_map_mmio_wc()` exposed in `vmm.h:96`
@@ -311,7 +317,8 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 
 ## 9. CPU Topology: Zen Chiplets + Intel Hybrid
 
-- [x] Created `src/kernel/topology.c` and `include/kernel/topology.h`: `cpu_topo_t` struct with `logical_id`, `core_id`, `ccd_id`, `node_id`, `core_type`, `smt_siblings`. Globals: `g_cpu_topo[MAX_CPUS]`, `g_topo_cpu_count`, `p_core_mask`, `e_core_mask`, `g_numa_nodes`. Constants: `CORE_TYPE_GENERIC=0`, `CORE_TYPE_P=0x40`, `CORE_TYPE_E=0x20`. Helper: `topology_is_hybrid()`
+- [x] Created `src/kernel/topology.c` and `include/kernel/topology.h`: `cpu_topo_t` struct with `logical_id`, `core_id`, `ccd_id`, `node_id`, `core_type`, `smt_siblings`. Globals: `g_cpu_topo[MAX_CPUS]`, `g_topo_cpu_count`, `p_core_mask`,
+  - `e_core_mask`, `g_numa_nodes`. Constants: `CORE_TYPE_GENERIC=0`, `CORE_TYPE_P=0x40`, `CORE_TYPE_E=0x20`. Helper: `topology_is_hybrid()`
 - [x] `topology_init()` called from Phase 2 (`boot_storage.c`) after `smp_init()`. Populates per-CPU topology from BSP CPUID data. Per-AP CPUID core_type now published by `01-boot-platform/TODO-09 §6` (consume item below)
 - [x] Zen path (`cpu_has(CPU_FEATURE_TOPO_EXT)`): BSP values from `g_cpu.compute_unit_id`/`g_cpu.node_id`; APs derive from LAPIC ID. Logs CCD count, NUMA nodes, CPU count
 - [x] `g_numa_nodes` = max `node_id` + 1; NUMA allocator deferred to `03-memory-concurrency`
@@ -356,9 +363,11 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 
 ## 11. OSVW Errata + RDTSCP Processor ID Setup
 
-- [x] OSVW: `cpu_has(CPU_FEATURE_OSVW)` gates MSR reads. `g_cpu.osvw_length` from `MSR_AMD_OSVW_ID_LEN`, `g_cpu.osvw_status` from `MSR_AMD_OSVW_STATUS`. Fields added to `struct cpu_features` in `cpuid.h`. Query runs in `cpuid_init()`. `cpu_has_erratum(n)` inline helper checks bit N of `osvw_status`. Logs errata count and mask
+- [x] OSVW: `cpu_has(CPU_FEATURE_OSVW)` gates MSR reads. `g_cpu.osvw_length` from `MSR_AMD_OSVW_ID_LEN`, `g_cpu.osvw_status` from `MSR_AMD_OSVW_STATUS`. Fields added to `struct cpu_features` in `cpuid.h`. Query runs in `cpuid_init()`.
+  - `cpu_has_erratum(n)` inline helper checks bit N of `osvw_status`. Logs errata count and mask
 - [x] Errata workaround table: no-op initially (no specific AMD PPR errata identified for current targets). Framework in place via `cpu_has_erratum()` for future per-erratum gating
-- [x] RDTSCP: `rdtscp_read(cpu_id)` inline wrapper in `cpuid.h` returns TSC and writes CPU ID to `*cpu_id` via `IA32_TSC_AUX`. Safe with NULL pointer (skips write). BSP writes `IA32_TSC_AUX = 0` in `boot_hw.c` Phase 0 after CPUID. APs write `IA32_TSC_AUX = cpu_index` in `ap_entry()` after `cpu_harden()`
+- [x] RDTSCP: `rdtscp_read(cpu_id)` inline wrapper in `cpuid.h` returns TSC and writes CPU ID to `*cpu_id` via `IA32_TSC_AUX`. Safe with NULL pointer (skips write). BSP writes `IA32_TSC_AUX = 0` in `boot_hw.c` Phase 0 after CPUID. APs write
+  - `IA32_TSC_AUX = cpu_index` in `ap_entry()` after `cpu_harden()`
 - [x] BSP TSC_AUX: written in Phase 0 with value 0 (CPU logical ID 0)
 - [x] Commit: `"kernel/cpu: OSVW errata table, RDTSCP per-CPU IA32_TSC_AUX setup"`
 
@@ -698,7 +707,8 @@ After §1 through §13 done and §7 through §12 plus §14 through §16 planned,
 - [ ] **RDTSCP**: after `topology_init()` + TSC\_AUX setup, `RDTSCP` on each CPU returns its correct logical CPU ID in ECX.
 - [ ] **PMC IPC**: `pmc_ipc()` on a tight integer loop returns IPC > 1.0.
 - [ ] **Boot benchmark**: on first boot, `HKLM\SYSTEM\HwProfile\MemBandwidthMbS` is non-zero; `simd_avx2_ok` reflects the benchmark result.
-- [ ] **Remaining limits**: FRED requires hardware support (Intel Granite Rapids or later); test in QEMU with `-cpu Cooperlake,fred=on`; APX/UINTR deferred until compiler support (`-mapx`) is stable; LA57 requires bootloader + VMM rewrite before enabling.
+- [ ] **Remaining limits**: FRED requires hardware support (Intel Granite Rapids or later); test in QEMU with `-cpu Cooperlake,fred=on`; APX/UINTR deferred until compiler support (`-mapx`) is stable; LA57 requires bootloader + VMM rewrite
+  - before enabling.
 - [ ] **Platforms:** repeat critical checks on QEMU WHPX, QEMU TCG, VirtualBox, bare metal (FRED/IBS/UMIP availability differs).
 - [ ] Commit: `"kernel/x86: XSAVE/XRSTOR, AVX/AVX-512, MSR layer, UMIP/PKU, WC PAT, FRED/LKGS, topology, PMC, OSVW, IBS, VT-x/SVM, boot self-benchmark"`
 

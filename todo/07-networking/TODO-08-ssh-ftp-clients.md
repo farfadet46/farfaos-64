@@ -87,7 +87,8 @@ Interactive `ftp host` with subcommands (ls, cd, get, put, mget, mput, pwd, mkdi
 > Interactive `ftp` mode: display `ftp> ` prompt; read commands via `terminal_trygetchar()` loop; parse subcommand + arguments; dispatch to FTP API; print responses. `mget pattern` / `mput pattern`: `ftp_list()` → filter by glob pattern; loop `ftp_download()`/`ftp_upload()` for each matching filename. `get remote [local]`: if no local filename specified, use basename of remote. Progress for `get`/`put`: print `remote → N KB @ KB/s` using `uptime_ms()` delta. `wget ftp://host/path` extension: parse `ftp://[user:pass@]host/path`; if user:pass absent → anonymous; call `ftp_connect` + `ftp_download`; this extends the `wget` command from TODO-06 §4 by adding `ftp://` scheme detection alongside `http://`/`https://`. `ftp://` in File Manager: stub that prints `[FTP browser not yet implemented -- use 'ftp' command]` (full dual-pane GUI is a stretch goal).
 
 - [ ] `cmd_ftp(argc, argv)`: parse `ftp host` or `ftp user@host`; call `ftp_connect()`; enter interactive prompt loop
-- [ ] Interactive subcommands: `ls [dir]`, `cd <dir>`, `pwd`, `get <remote> [local]`, `put <local> [remote]`, `mget <pattern>`, `mput <pattern>`, `mkdir <dir>`, `rmdir <dir>`, `delete <file>`, `rename <from> <to>`, `binary`/`ascii`, `size <file>`, `bye`/`quit`
+- [ ] Interactive subcommands: `ls [dir]`, `cd <dir>`, `pwd`, `get <remote> [local]`, `put <local> [remote]`, `mget <pattern>`, `mput <pattern>`, `mkdir <dir>`, `rmdir <dir>`, `delete <file>`, `rename <from> <to>`, `binary`/`ascii`,
+  - `size <file>`, `bye`/`quit`
 - [ ] `ftp_glob_match(pattern, filename)` → bool: `*` matches any sequence; `?` matches one char
 - [ ] Extend `cmd_wget()` from TODO-06: if `strncmp(url, "ftp://", 6) == 0`: `ftp_parse_url()` → extract user/pass/host/path; `ftp_connect()` + `ftp_download()`; print progress
 - [ ] Register `ftp` in shell command table
@@ -125,7 +126,8 @@ Port **monocypher** 4.x to a freestanding kernel static library. Version exchang
 - [ ] `ssh_send_packet(conn, payload, len)`: pad (min 4, to 8 bytes) with random bytes; encrypt length with K_1 and payload with K_2 (nonce `seq_c2s`); append the Poly1305 tag; send
 - [ ] `ssh_recv_packet(conn, buf, max)` → payload_len: decrypt the 4-byte length with K_1; bound it; recv rest + tag; verify the tag before decrypting with K_2; strip padding; bump `seq_s2c`
 - [ ] `ssh_version_exchange(conn)`: send `"SSH-2.0-FarfaOS 64\r\n"`; recv server version; validate `SSH-2.0` prefix
-- [ ] `ssh_kex(conn)`: send KEXINIT; recv server KEXINIT; negotiate algorithms; send `SSH_MSG_KEXECDH_INIT` with ephemeral Curve25519 public key; recv `SSH_MSG_KEXECDH_REPLY`; verify server Ed25519 host key signature; derive session keys; send `SSH_MSG_NEWKEYS`; recv `SSH_MSG_NEWKEYS`; activate encryption
+- [ ] `ssh_kex(conn)`: send KEXINIT; recv server KEXINIT; negotiate algorithms; send `SSH_MSG_KEXECDH_INIT` with ephemeral Curve25519 public key; recv `SSH_MSG_KEXECDH_REPLY`; verify server Ed25519 host key signature; derive session keys;
+  - send `SSH_MSG_NEWKEYS`; recv `SSH_MSG_NEWKEYS`; activate encryption
 - [ ] `ssh_known_hosts_check(hostname, pubkey, pubkey_len)` → 0 (ok), 1 (unknown→prompt), -1 (mismatch→abort): `vfs_open` known_hosts; scan lines; base64-compare pubkey
 - [ ] `ssh_known_hosts_add(hostname, pubkey, pubkey_len)`: append `hostname ssh-ed25519 BASE64\n` to known_hosts
 - [ ] Log: `[SSH] KEX complete: Curve25519-SHA256; session_id=%08x...`, `[SSH] Host key OK: %s`, `[SSH] WARNING: Host key mismatch for %s -- connection aborted`
@@ -180,7 +182,8 @@ Port **monocypher** 4.x to a freestanding kernel static library. Version exchang
 > `ssh` command: parse `[user@]host [-p port] [-i keyfile]`; extract user (default = current process user); extract host; port defaults to 22; call `dns_resolve(host, &ip)`; call `ssh_connect_and_auth()`; call `ssh_open_shell()` which enters the relay loop; on exit: return to shell prompt. The Terminal app keeps rendering normally -- the SSH relay loop takes over stdin/stdout by calling `terminal_puts()`/`terminal_trygetchar()` directly. `scp` via SSH exec channel: `ssh_channel_open("session")`; `ssh_channel_request("exec", "scp -f remote_path")`; implement the scp protocol (scp `C mode size filename\n` + data + `\0` control flow); write received bytes to local VFS file. `ssh-keygen` is already registered from §5.
 
 - [ ] `cmd_ssh(argc, argv)`: parse user/host/port/-i; `dns_resolve()`; `ssh_connect_and_auth()`; `terminal_open()` if not already open; `ssh_open_shell()` relay loop; print `[SSH] Connection closed` on exit
-- [ ] `cmd_scp(argc, argv)`: parse `user@host:remote_path local_path`; `ssh_connect_and_auth()`; `ssh_channel_open("session")`; `ssh_channel_request("exec", "scp -f ...")` → receive scp protocol stream; write to `local_path` via `vfs_open`/`vfs_write`
+- [ ] `cmd_scp(argc, argv)`: parse `user@host:remote_path local_path`; `ssh_connect_and_auth()`; `ssh_channel_open("session")`; `ssh_channel_request("exec", "scp -f ...")` → receive scp protocol stream; write to `local_path` via
+  - `vfs_open`/`vfs_write`
 - [ ] `scp_recv_file(ch, conn, local_path)`: parse `C0644 SIZE FILENAME\n`; allocate `pmm_alloc_contiguous()` for buffer; recv SIZE bytes; send `\0` ack; `vfs_write` to local path
 - [ ] `scp_send_file(ch, conn, local_path, remote_path)`: `vfs_open` local; read size; send `C0644 SIZE BASENAME\n`; send data; send `\0`
 - [ ] Register `ssh`, `scp` in shell command table

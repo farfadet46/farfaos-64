@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-10-taskbar.md sources=src/desktop/desktop.c,include/desktop/desktop.h,include/desktop/wm.h,src/kernel/main/compositor.c reviewed=2026-09-29 order=10 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-10-taskbar.md sources=src/desktop/desktop.c,include/desktop/desktop.h,include/desktop/wm.h,src/kernel/main/compositor.c reviewed=2026-12-20 order=10 -->
 # Taskbar
 
 ## What is it?

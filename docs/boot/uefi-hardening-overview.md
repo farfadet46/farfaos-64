@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md sources=src/boot/uefi/bootx64.c,src/kernel/uefi_runtime.c,include/kernel/uefi_runtime.h,src/boot/uefi/sbat.csv,include/boot/uki_cmdline_check.h,scripts/sign-efi.sh,scripts/test-secureboot-smoke.sh reviewed=2026-09-28 order=2 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md sources=src/boot/uefi/bootx64.c,src/kernel/uefi_runtime.c,include/kernel/uefi_runtime.h,src/boot/uefi/sbat.csv,include/boot/uki_cmdline_check.h,scripts/sign-efi.sh,scripts/test-secureboot-smoke.sh reviewed=2026-12-20 order=2 -->
 # UEFI Bootloader Hardening and Secure Boot
 
 ## What is it?

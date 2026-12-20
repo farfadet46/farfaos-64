@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/11-apps/TODO-07-collaboration-apps.md sources=include/kernel/net/net.h,src/kernel/net/arp.c,src/kernel/net/ip.c,user/cmd.c,include/desktop/wm.h reviewed=2026-09-29 order=7 -->
+<!-- docs: covers=todo/11-apps/TODO-07-collaboration-apps.md sources=include/kernel/net/net.h,src/kernel/net/arp.c,src/kernel/net/ip.c,user/cmd.c,include/desktop/wm.h reviewed=2026-12-20 order=7 -->
 # Collaboration and Network Client Apps
 
 ## What is it?

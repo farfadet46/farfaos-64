@@ -87,7 +87,8 @@ Create the canonical on-OS C header set at `ImpossibleSDK/include/` (installed t
   - `GetLastError()` / `SetLastError()` declarations
 - [ ] `ImpossibleSDK/include/impossible/memory.h` -- `VirtualAlloc`, `VirtualFree`, `VirtualProtect`, `HeapAlloc`, `HeapFree`, `GetProcessHeap`; `MEM_COMMIT`, `MEM_RESERVE`, `MEM_RELEASE`, `PAGE_*` constants
 - [ ] `ImpossibleSDK/include/impossible/process.h` -- `CreateProcessA/W`, `ExitProcess`, `GetCurrentProcessId`, `WaitForSingleObject`, `TerminateProcess`, `OpenProcess`, `GetExitCodeProcess`; `PROCESS_INFORMATION`, `STARTUPINFO` structs
-- [ ] `ImpossibleSDK/include/impossible/thread.h` -- `CreateThread(attr, stackSize, startAddr, param, flags, threadId)` → `thread_create()` wrapper; `ExitThread(code)`, `GetCurrentThreadId()`, `Sleep(ms)` → `SYS_SLEEP`; `THREAD_PRIORITY_*` constants
+- [ ] `ImpossibleSDK/include/impossible/thread.h` -- `CreateThread(attr, stackSize, startAddr, param, flags, threadId)` → `thread_create()` wrapper; `ExitThread(code)`, `GetCurrentThreadId()`, `Sleep(ms)` → `SYS_SLEEP`;
+  - `THREAD_PRIORITY_*` constants
 - [ ] `ImpossibleSDK/include/impossible/sync.h` -- `CreateMutex`, `CreateSemaphore`, `CreateEvent`, `WaitForSingleObject`, `WaitForMultipleObjects`, `ReleaseMutex`, `ReleaseSemaphore`, `SetEvent`, `ResetEvent`
   - `InitializeCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`; `Interlocked*` intrinsics
 - [ ] `ImpossibleSDK/include/impossible/file.h` -- `CreateFile`, `ReadFile`, `WriteFile`, `CloseHandle`, `SetFilePointer`, `GetFileSize`, `FlushFileBuffers`; `GENERIC_READ`, `GENERIC_WRITE`, `FILE_SHARE_*`, `CREATE_*`, `OPEN_*` constants

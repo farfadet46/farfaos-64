@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/10-platform-services/TODO-06-accessibility.md sources=include/cursor.h,include/kernel/drivers/keyboard.h,include/kernel/drivers/mouse.h,src/kernel/drivers/mouse.c,include/kernel/drivers/framebuffer.h,include/desktop/theme_tokens.h,include/kernel/test/wcag.h,docs/design/shell.md reviewed=2026-09-29 order=6 -->
+<!-- docs: covers=todo/10-platform-services/TODO-06-accessibility.md sources=include/cursor.h,include/kernel/drivers/keyboard.h,include/kernel/drivers/mouse.h,src/kernel/drivers/mouse.c,include/kernel/drivers/framebuffer.h,include/desktop/theme_tokens.h,include/kernel/test/wcag.h,docs/design/shell.md reviewed=2026-12-20 order=6 -->
 # Accessibility Features
 
 ## What is it?

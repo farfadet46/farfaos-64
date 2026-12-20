@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-25-network-pxe-http-boot.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/efi.h,include/kernel/boot_info.h,src/kernel/main/boot_decision.c reviewed=2026-09-28 order=25 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-25-network-pxe-http-boot.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/efi.h,include/kernel/boot_info.h,src/kernel/main/boot_decision.c reviewed=2026-12-20 order=25 -->
 # Network Boot (PXE and HTTP)
 
 ## What is it?

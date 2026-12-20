@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-27-uefi-advanced.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,src/kernel/firmware_advisor.c,include/kernel/firmware_advisor.h,src/kernel/firmware_capsule_refused.c,user/sysinfo/sysinfo.c,src/kernel/uefi_runtime.c,src/kernel/mm/vmm.c,src/kernel/smbios.c,include/kernel/smbios.h,include/kernel/uefi_config.h reviewed=2026-12-01T21:00 order=27 -->
+<!-- docs: covers=todo/01-boot-platform/TODO-27-uefi-advanced.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,src/kernel/firmware_advisor.c,include/kernel/firmware_advisor.h,src/kernel/firmware_capsule_refused.c,user/sysinfo/sysinfo.c,src/kernel/uefi_runtime.c,src/kernel/mm/vmm.c,src/kernel/smbios.c,include/kernel/smbios.h,include/kernel/uefi_config.h reviewed=2026-12-20 order=27 -->
 # Advanced UEFI Features
 
 ## What is it?

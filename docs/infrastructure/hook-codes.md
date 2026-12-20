@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-08-automation-hardening.md sources=.claude/hooks/MANIFEST.md,.githooks/pre-commit,.githooks/pre-push reviewed=2026-11-27 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-08-automation-hardening.md sources=.claude/hooks/MANIFEST.md,.githooks/pre-commit,.githooks/pre-push reviewed=2026-12-20 -->
 # Hook Message Codes
 
 Hook block/reminder messages are injected into the model's context every time

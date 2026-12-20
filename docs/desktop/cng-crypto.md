@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-07-cng-crypto.md sources=include/kernel/crypto/sha256.h,src/kernel/crypto/sha256.c,include/kernel/crypto/hash.h,include/kernel/ci/ci_crypto.h,src/kernel/ci/ci_crypto.c,src/libs/monocypher/monocypher.h,src/libs/monocypher/monocypher-ed25519.h,src/kernel/fs/ntfs/ntfs_efs.c,src/libs/PROVENANCE.md,Makefile reviewed=2026-09-29 order=13 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-07-cng-crypto.md sources=include/kernel/crypto/sha256.h,src/kernel/crypto/sha256.c,include/kernel/crypto/hash.h,include/kernel/ci/ci_crypto.h,src/kernel/ci/ci_crypto.c,src/libs/monocypher/monocypher.h,src/libs/monocypher/monocypher-ed25519.h,src/kernel/fs/ntfs/ntfs_efs.c,src/libs/PROVENANCE.md,Makefile reviewed=2026-12-20 order=13 -->
 # CNG Crypto and Certificate Store
 
 ## What is it?

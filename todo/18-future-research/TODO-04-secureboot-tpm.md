@@ -258,7 +258,8 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
   - **vTPM per-VM architecture**: `vtpm_t` isolation; co-process vs. in-kernel `libtpms` trade-offs
   - **Blocking dependencies**: ACPI `\_SB.TPM` device enumeration (for real hardware -- `swtpm` bypasses); AES-256-XTS in `TODO-07 §1`; `kmod_load` PCR extend requires `TODO-11 §8` complete
   - **Effort estimate**: TPM + measured boot: `[X person-weeks]`; FDE: `[Y person-weeks]`; vTPM: `[Z person-weeks]` (post-ImpossibleHV Phase 2)
-- [ ] **`swtpm` QEMU prototype**: `scripts/start-swtpm.sh` + patched `scripts/build.sh run` with TPM args; serial shows `tpm2_startup() OK`, `tpm2_get_random(32)` returns 32 non-zero bytes, PCR[8] logged with kernel hash; proves driver works before any bare-metal TPM testing
+- [ ] **`swtpm` QEMU prototype**: `scripts/start-swtpm.sh` + patched `scripts/build.sh run` with TPM args; serial shows `tpm2_startup() OK`, `tpm2_get_random(32)` returns 32 non-zero bytes, PCR[8] logged with kernel hash; proves driver
+  - works before any bare-metal TPM testing
 - [ ] **Tracking GitHub Issues**: "Secure Boot PK/KEK/db enrollment" (blocks enterprise deployment); "AES-256-XTS FDE" (major security feature); both link to `secure-boot-tpm-plan.md`
 
 ---
@@ -286,9 +287,11 @@ FarfaOS 64's `⭐` advantage: the `tpm2_get_random()` → CSPRNG entropy feed ru
 - [ ] **PCR 8 extension**: serial shows `"[TPM] PCR[8] = {64 hex chars}"` before `ExitBootServices()`; two boots with same `kernel.exe` → identical PCR 8 value; replace `kernel.exe` with modified binary → different PCR 8 value
 - [ ] **PCR 9 kmod extension**: load two kmods → PCR 9 extended twice; `attest status` shows PCR 9 value changed from baseline
 - [ ] **PCR 10 user process**: first `task_create()` with user=1 → PCR 10 extended; `tpm2_pcr_read(10)` non-zero
-- [ ] **AES-256-XTS round-trip**: `cng_aes256xts_encrypt(k1, k2, sector_0, plaintext_512B, cipher)` → `cng_aes256xts_decrypt(k1, k2, sector_0, cipher, recovered)` → `recovered == plaintext_512B`; verify changing `sector_no` produces different ciphertext from same plaintext
+- [ ] **AES-256-XTS round-trip**: `cng_aes256xts_encrypt(k1, k2, sector_0, plaintext_512B, cipher)` → `cng_aes256xts_decrypt(k1, k2, sector_0, cipher, recovered)` → `recovered == plaintext_512B`; verify changing `sector_no` produces
+  - different ciphertext from same plaintext
 - [ ] **TPM key seal/unseal**: `tpm2_seal_key(volume_key, 64, pcr_policy)` → sealed blob; `tpm2_unseal(blob, pcr_policy)` → same `volume_key`; tamper PCR 8 (mock different PCR value) → `tpm2_unseal` returns `TPM2_RC_POLICY_FAIL`
 - [ ] **FDE boot flow**: enable FDE via `bitlocker.cpl`; reboot; IXFS mounts through `fde_blkdev_t`; files accessible; TPM sealed key auto-unlocks without password prompt
 - [ ] **FDE recovery key**: `bitlocker.cpl` → Backup recovery key; reboot with TPM seal bypassed (simulated PCR mismatch) → password prompt → enter recovery key → IXFS unlocks; verify data integrity
-- [ ] **Secure Boot enrollment**: run `scripts/enroll-secureboot-keys.sh` against OVMF_VARS.fd; QEMU boots with Secure Boot on; unsigned kernel copy → QEMU halts with `"[SECURITY] Kernel signature invalid"`; correctly signed kernel → boots normally
+- [ ] **Secure Boot enrollment**: run `scripts/enroll-secureboot-keys.sh` against OVMF_VARS.fd; QEMU boots with Secure Boot on; unsigned kernel copy → QEMU halts with `"[SECURITY] Kernel signature invalid"`; correctly signed kernel →
+  - boots normally
 - [ ] Commit: `"security: Secure Boot PK/KEK/db hierarchy, measured boot PCR 8-10, AES-256-XTS FDE, TPM CSPRNG feed, vTPM design"`

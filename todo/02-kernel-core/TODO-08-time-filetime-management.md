@@ -541,7 +541,8 @@ Continuously cross-check the active monotonic clock source against a reference a
 
 - [x] Boot-time source qualification (design review [H]): `mono_source_qualify()` rejects an implausible-frequency candidate so `mono_clock_init()` selects the highest-priority QUALIFIED source by measurement, not a platform guess.
 - [x] Ongoing watchdog on the kworker pool (design review [H]): `mono_clock_watchdog_init` registers `mono_watchdog_tick` (~0.5 s Phase-3 PASSIVE) comparing active-TSC vs an HPET reference (wrap-free), demoting after 2 over-threshold windows.
-- [x] Atomic coherent demotion (design review [H], shared with §3): immutable per-source `mono_desc` table + atomic `s_active_src` index (loaded once by `mono_ns`) so source+scale never tear; demotion re-anchors then RELEASE-publishes the index last.
+- [x] Atomic coherent demotion (design review [H], shared with §3): immutable per-source `mono_desc` table + atomic `s_active_src` index (loaded once by `mono_ns`) so source+scale never tear; demotion re-anchors then RELEASE-publishes the
+  - index last.
 - [x] Anchor new source to old `mono_ns()` on switch: mono-wide `mono_floor()` ALWAYS applied (demotion raises it before publish) + per-source `mono_source_reanchor` (HPET offset / PMTMR + LAPIC epoch) so time never steps back across a demotion.
 - [x] PMTMR epoch refresh across tick quiesce (review [H]): `mono_clock_pmtmr_sync()` from `timer_hal_quiesce`/`timer_hal_resume` around the mask so a sub-wrap quiesce loses no wraps (the mono floor blocks longer-quiesce backward steps).
 - [x] Log the demotion with old/new source + measured drift ppm in `mono_clock_demote()` (`LOG_WARN "clocksource: demoting %s -> %s (%u ppm)"`).

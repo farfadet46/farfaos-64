@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/14-host-tools/TODO-03-addr2line.md sources=tools/convert_symmap.py,src/kernel/symtab.c,include/kernel/boot_init.h,Makefile reviewed=2026-09-30 order=3 -->
+<!-- docs: covers=todo/14-host-tools/TODO-03-addr2line.md sources=tools/convert_symmap.py,src/kernel/symtab.c,include/kernel/boot_init.h,Makefile reviewed=2026-12-20 order=3 -->
 # Address Resolver (ixfs-addr2line)
 
 ## What is it?

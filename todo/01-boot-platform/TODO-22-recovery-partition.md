@@ -64,9 +64,11 @@ title: "TODO-22 -- Recovery Partition & Self-Repair"
 Add a read-only recovery partition to the GPT disk layout.
 
 - [x] GPT layout (make-system-disk `--ab`): EFI + BlackBox + ABMeta + Slot A + Slot B + Recovery (34 MiB, FAT32-floor-safe); slots split the space before Recovery (768M default -> ~270 MiB each, >= 96 MiB floor)
-- [x] Recovery type GUID `49504F53-7265-636F-7665-727900000001` ("IPOSrecovery") in the make-system-disk GPT writer (distinct from ESP/IXFS/ABMeta); the `bootcfg.py` placeholder + seed are -> XREF: [`TODO-07 §16`](TODO-07-boot-entry-store-menu-policy.md#16-bootstrap-and-first-install-entry-seeding).
+- [x] Recovery type GUID `49504F53-7265-636F-7665-727900000001` ("IPOSrecovery") in the make-system-disk GPT writer (distinct from ESP/IXFS/ABMeta); the `bootcfg.py` placeholder + seed are -> XREF:
+  - [`TODO-07 §16`](TODO-07-boot-entry-store-menu-policy.md#16-bootstrap-and-first-install-entry-seeding).
 - [/] Contents: `kernel.bak` (last known-good kernel) populated now via `mcopy`; `recovery.exe` (the §2 recovery bootloader) + `ixfs-fsck` (§3) deferred to those sections
-- [x] Recovery GPT entry read-only (attr bit 60) AND kernel-enforced: `gpt_is_recovery` + `partition_mount_filesystems` skip it, so a normal boot never drive-letter-mounts it (review HIGH: a FAT32 recovery would otherwise auto-mount writable as D: and expose `kernel.bak`)
+- [x] Recovery GPT entry read-only (attr bit 60) AND kernel-enforced: `gpt_is_recovery` + `partition_mount_filesystems` skip it, so a normal boot never drive-letter-mounts it
+  - (review HIGH: a FAT32 recovery would otherwise auto-mount writable as D: and expose `kernel.bak`)
 - [x] Build creates + FAT32-formats the recovery partition from the `.info` `RECOVERY_OFFSET`/`RECOVERY_SIZE` + populates `kernel.bak` (Makefile system-disk recipe)
 - [/] First-boot self-seed (missing store + recovery + known-good slot -> synthesize 3-entry default) -> XREF: [`TODO-07 §16`](TODO-07-boot-entry-store-menu-policy.md#16-bootstrap-and-first-install-entry-seeding).
 - [x] Commit: `"build: add recovery partition to GPT disk layout"`
@@ -198,7 +200,12 @@ If UEFI NVRAM boot entries are lost (firmware reset, battery pull), rebuild them
 - [ ] Recreate `BootXXXX` UEFI variables for each found bootloader
 - [ ] Set `BootOrder` with FarfaOS 64 as first entry
 - [ ] Model after Linux `fallback.efi` / `BOOT.CSV` approach
-- [ ] **Create + honor `PlatformRecovery####` UEFI variables** (filed 2026-05-01 from [`TODO-03-bootloader-error-recovery.md`](TODO-03-bootloader-error-recovery.md) gap-audit Codex M1): UEFI 2.10 section 3.4 mandates that when `BootOrder` / `BootNext` entries are exhausted without success (or when firmware is asked to attempt boot recovery), the boot manager must consult `PlatformRecovery####` variables BEFORE giving up. Today's recovery story relies on vendor firmware defaults (often a recovery partition entry the vendor pre-created) rather than FarfaOS 64-controlled policy. Implementation: at boot-info-publish time, ensure `PlatformRecovery0000` exists and points at `\EFI\Impossible\BOOTRECOVERY.EFI` (the recovery loader from §2); refresh the variable on every successful boot so a wiped NVRAM reseeds it on the next round; document the `LOAD_OPTION_CATEGORY_APP` attribute requirement (PlatformRecovery entries use a different attribute mask than Boot entries). Test: clear all `Boot####` and `PlatformRecovery####` variables, reboot, assert firmware rebuilds `PlatformRecovery0000` and triggers it after `BootOrder` exhaustion.
+- [ ] **Create + honor `PlatformRecovery####` UEFI variables** (filed 2026-05-01 from [`TODO-03-bootloader-error-recovery.md`](TODO-03-bootloader-error-recovery.md) gap-audit Codex M1): UEFI 2.10 section 3.4 mandates that when `BootOrder` /
+  - `BootNext` entries are exhausted without success (or when firmware is asked to attempt boot recovery), the boot manager must consult `PlatformRecovery####` variables BEFORE giving up. Today's recovery story relies on vendor firmware
+  - defaults (often a recovery partition entry the vendor pre-created) rather than FarfaOS 64-controlled policy. Implementation: at boot-info-publish time, ensure `PlatformRecovery0000` exists and points at
+  - `\EFI\Impossible\BOOTRECOVERY.EFI` (the recovery loader from §2); refresh the variable on every successful boot so a wiped NVRAM reseeds it on the next round; document the `LOAD_OPTION_CATEGORY_APP` attribute requirement
+  - (PlatformRecovery entries use a different attribute mask than Boot entries). Test: clear all `Boot####` and `PlatformRecovery####` variables, reboot, assert firmware rebuilds `PlatformRecovery0000` and triggers it after `BootOrder`
+  - exhaustion.
 - [ ] Commit: `"recovery: NVRAM boot entry reconstruction -- rebuild after firmware reset"`
 
 **Test checkpoint:** Clear all NVRAM boot entries. Reboot → fallback.efi triggers → NVRAM rebuilt → normal boot works.

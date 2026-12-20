@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/07-networking/TODO-06-ntp-status-winsock.md sources=src/kernel/net/dhcp.c,src/kernel/net/icmp.c,src/kernel/net/ip.c,user/cmd.c,include/kernel/time/ntp_adj.h,src/kernel/time/wall_clock.c,src/kernel/pe.c reviewed=2026-09-29 order=6 -->
+<!-- docs: covers=todo/07-networking/TODO-06-ntp-status-winsock.md sources=src/kernel/net/dhcp.c,src/kernel/net/icmp.c,src/kernel/net/ip.c,user/cmd.c,include/kernel/time/ntp_adj.h,src/kernel/time/wall_clock.c,src/kernel/pe.c reviewed=2026-12-20 order=6 -->
 # Time Sync, Network Status and Winsock
 
 ## What is it?

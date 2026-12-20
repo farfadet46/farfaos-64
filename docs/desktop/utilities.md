@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-12-utilities.md sources=user/cmd.c,user/sysinfo/sysinfo.c,src/kernel/sched/syscall.c,include/kernel/sched/task.h,include/kernel/drivers/pci.h,include/libc/math.h,include/kernel/image.h,src/desktop/desktop.c reviewed=2026-09-29 order=18 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-12-utilities.md sources=user/cmd.c,user/sysinfo/sysinfo.c,src/kernel/sched/syscall.c,include/kernel/sched/task.h,include/kernel/drivers/pci.h,include/libc/math.h,include/kernel/image.h,src/desktop/desktop.c reviewed=2026-12-20 order=18 -->
 # Task Manager, Device Manager and Core Utilities
 
 ## What is it?

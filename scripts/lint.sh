@@ -557,15 +557,12 @@ else
         "src/kernel/test/test_alpc.c"
         "src/kernel/test/test_boot_init.c"
         "src/kernel/test/test_bulletproof.c"
-        "src/kernel/test/test_cpu_security.c"
         "src/kernel/test/test_crashdump.c"
         "src/kernel/test/test_desktop.c"
-        "src/kernel/test/test_exec.c"
         "src/kernel/test/test_ixfs.c"
         "src/kernel/test/test_klog.c"
         "src/kernel/test/test_nt_types.c"
         "src/kernel/test/test_peb_teb.c"
-        "src/kernel/test/test_usermode_launcher.c"
         "src/kernel/test/test_vfs.c"
     )
     is_tautology_legacy() {

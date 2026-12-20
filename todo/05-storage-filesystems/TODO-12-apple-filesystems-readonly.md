@@ -117,7 +117,8 @@ Implement generic filesystem B-tree search and range walk over the volume's fstr
 
 - [ ] `apfs_fstree_key_compare(a, b)`: compare `j_key_t` header (oid | type) then type-specific suffix bytes; return -1/0/+1
 - [ ] `apfs_fstree_search(fsvol, oid, type, suffix_key, suffix_len, &val_buf, &val_len)`: construct `j_key_t`; descend fstree B-tree via `apfs_btree_search()` with filesystem key comparator; resolve each node OID via volume omap; return value bytes
-- [ ] `apfs_fstree_walk(fsvol, min_oid, min_type, callback, ctx)`: descend to leaf containing `(min_oid, min_type)`; iterate items; for each: decode `j_key_t` header; call `callback(oid, type, key_suffix, key_suffix_len, val, val_len, ctx)`; stop on end of tree or type/OID change based on caller's predicate
+- [ ] `apfs_fstree_walk(fsvol, min_oid, min_type, callback, ctx)`: descend to leaf containing `(min_oid, min_type)`; iterate items; for each: decode `j_key_t` header; call
+  - `callback(oid, type, key_suffix, key_suffix_len, val, val_len, ctx)`; stop on end of tree or type/OID change based on caller's predicate
 - [ ] `apfs_fstree_node_read(fsvol, oid, &node_buf)`: `apfs_fsvol_resolve_oid(oid)` → `apfs_btree_node_read()`; verify object type `OBJECT_TYPE_FSTREE (0x000E)`
 - [ ] Commit: `"fs/apfs: filesystem B-tree -- j_key_t dispatch, virtual OID resolution, search + range walk"`
 
@@ -166,7 +167,8 @@ Walk `APFS_TYPE_DIR_REC` items in the fstree for a given directory OID. Decode h
 - [ ] `apfs_drec_name_hash(name_utf8)` → `uint32_t`: `CRC32c(lowercase_utf8_name)` masked to 22 bits, shifted left 10, ORed with `(strlen+1)`
 - [ ] `apfs_nfd_to_nfc(nfd_utf8, len, nfc_out, out_max)`: Unicode canonical decomposition→composition; handle common combining characters (accented Latin, Korean Hangul jamo); for unsupported ranges, pass through unchanged
 - [ ] `apfs_dir_lookup(fsvol, dir_oid, name_utf8, &result_oid, &result_type)`: build `j_drec_hashed_key_t`; `apfs_fstree_search()`; extract `file_id` and `flags` file type
-- [ ] `apfs_readdir(fsvol, dir_oid, callback, ctx)`: `apfs_fstree_walk(dir_oid, APFS_TYPE_DIR_REC, ...)`; for each item: extract name from key, apply NFD→NFC, extract `file_id`; call `callback(ctx, name, name_len, child_oid, type)`; stop when key OID ≠ `dir_oid`
+- [ ] `apfs_readdir(fsvol, dir_oid, callback, ctx)`: `apfs_fstree_walk(dir_oid, APFS_TYPE_DIR_REC, ...)`; for each item: extract name from key, apply NFD→NFC, extract `file_id`; call `callback(ctx, name, name_len, child_oid, type)`; stop
+  - when key OID ≠ `dir_oid`
 - [ ] VFS `finddir` callback: `apfs_vfs_finddir(vfs_node, name)` → `apfs_dir_lookup()` → `apfs_read_inode()` → `apfs_inode_to_vfs_node()`
   - Name comparison must be case-insensitive (APFS uses NFD normalization + case-fold) -- VFS passes names verbatim
 - [ ] VFS `readdir` callback: `apfs_vfs_readdir_entry(vfs_node, index, &ent)` → `apfs_readdir()` counting to `index`-th entry; return `vfs_dirent`
@@ -199,7 +201,8 @@ Read the HFS+ volume header at partition byte offset 1024. Replay the journal if
 - [ ] `hfsplus_vol_t` struct: `block_size`, `total_blocks`, `free_blocks`, `is_hfsx`, `catalog_fork`, `extents_fork`, `root_cnid (2)` (always CNID 2 in HFS+)
 - [ ] `hfsplus_vhdr_parse(blkdev, &vol)`: read 512 bytes at offset 1024; verify magic; populate `hfsplus_vol_t`; check `kHFSVolumeJournaledBit`
 - [ ] `hfsplus_lba(vol, block)` → byte offset: `block * vol->block_size`; used by all reads
-- [ ] `hfsplus_journal_replay(vol)`: read journal info block; if journal superblock `JRNL_MAGIC (0x4A4E4C78)` present and `s_start != s_end` (not empty): apply all committed journal transactions (simple write-ahead log: replay each buffered block to its target block); log `[HFS+] Journal replayed %u transactions`; this guarantees a consistent read-only image
+- [ ] `hfsplus_journal_replay(vol)`: read journal info block; if journal superblock `JRNL_MAGIC (0x4A4E4C78)` present and `s_start != s_end` (not empty): apply all committed journal transactions
+  - (simple write-ahead log: replay each buffered block to its target block); log `[HFS+] Journal replayed %u transactions`; this guarantees a consistent read-only image
 - [ ] Log: `[HFS+] Mounted: blockSize=%u totalBlocks=%u free=%u variant=%s` where variant=`HFS+` or `HFSX`
 - [ ] Commit: `"fs/hfsplus: volume header -- H+/HX magic, fork data, dirty flag, journal replay, block layout"`
 
@@ -217,7 +220,8 @@ Walk the HFS+ Catalog B-tree. Search by `(parentCNID, filename)` key. Decode `HF
 - [ ] `hfsplus_node_read(bt, node_num, &node_buf)`: map node number to physical block via fork extents; read `node_size` bytes
 - [ ] `hfsplus_btree_search(bt, key_parentid, key_name_utf16, name_len, &record_out, &record_len)`: descend from root; at each index node: binary search records by `(parentID, nodeName)` comparison; at leaf: find matching record
 - [ ] `hfsplus_str_to_utf8(unistr, out, out_len)`: decode `HFSUniStr255` (UTF-16BE big-endian) to UTF-8; handle surrogate pairs
-- [ ] `hfsplus_readdir(vol, dir_cnid, callback, ctx)`: start from `firstLeafNode`; iterate leaf records; for each `HFSPlusCatalogKey` where `parentID == dir_cnid`: extract filename via `hfsplus_str_to_utf8()`; get child CNID from record value; call `callback`; advance to next record or next leaf node via `fLink`
+- [ ] `hfsplus_readdir(vol, dir_cnid, callback, ctx)`: start from `firstLeafNode`; iterate leaf records; for each `HFSPlusCatalogKey` where `parentID == dir_cnid`: extract filename via `hfsplus_str_to_utf8()`; get child CNID from record
+  - value; call `callback`; advance to next record or next leaf node via `fLink`
 - [ ] HFSX case-folding: if `vol->is_hfsx` and `kHFSCaseFolded` attribute set: apply Apple's HFS+ Unicode case-folding table (2-byte table, 33 KiB) during key comparison; otherwise binary compare
 - [ ] VFS `finddir`: `hfsplus_vfs_finddir(vfs_node, name)` → `hfsplus_btree_search()` → build VFS node from catalog record
 - [ ] VFS `readdir`: `hfsplus_vfs_readdir_entry(vfs_node, index, &ent)` → `hfsplus_readdir()` counting to `index`-th entry
@@ -232,9 +236,12 @@ Map CNID logical blocks to physical blocks using inline catalog extents. For fra
 > [!NOTE]
 > `HFSPlusForkData` in the catalog `HFSPlusCatalogFile` record: `logicalSize (8, big-endian)`, `clumpSize (4)`, `totalBlocks (4)`, `extents[8]` (each `HFSPlusExtentDescriptor { startBlock (4, BE), blockCount (4, BE) }`). The 8 inline extents cover the first up to `sum(extents[i].blockCount)` blocks. If `totalBlocks > sum(inline extent blocks)`: look up the Extents Overflow file (B-tree keyed by `(CNID, fork_type=0, start_block)`). Extents Overflow key: `HFSPlusExtentKey { keyLength (2), forkType (1), pad (1), fileID (4), startBlock (4) }`. Extents Overflow value: 8 more extent descriptors (same format as inline). Repeat until `totalBlocks` covered.
 
-- [ ] `hfsplus_extent_read(vol, extents, n_extents, logical_block, &phys_block, &run_len)`: find the `extents[i]` whose cumulative block count covers `logical_block`; `phys_block = extents[i].startBlock + (logical_block - cumulative_start)`;` run_len = extents[i].blockCount - (logical_block - cumulative_start)`
-- [ ] `hfsplus_overflow_lookup(vol, cnid, start_block, extra_extents_out)`: `hfsplus_btree_search()` on the Extents Overflow B-tree (separate `hfsplus_btree_t` opened from `vol->extents_fork`); key = `(0, cnid, start_block)`; return 8 more extent descriptors
-- [ ] `hfsplus_file_read(vol, catalog_record, offset, buf, len)`: compute `logical_block = offset / block_size`; walk inline extents; if beyond inline extents: `hfsplus_overflow_lookup()` for additional extents; `blkdev_read()` for each physical block; loop until `len` bytes read
+- [ ] `hfsplus_extent_read(vol, extents, n_extents, logical_block, &phys_block, &run_len)`: find the `extents[i]` whose cumulative block count covers `logical_block`;
+  - `phys_block = extents[i].startBlock + (logical_block - cumulative_start)`;` run_len = extents[i].blockCount - (logical_block - cumulative_start)`
+- [ ] `hfsplus_overflow_lookup(vol, cnid, start_block, extra_extents_out)`: `hfsplus_btree_search()` on the Extents Overflow B-tree (separate `hfsplus_btree_t` opened from `vol->extents_fork`); key = `(0, cnid, start_block)`; return 8 more
+  - extent descriptors
+- [ ] `hfsplus_file_read(vol, catalog_record, offset, buf, len)`: compute `logical_block = offset / block_size`; walk inline extents; if beyond inline extents: `hfsplus_overflow_lookup()` for additional extents; `blkdev_read()` for each
+  - physical block; loop until `len` bytes read
 - [ ] VFS `read` callback: `hfsplus_vfs_read(vfs_node, buf, offset, len)` → `hfsplus_file_read()`
 - [ ] Commit: `"fs/hfsplus: file read -- inline extents, Extents Overflow B-tree, CNID→physical block walk"`
 

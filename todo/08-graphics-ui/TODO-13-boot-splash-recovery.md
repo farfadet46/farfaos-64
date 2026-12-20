@@ -113,7 +113,8 @@ The splash uses the canonical logo mark (`resources/brand/logo.svg`, spec in `do
 - [ ] `static const uint8_t BOOT_MILESTONE_PCT[8] = {10, 20, 35, 50, 60, 70, 85, 100}` and `static const char* BOOT_MILESTONE_MSG[8] = {...}` in `boot_splash.c`
 - [ ] `void boot_splash_milestone(int id)` in `boot_splash.c`: range-check `id`; call `boot_splash_progress(PCT[id])`; `boot_splash_status(MSG[id])`; `boot_splash_tick()`
 - [ ] Add `void boot_splash_milestone(int id);` to `boot_splash.h`
-- [ ] Call sites: `pmm_init()` → `BOOT_MILESTONE_PMM`; `acpi_init()` → `ACPI`; `drivers_init()` → `DRIVERS`; `vfs_init()` → `FS`; `net_init()` → `NETWORK`; `registry_init()` → `REGISTRY`; `desktop_init()` → `DESKTOP`; `desktop_ready()` → `DONE` + `boot_splash_finish()`
+- [ ] Call sites: `pmm_init()` → `BOOT_MILESTONE_PMM`; `acpi_init()` → `ACPI`; `drivers_init()` → `DRIVERS`; `vfs_init()` → `FS`; `net_init()` → `NETWORK`; `registry_init()` → `REGISTRY`; `desktop_init()` → `DESKTOP`;
+  - `desktop_ready()` → `DONE` + `boot_splash_finish()`
 - [ ] Commit: `"boot/splash: BOOT_MILESTONE_* constants, boot_splash_milestone(), wired into subsystem inits"`
 
 ## 5. F8 Boot Menu

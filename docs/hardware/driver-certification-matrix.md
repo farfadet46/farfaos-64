@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-25-driver-hardware-certification-matrix.md sources=tools/boot-cert/boot-cert.yml,tools/boot-cert/lint.py,scripts/test-smoke-matrix.sh reviewed=2026-09-28 order=25 -->
+<!-- docs: covers=todo/04-drivers-hardware/TODO-25-driver-hardware-certification-matrix.md sources=tools/boot-cert/boot-cert.yml,tools/boot-cert/lint.py,scripts/test-smoke-matrix.sh reviewed=2026-12-20 order=25 -->
 # Driver Hardware Certification Matrix
 
 ## What is it?

@@ -120,7 +120,8 @@ loop works end-to-end before committing to full implementation.
 | `EXIT_REASON_VMCALL`         | 18    | Hypercall from guest             | ImpossibleHV hypercall dispatch |
 | `EXIT_REASON_CR_ACCESS`      | 28    | Guest CR0/CR3/CR4 write          | Emulate or intercept            |
 
-- [ ] **AMD-V equivalents** (VMCB vs VMCS): AMD uses a `struct vmcb` (two 4 KB pages: control area + state save area); SVM uses `VMRUN` / `VMSAVE` / `VMLOAD` instead of VMLAUNCH/VMRESUME; nested paging (nPT) equivalent to EPT; document VMCB offsets for control and save areas
+- [ ] **AMD-V equivalents** (VMCB vs VMCS): AMD uses a `struct vmcb` (two 4 KB pages: control area + state save area); SVM uses `VMRUN` / `VMSAVE` / `VMLOAD` instead of VMLAUNCH/VMRESUME; nested paging (nPT) equivalent to EPT; document VMCB
+  - offsets for control and save areas
 - [ ] **Dual-vendor strategy**: implement Intel VT-x first (§2 §3 prototype); add `#ifdef VMX_INTEL` / `#ifdef VMX_AMD` compile-time switch; AMD-V follow-on work after Intel prototype passes
 
 ---
@@ -177,7 +178,8 @@ loop works end-to-end before committing to full implementation.
       int         vcpu_count;
   } vm_t;
   ```
-- [ ] **VMCS initialization** (`vmcs_setup(vcpu, vm)`): VMPTR load (`VMPTRLD`); write guest state fields, host state fields (mirror of current kernel CR0/CR3/CR4, host RIP = `vmx_exit_handler`), control fields (EPT pointer, VPID, I/O bitmaps); `VMCS_HOST_RIP = &vmx_exit_handler` -- the C function that runs on every VM exit
+- [ ] **VMCS initialization** (`vmcs_setup(vcpu, vm)`): VMPTR load (`VMPTRLD`); write guest state fields, host state fields (mirror of current kernel CR0/CR3/CR4, host RIP = `vmx_exit_handler`), control fields
+  - (EPT pointer, VPID, I/O bitmaps); `VMCS_HOST_RIP = &vmx_exit_handler` -- the C function that runs on every VM exit
 - [ ] **Host state discipline**: host CR4 must retain SMEP/SMAP (→ XREF `TODO-17`); restore `XSS_MSR` and `FS_BASE` on VM exit; `SWAPGS` if needed for `GS_BASE` isolation between host and guest
 
 ---
@@ -252,8 +254,10 @@ loop works end-to-end before committing to full implementation.
   5. Perform I/O (blk: read/write host image file; net: send/receive via host network)
   6. Write result to `UsedRing.ring[used_idx]` = `{id, len}`; increment `UsedRing.idx`
   7. Inject virtual interrupt to guest: write `InterruptStatus = 1`; `vmcs_write64(VM_ENTRY_INTR_INFO, ...)` with interrupt vector assigned to the virtio device
-- [ ] **`virtio-blk` emulation**: guest block I/O → host file I/O; disk image: `C:\Impossible\VMs\{vm-name}\disk.img`; `virtio_blk_handle_request(req_hdr, data, status)`: `IN` request → `vfs_read(disk_img, offset, len, host_buf)`; `OUT` request → `vfs_write(disk_img, offset, len, host_buf)`
-- [ ] **`virtio-net` emulation**: guest packet TX → host network stack; `virtio_net_handle_tx(buf, len)`: inspect Ethernet header; forward to `net_send_frame(buf, len)` (FarfaOS 64 network stack); for RX: poll host RX queue; inject packet into guest virtio RX ring
+- [ ] **`virtio-blk` emulation**: guest block I/O → host file I/O; disk image: `C:\Impossible\VMs\{vm-name}\disk.img`; `virtio_blk_handle_request(req_hdr, data, status)`: `IN` request → `vfs_read(disk_img, offset, len, host_buf)`; `OUT`
+  - request → `vfs_write(disk_img, offset, len, host_buf)`
+- [ ] **`virtio-net` emulation**: guest packet TX → host network stack; `virtio_net_handle_tx(buf, len)`: inspect Ethernet header; forward to `net_send_frame(buf, len)` (FarfaOS 64 network stack); for RX: poll host RX queue; inject packet
+  - into guest virtio RX ring
 - [ ] **Device emulation design constraint**: all MMIO accesses are serialized through the VM exit handler; no concurrency between vCPU execution and device processing in prototype; production version would require per-device worker threads
 
 ---
@@ -295,7 +299,8 @@ loop works end-to-end before committing to full implementation.
 - [ ] **SR-IOV path** (alternative to full passthrough):
   - SR-IOV GPUs (e.g. Intel GVT-g, Arc series): physical function (PF) + multiple virtual functions (VFs); each VF appears as a separate GPU to the guest; PF remains on host
   - Less complex than full passthrough; still requires IOMMU driver
-- [ ] **Feasibility verdict** (for §7 deliverable): GPU passthrough is **not feasible** until IOMMU driver, PCIe hot-plug, and MSI-X remapping are implemented. Estimate: 3–6 months additional prerequisite work. Recommended to defer to Phase 4 of the hypervisor roadmap.
+- [ ] **Feasibility verdict** (for §7 deliverable): GPU passthrough is **not feasible** until IOMMU driver, PCIe hot-plug, and MSI-X remapping are implemented. Estimate: 3–6 months additional prerequisite work. Recommended to defer to
+  - Phase 4 of the hypervisor roadmap.
 - [ ] **Near-term alternative**: software GPU emulation via `virtio-gpu` (paravirtualized framebuffer over virtio MMIO); no IOMMU required; feasible as Phase 3 extension of §4
 
 ---
@@ -353,7 +358,8 @@ FarfaOS 64's `⭐` advantage: ImpossibleHV is designed as an integral kernel sub
 - [ ] **VMX detection**: boot with `HYPERVISOR=1`; serial shows `"[HV] Intel VMX available on CPU 0"` on Intel hardware / QEMU with `-cpu host` or `kvm64`; shows `"[HV] No virtualization support"` on `qemu64` CPU model (VT-x not exposed)
 - [ ] **VMXON succeeds**: `vmx_init()` → no `#GP` on `VMXON`; RFLAGS.CF=0; serial shows `"[HV] VMX root mode active on CPU 0"`
 - [ ] **VMCS allocation**: `vmcs_alloc()` returns non-null; `VMPTRLD` succeeds (RFLAGS.CF=0); `vmcs_write64(GUEST_RIP, 0xDEAD)` + `vmcs_read64(GUEST_RIP)` returns `0xDEAD`
-- [ ] **Linux guest boot**: `HYPERVISOR=1 bash scripts/build.sh run`; `hv_launch_linux("bzImage")` → VMLAUNCH succeeds; serial output from VM exit handler shows `"[guest] Uncompressing Linux..."` within 10 s; guest halts cleanly (no infinite EPT violation loop)
+- [ ] **Linux guest boot**: `HYPERVISOR=1 bash scripts/build.sh run`; `hv_launch_linux("bzImage")` → VMLAUNCH succeeds; serial output from VM exit handler shows `"[guest] Uncompressing Linux..."` within 10 s; guest halts cleanly
+  - (no infinite EPT violation loop)
 - [ ] **COM1 serial forwarding**: Linux kernel `printk` to `ttyS0` → COM1 port `0x3F8` → `EXIT_REASON_IO_INSTRUCTION` → character forwarded to FarfaOS 64 serial log; full Linux boot messages visible in `build/serial.log`
 - [ ] **HLT exit**: guest executes `hlt` (idle) → `EXIT_REASON_HLT` logged; vCPU re-entered on next interrupt; no busy-spin
 - [ ] **Snapshot**: `vm_snapshot(vm, "test.vmsnapshot")` → file created; VMCS region serialized; `ls -la test.vmsnapshot` shows non-zero size; restore: `vm_restore("test.vmsnapshot")` → VMLAUNCH succeeds (same guest state as before snapshot)

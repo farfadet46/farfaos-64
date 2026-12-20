@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-09-desktop-shell-features.md sources=src/desktop/desktop.c,include/desktop/desktop.h,src/kernel/registry.c,include/kernel/image.h reviewed=2026-09-29 order=9 -->
+<!-- docs: covers=todo/08-graphics-ui/TODO-09-desktop-shell-features.md sources=src/desktop/desktop.c,include/desktop/desktop.h,src/kernel/registry.c,include/kernel/image.h reviewed=2026-12-20 order=9 -->
 # Desktop Shell Features
 
 ## What is it?

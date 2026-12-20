@@ -264,7 +264,8 @@ If any handover validation fails, transparently fall back to the proven halt/res
 - [ ] Check: No-Op command completes within 100ms
 - [ ] Check: DCBAAP matches boot_info value
 - [ ] If any check fails: log warning, halt/reset, full re-enumerate (TODO-17 §5-§1)
-- [/] IOMMU default-deny: §5 inherits a DMA-capable controller, so before default-deny remapping the inherited DMA pages must be IOMMU-mapped for the xHCI function or the handover forces the TODO-17 fallback -> XREF: `04-drivers-hardware/TODO-04 §4`
+- [/] IOMMU default-deny: §5 inherits a DMA-capable controller, so before default-deny remapping the inherited DMA pages must be IOMMU-mapped for the xHCI function or the handover forces the TODO-17 fallback -> XREF:
+  - `04-drivers-hardware/TODO-04 §4`
 - [ ] Commit: `"drivers: xHCI handover fallback -- detect corrupt state and recover"`
 
 **Test checkpoint:** Force-fail handover (corrupt boot_info), verify clean fallback to TODO-17 path with no crash. POST code 0xD757. Test on: QEMU `run-usb`, bare metal i5-4210U, bare metal i5-11600K.

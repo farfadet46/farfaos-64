@@ -261,7 +261,8 @@ Protect critical memory boundaries with unmapped guard pages that trigger #PF on
 - [x] Heap overflow guard: `heap_init()` allocates one extra frame after heap end, installs guard if contiguous. Non-fatal degradation if non-contiguous.
 - [x] AP stack guard pages: `smp.c` allocates 5 pages (4 stack + 1 guard) per AP. Guard at bottom.
 - [x] IST stack guard pages: `gdt.c` allocates 2 pages per IST (1 guard + 1 stack) for #DF, NMI, MCE.
-- [x] `vmm_set_user_page()` auto-splits huge pages on demand: if PD entry is 2 MiB, allocates a PT frame and splits it into 4 KiB PTEs. Also propagates User bit at PML4/PDPT/PD levels. Works for ANY address, not just the pre-split ELF range. Forward-compatible with Win32 PE loading and VirtualAlloc at arbitrary addresses.
+- [x] `vmm_set_user_page()` auto-splits huge pages on demand: if PD entry is 2 MiB, allocates a PT frame and splits it into 4 KiB PTEs. Also propagates User bit at PML4/PDPT/PD levels. Works for ANY address, not just the pre-split ELF
+  - range. Forward-compatible with Win32 PE loading and VirtualAlloc at arbitrary addresses.
 - [x] Unit test: `test_vmm_split_huge_page()` (split + idempotent + identity preserved) and `test_vmm_guard_page_install()` (not-present + adjacent page intact) in `test_vmm.c`.
 - [x] Documentation: guard page map in CLAUDE.md Safety Gates section
 
@@ -355,10 +356,14 @@ Five non-negotiable rules for correct framebuffer/GOP handling on real hardware.
 
 **Files:** `src/kernel/drivers/framebuffer.c`, `src/boot/uefi/bootx64.c`, `src/kernel/mm/vmm.c`, `src/kernel/main/boot_hw.c`
 
-- [x] **Rule 1: Pixel format -- runtime reject on unsupported format.** `fb_init()` checks `pixel_format` is RGBX or BGRX and `bpp == 32`. Rejects BitMask/other with LOG_FATAL and disables framebuffer. Bootloader also filters in `gop_negotiate_mode()`.
-- [x] **Rule 2: Pitch alignment -- runtime verify pitch is sane.** `fb_init()` asserts `(pitch % (bpp/8)) == 0` and `pitch >= width * (bpp/8)`. Catches firmware that reports garbled pitch values. Back buffer uses `fb_stride = fb_width` (tightly packed); hardware access always derives `hw_stride = fb_pitch / (fb_bpp/8)`.
-- [x] **Rule 3: WC mapping -- PAT readback verify + VRAM remap.** PAT MSR entry 1 reprogrammed WT->WC in `boot_phase0()` with readback verification (`boot_halt` on mismatch). `fb_init()` calls `vmm_map_mmio_wc()` to remap VRAM at 4+ GiB VA. LOG_ERROR on WC failure (identity-map fallback).
-- [x] **Rule 4: Mode changes -- structurally enforced.** GOP protocol pointer not stored after `ExitBootServices()`. `gop_negotiate_mode()` runs during bootloader init. Post-ExitBS code has no access to GOP -- violation is a compile error, not a runtime bug.
+- [x] **Rule 1: Pixel format -- runtime reject on unsupported format.** `fb_init()` checks `pixel_format` is RGBX or BGRX and `bpp == 32`. Rejects BitMask/other with LOG_FATAL and disables framebuffer. Bootloader also filters in
+  - `gop_negotiate_mode()`.
+- [x] **Rule 2: Pitch alignment -- runtime verify pitch is sane.** `fb_init()` asserts `(pitch % (bpp/8)) == 0` and `pitch >= width * (bpp/8)`. Catches firmware that reports garbled pitch values. Back buffer uses `fb_stride = fb_width`
+  - (tightly packed); hardware access always derives `hw_stride = fb_pitch / (fb_bpp/8)`.
+- [x] **Rule 3: WC mapping -- PAT readback verify + VRAM remap.** PAT MSR entry 1 reprogrammed WT->WC in `boot_phase0()` with readback verification (`boot_halt` on mismatch). `fb_init()` calls `vmm_map_mmio_wc()` to remap VRAM at 4+ GiB VA.
+  - LOG_ERROR on WC failure (identity-map fallback).
+- [x] **Rule 4: Mode changes -- structurally enforced.** GOP protocol pointer not stored after `ExitBootServices()`. `gop_negotiate_mode()` runs during bootloader init. Post-ExitBS code has no access to GOP -- violation is a compile error,
+  - not a runtime bug.
 - [x] **Rule 5: Back-buffer -- guarded by pointer comparison.** All direct `hw_addr` writes gated by `if (back_buf != hw_addr)`. When back buffer is allocated, drawing goes to `back_buf`; only `fb_swap()`/`fb_swap_rect()` copy to VRAM.
 - [x] Documentation: rules in CLAUDE.md memory + coding skill Gate 6 + TODO-31 §15
 

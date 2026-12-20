@@ -114,7 +114,8 @@ Implement the Intel High Definition Audio driver. CORB/RIRB for codec verb commu
 - [ ] RIRB init: allocate 256-entry ring (each entry = 64-bit: 32-bit response + 32-bit response extended); write `RIRBBASE`; `RIRBCTL.RIRBDMAEN=1`; `RINTCNT=0xFF` (interrupt every response)
 - [ ] `hda_send_verb(codec, node, verb, payload)` → 32-bit CORB entry `(codec<<28)|(node<<20)|(verb<<8)|payload`; advance CORBWP; wait for RIRB response
 - [ ] Codec enumeration: `GET_PARAMETER(AFG, AUDIO_FUNCTION_GROUP_TYPE)` for codecs 0–15; for each AFG found: `GET_PARAMETER(AFG, SUBORDINATE_NODE_COUNT)` to get widget range
-- [ ] Widget tree walk: for each widget in AFG, `GET_PARAMETER(widget, AUDIO_WIDGET_CAPABILITIES)` → type: `0x0`=AUDIO_OUTPUT, `0x1`=AUDIO_INPUT, `0x4`=PIN_COMPLEX, `0x3`=MIXER; find DAC widget + output PIN widget; configure connection path from DAC to PIN
+- [ ] Widget tree walk: for each widget in AFG, `GET_PARAMETER(widget, AUDIO_WIDGET_CAPABILITIES)` → type: `0x0`=AUDIO_OUTPUT, `0x1`=AUDIO_INPUT, `0x4`=PIN_COMPLEX, `0x3`=MIXER; find DAC widget + output PIN widget; configure connection
+  - path from DAC to PIN
 - [ ] Output PIN enable: `SET_PIN_WIDGET_CONTROL(PIN, 0xC0)` (output enable + HP drive); `SET_EAPD_BTLENABLE(PIN, 0x02)` (EAPD enable)
 - [ ] DMA stream (stream 0): configure `FMT` register for 44100 Hz stereo 16-bit (`0x4011`); allocate 4-entry BDL; write `BDPL`/`BDPU`; `CBL = total_bytes`; `LVI = 3`; `CTL.RUN=1`
 - [ ] `hda_write(pcm, frames)`: copy to next BDL buffer; advance LVI pointer
@@ -173,7 +174,8 @@ Notify the audio subsystem when a new audio device appears or disappears. Switch
 > → XREF: `09-desktop-shell` domain -- the desktop audio mixer needs a `WM_AUDIO_DEVICE_CHANGED` message (or similar compositor notification) to update its device selector UI when hot-plug occurs. This section posts that message; the shell handles the UI response.
 
 - [ ] `audio_notify_attach(audio_device_t *dev)`: call `audio_register(dev)`; if new device has higher priority than current active, call `audio_switch_device(dev)`; post `WM_AUDIO_DEVICE_CHANGED(new_dev_name)` to compositor
-- [ ] `audio_notify_detach(audio_device_t *dev)`: remove from registered list; if detached device was active, select next highest-priority device; call `audio_switch_device(next)` or stop audio if none; post `WM_AUDIO_DEVICE_CHANGED(NULL)` to compositor
+- [ ] `audio_notify_detach(audio_device_t *dev)`: remove from registered list; if detached device was active, select next highest-priority device; call `audio_switch_device(next)` or stop audio if none; post `WM_AUDIO_DEVICE_CHANGED(NULL)`
+  - to compositor
 - [ ] USB Audio (§5): call `audio_notify_attach()` from `usb_audio_probe()`; call `audio_notify_detach()` from `usb_audio_disconnect()`
 - [ ] Registry: `audio_switch_device()` writes `HKLM\SYSTEM\Audio\DefaultDevice` (`REG_SZ`, device name); on boot, `audio_register()` checks if new device name matches Registry preference and forces it active if so
 - [ ] Boot log: `[AUDIO] Active device: %s (priority %d)`; on hot-plug: `[AUDIO] Device %s attached/detached, new active: %s`

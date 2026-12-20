@@ -178,8 +178,10 @@ Automatic rollback after 3 consecutive boot failures.
 - [x] Boot success resets `tries` to 0 -- §5 `ab_boot_mark_slot_successful` at first-frame (smoke round-trip: increment gen1 -> mark-good gen2 tries=0)
 - [x] 3 boots without mark-good -> roll back on next boot -- §3 `ab_boot_meta_choose_slot` skips a slot at `tries >= AB_BOOT_MAX_TRIES`; the increment now drives it
 - [x] On rollback: serial `"Slot X failed N times -- rolling back to Slot Y"` -- `ab_boot_meta_decide` (shared header) classifies NORMAL / ROLLBACK / BOTH_EXHAUSTED; `select_active_slot` emits the rollback line with the failed slot + its try count
-- [x] On rollback: on-screen notice "Reverting to previous version (Slot Y)" -- `ab_draw_rollback_banner` paints a self-contained banner (own dark background so the AA text is legible over any firmware/splash backdrop) via `bsod_fill_rect` + `bsod_aa_string`; no-op headless
-- [x] Both slots `tries >= MAX` -> stopgap implemented: `decide` returns BOTH_EXHAUSTED + `ab_boot_meta_least_bad_slot` (prefer once-successful, then priority, then fewer tries) with a loud serial + on-screen diagnostic; the full recovery UI is still owned by -> XREF: [`TODO-22`](TODO-22-recovery-partition.md)
+- [x] On rollback: on-screen notice "Reverting to previous version (Slot Y)" -- `ab_draw_rollback_banner` paints a self-contained banner (own dark background so the AA text is legible over any firmware/splash backdrop) via `bsod_fill_rect`
+  - + `bsod_aa_string`; no-op headless
+- [x] Both slots `tries >= MAX` -> stopgap implemented: `decide` returns BOTH_EXHAUSTED + `ab_boot_meta_least_bad_slot` (prefer once-successful, then priority, then fewer tries) with a loud serial + on-screen diagnostic; the full recovery
+  - UI is still owned by -> XREF: [`TODO-22`](TODO-22-recovery-partition.md)
 - [x] Codebase-wide bootloader `ReadBlocks` IoAlign hardening -- shipped in TODO-02 §19 (`bl_read_blocks_aligned` helper + GPT/FAT/A-B reader retrofits; `IoAlign <= 1` fast path smoke-validated, `IoAlign > 8` bounce path bare-metal-pending)
 - [x] Commit: `"boot: automatic rollback after 3 failed boot attempts"`
 - [/] Accept repeated resume failures as a rollback input. Waits on resume existing at all. -> XREF: `01-boot-platform/TODO-26` §6 (item: "Increment failure counter and feed A/B rollback")
@@ -310,7 +312,8 @@ Prevent a security update from being rolled back to an older, vulnerable slot. F
 - [/] §3 selection rejects `rollback_index < rollback_floor` as a DISTINCT `ROLLBACK_BLOCKED` state -> XREF: [`TODO-13 §22`](TODO-13-tpm-measured-boot-attestation.md) (item: "Read the floor BEFORE `select_active_slot()` decides")
   - Filter below-floor slots from the normal choice; all-below-floor refuses and routes to recovery, NEVER `least_bad`.
 - [/] Advance `rollback_floor` to the active slot's `rollback_index` ONLY after `mark_boot_successful()` AND verified slot identity -> XREF: [`02-kernel-core/TODO-19 §7`](../02-kernel-core/TODO-19-code-integrity-trust-policy.md)
-- [/] Store `rollback_floor` in an authenticated monotonic / write-locked TPM-NV index; CRC metadata is a cached hint. The record shape shipped in §27; the anchors are not provisioned -> XREF: [`TODO-13 §22`](TODO-13-tpm-measured-boot-attestation.md)
+- [/] Store `rollback_floor` in an authenticated monotonic / write-locked TPM-NV index; CRC metadata is a cached hint. The record shape shipped in §27; the anchors are not provisioned -> XREF:
+  - [`TODO-13 §22`](TODO-13-tpm-measured-boot-attestation.md)
 - [/] On rollback NEVER lower `rollback_floor` (monotonic raise only); a below-floor slot is unbootable and routes to recovery -> XREF: [`TODO-22`](TODO-22-recovery-partition.md)
 - [/] Commit: `"boot: A/B anti-rollback -- per-slot version floor, monotonic, TPM-NV backed"` -- blocked with the rest of §8 on the authenticated floor store -> XREF: [`TODO-13 §22`](TODO-13-tpm-measured-boot-attestation.md)
 
@@ -352,9 +355,12 @@ After §1-§5, FarfaOS 64 has stronger rollback than Windows (which requires man
 > Boot metadata and slot selection run in UEFI bootloader context -- use smoke tests.
 > Kernel-side `mark_boot_successful()` logic can be validated via kernel unit tests.
 
-- [x] `src/kernel/test/test_ab_boot.c` shipped (38 `ab_boot:` cases across §1/§3/§6) -- struct validate/default/CRC, generation select-newest, choose_slot (fresh/rollback/once-successful-exhausted/priority/tie-breaks/both-exhausted), GPT reconcile, gpt_ixfs_slot, write_target/next_generation ceiling, decide NORMAL/ROLLBACK/priority/both-exhausted. Bootloader `tries`-increment + kernel `mark_boot_successful` have no RAM-blkdev fixture (smoke-validated round-trip). The §8 below-floor/advance cases ship with §8's deferred enforcement.
+- [x] `src/kernel/test/test_ab_boot.c` shipped (38 `ab_boot:` cases across §1/§3/§6) -- struct validate/default/CRC, generation select-newest, choose_slot (fresh/rollback/once-successful-exhausted/priority/tie-breaks/both-exhausted), GPT
+  - reconcile, gpt_ixfs_slot, write_target/next_generation ceiling, decide NORMAL/ROLLBACK/priority/both-exhausted. Bootloader `tries`-increment + kernel `mark_boot_successful` have no RAM-blkdev fixture (smoke-validated round-trip). The
+  - §8 below-floor/advance cases ship with §8's deferred enforcement.
 - [x] Registered in `test_runner_init()`: `test_register_ab_boot()` (`test_runner.c:378`/`:471`)
-- [ ] E2E `scripts/test-boot-rollback.sh` (build dual-slot, corrupt slot A, boot 4x, assert `"rolling back to Slot B"`) -- DEFERRED follow-up test infra: the rollback LOGIC is unit-tested (`decide`/`choose_slot` rollback cases) + the increment->mark-good round-trip is smoke-validated; the multi-boot-with-corruption harness is a standalone E2E task.
+- [ ] E2E `scripts/test-boot-rollback.sh` (build dual-slot, corrupt slot A, boot 4x, assert `"rolling back to Slot B"`) -- DEFERRED follow-up test infra: the rollback LOGIC is unit-tested (`decide`/`choose_slot` rollback cases) + the
+  - increment->mark-good round-trip is smoke-validated; the multi-boot-with-corruption harness is a standalone E2E task.
 - [x] Commit: `"test: add A/B boot rollback test suite"` -- suite shipped incrementally across the §1/§3/§6 section commits (38 cases)
 
 ---

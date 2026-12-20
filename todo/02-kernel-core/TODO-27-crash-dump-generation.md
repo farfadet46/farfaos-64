@@ -112,9 +112,11 @@ Define Windows-compatible STOP code taxonomy and the `KeBugCheckEx` entry point 
 Capture the crashing thread's FPU/XMM/YMM state and build a Windows-compatible `CONTEXT` record for inclusion in the MDMP.
 
 - [x] Allocate static 4 KiB XSAVE scratch buffer in `panic.c`: `uint8_t g_panic_xsave_buf[4096] __attribute__((aligned(64)));` -- exported for test access
-- [x] `panic_capture_fpu_state()` -- called from `panic_screen()` after async isolation, gated behind atomic `panic_try_claim_owner()`; clears CR0.TS/EM, checks CR4.OSXSAVE at runtime, uses `xsave64` with `xcr0_active` mask or `fxsave64` fallback; `POST16(0xDE42)` on entry
+- [x] `panic_capture_fpu_state()` -- called from `panic_screen()` after async isolation, gated behind atomic `panic_try_claim_owner()`; clears CR0.TS/EM, checks CR4.OSXSAVE at runtime, uses `xsave64` with `xcr0_active` mask or `fxsave64`
+  - fallback; `POST16(0xDE42)` on entry
 - [x] `CONTEXT` struct at Windows x64 layout (1232 bytes; GPRs, segment/debug regs, `Rip`, 512-byte `FltSave`, `M128A VectorRegister[26]`, LBR); size static-asserted. Canonical home is `include/kernel/except.h` (T23 §1); `panic.h` includes it
-- [x] `panic_build_context(frame, ctx)` -- populates `CONTEXT` from `interrupt_frame` + `g_panic_xsave_buf`; reads live DS/ES/FS/GS and debug registers; copies FXSAVE region into `FltSave`, MXCSR into top-level `MxCsr`, AVX YMM high halves into `VectorRegister[0..15]`; sets `ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER | CONTEXT_FLOATING_POINT`
+- [x] `panic_build_context(frame, ctx)` -- populates `CONTEXT` from `interrupt_frame` + `g_panic_xsave_buf`; reads live DS/ES/FS/GS and debug registers; copies FXSAVE region into `FltSave`, MXCSR into top-level `MxCsr`, AVX YMM high halves
+  - into `VectorRegister[0..15]`; sets `ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER | CONTEXT_FLOATING_POINT`
 - [ ] Cross-task FPU dump leak: sample CR0.TS in `panic_capture_fpu_state()` before `clts`; when set (faulting task deferred FPU), `panic_build_context()` inits `FltSave` + clears `CONTEXT_FLOATING_POINT` -> XREF: 02-kernel-core/TODO-23 §1
 - [x] Commit: `"kernel/panic: XSAVE FPU capture, CONTEXT record population"`
 
@@ -131,7 +133,8 @@ Capture the crashing thread's FPU/XMM/YMM state and build a Windows-compatible `
 
 Wire the existing `exec_register_module()` / `exec_find_module_by_pc()` infrastructure (TODO-17 §7) into the crash dump pipeline so the ModuleList stream can enumerate all loaded binaries.
 
-- [x] In `boot_phase1()` after bugcheck_init: call `exec_register_module()` for the kernel itself -- `base_address = __kernel_start` (1 MiB), `size_of_image = __kernel_end - __kernel_start`, `entry_point = kernel_main`, `name = "kernel.exe"`, `full_path = "C:\Impossible\System32\kernel.exe"`, `format = EXEC_FMT_PE`; `__kernel_start` added to linker script
+- [x] In `boot_phase1()` after bugcheck_init: call `exec_register_module()` for the kernel itself -- `base_address = __kernel_start` (1 MiB), `size_of_image = __kernel_end - __kernel_start`, `entry_point = kernel_main`,
+  - `name = "kernel.exe"`, `full_path = "C:\Impossible\System32\kernel.exe"`, `format = EXEC_FMT_PE`; `__kernel_start` added to linker script
 - [x] Verified ELF/PE/EIF loaders: PE loader calls `exec_register_module()` in `pe.c:767`; ELF path calls in `task.c:1183`; EIF tracked in TODO-20 §4 (not yet wired)
 - [x] Added `exec_iterate_modules(out, max)` (irqsave locked snapshot copy) and `exec_iterate_modules_lockless(out, max)` (NMI-safe, no lock) in `exec.c`/`exec.h` for crash dump ModuleList stream writer (§4)
 - [x] Commit: `"kernel/crashdump: wire exec module registry into crash dump pipeline"`
@@ -144,14 +147,16 @@ Wire the existing `exec_register_module()` / `exec_find_module_by_pc()` infrastr
 
 Define the WinDbg-compatible MDMP binary format structures for writing crash dump files.
 
-- [x] Define in `include/kernel/crashdump.h`: `MINIDUMP_HEADER` (32 bytes), `MDMP_SIGNATURE` (0x504D444D), `MDMP_VERSION` (0xA793), `MINIDUMP_TYPE` flags (`MiniDumpNormal`, `MiniDumpWithFullMemory`, `MiniDumpFilterMemory`, `MiniDumpWithCodeSegs` = 0x2000, `MiniDumpWithoutOptionalData`); all pack(4) matching Windows SDK `pshpack4.h`
+- [x] Define in `include/kernel/crashdump.h`: `MINIDUMP_HEADER` (32 bytes), `MDMP_SIGNATURE` (0x504D444D), `MDMP_VERSION` (0xA793), `MINIDUMP_TYPE` flags
+  - (`MiniDumpNormal`, `MiniDumpWithFullMemory`, `MiniDumpFilterMemory`, `MiniDumpWithCodeSegs` = 0x2000, `MiniDumpWithoutOptionalData`); all pack(4) matching Windows SDK `pshpack4.h`
 - [x] `MINIDUMP_DIRECTORY` (12 bytes): `StreamType`, `DataSize`, `Rva`; `MINIDUMP_LOCATION_DESCRIPTOR` (8 bytes): `DataSize`, `Rva`
 - [x] Stream type constants: `ThreadListStream` (3) through `MiscInfoStream` (15), plus `FarfaOS 64InfoStream` (0x8001, vendor range 0x8000+)
 - [x] `MINIDUMP_EXCEPTION` (152 bytes) and `MINIDUMP_EXCEPTION_STREAM` (168 bytes): separate `MINIDUMP_EXCEPTION` type matching Windows layout, `ExceptionInformation[15]` for bugcheck params
 - [x] `MINIDUMP_MODULE` (108 bytes, pack(4)): `BaseOfImage`, `SizeOfImage`, `CheckSum`, `TimeDateStamp`, `ModuleNameRva` (RVA -> `MINIDUMP_STRING`), `VS_FIXEDFILEINFO` (52 bytes), `CvRecord`, `MiscRecord`, `Reserved0/1`
 - [x] `MINIDUMP_THREAD` (48 bytes): `ThreadId`, `SuspendCount`, `PriorityClass`, `Priority`, `Teb`, `Stack` (`MINIDUMP_MEMORY_DESCRIPTOR`), `ThreadContext`
 - [x] `MINIDUMP_MEMORY_DESCRIPTOR` (16 bytes): `StartOfMemoryRange`, `Memory` (`MINIDUMP_LOCATION_DESCRIPTOR`)
-- [x] `MINIDUMP_SYSTEM_INFO` (56 bytes): `ProcessorArchitecture` (AMD64=9), `ProcessorLevel/Revision`, `NumberOfProcessors/ProductType`, `MajorVersion=10`, `MinorVersion=0`, `BuildNumber`, `PlatformId` (2), `CSDVersionRva`, `SuiteMask`, `CPU_INFORMATION` union (24 bytes, X86CpuInfo + OtherCpuInfo)
+- [x] `MINIDUMP_SYSTEM_INFO` (56 bytes): `ProcessorArchitecture` (AMD64=9), `ProcessorLevel/Revision`, `NumberOfProcessors/ProductType`, `MajorVersion=10`, `MinorVersion=0`, `BuildNumber`, `PlatformId` (2), `CSDVersionRva`, `SuiteMask`,
+  - `CPU_INFORMATION` union (24 bytes, X86CpuInfo + OtherCpuInfo)
 - [x] `IMPOSSIBLE_OS_INFO` (436 bytes, custom stream): `Magic` (0x10DEAD00), `KernelBuild`, `BugCheckCode`, `BugCheckParams[4]`, `BugCheckName[64]`, `PanicTimestamp`, `PhysicalMemoryKiB`, `CpuCount`, `CpuBrandString[48]`, `KernelPath[256]`
 - [x] 15 unit tests in `test_crashdump.c` S4: struct sizes, field offsets (MINIDUMP_HEADER, EXCEPTION_STREAM, MODULE, THREAD), all stream type constants, MINIDUMP_TYPE flag values, signature, version, POST16 code
 - [x] Commit: `"kernel/crashdump: MDMP header, directory, all stream type structs, FarfaOS 64Info"`
@@ -236,8 +241,10 @@ Define the WinDbg-compatible MDMP binary format structures for writing crash dum
 This partition is for the kernel and full dumps of §6, which are too large for the 128 MiB BlackBox volume. The small text report of every crash goes straight to `X:` without it -> XREF: 01-boot-platform/TODO-24 §17 (item: "The crash path writes the report there first"), whose crash-time driver write this section uses (operator, 2026-12-18).
 
 - [ ] **Prerequisite:** no `blkdev_open_by_gpt_type` exists in tree today; implement `dump_sink_probe()` using `gpt_*` plus existing `blkdev_*` (new helper name or inline GPT scan) before calling a nonexistent API
-- [ ] Dedicated GPT partition identified by type GUID `{IMPOSSIBLE-DUMP-GUID}`: the same raw-block mechanism used by S4 hibernate (→ XREF `TODO-26-power-management.md §4`); if that GUID is present the partition doubles as the dump sink; if absent, fall back to the VFS text path
-- [ ] At kernel init (Phase 1 -- before VFS): call `dump_sink_probe()` to scan GPT for the dump type GUID and open the raw block device (use the §7 prerequisite helper, not a nonexistent `blkdev_open_by_gpt_type`); cache the handle in static `g_dump_blkdev`; must work before any filesystem driver is mounted
+- [ ] Dedicated GPT partition identified by type GUID `{IMPOSSIBLE-DUMP-GUID}`: the same raw-block mechanism used by S4 hibernate (→ XREF `TODO-26-power-management.md §4`); if that GUID is present the partition doubles as the dump sink;
+  - if absent, fall back to the VFS text path
+- [ ] At kernel init (Phase 1 -- before VFS): call `dump_sink_probe()` to scan GPT for the dump type GUID and open the raw block device (use the §7 prerequisite helper, not a nonexistent `blkdev_open_by_gpt_type`); cache the handle in
+  - static `g_dump_blkdev`; must work before any filesystem driver is mounted
 
 - [ ] `dump_sink_write(buf, size)` -- streaming write engine:
   - Maintains a 512-byte sector-aligned write position `g_dump_offset`
@@ -326,9 +333,11 @@ This partition is for the kernel and full dumps of §6, which are too large for 
     CPU: Intel(R) Core(TM) i7-1165G7 x 8
     RAM: 16384 MiB
   ```
-- [ ] Stack trace: read thread stack pages from the dump's `MemoryListStream`; simulate the RBP chain walk the same way `panic.c` does; look up each frame in `ModuleListStream` + the embedded `symtab` (load `kernel.sym` if it exists on disk, or read symbol names from `FarfaOS 64InfoStream`)
+- [ ] Stack trace: read thread stack pages from the dump's `MemoryListStream`; simulate the RBP chain walk the same way `panic.c` does; look up each frame in `ModuleListStream` + the embedded `symtab`
+  - (load `kernel.sym` if it exists on disk, or read symbol names from `FarfaOS 64InfoStream`)
 
-- [ ] The `.dmp` file produced by the dump writer (§5) uses the standard MDMP format (`MDMP` magic, standard stream types, standard CONTEXT layout). A Windows developer can open it directly in WinDbg 10+ and run `!analyze -v`; module names and addresses from `ModuleListStream` appear in the module list; the `CONTEXT` record allows stack unwinding via PDB symbols if available
+- [ ] The `.dmp` file produced by the dump writer (§5) uses the standard MDMP format (`MDMP` magic, standard stream types, standard CONTEXT layout). A Windows developer can open it directly in WinDbg 10+ and run `!analyze -v`; module names
+  - and addresses from `ModuleListStream` appear in the module list; the `CONTEXT` record allows stack unwinding via PDB symbols if available
 - [ ] Note: WinDbg needs matching PDB symbols for deep analysis; for kernel-only debugging, the MDMP alone is sufficient for `!analyze -v`
 
 - [ ] `dmpanalyze /compare <dump1.dmp> <dump2.dmp>` -- diff two crash dumps:
@@ -347,7 +356,8 @@ This partition is for the kernel and full dumps of §6, which are too large for 
 Windows 11 exposes multiple crash-dump settings (small, kernel, complete, automatic, active). Linux uses `kdump` plus `makedumpfile` filter bits and optional compression. WinDbg 1.2402+ can open Linux KDUMPs but only certain compressions. This section locks parity documentation and registry stubs so §5 through §9 do not diverge silently from industry behavior.
 
 - [ ] Author `docs/kernel/crashdump-policy-interop.md`: map Microsoft Learn kernel dump varieties (complete, kernel, small, automatic, active) to planned `crashdump_type` in §6 and paging-file or raw-partition sizing notes
-- [ ] Same doc: WinDbg Linux KDUMP rules (WinDbg 1.2402+; ZLIB KDUMP supported; LZO or Snappy unsupported per Microsoft Learn); record primary workflow as "ship native `.dmp` for WinDbg" and optional deflate second path if Linux KDUMP interop is required
+- [ ] Same doc: WinDbg Linux KDUMP rules (WinDbg 1.2402+; ZLIB KDUMP supported; LZO or Snappy unsupported per Microsoft Learn); record primary workflow as "ship native `.dmp` for WinDbg" and optional deflate second path if Linux KDUMP
+  - interop is required
 - [ ] Same doc: map Linux `makedumpfile` dump_level filter bits to FarfaOS 64 `PAGE_CLASS_*` in §6 for active-dump style subsets
 - [ ] Registry design stub in the doc: `HKLM\SYSTEM\CrashControl\CrashDumpEncryption` (DWORD `0` = off, future `1` = encrypt-at-rest on raw sink); gate any implementation on `→ XREF: TODO-10-kernel-security-hardening.md` review
 - [ ] When object ACL or SDDL APIs exist: `dump_set_default_sd()` contract for `X:\Crash\` (SYSTEM + Administrators read); until then §8 recovery path emits one `klog(LOG_WARN, "CrashDumps: ACL not enforced")` on first archive write

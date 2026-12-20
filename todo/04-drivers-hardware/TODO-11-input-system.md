@@ -57,7 +57,8 @@ Define `kbd_layout_t` -- a fixed structure of 128-entry arrays for normal, shift
 
 **Files:** `include/kernel/drivers/kbd_layout.h` (new), `src/kernel/drivers/keyboard.c`, `src/kernel/drivers/kbd_layouts/` (new directory)
 
-- [ ] Define `dead_key_entry_t { uint32_t dead_cp; uint32_t base_cp; uint32_t composed_cp; }` and `kbd_layout_t { char name[32]; char code[8]; uint32_t normal[128]; uint32_t shift[128]; uint32_t altgr[128]; dead_key_entry_t deadkeys[32]; uint8_t deadkey_count; }`
+- [ ] Define `dead_key_entry_t { uint32_t dead_cp; uint32_t base_cp; uint32_t composed_cp; }` and
+  - `kbd_layout_t { char name[32]; char code[8]; uint32_t normal[128]; uint32_t shift[128]; uint32_t altgr[128]; dead_key_entry_t deadkeys[32]; uint8_t deadkey_count; }`
 - [ ] `kbd_set_layout(code)` -- find layout by `code` in registered list; set `g_active_layout`; write `HKLM\SYSTEM\Input\KeyboardLayout` (`REG_SZ`)
 - [ ] `kbd_get_layout()` -- return `g_active_layout->code`
 - [ ] `kbd_register_layout(layout)` -- add to global layout list; called by each layout module at init
@@ -73,7 +74,8 @@ Populate six `kbd_layout_t` instances with correct normal/shift/AltGr codepoints
 
 - [ ] `en_us` -- standard US QWERTY; no AltGr; no dead keys; register as `"en-US"`
 - [ ] `en_gb` -- UK QWERTY; `#` at position 3 shifted to `£`; AltGr `€` on E; no dead keys; register as `"en-GB"`
-- [ ] `de_de` -- German QWERTZ (Y↔Z swap); AltGr plane: `@`, `€`, `µ`, `{`, `}`, `[`, `]`, `\`, `~`, `|`; dead keys: `` ` ``→`grave`, `^`→`circ`, `~`→`tilde`; umlauts `ä`, `ö`, `ü`, `Ä`, `Ö`, `Ü`, `ß` in normal/shift; register as `"de-DE"`
+- [ ] `de_de` -- German QWERTZ (Y↔Z swap); AltGr plane: `@`, `€`, `µ`, `{`, `}`, `[`, `]`, `\`, `~`, `|`; dead keys: ``
+  - ` ``→`grave`, `^`→`circ`, `~`→`tilde`; umlauts `ä`, `ö`, `ü`, `Ä`, `Ö`, `Ü`, `ß` in normal/shift; register as `"de-DE"`
 - [ ] `fr_fr` -- French AZERTY; AltGr: `€`, `#`, `{`, `[`, `|`, `` ` ``, `\`, `^`, `@`, `]`, `}`; dead keys: `^`→`circ`, `¨`→`dieresis`; accented base chars; register as `"fr-FR"`
 - [ ] `es_es` -- Spanish; AltGr: `€`, `@`, `#`, `[`, `]`, `{`, `}`, `\`, `|`; dead keys: `` ` ``→`grave`, `´`→`acute`, `¨`→`dieresis`; `ñ`, `Ñ`, `¿`, `¡`; register as `"es-ES"`
 - [ ] `dvorak` -- Programmer Dvorak; rearranged codepoints per standard Dvorak map; register as `"Dvorak"`
@@ -212,7 +214,8 @@ Sticky Keys activates after 5 rapid consecutive Shift presses (< 500 ms each); m
 - [ ] On each Shift key down: if `now - last_shift_tap_ns < 500_000_000` (500 ms), increment `shift_tap_count`; if `shift_tap_count >= 5`: `sticky_keys.enabled = true`; play notification sound stub; reset count
 - [ ] In sticky mode: on modifier key down, latch modifier into `latched_mods`; on next non-modifier key, apply `latched_mods`, then clear `latched_mods`
 - [ ] Deactivate sticky mode if two keys are held simultaneously (non-sticky key + modifier = intentional chord)
-- [ ] Typematic delay/rate: at PS/2 init, send `0xF3` (Set Rate/Delay) + encoding byte; delay from `HKLM\SYSTEM\Input\TypematicDelayMs` (default 500 ms, valid: 250/500/750/1000); rate from `HKLM\SYSTEM\Input\TypematicRateHz` (default 10, valid 2–30)
+- [ ] Typematic delay/rate: at PS/2 init, send `0xF3` (Set Rate/Delay) + encoding byte; delay from `HKLM\SYSTEM\Input\TypematicDelayMs` (default 500 ms, valid: 250/500/750/1000); rate from `HKLM\SYSTEM\Input\TypematicRateHz`
+  - (default 10, valid 2–30)
 - [ ] `typematic_encode(delay_ms, rate_hz)` → PS/2 byte `(delay_bits << 5) | rate_bits`
 - [ ] Expose `SYS_SET_TYPEMATIC(delay_ms, rate_hz)` syscall; validates range before `0xF3` write
 - [ ] Registry write from syscall: hot-apply without reboot

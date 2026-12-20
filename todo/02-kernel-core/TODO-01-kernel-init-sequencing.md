@@ -80,7 +80,8 @@ New header and source file providing the result type, readiness oracle, and prog
 **Files:** `include/kernel/boot_init.h`, `src/kernel/main/boot_init.c`
 
 - [x] Define `boot_result_t`: `BOOT_OK = 0`, `BOOT_DEGRADED = 1`, `BOOT_FATAL = 2`, `BOOT_DEFERRED = 3`
-- [x] Define `kernel_subsys_t` enum -- one entry per subsystem that others can depend on: `SUBSYS_SERIAL`, `SUBSYS_PMM`, `SUBSYS_VMM`, `SUBSYS_HEAP`, `SUBSYS_KLOG`, `SUBSYS_GDT`, `SUBSYS_IDT`, `SUBSYS_ACPI`, `SUBSYS_LAPIC`, `SUBSYS_IOAPIC`, `SUBSYS_TIMER`, `SUBSYS_RTC`, `SUBSYS_FB`, `SUBSYS_VFS`, `SUBSYS_REGISTRY`, `SUBSYS_SCHED`, `SUBSYS_IPC`, `SUBSYS_SMP`, `SUBSYS_EXEC`, `SUBSYS_DESKTOP`, `SUBSYS_OB`, `SUBSYS_COUNT`
+- [x] Define `kernel_subsys_t` enum -- one entry per subsystem that others can depend on: `SUBSYS_SERIAL`, `SUBSYS_PMM`, `SUBSYS_VMM`, `SUBSYS_HEAP`, `SUBSYS_KLOG`, `SUBSYS_GDT`, `SUBSYS_IDT`, `SUBSYS_ACPI`, `SUBSYS_LAPIC`, `SUBSYS_IOAPIC`,
+  - `SUBSYS_TIMER`, `SUBSYS_RTC`, `SUBSYS_FB`, `SUBSYS_VFS`, `SUBSYS_REGISTRY`, `SUBSYS_SCHED`, `SUBSYS_IPC`, `SUBSYS_SMP`, `SUBSYS_EXEC`, `SUBSYS_DESKTOP`, `SUBSYS_OB`, `SUBSYS_COUNT`
 - [x] Implement static `bool g_subsys_ready[SUBSYS_COUNT]` table in `boot_init.c`
 - [x] Implement `bool kernel_subsystem_ready(kernel_subsys_t subsys)`
 - [x] Implement `void kernel_subsystem_set_ready(kernel_subsys_t subsys, bool ok)`
@@ -126,7 +127,8 @@ Runs with interrupts off. Only serial, memory, and logging. No drivers, VFS, or 
 - [x] `klog_early_init()` -- in-memory ring buffer only (no disk yet); BOOT_REQUIRE(SUBSYS_HEAP)
 - [x] `cpuid_init()` -- probe CPU features; BOOT_DEGRADED on very old CPU
 - [x] `simd_enable_avx()` -- enable AVX2 or fall back to SSE2; BOOT_DEGRADED on no AVX2
-- [x] boot.conf delivery -- parsed by the **UEFI bootloader** (not the kernel) and delivered in `g_boot_info.config`; kernel consumes + logs the values via `boot_hw.c:93-102` and falls back to defaults via the `config_found` flag. (Originally listed as `boot_config_parse()` -- corrected to reflect that no kernel-side parser symbol exists; the work is in the bootloader.)
+- [x] boot.conf delivery -- parsed by the **UEFI bootloader** (not the kernel) and delivered in `g_boot_info.config`; kernel consumes + logs the values via `boot_hw.c:93-102` and falls back to defaults via the `config_found` flag.
+  - (Originally listed as `boot_config_parse()` -- corrected to reflect that no kernel-side parser symbol exists; the work is in the bootloader.)
 - [x] Remove driver includes (`ata.h`, `virtio_blk.h`, `ahci.h`) from this file -- they belong in Phase 2
 - [x] Remove SMBIOS, ESRT, UEFI conformance, GOP mode log from Phase 0 -- move to Phase 1
 - [x] Remove all `HV_BAR` macro definitions and usages (12 sites in `boot_hw.c`) -- already removed in prior commit
@@ -180,7 +182,8 @@ Hardware abstraction layer: GDT/IDT, interrupt controllers, timer, RTC, display.
 - [x] `fb_init()` + `boot_splash_init()` -- BOOT_DEGRADED; display is optional for kernel correctness
 - [x] `boot_timing_init()` + boot timing report log path after timer calibration
 - [x] Wire `except_init()` in Phase 1 after IDT/IRQ setup (`boot_phase1()` calls it right after `idt_init()`; must be post-clear) (→ XREF: [TODO-23-exception-dispatch-seh.md §3](./TODO-23-exception-dispatch-seh.md))
-- [/] Call `kd_init()` from Phase 1 after the COM IRQ path and IDT vectors KD relies on are registered, gated by boot args / registry per [TODO-29-kernel-debugger-kd-protocol.md §4](./TODO-29-kernel-debugger-kd-protocol.md) and ordering notes in §15 (-> XREF `TODO-29-kernel-debugger-kd-protocol.md §15`)
+- [/] Call `kd_init()` from Phase 1 after the COM IRQ path and IDT vectors KD relies on are registered, gated by boot args / registry per [TODO-29-kernel-debugger-kd-protocol.md §4](./TODO-29-kernel-debugger-kd-protocol.md) and ordering
+  - notes in §15 (-> XREF `TODO-29-kernel-debugger-kd-protocol.md §15`)
 - [x] `__asm__ volatile ("sti")` -- enable interrupts only after all of the above
 - [x] `boot_splash_start_animation()` -- after STI so LAPIC timer can drive the spinner
 - [x] Remove `#include "kernel/fs/vfs.h"` and `#include "kernel/fs/partition.h"` from this file
@@ -668,7 +671,8 @@ The default `async_init=0` path (sequential, shipped + tested) is unaffected; al
 - [x] VirtualBox: boot completes with all phases logged, 1920x1080 VMSVGA, 4 CPUs, C:\ mounted, IXFS OK, perf NVRAM saved (2026-04-03)
 - [x] Serial log contains no `HV_BAR` or raw pixel-write output -- PASS: neither string found in WHPX serial log (2026-04-02)
 - [x] Serial log shows `kernel_subsystem_dump()` output before any halt -- PASS: code verified -- `boot_halt()` calls `kernel_subsystem_dump()` at boot_halt.c:263 before any framebuffer writes (2026-04-01)
-- [x] Forcing PMM failure causes `boot_halt()` on serial -- no framebuffer writes attempted -- PASS: code verified -- boot_hw.c:146 checks `SUBSYS_PMM` ready, calls `boot_halt()` which writes serial first, only touches fb if `fb_available` (2026-04-01)
+- [x] Forcing PMM failure causes `boot_halt()` on serial -- no framebuffer writes attempted -- PASS: code verified -- boot_hw.c:146 checks `SUBSYS_PMM` ready, calls `boot_halt()` which writes serial first, only touches fb if `fb_available`
+  - (2026-04-01)
 - [/] Forcing VFS failure shows degraded-boot screen and then halts via `boot_halt()` (current behavior) -- verify whether "continue degraded boot" or "halt after recovery UI" is intended policy
 - [x] `boot_tests_run()` does not appear in serial log when `debug=0` -- PASS: booted with debug=0, grep found 0 boot test references (2026-04-01)
 - [x] `boot_tests_run()` does appear in serial log when `debug=1` -- PASS: `--- Boot Tests ---` at 7.700s, `=== 50 tests passed, 0 failed ===` at 8.440s (WHPX, 2026-04-02)

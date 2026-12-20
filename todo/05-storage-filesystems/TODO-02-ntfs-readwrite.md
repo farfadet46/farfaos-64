@@ -121,7 +121,8 @@ Implement `$Secure` stream write support: initialise `$SDS`/`$SDH`/`$SII` B+ tre
 > `$Secure` inode 9 has three streams: `$SDS` (Security Descriptor Stream -- flat array of `SECURITY_DESCRIPTOR_HEADER` + raw SD blobs), `$SDH` (B+ tree index by SD hash for dedup), `$SII` (B+ tree index by `security_id` for fast lookup by inode). A newly created file's MFT record gets a `security_id` field in `$STANDARD_INFORMATION` pointing into `$SII`. Default SD: owner=BUILTIN\Administrators SID `S-1-5-32-544`, DACL with one ACE: `ACCESS_ALLOWED_ACE(Everyone S-1-1-0, mask=GENERIC_ALL)`.
 
 - [ ] `ntfs_secure_init(vol)`: on mount, verify `$Secure` inode 9 `$SDS`/`$SDH`/`$SII` streams exist; cache `$SDS` size and next `security_id` in `vol->secure_next_id`
-- [ ] `ntfs_secure_write_sd(vol, sd_buf, sd_len, &security_id)`: hash SD (`crc32c(sd_buf, sd_len)`); look up `$SDH` index -- if entry exists, return existing `security_id` (dedup); else append to `$SDS`, insert into `$SDH` and `$SII`, increment `vol->secure_next_id`; journal all index mutations
+- [ ] `ntfs_secure_write_sd(vol, sd_buf, sd_len, &security_id)`: hash SD (`crc32c(sd_buf, sd_len)`); look up `$SDH` index -- if entry exists, return existing `security_id` (dedup); else append to `$SDS`, insert into `$SDH` and `$SII`,
+  - increment `vol->secure_next_id`; journal all index mutations
 - [ ] Default SD: `ntfs_secure_default_sd(uint8_t *buf, uint32_t *len)`: build binary SD with owner SID `S-1-5-32-544`, DACL containing single `ACCESS_ALLOWED_ACE` for Everyone (`S-1-1-0`, `mask=0x1F01FF`)
 - [ ] Fill `ntfs_metadata.c` stub (~line 312): `ntfs_get_security_descriptor(vol, inode)` → read `security_id` from `$STANDARD_INFORMATION`; look up in `$SII` index; read `$SDS` entry; return SD pointer
 - [ ] `ntfs_file_create()` / `ntfs_mkdir()`: after MFT record write, call `ntfs_secure_write_sd(vol, default_sd, default_sd_len, &sid)`, store `sid` in `$STANDARD_INFORMATION.security_id`
@@ -137,7 +138,8 @@ Wire `ntfs_recovery_replay()` (which already exists in `ntfs_recovery.c`) into t
 > [!NOTE]
 > The mount sequence must be: read BPB → init MFT cache → read `$Volume` FLAGS → if `VOLUME_IS_DIRTY (bit 0)` set in `$VOLUME_INFORMATION`, call `ntfs_recovery_replay(vol)` before registering the VFS node → if replay returns error: log warning, mount read-only, set `vol->read_only = 1`. This matches Windows' chkdsk-on-dirty and Linux's `ntfs3` `ntfs_load_sb()` dirty check.
 
-- [ ] In `ntfs_vfs_mount()`: after MFT cache init, read `$Volume` inode 3 `$VOLUME_INFORMATION` attribute; check `flags & NTFS_VOLUME_IS_DIRTY (0x0001)`; if set: log `[NTFS] Dirty volume on %s -- running journal replay`; call `ntfs_recovery_replay(vol)`
+- [ ] In `ntfs_vfs_mount()`: after MFT cache init, read `$Volume` inode 3 `$VOLUME_INFORMATION` attribute; check `flags & NTFS_VOLUME_IS_DIRTY (0x0001)`; if set: log `[NTFS] Dirty volume on %s -- running journal replay`; call
+  - `ntfs_recovery_replay(vol)`
 - [ ] On replay success: `vol->volume_dirty = 0`; log `[NTFS] Recovery complete -- %u transactions replayed`; continue mount normally
 - [ ] On replay failure: log `[NTFS] Recovery failed on %s -- mounting read-only`; set `vol->read_only = 1`; return VFS handle with write ops nulled out
 - [ ] Verify `ntfs_vfs_unmount()` calls `ntfs_journal_checkpoint(vol)` and clears `VOLUME_IS_DIRTY` in `$Volume` before returning (complement of §2 dirty-on-write)

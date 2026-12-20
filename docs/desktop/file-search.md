@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-05-file-search.md sources=include/kernel/fs/vfs.h,src/kernel/nt/nt_syscall.c,src/kernel/nt/nt_file.c,src/desktop/desktop.c,user/cmd.c reviewed=2026-12-12 order=11 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-05-file-search.md sources=include/kernel/fs/vfs.h,src/kernel/nt/nt_syscall.c,src/kernel/nt/nt_file.c,src/desktop/desktop.c,user/cmd.c reviewed=2026-12-20 order=11 -->
 # File Search and Indexing
 
 ## What is it?

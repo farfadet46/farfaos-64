@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/11-apps/TODO-12-screenshot-archive.md sources=include/kernel/drivers/framebuffer.h,include/kernel/image.h,src/kernel/image_save.c,src/libs/PROVENANCE.md,Makefile reviewed=2026-09-29 order=12 -->
+<!-- docs: covers=todo/11-apps/TODO-12-screenshot-archive.md sources=include/kernel/drivers/framebuffer.h,include/kernel/image.h,src/kernel/image_save.c,src/libs/PROVENANCE.md,Makefile reviewed=2026-12-20 order=12 -->
 # Screenshot Tool and Archive Manager
 
 ## What is it?

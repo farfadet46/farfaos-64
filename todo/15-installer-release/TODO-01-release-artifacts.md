@@ -77,7 +77,8 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
 
 **Source:** `scripts/set-version.sh`; extends `include/version.h` + `include/build_info.h`
 
-- [ ] **`MAJOR.MINOR.BUILD` Windows-style surface**: `BUILD` = `VERSION_BUILD` from `build_info.h` (sequential CI build number, auto-incremented by `scripts/increment-build.sh`); short form `1.0` = `MAJOR.MINOR`; full form `1.0.22000` = `MAJOR.MINOR.BUILD`
+- [ ] **`MAJOR.MINOR.BUILD` Windows-style surface**: `BUILD` = `VERSION_BUILD` from `build_info.h` (sequential CI build number, auto-incremented by `scripts/increment-build.sh`); short form `1.0` = `MAJOR.MINOR`; full form `1.0.22000` =
+  - `MAJOR.MINOR.BUILD`
 - [ ] **`OS_VERSION_STRING`** addition to `include/kernel/version.h`:
   ```c
   #define OS_VERSION_STRING \
@@ -85,10 +86,13 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
       " (Build " VER_STR(VERSION_BUILD) ")"
   /* e.g. "FarfaOS 64 1.0 (Build 22000)" */
   ```
-- [ ] **`scripts/set-version.sh <major> <minor> <patch>`**: write `#define VERSION_MAJOR`, `VERSION_MINOR`, `VERSION_PATCH` into `include/build_info.h`; leave `VERSION_BUILD` to be set by CI; commit `"build: bump version to {major}.{minor}.{patch}"` (no push; used by maintainer)
+- [ ] **`scripts/set-version.sh <major> <minor> <patch>`**: write `#define VERSION_MAJOR`, `VERSION_MINOR`, `VERSION_PATCH` into `include/build_info.h`; leave `VERSION_BUILD` to be set by CI; commit
+  - `"build: bump version to {major}.{minor}.{patch}"` (no push; used by maintainer)
 - [ ] **`scripts/increment-build.sh`**: read `VERSION_BUILD` from `build_info.h`; increment by 1; write back; called by `scripts/build.sh` at the start of every build; commit-free (local update only)
-- [ ] **Registry baking at boot**: in `version_print()` (or kernel init, after Registry init): `reg_set_string(HKLM, "SOFTWARE\\Impossible\\Version", OS_VERSION_STRING)` + `reg_set_dword(HKLM, "SOFTWARE\\Impossible\\BuildNumber", VERSION_BUILD)`; sets the same key read by `winver.exe` and `sysinfo.exe`
-- [ ] **`winver.exe`** (`src/tools/winver.c`): small GUI app; `MessageBoxA(NULL, OS_VERSION_STRING "\n\nCopyright © 2026 FarfaOS (Pty) Ltd", "About FarfaOS 64", MB_OK | MB_ICONINFORMATION)` style dialog (or IxUI window); reads `HKLM\SOFTWARE\Impossible\Version` at runtime
+- [ ] **Registry baking at boot**: in `version_print()` (or kernel init, after Registry init): `reg_set_string(HKLM, "SOFTWARE\\Impossible\\Version", OS_VERSION_STRING)` +
+  - `reg_set_dword(HKLM, "SOFTWARE\\Impossible\\BuildNumber", VERSION_BUILD)`; sets the same key read by `winver.exe` and `sysinfo.exe`
+- [ ] **`winver.exe`** (`src/tools/winver.c`): small GUI app; `MessageBoxA(NULL, OS_VERSION_STRING "\n\nCopyright © 2026 FarfaOS (Pty) Ltd", "About FarfaOS 64", MB_OK | MB_ICONINFORMATION)` style dialog (or IxUI window); reads
+  - `HKLM\SOFTWARE\Impossible\Version` at runtime
 - [ ] **Kernel boot log**: `version_print()` already prints version; confirm it outputs `OS_VERSION_STRING` format to serial; visible in `build/serial.log`
 
 ---
@@ -372,7 +376,8 @@ Run `bash scripts/build.sh` then each release step.
 - [ ] **Release image**: `make release-image` → `build/impossible-os-1.0.*.img.zst` exists; `zstd -d *.img.zst -o /tmp/test.img && sha256sum -c *.sha256` passes; integrity check confirms `BOOTX64.EFI` and `kernel.exe` present
 - [ ] **USB writer**: `scripts/make-usb.sh /dev/null` → aborts with "not a block device"; interactive test on a loop device confirms prompt + write + verify cycle
 - [ ] **ISO**: `make iso` produces `build/impossible-os-1.0.*.iso`; `file *.iso` shows ISO 9660; `isoinfo -d -i *.iso` shows Joliet+Rock Ridge; boots in `qemu-system-x86_64 -cdrom *.iso -bios /usr/share/ovmf/OVMF.fd`
-- [ ] **Code signing**: `scripts/sign-release.sh` (with test key): `BOOTX64.EFI` and `kernel.exe` have COSI trailer (last 4 bytes `49 53 4F 43`); `tools/codesign_host --verify kernel.exe` prints `Signature: VALID`; bootloader with `Enforce=0` boots signed kernel; with `Enforce=1` rejects tampered kernel (flip one byte → halt)
+- [ ] **Code signing**: `scripts/sign-release.sh` (with test key): `BOOTX64.EFI` and `kernel.exe` have COSI trailer (last 4 bytes `49 53 4F 43`); `tools/codesign_host --verify kernel.exe` prints `Signature: VALID`; bootloader with
+  - `Enforce=0` boots signed kernel; with `Enforce=1` rejects tampered kernel (flip one byte → halt)
 - [ ] **Manifest**: `make manifest` → `build/release-1.0.*.json` valid JSON; `jq .version *.json` returns version string; all artifact sha256 entries match `sha256sum` of respective files
 - [ ] **VM images**: `make vm-images` → `.vmdk`, `.vhd`, `.vhdx`, `.ova` exist; `qemu-img info *.vmdk` shows correct virtual size; `.ova` unpacks to `.ovf` + `.vmdk`
 - [ ] **Reproducible**: `make verify-reproducible` → `REPRODUCIBLE: OK`; `sha256sum` of both builds match
