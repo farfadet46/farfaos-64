@@ -88,9 +88,65 @@ static void test_html_hostile(void)
     TEST_ASSERT(!html_is_latin1("text/html; charset=utf-8", "", 0), "UTF-8 is not Latin-1");
 }
 
+
+static void img_size_200x100(void *user, int16_t img, int32_t *w, int32_t *h)
+{
+    (void)user; (void)img;
+    *w = 200; *h = 100;
+}
+
+static void test_html_images(void)
+{
+    struct html_doc d;
+    static const char page[] =
+        "<p>before</p>"
+        "<img src=\"pic.png\" alt=\"A cat\" width=\"100\" height=\"50\">"
+        "<p>after</p><img alt=\"[offline]\">";
+    TEST_ASSERT_EQ(html_parse(&d, page, (uint32_t)strlen(page), 0), 0, "parse with images");
+    TEST_ASSERT_EQ((int)d.nimgs, 1, "one <img src> registered (alt-only one is not)");
+    TEST_ASSERT(d.nimgs == 1 && !strcmp(d.imgs[0], "pic.png"), "src kept as written");
+    TEST_ASSERT(d.nimgs == 1 && !strcmp(d.img_alts[0], "A cat"), "alt kept");
+    TEST_ASSERT(d.nimgs == 1 && d.img_hint_w[0] == 100 && d.img_hint_h[0] == 50,
+                "width/height hints parsed");
+
+    /* With a decoded size supplied, the frag takes it (bounded by width). */
+    TEST_ASSERT_EQ(html_layout_ex(&d, 300, fixed_measure, img_size_200x100, NULL), 0,
+                   "layout with image size");
+    {
+        int found = 0;
+        for (uint32_t i = 0; i < d.nfrags; i++) {
+            const struct html_frag *f = &d.frags[i];
+            if (f->flags & HF_IMAGE) {
+                found++;
+                TEST_ASSERT_EQ(f->img, 0, "frag bound to image 0");
+                TEST_ASSERT_EQ(f->w, 200, "decoded width kept");
+                TEST_ASSERT_EQ(f->h, 100, "decoded height kept");
+            }
+        }
+        TEST_ASSERT_EQ(found, 1, "exactly one image frag");
+    }
+
+    /* Without a size callback, the attribute hints are the fallback. */
+    TEST_ASSERT_EQ(html_layout(&d, 300, fixed_measure), 0, "layout without callback");
+    {
+        int found = 0;
+        for (uint32_t i = 0; i < d.nfrags; i++) {
+            const struct html_frag *f = &d.frags[i];
+            if (f->flags & HF_IMAGE) {
+                found++;
+                TEST_ASSERT_EQ(f->w, 100, "hint width fallback");
+                TEST_ASSERT_EQ(f->h, 50, "hint height fallback");
+            }
+        }
+        TEST_ASSERT_EQ(found, 1, "still one image frag");
+    }
+    html_free(&d);
+}
+
 void test_register_html(void)
 {
     test_suite_register_cat("HTML parse", test_html_parse, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML layout", test_html_layout, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML hostile input", test_html_hostile, TEST_CAT_DESKTOP);
+    test_suite_register_cat("HTML images", test_html_images, TEST_CAT_DESKTOP);
 }

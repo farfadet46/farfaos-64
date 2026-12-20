@@ -21,8 +21,9 @@
 #define HF_RULE    0x10       /* horizontal rule fragment */
 #define HF_DIM     0x20       /* alt text, captions */
 #define HF_MARK    0x40       /* list bullet / number */
+#define HF_IMAGE   0x80       /* image block fragment (see doc.imgs) */
 
-enum { HR_TEXT, HR_BREAK, HR_PARA, HR_RULE, HR_MARK, HR_INDENT, HR_CENTER };
+enum { HR_TEXT, HR_BREAK, HR_PARA, HR_RULE, HR_MARK, HR_INDENT, HR_CENTER, HR_IMAGE };
 
 struct html_run {
     uint8_t  type;            /* HR_* */
@@ -30,6 +31,7 @@ struct html_run {
     uint8_t  size;            /* pixels */
     uint8_t  pre;             /* keep spaces and newlines */
     int16_t  link;            /* index into links, -1 */
+    int16_t  img;             /* HR_IMAGE: index into imgs, -1 */
     int16_t  value;           /* HR_INDENT: new indent level; HR_CENTER: 0/1; HR_PARA: gap px */
     uint32_t off, len;        /* text in the pool (HR_TEXT, HR_MARK) */
 };
@@ -39,6 +41,7 @@ struct html_frag {
     uint16_t w, h;
     uint8_t  size, flags;
     int16_t  link;
+    int16_t  img;             /* HF_IMAGE: index into imgs, -1 */
     uint32_t off, len;        /* text in the pool */
 };
 
@@ -51,7 +54,11 @@ struct html_doc {
     uint32_t          nruns, runs_cap;
     char            **links;  /* href as written in the page */
     uint32_t          nlinks, links_cap;
-    char              title[128];
+    char             **imgs;    /* <img src> as written in the page */
+    char             **img_alts;
+    int32_t          *img_hint_w, *img_hint_h;  /* width/height attrs, 0 = none */
+    uint32_t          nimgs, imgs_cap;
+    char             title[128];
     struct html_frag *frags;
     uint32_t          nfrags, frags_cap;
     int32_t           height; /* laid-out height */
@@ -61,6 +68,10 @@ struct html_doc {
 /* plain: show src as preformatted text (text/plain). Returns 0 or -ENOMEM. */
 int  html_parse(struct html_doc *d, const char *src, uint32_t len, int plain);
 int  html_layout(struct html_doc *d, int32_t width, html_measure_fn measure);
+/* Natural size of image idx through cb (0,0 while unknown); cb may be NULL. */
+typedef void (*html_img_size_fn)(void *user, int16_t img, int32_t *w, int32_t *h);
+int  html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
+                    html_img_size_fn img_size, void *user);
 void html_free(struct html_doc *d);
 
 /* Latin-1 / Windows-1252 bytes to UTF-8 (kmalloc'd, NUL-terminated). */

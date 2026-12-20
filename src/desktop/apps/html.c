@@ -146,6 +146,7 @@ static void add_run(struct parser *p, uint8_t type, int16_t value, uint32_t off,
     struct style *s = cur(p);
     r->type = type; r->flags = s->flags; r->size = s->size; r->pre = s->pre; r->link = s->link;
     r->value = value; r->off = off; r->len = len;
+    r->img = -1;
 }
 
 static uint32_t pool_add(struct parser *p, const char *s, uint32_t n)
@@ -397,6 +398,75 @@ static void pop_style(struct parser *p, int tag)
         if (p->st[i].tag == tag) { p->depth = i - 1; return; }
 }
 
+#define IMGS_MAX 256
+
+static int img_dup(char **slot, const char *s)
+{
+    uint32_t l = (uint32_t)strlen(s);
+    char *c = kmalloc(l + 1);
+    if (!c) return -1;
+    memcpy(c, s, l + 1);
+    *slot = c;
+    return 0;
+}
+
+/* Register an <img>; returns its index or -1. */
+static int add_img(struct parser *p, const char *src, const char *alt, int hw, int hh)
+{
+    struct html_doc *d = p->d;
+    if (d->nimgs >= IMGS_MAX) return -1;
+    if (d->nimgs >= d->imgs_cap) {
+        /* All four arrays share one capacity: grow them together,
+         * grow()-style (kmalloc + copy + kfree). */
+        uint32_t nc = d->imgs_cap ? d->imgs_cap : 64;
+        char **ni, **na;
+        int32_t *nw, *nh;
+        while (nc < d->nimgs + 1) nc *= 2;
+        if (nc > IMGS_MAX) nc = IMGS_MAX;
+        ni = kmalloc((size_t)nc * sizeof(char *));
+        na = kmalloc((size_t)nc * sizeof(char *));
+        nw = kmalloc((size_t)nc * sizeof(int32_t));
+        nh = kmalloc((size_t)nc * sizeof(int32_t));
+        if (!ni || !na || !nw || !nh) {
+            kfree(ni); kfree(na); kfree(nw); kfree(nh);
+            return -1;
+        }
+        if (d->imgs_cap) {
+            memcpy(ni, d->imgs, (size_t)d->imgs_cap * sizeof(char *));
+            memcpy(na, d->img_alts, (size_t)d->imgs_cap * sizeof(char *));
+            memcpy(nw, d->img_hint_w, (size_t)d->imgs_cap * sizeof(int32_t));
+            memcpy(nh, d->img_hint_h, (size_t)d->imgs_cap * sizeof(int32_t));
+        }
+        kfree(d->imgs); kfree(d->img_alts);
+        kfree(d->img_hint_w); kfree(d->img_hint_h);
+        d->imgs = ni; d->img_alts = na; d->img_hint_w = nw; d->img_hint_h = nh;
+        d->imgs_cap = nc;
+    }
+    d->imgs[d->nimgs] = NULL;
+    d->img_alts[d->nimgs] = NULL;
+    if (img_dup(&d->imgs[d->nimgs], src) || img_dup(&d->img_alts[d->nimgs], alt ? alt : "")) {
+        if (d->imgs[d->nimgs]) kfree(d->imgs[d->nimgs]);
+        d->imgs[d->nimgs] = NULL;
+        return -1;
+    }
+    d->img_hint_w[d->nimgs] = hw;
+    d->img_hint_h[d->nimgs] = hh;
+    return (int)d->nimgs++;
+}
+
+/* Leading integer of a width/height attribute ("640", "640px"); 0 = none. */
+static int img_attr_int(const char *attrs, uint32_t an, const char *name)
+{
+    char v[32];
+    int n = 0;
+    if (!get_attr(attrs, an, name, v, sizeof v)) return 0;
+    for (int i = 0; v[i] >= '0' && v[i] <= '9'; i++) {
+        n = n * 10 + (v[i] - '0');
+        if (n > 8192) return 8192;
+    }
+    return n;
+}
+
 static void add_link(struct parser *p, const char *href)
 {
     struct html_doc *d = p->d;
@@ -433,7 +503,25 @@ static void open_tag(struct parser *p, int t, const char *attrs, uint32_t an, in
     switch (t) {
     case T_BR: line_break(p); return;
     case T_HR: block_break(p, 6); add_run(p, HR_RULE, 0, 0, 0); block_break(p, 6); return;
-    case T_IMG:
+    case T_IMG: {
+        char srcv[600];
+        if (get_attr(attrs, an, "src", srcv, sizeof srcv) && srcv[0]) {
+            char altv[256];
+            uint32_t before;
+            int idx;
+            if (!get_attr(attrs, an, "alt", altv, sizeof altv)) altv[0] = 0;
+            block_break(p, 4);
+            idx = add_img(p, srcv, altv, img_attr_int(attrs, an, "width"),
+                          img_attr_int(attrs, an, "height"));
+            if (idx >= 0) {
+                before = p->d->nruns;
+                add_run(p, HR_IMAGE, 0, 0, 0);
+                if (p->d->nruns > before)
+                    p->d->runs[p->d->nruns - 1].img = (int16_t)idx;
+            }
+            block_break(p, 4);
+            return;
+        }
         if (get_attr(attrs, an, "alt", v, sizeof v) && v[0]) {
             push_style(p, T_IMG);
             cur(p)->flags |= HF_DIM;
@@ -444,6 +532,7 @@ static void open_tag(struct parser *p, int t, const char *attrs, uint32_t an, in
             pop_style(p, T_IMG);
         }
         return;
+    }
     case T_INPUT:
         if (get_attr(attrs, an, "type", v, sizeof v) && (!strcmp(v, "submit") || !strcmp(v, "button")) &&
             get_attr(attrs, an, "value", v, sizeof v) && v[0]) {
@@ -700,6 +789,11 @@ void html_free(struct html_doc *d)
 {
     for (uint32_t i = 0; i < d->nlinks; i++) kfree(d->links[i]);
     kfree(d->links);
+    for (uint32_t i = 0; i < d->nimgs; i++) { kfree(d->imgs[i]); kfree(d->img_alts[i]); }
+    kfree(d->imgs);
+    kfree(d->img_alts);
+    kfree(d->img_hint_w);
+    kfree(d->img_hint_h);
     kfree(d->pool);
     kfree(d->runs);
     kfree(d->frags);
@@ -714,6 +808,8 @@ void html_free(struct html_doc *d)
 struct lay {
     struct html_doc *d;
     html_measure_fn m;
+    html_img_size_fn img_size;
+    void *img_user;
     int32_t width, x, y, line_h, indent, line_first;
     int center;
     int oom;
@@ -754,6 +850,7 @@ static struct html_frag *new_frag(struct lay *l)
     struct html_frag *f = &d->frags[d->nfrags++];
     memset(f, 0, sizeof *f);
     f->link = -1;
+    f->img = -1;
     return f;
 }
 
@@ -820,11 +917,13 @@ static void lay_text(struct lay *l, const struct html_run *r)
     }
 }
 
-int html_layout(struct html_doc *d, int32_t width, html_measure_fn measure)
+int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
+                       html_img_size_fn img_size, void *user)
 {
     struct lay l;
     memset(&l, 0, sizeof l);
     l.d = d; l.m = measure; l.width = width < 200 ? 200 : width;
+    l.img_size = img_size; l.img_user = user;
     l.x = MARGIN; l.y = MARGIN;
     d->nfrags = 0;
     for (uint32_t i = 0; i < d->nruns && !l.oom; i++) {
@@ -856,6 +955,41 @@ int html_layout(struct html_doc *d, int32_t width, html_measure_fn measure)
             l.line_first = (int32_t)d->nfrags;
             break;
         }
+        case HR_IMAGE: {
+            int32_t left = MARGIN + l.indent * INDENT_PX;
+            int32_t avail = l.width - MARGIN - left;
+            int32_t iw = 0, ih = 0;
+            end_line(&l, 0);
+            if (r->img >= 0 && (uint32_t)r->img < d->nimgs) {
+                if (l.img_size) l.img_size(l.img_user, r->img, &iw, &ih);
+                if ((iw <= 0 || ih <= 0) && d->img_hint_w && d->img_hint_w[r->img] > 0) {
+                    iw = d->img_hint_w[r->img];
+                    ih = d->img_hint_h[r->img];
+                }
+            }
+            if (iw <= 0) iw = 320;
+            if (ih <= 0) ih = iw * 3 / 4;
+            if (avail < 16) avail = 16;
+            if (iw > avail) { ih = ih * avail / iw; iw = avail; }
+            if (iw < 16) iw = 16;
+            if (ih < 16) ih = 16;
+            {
+                struct html_frag *f = new_frag(&l);
+                if (f) {
+                    f->x = l.center ? left + (avail - iw) / 2 : left;
+                    f->y = l.y + 4;
+                    f->w = (uint16_t)(iw > 65535 ? 65535 : iw);
+                    f->h = (uint16_t)(ih > 65535 ? 65535 : ih);
+                    f->flags = HF_IMAGE;
+                    f->link = r->link;
+                    f->img = r->img;
+                    f->size = r->size;
+                }
+            }
+            l.y += ih + 8;
+            l.line_first = (int32_t)d->nfrags;
+            break;
+        }
         case HR_MARK: {
             end_line(&l, 0);
             int32_t mw = measure(d->pool + r->off, r->len, r->size, r->flags);
@@ -873,4 +1007,9 @@ int html_layout(struct html_doc *d, int32_t width, html_measure_fn measure)
     d->height = l.y + MARGIN;
     d->width = width;
     return l.oom ? -ENOMEM : 0;
+}
+
+int html_layout(struct html_doc *d, int32_t width, html_measure_fn measure)
+{
+    return html_layout_ex(d, width, measure, (html_img_size_fn)0, (void *)0);
 }

@@ -25,6 +25,7 @@
 #include "desktop/fileops.h"
 #include "desktop/wm.h"
 #include "kernel/net/http.h"
+#include "kernel/image.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/mm/heap.h"
 #include "kernel/sched/spinlock.h"
@@ -61,12 +62,33 @@ struct br_result {
     struct html_doc doc;          /* parsed on the worker */
 };
 
+/* FarfaOS: decoded <img> cache, keyed by resolved absolute URL. */
+#define BR_IMG_MAX 16
+struct br_img_ent {
+    char    url[BR_URL_MAX];
+    int     busy;
+    int     failed;
+    int32_t nat_w, nat_h;      /* natural size once decoded */
+    int32_t want_w, want_h;   /* box of the current/last job */
+    image_t img;              /* scaled copy for (want_w, want_h) */
+};
+
+struct br_img_req {
+    struct browser *b;
+    uint32_t        gen;
+    char            url[BR_URL_MAX];
+    int32_t         w, h;
+};
+
 struct browser {
     int              h;
     int              refs;        /* window + running workers */
     int              closed;
     spinlock_t       lock;
     struct br_result *done;       /* under lock */
+    struct br_img_ent *imgq;        /* <img> cache (under lock) */
+    volatile int     img_gen;       /* bumped on every cache insert */
+    int              layout_img_gen;/* img_gen seen by the last layout */
     uint32_t         gen;         /* current navigation */
     int              loading;
     char             url[BR_URL_MAX];
@@ -136,6 +158,9 @@ static void put_ref(struct browser *b)
     if (__atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL) == 0) {
         if (b->done) { html_free(&b->done->doc); kfree(b->done); }
         if (b->have_doc) html_free(&b->doc);
+        { int i;
+          if (b->imgq) for (i = 0; i < BR_IMG_MAX; i++) image_free(&b->imgq[i].img);
+          kfree(b->imgq); }
         kfree(b);
     }
 }
@@ -726,14 +751,257 @@ static void clamp_scroll(struct browser *b)
     if (b->scroll < 0) b->scroll = 0;
 }
 
+
+/* ------------------------------------------------------------------ images */
+
+/* FarfaOS: decoded <img> cache keyed by resolved absolute URL. Workers
+ * fetch+decode+scale off the paint thread (fetch_main pattern); the
+ * scaled copy is fitted inside the layout box for its URL. */
+static struct br_img_ent *imgq_ensure(struct browser *b)
+{
+    if (!b->imgq)
+        b->imgq = kmalloc_zeroed(sizeof(struct br_img_ent) * BR_IMG_MAX);
+    return b->imgq;
+}
+
+/* Caller holds b->lock (img_find also used lock-free after ensure). */
+static struct br_img_ent *img_find(struct browser *b, const char *url)
+{
+    int i;
+    if (!b->imgq) return NULL;
+    for (i = 0; i < BR_IMG_MAX; i++)
+        if (b->imgq[i].url[0] && !strcmp(b->imgq[i].url, url)) return &b->imgq[i];
+    return NULL;
+}
+
+/* Caller holds b->lock. Entry for url; when create, claim a free slot
+ * (empty, else failed-idle, else any idle), clearing it. NULL if none. */
+static struct br_img_ent *img_slot(struct browser *b, const char *url, int create)
+{
+    struct br_img_ent *e = img_find(b, url);
+    int i;
+    if (e || !create || !b->imgq) return e;
+    for (i = 0; i < BR_IMG_MAX; i++)
+        if (!b->imgq[i].busy && !b->imgq[i].url[0]) { e = &b->imgq[i]; break; }
+    for (i = 0; i < BR_IMG_MAX && !e; i++)
+        if (!b->imgq[i].busy && b->imgq[i].failed) e = &b->imgq[i];
+    for (i = 0; i < BR_IMG_MAX && !e; i++)
+        if (!b->imgq[i].busy) e = &b->imgq[i];
+    if (!e) return NULL;
+    image_free(&e->img);
+    memset(e, 0, sizeof *e);
+    copy_str(e->url, sizeof e->url, url);
+    return e;
+}
+
+/* Resolve the doc's img idx against the current page URL (resolve()
+ * already refuses file: targets from remote pages). 1 on success. */
+static int img_resolve(struct browser *b, int16_t idx, char *out, uint32_t cap)
+{
+    if (idx < 0 || (uint32_t)idx >= b->doc.nimgs) return 0;
+    return resolve(b->url, b->doc.imgs[idx], out, cap) == 0;
+}
+
+/* html_layout_ex callback: natural size if already decoded. */
+static void br_img_size(void *user, int16_t idx, int32_t *w, int32_t *h)
+{
+    struct browser *b = user;
+    char url[BR_URL_MAX];
+    struct br_img_ent *e;
+    uint64_t irq;
+    *w = 0; *h = 0;
+    if (!img_resolve(b, idx, url, sizeof url)) return;
+    spin_lock_irqsave(&b->lock, &irq);
+    e = img_find(b, url);
+    if (e && e->nat_w > 0) { *w = e->nat_w; *h = e->nat_h; }
+    spin_unlock_irqrestore(&b->lock, irq);
+}
+
+static void br_img_worker(void *arg)
+{
+    struct br_img_req *rq = arg;
+    struct browser *b = rq->b;
+    image_t raw, scaled;
+    int have_scaled = 0, failed = 1;
+    int32_t nat_w = 0, nat_h = 0;
+    uint64_t irq;
+
+    memset(&raw, 0, sizeof raw);
+    memset(&scaled, 0, sizeof scaled);
+    if (starts_ci(rq->url, "file:")) {
+        char *body = NULL;
+        uint32_t blen = 0;
+        if (read_file(rq->url + 5, &body, &blen) == 0) {
+            if (image_load_mem(&raw, body, blen) == 0) failed = 0;
+            kfree(body);
+        }
+    } else {
+        struct http_response r;
+        if (http_get(rq->url, &r, BR_BODY_MAX, 15000) == 0) {
+            if (r.status == 200 && r.body_len
+                && image_load_mem(&raw, r.body, r.body_len) == 0)
+                failed = 0;
+            http_response_free(&r);
+        }
+    }
+    if (!failed) {
+        nat_w = (int32_t)raw.width;
+        nat_h = (int32_t)raw.height;
+        if (image_scale(&scaled, &raw, (uint32_t)rq->w, (uint32_t)rq->h,
+                        IMAGE_FIT_FIT) == 0)
+            have_scaled = 1;
+        else
+            failed = 1;
+    }
+    image_free(&raw);
+
+    spin_lock_irqsave(&b->lock, &irq);
+    if (!b->closed && rq->gen == b->gen) {
+        struct br_img_ent *e = img_slot(b, rq->url, 1);
+        if (e) {
+            e->busy = 0;
+            e->failed = failed;
+            e->nat_w = nat_w;
+            e->nat_h = nat_h;
+            e->want_w = rq->w;
+            e->want_h = rq->h;
+            if (!failed && have_scaled) {
+                e->img = scaled;
+                have_scaled = 0;              /* the cache owns it now */
+            }
+            __atomic_add_fetch(&b->img_gen, 1, __ATOMIC_RELEASE);
+        }
+    }
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (have_scaled) image_free(&scaled);
+    if (!__atomic_load_n(&b->closed, __ATOMIC_ACQUIRE)) appwin_invalidate(b->h);
+    kfree(rq);
+    put_ref(b);
+}
+
+/* Ensure a fetch/decode/scale job for url at box (w,h). Paint thread. */
+static void br_img_ensure(struct browser *b, const char *url, int32_t w, int32_t h)
+{
+    struct br_img_ent *e;
+    struct br_img_req *rq = NULL;
+    uint64_t irq;
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    if (!imgq_ensure(b)) return;
+    spin_lock_irqsave(&b->lock, &irq);
+    if (!b->closed) {
+        e = img_slot(b, url, 1);
+        if (e && !e->busy && !e->failed
+            && !(e->img.pixels && e->want_w == w && e->want_h == h)) {
+            e->busy = 1;
+            e->want_w = w;
+            e->want_h = h;
+            rq = kmalloc(sizeof *rq);
+            if (!rq) {
+                e->busy = 0;
+            } else {
+                memset(rq, 0, sizeof *rq);
+                rq->b = b;
+                rq->gen = b->gen;
+                copy_str(rq->url, sizeof rq->url, url);
+                rq->w = w;
+                rq->h = h;
+                __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+            }
+        }
+    }
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (rq && kthread_create(br_img_worker, rq, 65536u) < 0) {
+        spin_lock_irqsave(&b->lock, &irq);
+        e = img_find(b, rq->url);
+        if (e && e->want_w == rq->w && e->want_h == rq->h) e->busy = 0;
+        spin_unlock_irqrestore(&b->lock, irq);
+        kfree(rq);
+        put_ref(b);
+    }
+}
+
+/* Kick jobs for every image of the current doc (called after layout). */
+static void br_img_kick_all(struct browser *b)
+{
+    uint32_t i;
+    for (i = 0; i < b->doc.nfrags; i++) {
+        const struct html_frag *f = &b->doc.frags[i];
+        char url[BR_URL_MAX];
+        if (!(f->flags & HF_IMAGE)) continue;
+        if (img_resolve(b, f->img, url, sizeof url))
+            br_img_ensure(b, url, f->w, f->h);
+    }
+}
+
+/* Draw one image fragment: the scaled copy when ready (blitted under the
+ * lock so eviction cannot free it mid-blit), else a placeholder box
+ * with the alt text. */
+static void br_paint_img(app_canvas_t *pg, struct browser *b,
+                         const struct html_frag *f, int32_t y)
+{
+    char url[BR_URL_MAX];
+    uint64_t irq;
+    int have = 0;
+    int ok;
+    const char *alt = "image";
+
+    ok = img_resolve(b, f->img, url, sizeof url);
+    if (ok && f->img >= 0 && (uint32_t)f->img < b->doc.nimgs
+        && b->doc.img_alts[f->img] && b->doc.img_alts[f->img][0])
+        alt = b->doc.img_alts[f->img];
+
+    spin_lock_irqsave(&b->lock, &irq);
+    if (ok) {
+        struct br_img_ent *e = img_find(b, url);
+        if (e && !e->busy && !e->failed && e->img.pixels) {
+            gfx_surface_t s;
+            int32_t iw = (int32_t)e->img.width, ih = (int32_t)e->img.height;
+            if (iw > f->w) iw = f->w;
+            if (ih > f->h) ih = f->h;
+            memset(&s, 0, sizeof s);
+            s.pixels = e->img.pixels;
+            s.width = e->img.width;
+            s.height = e->img.height;
+            s.stride = e->img.width;
+            s.owner = GFX_BORROWED;
+            s.storage = e->img.pixels;
+            s.storage_width = e->img.width;
+            s.storage_height = e->img.height;
+            gfx_blit(&pg->s, f->x, y, &s, 0, 0, (uint32_t)iw, (uint32_t)ih);
+            have = 1;
+        }
+    }
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (have) return;
+
+    app_fill(pg, f->x, y, f->w, f->h, 0xFFF0F0F0u);
+    app_fill(pg, f->x, y, f->w, 1, 0xFFB9BDC4u);
+    app_fill(pg, f->x, y + f->h - 1, f->w, 1, 0xFFB9BDC4u);
+    if (f->w > 1) app_fill(pg, f->x, y, 1, f->h, 0xFFB9BDC4u);
+    if (f->w > 1) app_fill(pg, f->x + f->w - 1, y, 1, f->h, 0xFFB9BDC4u);
+    {
+        int tw = app_text_w(alt, f->size, 0);
+        int th = app_text_h(f->size, 0);
+        int32_t tx = f->x + (f->w - tw) / 2;
+        int32_t ty = y + (f->h - th) / 2;
+        if (tx < f->x + 2) tx = f->x + 2;
+        if (ty < y) ty = y;
+        app_text_fit(pg, tx, ty, (int32_t)f->w - 4, alt, f->size, 0, PAGE_DIM);
+    }
+}
+
 static void ensure_layout(struct browser *b)
 {
     int32_t w = (int32_t)wm_get_client_width(b->h) - 14;
-    if (b->have_doc && b->doc.width != w) {
-        html_layout(&b->doc, w, measure);
+    int ig = __atomic_load_n(&b->img_gen, __ATOMIC_ACQUIRE);
+    if (b->have_doc && (b->doc.width != w || b->layout_img_gen != ig)) {
+        html_layout_ex(&b->doc, w, measure, br_img_size, b);
+        b->layout_img_gen = ig;
         b->has_sel = 0;                 /* the fragments changed */
         find_clear(b);
         clamp_scroll(b);
+        br_img_kick_all(b);          /* FarfaOS: fetch the page images */
     }
 }
 
@@ -1015,6 +1283,7 @@ static void br_paint(int h, void *ctx)
             int32_t y = f->y - b->scroll;
             if (y + f->h < 0 || y > vh) continue;
             if (f->flags & HF_RULE) { app_fill(&pg, f->x, y, f->w, 1, PAGE_RULE); continue; }
+            if (f->flags & HF_IMAGE) { br_paint_img(&pg, b, f, y); continue; }
             uint32_t len = f->len < sizeof buf - 1 ? f->len : sizeof buf - 1;
             memcpy(buf, b->doc.pool + f->off, len);
             buf[len] = 0;
