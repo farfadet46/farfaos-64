@@ -8,7 +8,7 @@
  *   2. CreateFileA(GENERIC_READ, OPEN_EXISTING)
  *                             -- opens C:\hello.txt via NtOpenFile
  *                                through the SYSCALL fast path.
- *   3. ReadFile               -- drains hello.txt (25 bytes) into a
+ *   3. ReadFile               -- drains hello.txt (22 bytes) into a
  *                                stack buffer; byte-for-byte content
  *                                match against the canonical payload.
  *   4. CloseHandle            -- returns TRUE; double-close returns
@@ -44,10 +44,10 @@ UTEST_DEFINE_STATE();
 /* Canonical hello.txt payload. Mirror of test_fileio.c / the Makefile
  * `userland:` rule. `sizeof - 1` strips the compiler-added NUL so the
  * literal byte count matches what the kernel actually stores. */
-#define HELLO_EXPECTED     "Hello from Impossible OS!"
+#define HELLO_EXPECTED     "Hello from FarfaOS 64!"
 #define HELLO_EXPECTED_LEN (sizeof(HELLO_EXPECTED) - 1)
 
-/* Bounded 64-byte buffer: 2x the 25-byte payload so an over-read
+/* Bounded 64-byte buffer: 2x the 22-byte payload so an over-read
  * regression fits without stack-frame corruption. */
 #define FILE_BUF_SIZE 64
 
@@ -82,9 +82,9 @@ int main(void)
 
     if (fh != INVALID_HANDLE_VALUE) {
         /* ---- 3. ReadFile ---------------------------------------- *
-         * hello.txt is 25 bytes so a 64-byte request returns exactly
+         * hello.txt is 22 bytes so a 64-byte request returns exactly
          * HELLO_EXPECTED_LEN in lpNumberOfBytesRead. A short read
-         * (N < 25) would indicate the file shrank or NtReadFile
+         * (N < 22) would indicate the file shrank or NtReadFile
          * truncated; the content-match assertion below catches the
          * latter. */
         char buf[FILE_BUF_SIZE];
@@ -93,7 +93,7 @@ int main(void)
         UTEST_ASSERT(ok == TRUE,
                      "ReadFile(hello.txt, 64 bytes) returns TRUE");
         UTEST_ASSERT(nread == (DWORD)HELLO_EXPECTED_LEN,
-                     "ReadFile reports 25 bytes read (hello.txt length)");
+                     "ReadFile reports 22 bytes read (hello.txt length)");
 
         /* Byte-for-byte match gated on the length check -- never
          * read past `nread` into uninitialized stack memory. */
@@ -107,7 +107,7 @@ int main(void)
                 }
             }
             UTEST_ASSERT(match == 1,
-                         "hello.txt content matches 'Hello from Impossible OS!'");
+                         "hello.txt content matches 'Hello from FarfaOS 64!'");
         }
 
         /* ---- 3b. EOF probe: second read drains to EOF ---------- *

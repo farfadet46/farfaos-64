@@ -9,7 +9,7 @@
  *
  * Scope vs: test_syscall.exe smoke-tests one [PASS] per syscall
  * along a representative happy path. pushes further -- it asserts
- *   (a) the read buffer EQUALS the canonical "Hello from Impossible OS!"
+ *   (a) the read buffer EQUALS the canonical "Hello from FarfaOS 64!"
  *       payload (length + byte-for-byte), catching any partial-read or
  *       truncation regression that "starts with 'H'" would miss; and
  *   (b) sys_readhandle on a just-closed HANDLE returns -1, catching the
@@ -22,9 +22,9 @@
  * it separate lets the launcher timeline show file-I/O regressions
  * distinct from general-syscall regressions.
  *
- * hello.txt content: the 25-byte literal "Hello from Impossible OS!"
+ * hello.txt content: the 22-byte literal "Hello from FarfaOS 64!"
  * (no trailing newline). Written by the Makefile `userland:` rule at
- * `echo -n "Hello from Impossible OS!" > $(SYSROOT)/hello.txt`, which
+ * `echo -n "Hello from FarfaOS 64!" > $(SYSROOT)/hello.txt`, which
  * then ships to `C:\hello.txt` via the IXFS sysroot. If that literal
  * ever changes, update HELLO_EXPECTED + HELLO_EXPECTED_LEN below.
  * ============================================================================ */
@@ -59,10 +59,10 @@ UTEST_DEFINE_STATE();
 #define U_DIR_ACCESS_DEFAULT 0u
 
 /* Mirror of the Makefile userland-rule literal written to C:\hello.txt.
- * 25 bytes, no NUL, no newline. sizeof-1 shaves the compiler's implicit
+ * 22 bytes, no NUL, no newline. sizeof-1 shaves the compiler's implicit
  * NUL -- we want the literal byte count, not a string length that an
  * overzealous optimizer could confuse with strlen(). */
-#define HELLO_EXPECTED     "Hello from Impossible OS!"
+#define HELLO_EXPECTED     "Hello from FarfaOS 64!"
 #define HELLO_EXPECTED_LEN (sizeof(HELLO_EXPECTED) - 1)
 
 /* Bounded buffer for sys_readhandle. Sized to 2x the expected payload
@@ -145,14 +145,14 @@ int main(void)
     if (fh != INVALID_HANDLE_VALUE) {
         char buf[FILE_BUF_SIZE];
 
-        /* Full-buffer read. hello.txt is 25 bytes; FILE_BUF_SIZE=64
+        /* Full-buffer read. hello.txt is 22 bytes; FILE_BUF_SIZE=64
          * so a healthy read returns exactly HELLO_EXPECTED_LEN. A
-         * short read (N < 25) would indicate the file shrank or the
+         * short read (N < 22) would indicate the file shrank or the
          * ob_file_read path truncated -- the exact-match assertion
          * catches it. */
         long nread = sys_readhandle(fh, buf, FILE_BUF_SIZE);
         UTEST_ASSERT(nread == (long)HELLO_EXPECTED_LEN,
-                     "sys_readhandle returns 25 bytes (hello.txt length)");
+                     "sys_readhandle returns 22 bytes (hello.txt length)");
 
         /* Byte-for-byte match. strncmp over the full expected length
          * so any single-byte drift (encoding flip, partial fragment,
@@ -169,7 +169,7 @@ int main(void)
                 }
             }
             UTEST_ASSERT(match == 1,
-                         "hello.txt content matches 'Hello from Impossible OS!'");
+                         "hello.txt content matches 'Hello from FarfaOS 64!'");
         }
 
         /* ---- 1b. The native NtReadFile: nine arguments from ring 3 -- *

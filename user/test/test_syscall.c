@@ -22,7 +22,7 @@
  * - INT 0x80 ABI sync (all 11 sys_* wrappers exist in syscall.h)
  * - launcher (runs this binary + scrapes [PASS]/[FAIL] lines)
  * - isolation (scratch dir + handle-leak detection)
- *   - C:\hello.txt deployed by make userland (25 bytes)
+ *   - C:\hello.txt deployed by make userland (22 bytes)
  * ============================================================================ */
 
 #include "test.h"
@@ -168,7 +168,7 @@ int main(void)
     UTEST_ASSERT(fh != INVALID_HANDLE_VALUE,
                  "sys_openfile(\"C:\\\\hello.txt\") returns valid HANDLE");
     if (fh != INVALID_HANDLE_VALUE) {
-        /* hello.txt is 25 bytes so a 64-byte buffer always drains the
+        /* hello.txt is 22 bytes so a 64-byte buffer always drains the
          * whole file in one call. A short read (0) would indicate the
          * handle is a directory or the ob_file_read path broke. */
         char fbuf[64];
@@ -183,7 +183,7 @@ int main(void)
                      "sys_readhandle reads > 0 bytes from C:\\hello.txt");
 
         /* Content sanity: first byte should be 'H' for the standard
-         * payload "Hello from Impossible OS!\n". Only dereference
+         * payload "Hello from FarfaOS 64!". Only dereference
          * fbuf[0] when nread proved the buffer was written. */
         if (nread > 0) {
             UTEST_ASSERT(fbuf[0] == 'H',
