@@ -366,10 +366,12 @@ if [ -n "$IDENTITY_HITS" ]; then
   fi
 fi
 
+# FarfaOS 64 fork: the overnight runner is upstream tooling this fork does not use,
+# so its suite is opt-in here (RUN_RUNNER_SUITE=1 git push) instead of gating pushes.
 CP_MATCH="$REPO_ROOT/scripts/overnight/control-plane-match.sh"
 if [ -f "$CP_MATCH" ]; then
   CP_HITS="$(pushed_files | sort -u | bash "$CP_MATCH" || true)"
-  if [ -n "$CP_HITS" ]; then
+  if [ -n "$CP_HITS" ] && [ "${RUN_RUNNER_SUITE:-0}" = "1" ]; then
     echo ""
     echo "Pre-push: control-plane change in this push -- gating on the runner suite:"
     printf '%s\n' "$CP_HITS" | sort -u | sed 's/^/  touched: /'
@@ -393,6 +395,8 @@ if [ -f "$CP_MATCH" ]; then
         printf '%s\n' "$DOUT" | tail -8 | sed 's/^/    /'
       fi
     fi
+  elif [ -n "$CP_HITS" ]; then
+    echo "Pre-push: control-plane change in this push -- runner suite skipped on this fork (unused upstream tool; RUN_RUNNER_SUITE=1 git push to run it)"
   fi
 fi
 

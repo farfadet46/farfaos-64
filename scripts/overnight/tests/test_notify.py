@@ -27,7 +27,7 @@ def test_an_alert_goes_out_as_olivers_telegram_message_and_keeps_its_marker(tmp_
     assert out.returncode == 0 and "sent by Oliver on Telegram" in out.stdout
     said = (tmp_path / "said").read_text().splitlines()
     assert said[:4] == ["telegram", "say", "--from", "oliver-grant"]
-    assert "Impossible OS run (critical)" in said[4] and "The run's session died." in "\n".join(said[4:])
+    assert "FarfaOS 64 run (critical)" in said[4] and "The run's session died." in "\n".join(said[4:])
     assert "The run's session died." in (tmp_path / ".claude/overnight/NEEDS-OPERATOR.md").read_text()
 
 
