@@ -42,7 +42,7 @@
 
 enum {
     PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_THISPC, PA_DOCS, PA_DL, PA_PICS, PA_MUSIC,
-    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_COUNT
+    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_NOTEPAD, PA_COUNT
 };
 
 static const struct pin {
@@ -64,6 +64,7 @@ static const struct pin {
     { "Galerie de contr\xc3\xb4les", FI_APPS, NULL },
     { "Param\xc3\xa8tres",       FI_SETTINGS, NULL },
     { "Gestionnaire des t\xc3\xa2" "ches", FI_TASKMGR, NULL },
+    { "Bloc-notes",          FI_DOC,      NULL },
 };
 
 /* pinned on the taskbar */
@@ -81,6 +82,7 @@ static void launch(int pa)
     case PA_GALLERY: gallery_open(); break;
     case PA_SETTINGS: settings_open(-1); break;
     case PA_TASKMGR: taskmgr_open(); break;
+    case PA_NOTEPAD: notepad_open(NULL); break;
     default: explorer_open(pins[pa].path); break;
     }
 }
@@ -269,6 +271,9 @@ void desktop_draw_taskbar(void)
             const char *title = windows[t->win].title;
             int icon = (title[0] == '\xc3' || title[0] == 'B') ? FI_INFO : FI_APPS;
             if (!strncmp(title, "Galerie", 7)) icon = FI_APPS;
+            int kind = appwin_kind(t->win);
+            if (kind == APPK_NOTEPAD) icon = FI_DOC;
+            else if (kind == APPK_TASKMGR) icon = FI_TASKMGR;
             app_icon_farfa(&c, icon, 24, t->x + ((int32_t)t->w - 24) / 2, ty + 10);
             count = 1;
             foc = t->win == f;
@@ -468,6 +473,12 @@ static int file_icon(const char *name, int dir)
 static void open_path(const char *path, int dir)
 {
     if (dir) { explorer_open(path); return; }
+    {
+        /* web pages go to the browser, other text to the Bloc-notes */
+        const char *e = ext_of(path);
+        int web = (e[0] | 0x20) == 'h' && (e[1] | 0x20) == 't' && (e[2] | 0x20) == 'm';
+        if (is_page(path) && !web) { app_recent_add(path); notepad_open(path); return; }
+    }
     if (is_page(path)) {
         char url[280];
         memcpy(url, "file:", 5);

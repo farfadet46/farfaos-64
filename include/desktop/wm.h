@@ -284,6 +284,9 @@ void wm_close_focused_window(void);
 /* Return the monotonic generation of an active non-closing window, or 0 if
  * handle is invalid or inactive. */
 uint32_t wm_get_window_generation(int handle);
+/* Ask for window `handle` (of generation `gen`) to close: queued, done by
+ * the compositor after the current event (an app may still say no). */
+void wm_close_window_if_gen(int handle, uint32_t gen);
 
 /* IRQ-safe snapshot of the currently focused window handle, its monotonic
  * generation, and the global input-focus revision (bumped on window focus,

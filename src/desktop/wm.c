@@ -2153,7 +2153,7 @@ void wm_snapshot_focused_target(int32_t *out_handle, uint32_t *out_gen,
     if (out_focus_rev) *out_focus_rev = rev;
 }
 
-static void wm_close_window_if_gen(int handle, uint32_t gen)
+void wm_close_window_if_gen(int handle, uint32_t gen)
 {
     uint64_t cflags;
 
@@ -2220,11 +2220,21 @@ int wm_process_pending_closes(void)
                 (void)__atomic_sub_fetch(&s_pending_close_count, 1u, __ATOMIC_RELEASE);
             if (windows[i].active && !windows[i].closing &&
                 windows[i].generation == req_gen) {
-                windows[i].closing = 1;
                 claimed = 1;
             }
         }
         spin_unlock_irqrestore(&s_close_lock, cflags);
+
+        /* FarfaOS: an app window may ask before it goes (unsaved work); it
+         * closes itself later if the user agrees. */
+        if (claimed && !appwin_close_request((int)i))
+            claimed = 0;
+        if (claimed) {
+            spin_lock_irqsave(&s_close_lock, &cflags);
+            if (windows[i].active && !windows[i].closing) windows[i].closing = 1;
+            else claimed = 0;
+            spin_unlock_irqrestore(&s_close_lock, cflags);
+        }
 
         if (claimed) {
             wm_finish_destroy_slot((int)i, 0);
@@ -3618,7 +3628,8 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
             /* Close button click */
             if (in_close_button(w, mx, my)) {
                 reset_dblclick_state();
-                wm_destroy_window(handle);
+                if (appwin_close_request(handle))   /* an app may ask first (unsaved work) */
+                    wm_destroy_window(handle);
                 return delivered;
             }
 

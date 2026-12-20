@@ -40,7 +40,7 @@ extern uint32_t aw_accent;
 /* ---- keys ---- */
 enum {
     AK_NONE = 0, AK_CHAR, AK_ENTER, AK_BACKSPACE, AK_DELETE, AK_TAB, AK_ESC,
-    AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5, AK_F2,
+    AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5, AK_F2, AK_F3,
 };
 #define AK_MOD_SHIFT 1u
 #define AK_MOD_CTRL  2u
@@ -70,11 +70,17 @@ typedef struct appwin_ops {
     void (*tick)(int h, void *ctx);
     /* The window is gone: free ctx. */
     void (*destroyed)(int h, void *ctx);
+    /* The user asked to close the window (close button, Alt+F4): return 0 to
+     * keep it open (to ask first, then close it with wm_destroy_window).
+     * NULL: it closes. */
+    int  (*close_request)(int h, void *ctx);
 } appwin_ops_t;
 
 #define APPWIN_MAX 16
 
 int  appwin_attach(int h, const appwin_ops_t *ops, void *ctx);   /* 0 or -1 */
+/* 1 if window h may close now (not an app, or its close_request agrees). */
+int  appwin_close_request(int h);
 int  appwin_is_app(int h);
 void appwin_invalidate(int h);       /* repaint on the next frame (any thread) */
 
@@ -176,11 +182,13 @@ int  app_menu_key(app_menu_t *m, const appkey_t *k);
 #define APP_DLG_NONE (-1)
 #define APP_DLG_NO   0
 #define APP_DLG_YES  1
+#define APP_DLG_ALT  2
 typedef struct {
     int          open, id, hover, danger, field_on;
     char         title[64];
     char         text[320];
     const char  *yes, *no;
+    const char  *alt;             /* a third button between them, or NULL (APP_DLG_ALT) */
     app_field_t  field;
 } app_dialog_t;
 /* danger: the "yes" button is red (a deletion). */
@@ -197,6 +205,7 @@ int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
 #define APPK_BROWSER  2
 #define APPK_SETTINGS 3
 #define APPK_TASKMGR  4
+#define APPK_NOTEPAD  5
 void appwin_set_kind(int h, int kind);
 int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
 
@@ -210,6 +219,7 @@ int  app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms);
 void explorer_open(const char *path);     /* NULL: "Ce PC" */
 void browser_open(const char *url);       /* NULL: home page */
 void taskmgr_open(void);                  /* Gestionnaire des tâches (one window) */
+void notepad_open(const char *path);      /* Bloc-notes; NULL: a new document */
 
 /* Monotonic milliseconds (for double clicks and timers). */
 uint64_t app_now_ms(void);

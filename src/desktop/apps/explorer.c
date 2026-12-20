@@ -53,7 +53,7 @@ struct ex_entry {
 enum {
     CMD_NONE = -1, CMD_NEWDIR = 1, CMD_CUT, CMD_COPY, CMD_PASTE, CMD_RENAME, CMD_DELETE,
     CMD_DELETE_FOR_GOOD, CMD_RESTORE, CMD_EMPTY, CMD_OPEN, CMD_PROPS, CMD_REFRESH, CMD_SELALL,
-    CMD_WALLPAPER, CMD_COPYPATH,
+    CMD_WALLPAPER, CMD_COPYPATH, CMD_NEWMENU, CMD_NEWTXT, CMD_NEWHTML, CMD_EDIT,
 };
 
 enum { OP_COPY, OP_MOVE, OP_RECYCLE, OP_DELETE, OP_RESTORE, OP_EMPTY };
@@ -582,14 +582,16 @@ static void open_entry(struct explorer *x, int i)
         return;
     }
     app_recent_add(p);
-    if (ext_is(e->name, EXT_WEB) || ext_is(e->name, EXT_TEXT)) {
+    if (ext_is(e->name, EXT_TEXT)) { notepad_open(p); return; }
+    if (ext_is(e->name, EXT_WEB)) {
         char url[EX_PATH_MAX + 8];
         memcpy(url, "file:", 5);
         memcpy(url + 5, p, strlen(p) + 1);
         browser_open(url);
         return;
     }
-    set_status(x, "Aucune application de FarfaOS ne sait encore ouvrir ce type de fichier.");
+    set_status(x, "Aucune application de FarfaOS ne sait encore ouvrir ce type de fichier "
+                  "(clic droit : Ouvrir avec le Bloc-notes).");
     appwin_invalidate(x->h);
 }
 
@@ -666,7 +668,12 @@ static int can(const struct explorer *x, int cmd)
     for (uint32_t i = 0; i < x->n; i++) if (x->ent[i].selected && is_protected(x, &x->ent[i])) prot = 1;
     if (busy(x) && cmd != CMD_OPEN && cmd != CMD_PROPS && cmd != CMD_SELALL && cmd != CMD_REFRESH) return 0;
     switch (cmd) {
-    case CMD_NEWDIR:  return real && !rec;
+    case CMD_NEWDIR:
+    case CMD_NEWMENU:
+    case CMD_NEWTXT:
+    case CMD_NEWHTML: return real && !rec;
+    case CMD_EDIT:    return real && !rec && c == 1 && x->sel >= 0 && x->ent[x->sel].type == VFS_FILE &&
+                             !ext_is(x->ent[x->sel].name, EXT_PROG " " EXT_IMAGE);
     case CMD_CUT:     return real && !rec && c && !prot;
     case CMD_COPY:    return real && !rec && c && !(x->ent[0].type & DRIVE_FLAG);
     case CMD_PASTE:   return real && !rec && s_clip.n;
@@ -694,7 +701,7 @@ static int cmd_layout(const struct explorer *x, int W, struct cmd_btn *b)
         b[n++] = (struct cmd_btn){ CMD_DELETE, "Supprimer", APP_ICON(ICON_DELETE), 0, 0, 0, 0 };
         b[n++] = (struct cmd_btn){ CMD_EMPTY, "Vider la corbeille", APP_ICON(ICON_DELETE), 0, 1, 0, 0 };
     } else {
-        b[n++] = (struct cmd_btn){ CMD_NEWDIR, "Nouveau dossier", APP_ICON(ICON_ADD), 0, 0, 0, 0 };
+        b[n++] = (struct cmd_btn){ CMD_NEWMENU, "Nouveau", APP_ICON(ICON_ADD), 0, 0, 0, 0 };
         b[n++] = (struct cmd_btn){ CMD_CUT, "Couper", APP_ICON(ICON_CUT), 0, 1, 0, 0 };
         b[n++] = (struct cmd_btn){ CMD_COPY, "Copier", APP_ICON(ICON_COPY), 0, 0, 0, 0 };
         b[n++] = (struct cmd_btn){ CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 0, 0, 0, 0 };
@@ -1034,8 +1041,15 @@ static void start_rename(struct explorer *x, int i)
     x->sel = i;
     app_field_set(&x->ren_field, x->ent[i].name);
     x->ren_field.focused = 1;
-    /* select the name without its extension, like Windows: here, all of it */
-    x->ren_field.select_all = 1;
+    /* the name is selected without its extension, as in Windows */
+    {
+        app_field_t *f = &x->ren_field;
+        uint32_t stem = f->len;
+        if (x->ent[i].type == VFS_FILE)
+            for (uint32_t k = f->len; k > 1; k--) if (f->text[k - 1] == '.') { stem = k - 1; break; }
+        f->select_all = 0;
+        f->anchor = 0; f->caret = stem; f->has_sel = stem > 0;
+    }
     ensure_visible(x);
 }
 
@@ -1184,6 +1198,35 @@ static void do_cmd(struct explorer *x, int cmd)
         start_rename(x, x->sel);
         break;
     }
+    case CMD_NEWTXT:
+    case CMD_NEWHTML: {
+        static const char page[] =
+            "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"utf-8\">\n"
+            "  <title>Nouvelle page</title>\n</head>\n<body>\n  <h1>Nouvelle page</h1>\n"
+            "  <p>Votre texte ici.</p>\n</body>\n</html>\n";
+        char name[VFS_MAX_NAME];
+        int rc = cmd == CMD_NEWTXT ? fo_new_file(x->path, "Nouveau document texte.txt", NULL, name)
+                                   : fo_new_file(x->path, "Nouvelle page web.html", page, name);
+        if (rc) {
+            char st[160];
+            uint32_t o = 0;
+            st[0] = 0;
+            cat(st, sizeof st, &o, "Impossible de cr\xc3\xa9" "er le fichier : ");
+            cat(st, sizeof st, &o, err_text(rc));
+            set_status(x, st);
+            break;
+        }
+        s_fs_gen++;
+        load_focus(x, name);
+        start_rename(x, x->sel);
+        break;
+    }
+    case CMD_EDIT: {
+        char p[EX_PATH_MAX];
+        child_path(x, &x->ent[x->sel], p);
+        notepad_open(p);
+        break;
+    }
     case CMD_CUT: set_clip(x, 1); break;
     case CMD_COPY: set_clip(x, 0); break;
     case CMD_PASTE:
@@ -1293,6 +1336,11 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
             ITEM(CMD_COPY, "Copier", APP_ICON(ICON_COPY), 0, "Ctrl+C");
             if (s_clip.n) ITEM(CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 0, "Ctrl+V");
             if (can(x, CMD_WALLPAPER)) ITEM(CMD_WALLPAPER, "D\xc3\xa9" "finir comme arri\xc3\xa8re-plan", APP_ICON(ICON_GRID), 0, NULL);
+            if (can(x, CMD_EDIT)) {
+                int txt = ext_is(x->ent[x->sel].name, EXT_TEXT " " EXT_WEB);
+                ITEM(CMD_EDIT, txt && !ext_is(x->ent[x->sel].name, EXT_TEXT) ? "Modifier (Bloc-notes)" :
+                     txt ? "Modifier" : "Ouvrir avec le Bloc-notes", APP_ICON(ICON_TEXT_FILE), 0, NULL);
+            }
             ITEM(CMD_COPYPATH, "Copier le chemin d'acc\xc3\xa8s", APP_ICON(ICON_LINK), 0, "Ctrl+Maj+C");
             ITEM(CMD_RENAME, "Renommer", 0, 1, "F2");
             ITEM(CMD_DELETE, "Supprimer", APP_ICON(ICON_DELETE), 0, "Suppr");
@@ -1304,8 +1352,10 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
         if (rec) {
             ITEM(CMD_EMPTY, "Vider la corbeille", APP_ICON(ICON_DELETE), 0, NULL);
         } else {
-            ITEM(CMD_NEWDIR, "Nouveau dossier", APP_ICON(ICON_ADD), 0, "Ctrl+Maj+N");
-            ITEM(CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 0, "Ctrl+V");
+            ITEM(CMD_NEWDIR, "Nouveau dossier", APP_ICON(ICON_FOLDER_CLOSED), 0, "Ctrl+Maj+N");
+            ITEM(CMD_NEWTXT, "Nouveau document texte", APP_ICON(ICON_TEXT_FILE), 0, NULL);
+            ITEM(CMD_NEWHTML, "Nouvelle page web", APP_ICON(ICON_LINK), 0, NULL);
+            ITEM(CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 1, "Ctrl+V");
         }
         ITEM(CMD_SELALL, "Tout s\xc3\xa9lectionner", APP_ICON(ICON_CHECK), 1, "Ctrl+A");
         ITEM(CMD_REFRESH, "Actualiser", APP_ICON(ICON_REFRESH), 0, "F5");
@@ -1434,6 +1484,16 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     if (hc >= 0) {
         struct cmd_btn b[CMD_MAX];
         cmd_layout(x, W, b);
+        if (b[hc].id == CMD_NEWMENU && b[hc].enabled) {          /* the Nouveau menu, under its button */
+            app_menu_item_t it[3] = {
+                { "Dossier", CMD_NEWDIR, 1, 0, APP_ICON(ICON_FOLDER_CLOSED), "Ctrl+Maj+N" },
+                { "Document texte", CMD_NEWTXT, 1, 1, APP_ICON(ICON_TEXT_FILE), NULL },
+                { "Page web", CMD_NEWHTML, 1, 0, APP_ICON(ICON_LINK), NULL },
+            };
+            app_menu_show(&x->menu, b[hc].x, CMD_Y + CMD_BH + 2, it, 3, W, (int32_t)wm_get_client_height(h));
+            appwin_invalidate(h);
+            return;
+        }
         do_cmd(x, b[hc].id);
         return;
     }

@@ -35,6 +35,11 @@
 >   pages web, chemins de l'Explorateur, collage dans l'invite de commandes), et choix des fenêtres ouvertes au
 >   démarrage (Paramètres > Système).
 >
+> - **Bloc-notes** (`src/desktop/apps/notepad.c`) : éditeur de texte (UTF-8, fins de ligne Windows conservées,
+>   numéros de ligne, annuler/rétablir, rechercher, aller à la ligne, indentation automatique, demande avant de
+>   fermer un document modifié). L'Explorateur crée de nouveaux fichiers (clic droit ou bouton « Nouveau » :
+>   dossier, document texte, page web) et ouvre les fichiers texte dans le Bloc-notes.
+>
 > Prochaines étapes : HTTPS (mbedTLS est déjà fourni dans `src/libs/`), puis les autres applications FarfaOS.
 
 <div align="center">

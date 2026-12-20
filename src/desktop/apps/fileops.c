@@ -493,3 +493,21 @@ const char *fo_volume_label_shown(const char *label)
     if (ieq(label, "BLACKBOX")) return "Journaux syst\xc3\xa8me";
     return label;
 }
+
+int fo_new_file(const char *dir, const char *name, const char *content, char *out_name)
+{
+    char path[FO_PATH_MAX];
+    if (fo_free_name(dir, name, 0, out_name)) return -EEXIST;
+    if (fo_join(dir, out_name, path)) return -EINVAL;
+    if (vfs_create(path, VFS_FILE) < 0) return -EIO;
+    uint32_t n = content ? (uint32_t)strlen(content) : 0;
+    if (n) {
+        struct vfs_node *f = vfs_open(path, VFS_O_WRITE);
+        if (!f) return -EIO;
+        int w = vfs_write(f, 0, n, (const uint8_t *)content);
+        vfs_flush(f);
+        vfs_close(f);
+        if (w != (int)n) return -EIO;
+    }
+    return 0;
+}

@@ -91,6 +91,12 @@ static void test_fileops_disk(void)
     TEST_ASSERT(read_file(p, buf, sizeof buf) == 7, "the folder copy holds the file");
     TEST_ASSERT_EQ(fo_delete(TDIR "\\Nouveau dossier (2)", NULL), 0, "delete a folder with content");
     TEST_ASSERT(!fo_exists(TDIR "\\Nouveau dossier (2)"), "gone");
+    TEST_ASSERT_EQ(fo_new_file(TDIR, "Nouveau document texte.txt", NULL, name), 0, "new empty text file");
+    TEST_ASSERT(!strcmp(name, "Nouveau document texte.txt") && fo_exists(TDIR "\\Nouveau document texte.txt"), "named");
+    TEST_ASSERT_EQ(fo_new_file(TDIR, "Nouveau document texte.txt", "<p>x</p>", name), 0, "a second one with content");
+    TEST_ASSERT(!strcmp(name, "Nouveau document texte (2).txt"), "gets (2)");
+    fo_join(TDIR, name, p);
+    TEST_ASSERT(read_file(p, buf, sizeof buf) == 8 && !strcmp(buf, "<p>x</p>"), "holds its content");
     TEST_ASSERT_EQ(fo_delete("C:\\", NULL), -EINVAL, "a drive root is never deleted");
     TEST_ASSERT_EQ(fo_delete(TDIR, NULL), 0, "clean up");
 }

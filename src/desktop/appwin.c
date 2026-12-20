@@ -68,6 +68,13 @@ int appwin_attach(int h, const appwin_ops_t *ops, void *ctx)
 
 int appwin_is_app(int h) { return find(h) != NULL; }
 
+int appwin_close_request(int h)
+{
+    struct appwin_slot *a = find(h);
+    if (!a || !a->ops->close_request) return 1;
+    return a->ops->close_request(h, a->ctx);
+}
+
 void appwin_set_kind(int h, int kind)
 {
     struct appwin_slot *s = find(h);
@@ -194,6 +201,7 @@ appkey_t appwin_decode_key(const struct key_event *ev)
     case 0x53: if (ev->extended || !ev->ascii) { k.code = AK_DELETE; return k; } break;
     case 0x3F: k.code = AK_F5; return k;
     case 0x3C: if (!ev->extended) { k.code = AK_F2; return k; } break;
+    case 0x3D: if (!ev->extended) { k.code = AK_F3; return k; } break;
     default: break;
     }
     if (ev->extended && !ev->ascii) return k;
@@ -755,7 +763,7 @@ int app_menu_key(app_menu_t *m, const appkey_t *k)
 
 /* ------------------------------------------------------------------ dialog */
 
-#define DLG_W 420
+#define DLG_W 460
 
 static void dlg_rect(const app_dialog_t *d, int32_t cw, int32_t ch, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
 {
@@ -767,11 +775,15 @@ static void dlg_rect(const app_dialog_t *d, int32_t cw, int32_t ch, int32_t *x, 
     *y = (ch - dh) / 2;
 }
 
-static void dlg_buttons(int32_t x, int32_t y, int32_t w, int32_t h, int32_t *bx_yes, int32_t *bx_no, int32_t *by)
+#define DLG_BW 120
+
+static void dlg_buttons(const app_dialog_t *d, int32_t x, int32_t y, int32_t w, int32_t h,
+                        int32_t *bx_yes, int32_t *bx_alt, int32_t *bx_no, int32_t *by)
 {
     *by = y + h - 50;
-    *bx_no = x + w - 24 - 110;
-    *bx_yes = *bx_no - 10 - 110;
+    *bx_no = x + w - 24 - DLG_BW;
+    *bx_alt = *bx_no - 10 - DLG_BW;
+    *bx_yes = d->alt ? *bx_alt - 10 - DLG_BW : *bx_alt;
 }
 
 void app_dialog_show(app_dialog_t *d, int id, const char *title, const char *text,
@@ -785,6 +797,7 @@ void app_dialog_show(app_dialog_t *d, int id, const char *title, const char *tex
     if (n >= sizeof d->text) n = sizeof d->text - 1;
     memcpy(d->text, text, n); d->text[n] = 0;
     d->yes = yes; d->no = no;
+    d->alt = NULL;
     d->danger = danger;
     d->hover = -1;
     d->field_on = 0;
@@ -807,37 +820,44 @@ void app_dialog_paint(app_canvas_t *c, app_dialog_t *d)
     }
     app_fill(c, x, y + h - 70, w, 70, 0xFF202020u);
     app_fill(c, x, y + h - 70, w, 1, AW_BORDER);
-    int32_t by, byes, bno;
-    dlg_buttons(x, y, w, h, &byes, &bno, &by);
+    int32_t by, byes, balt, bno;
+    dlg_buttons(d, x, y, w, h, &byes, &balt, &bno, &by);
     if (d->yes) {
         uint32_t fill = d->danger ? 0xFFC42B1Cu : AW_ACCENT;
-        app_round(c, byes, by, 110, 32, 4, d->hover == 1 ? (fill & 0x00FFFFFFu) | 0xDD000000u : fill);
-        int tw = app_text_w(d->yes, 14, 0);
-        app_text(c, byes + (110 - tw) / 2, by + 8, d->yes, 14, 0, d->danger ? AW_TEXT : 0xFF000000u);
+        app_round(c, byes, by, DLG_BW, 32, 4, d->hover == 1 ? (fill & 0x00FFFFFFu) | 0xDD000000u : fill);
+        app_text_fit(c, byes + 10 + (DLG_BW - 20 - app_text_w(d->yes, 14, 0)) / 2, by + 8, DLG_BW - 20, d->yes, 14, 0,
+                     d->danger ? AW_TEXT : 0xFF000000u);
+    }
+    if (d->alt) {
+        app_round(c, balt, by, DLG_BW, 32, 4, d->hover == 2 ? 0xFF3D3D3Du : 0xFF333333u);
+        app_frame(c, balt, by, DLG_BW, 32, AW_BORDER);
+        int tw = app_text_w(d->alt, 14, 0);
+        app_text_fit(c, balt + (tw < DLG_BW - 16 ? (DLG_BW - tw) / 2 : 8), by + 8, DLG_BW - 16, d->alt, 14, 0, AW_TEXT);
     }
     if (d->no) {
-        app_round(c, bno, by, 110, 32, 4, d->hover == 0 ? 0xFF3D3D3Du : 0xFF333333u);
-        app_frame(c, bno, by, 110, 32, AW_BORDER);
+        app_round(c, bno, by, DLG_BW, 32, 4, d->hover == 0 ? 0xFF3D3D3Du : 0xFF333333u);
+        app_frame(c, bno, by, DLG_BW, 32, AW_BORDER);
         int tw = app_text_w(d->no, 14, 0);
-        app_text(c, bno + (110 - tw) / 2, by + 8, d->no, 14, 0, AW_TEXT);
+        app_text(c, bno + (DLG_BW - tw) / 2, by + 8, d->no, 14, 0, AW_TEXT);
     }
 }
 
 int app_dialog_mouse(app_dialog_t *d, int32_t cw, int32_t ch, int32_t cx, int32_t cy, int pressed)
 {
     if (!d->open) return APP_DLG_NONE;
-    int32_t x, y, w, h, by, byes, bno;
+    int32_t x, y, w, h, by, byes, balt, bno;
     dlg_rect(d, cw, ch, &x, &y, &w, &h);
-    dlg_buttons(x, y, w, h, &byes, &bno, &by);
+    dlg_buttons(d, x, y, w, h, &byes, &balt, &bno, &by);
     int hv = -1;
     if (cy >= by && cy < by + 32) {
-        if (d->yes && cx >= byes && cx < byes + 110) hv = 1;
-        else if (d->no && cx >= bno && cx < bno + 110) hv = 0;
+        if (d->yes && cx >= byes && cx < byes + DLG_BW) hv = 1;
+        else if (d->alt && cx >= balt && cx < balt + DLG_BW) hv = 2;
+        else if (d->no && cx >= bno && cx < bno + DLG_BW) hv = 0;
     }
     d->hover = hv;
     if (!pressed || hv < 0) return APP_DLG_NONE;
     d->open = 0;
-    return hv ? APP_DLG_YES : APP_DLG_NO;
+    return hv == 1 ? APP_DLG_YES : hv == 2 ? APP_DLG_ALT : APP_DLG_NO;
 }
 
 int app_dialog_key(app_dialog_t *d, const appkey_t *k)
