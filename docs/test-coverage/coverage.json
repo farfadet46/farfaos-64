@@ -1,6 +1,6 @@
 {
-  "total_suites": 4523,
-  "total_assertions": 27034,
+  "total_suites": 4524,
+  "total_assertions": 27048,
   "files": [
     {"file": "test_ab_boot.c", "suites": 60, "assertions": 165},
     {"file": "test_acpi_ec.c", "suites": 42, "assertions": 168},
@@ -60,7 +60,7 @@
     {"file": "test_heap.c", "suites": 31, "assertions": 257},
     {"file": "test_hibernate_image.c", "suites": 22, "assertions": 191},
     {"file": "test_highhalf.c", "suites": 17, "assertions": 133},
-    {"file": "test_html.c", "suites": 3, "assertions": 21},
+    {"file": "test_html.c", "suites": 4, "assertions": 35},
     {"file": "test_idt.c", "suites": 4, "assertions": 19},
     {"file": "test_ipc.c", "suites": 9, "assertions": 34},
     {"file": "test_irq_timer.c", "suites": 29, "assertions": 134},

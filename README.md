@@ -68,7 +68,7 @@ Prochaines étapes : HTTPS (mbedTLS est fourni dans `src/libs/`, pas encore câb
 **Documentation:** [`docs/`](docs/index.md) · **Design system:** [`docs/design/`](docs/design/index.md)
 
 > [!NOTE]
-> **Statut : pre-alpha.** FarfaOS 64 démarre sur QEMU et sur du matériel réel, mais n'est pas prêt pour un usage quotidien. Les releases `farfa-v*` sont publiées après build complet et tests QEMU headless (voir [Télécharger FarfaOS 64](#télécharger-farfaos-64)). Le projet amont vise une première release publique le <!-- project:release_date_long -->August 8, 2028<!-- /project --> ; le code compte <!-- project:stat_test_suites -->4,523<!-- /project --> suites de tests (<!-- project:stat_test_assertions -->27,034<!-- /project --> assertions), lançables en local via `bash scripts/test.sh`.
+> **Statut : pre-alpha.** FarfaOS 64 démarre sur QEMU et sur du matériel réel, mais n'est pas prêt pour un usage quotidien. Les releases `farfa-v*` sont publiées après build complet et tests QEMU headless (voir [Télécharger FarfaOS 64](#télécharger-farfaos-64)). Le projet amont vise une première release publique le <!-- project:release_date_long -->August 8, 2028<!-- /project --> ; le code compte <!-- project:stat_test_suites -->4,524<!-- /project --> suites de tests (<!-- project:stat_test_assertions -->27,048<!-- /project --> assertions), lançables en local via `bash scripts/test.sh`.
 
 ## Contents
 
