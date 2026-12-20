@@ -88,6 +88,7 @@ struct br_req {
     struct browser *b;
     uint32_t        gen;
     char            url[BR_URL_MAX];
+    int             allow_file;   /* file: refused unless user-typed or local/built-in origin */
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -169,8 +170,15 @@ static void normalize_input(const char *in, char *out, uint32_t cap)
 /* Resolve a link of the current page. */
 static int resolve(const char *base, const char *href, char *out, uint32_t cap)
 {
-    if (starts_ci(href, "http://") || starts_ci(href, "https://") || starts_ci(href, "about:") ||
-        starts_ci(href, "file:")) { copy_str(out, cap, href); return 0; }
+    if (starts_ci(href, "http://") || starts_ci(href, "https://") || starts_ci(href, "about:")) {
+        copy_str(out, cap, href); return 0;
+    }
+    if (starts_ci(href, "file:")) {
+        /* A remote page must never lead to a local file: only links from a
+         * local (file:) or built-in (about:) page may follow file:. */
+        if (starts_ci(base, "http://") || starts_ci(base, "https://")) return -1;
+        copy_str(out, cap, href); return 0;
+    }
     if (starts_ci(href, "mailto:")) return -1;
     if (starts_ci(base, "http://") || starts_ci(base, "https://"))
         return http_resolve_location(base, href, out, cap);
@@ -221,6 +229,7 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
     case -E2BIG: what = "La page est trop grande (plus de 4 Mo)."; break;
     case -ELOOP: what = "Trop de redirections."; break;
     case -EINVAL: what = "Adresse invalide."; break;
+    case -EACCES: what = "Acc\xc3\xa8s aux fichiers locaux bloqu\xc3\xa9 depuis une page web."; break;
     default: what = status ? "Le site a r\xc3\xa9pondu par une erreur." : "La page n'a pas pu \xc3\xaatre charg\xc3\xa9" "e.";
     }
     url_encode(url, enc, sizeof enc);
@@ -335,6 +344,10 @@ static void fetch_main(void *arg)
 
     if (starts_ci(rq->url, "about:")) {
         res->err = html_parse(&res->doc, home_page, (uint32_t)strlen(home_page), 0);
+    } else if (starts_ci(rq->url, "file:") && !rq->allow_file) {
+        /* Defense in depth (resolve() already refuses file: links from
+         * remote pages): never read a local file for such a navigation. */
+        res->err = -EACCES;
     } else if (starts_ci(rq->url, "file:")) {
         const char *path = rq->url + 5;
         char *body = NULL;
@@ -404,7 +417,10 @@ out:
 
 static void set_status(struct browser *b, const char *s) { copy_str(b->status, sizeof b->status, s); }
 
-static void navigate(struct browser *b, const char *url, int record)
+/* user_typed: 1 when the user entered the address explicitly (address bar,
+ * Back/Forward/Home buttons, launch argument). file: navigation is refused
+ * unless user_typed or the page being left is local/built-in. */
+static void navigate(struct browser *b, const char *url, int record, int user_typed)
 {
     struct br_req *rq = kmalloc(sizeof *rq);
     if (!rq) return;
@@ -413,6 +429,8 @@ static void navigate(struct browser *b, const char *url, int record)
         memcpy(b->back[b->nback++], b->url, BR_URL_MAX);
         b->nfwd = 0;
     }
+    rq->allow_file = user_typed ||
+        !(starts_ci(b->url, "http://") || starts_ci(b->url, "https://"));
     copy_str(b->url, sizeof b->url, url);
     app_field_set(&b->addr, url);
     rq->b = b;
@@ -436,7 +454,7 @@ static void go_back(struct browser *b)
     if (b->nfwd < BR_HIST) memcpy(b->fwd[b->nfwd++], b->url, BR_URL_MAX);
     char u[BR_URL_MAX];
     memcpy(u, b->back[--b->nback], BR_URL_MAX);
-    navigate(b, u, 0);
+    navigate(b, u, 0, 1);
 }
 
 static void go_fwd(struct browser *b)
@@ -445,7 +463,7 @@ static void go_fwd(struct browser *b)
     if (b->nback < BR_HIST) memcpy(b->back[b->nback++], b->url, BR_URL_MAX);
     char u[BR_URL_MAX];
     memcpy(u, b->fwd[--b->nfwd], BR_URL_MAX);
-    navigate(b, u, 0);
+    navigate(b, u, 0, 1);
 }
 
 /* ------------------------------------------------------------------- paint */
@@ -693,10 +711,14 @@ static void follow(struct browser *b, int link)
     char u[BR_URL_MAX];
     if (link < 0 || (uint32_t)link >= b->doc.nlinks) return;
     if (resolve(b->url, b->doc.links[link], u, sizeof u)) {
-        set_status(b, "Ce type de lien n'est pas pris en charge.");
+        if (starts_ci(b->doc.links[link], "file:") &&
+            (starts_ci(b->url, "http://") || starts_ci(b->url, "https://")))
+            set_status(b, "Lien bloqu\xc3\xa9 : acc\xc3\xa8s aux fichiers locaux interdit depuis une page web.");
+        else
+            set_status(b, "Ce type de lien n'est pas pris en charge.");
         return;
     }
-    navigate(b, u, 1);
+    navigate(b, u, 1, 0);
 }
 
 static void do_menu(struct browser *b, int id)
@@ -718,7 +740,7 @@ static void do_menu(struct browser *b, int id)
             b->sb_f = b->doc.nfrags - 1; b->sb_o = b->doc.frags[b->doc.nfrags - 1].len;
         }
         break;
-    case BM_RELOAD: navigate(b, b->url, 0); break;
+    case BM_RELOAD: navigate(b, b->url, 0, 0); break;
     case BM_BACK: go_back(b); break;
     default: break;
     }
@@ -803,8 +825,8 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     if (hb >= 0) {
         if (hb == 0) go_back(b);
         else if (hb == 1) go_fwd(b);
-        else if (hb == 2) navigate(b, b->url, 0);
-        else navigate(b, BR_HOME, 1);
+        else if (hb == 2) navigate(b, b->url, 0, 0);
+        else navigate(b, BR_HOME, 1, 1);
         return;
     }
     if (cy >= 8 && cy < 36 && cx >= 148 && cx < W - 12) {
@@ -861,7 +883,7 @@ static int br_key(int h, void *ctx, const appkey_t *k)
             char u[BR_URL_MAX];
             normalize_input(b->addr.text, u, sizeof u);
             b->addr.focused = 0;
-            navigate(b, u, 1);
+            navigate(b, u, 1, 1);
         }
         return r != 0;
     }
@@ -873,7 +895,7 @@ static int br_key(int h, void *ctx, const appkey_t *k)
     case AK_PGDN: b->scroll += vh - line; break;
     case AK_HOME: b->scroll = 0; break;
     case AK_END: b->scroll = b->have_doc ? b->doc.height : 0; break;
-    case AK_F5: navigate(b, b->url, 0); return 1;
+    case AK_F5: navigate(b, b->url, 0, 0); return 1;
     case AK_BACKSPACE: go_back(b); return 1;
     case AK_LEFT: if (k->mods & AK_MOD_ALT) { go_back(b); return 1; } return 0;
     case AK_RIGHT: if (k->mods & AK_MOD_ALT) { go_fwd(b); return 1; } return 0;
@@ -926,7 +948,7 @@ void browser_open(const char *url)
     b->press_link = -1;
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
     appwin_set_kind(h, APPK_BROWSER);
-    navigate(b, url ? url : BR_HOME, 0);
+    navigate(b, url ? url : BR_HOME, 0, 1);
     wm_raise_window(h);
     wm_focus_window(h);
     klog(LOG_INFO, "browser", "opened '%s'", (const char *)(url ? url : BR_HOME));
