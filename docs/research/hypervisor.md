@@ -3,7 +3,7 @@
 
 ## What is it?
 
-ImpossibleHV is a research spike for a hypervisor built into the kernel, so Impossible OS could run Windows, Linux and other guests the way Linux runs them under KVM. The design is "Type-1.5": the host kernel itself runs in Intel VMX root mode (or AMD SVM host mode) and each guest runs in non-root mode, with no separate hypervisor binary. None of it is built. What exists today is the other direction: Impossible OS detecting and cooperating with a hypervisor it runs under.
+ImpossibleHV is a research spike for a hypervisor built into the kernel, so FarfaOS 64 could run Windows, Linux and other guests the way Linux runs them under KVM. The design is "Type-1.5": the host kernel itself runs in Intel VMX root mode (or AMD SVM host mode) and each guest runs in non-root mode, with no separate hypervisor binary. None of it is built. What exists today is the other direction: FarfaOS 64 detecting and cooperating with a hypervisor it runs under.
 
 ## How does it work?
 
@@ -11,7 +11,7 @@ ImpossibleHV is a research spike for a hypervisor built into the kernel, so Impo
 
 - [`src/kernel/cpuid.c`](../../src/kernel/cpuid.c) sets `CPU_FEATURE_VMX` (CPUID leaf 1, ECX bit 5) and `CPU_FEATURE_SVM` (leaf `0x80000001`, ECX bit 2), declared in [`include/kernel/cpuid.h`](../../include/kernel/cpuid.h). At boot it logs AMD-V details from leaf `0x8000000A` (revision, nested paging, ASID count) and, on Intel, reads `IA32_FEATURE_CONTROL` (MSR `0x3A`) through `msr_try_read()` from [`include/kernel/msr.h`](../../include/kernel/msr.h) to log whether VT-x is locked and enabled. Nothing ever executes `VMXON` or `VMRUN`.
 - [`src/kernel/cpuid_platform.c`](../../src/kernel/cpuid_platform.c) checks the hypervisor-present bit and the vendor string at leaf `0x40000000` to tell bare metal from Hyper-V, VMware, VirtualBox and QEMU, and records Hyper-V enlightenments (TSC, APIC-frequency and TLB-flush hypercall support) in `hv_flags`.
-- The drivers in [`src/kernel/drivers/virtio/`](../../src/kernel/drivers/virtio/) (block and input) are guest-side: they let Impossible OS use devices a host provides. A hypervisor needs the opposite, host-side device emulation, which is a separate code path.
+- The drivers in [`src/kernel/drivers/virtio/`](../../src/kernel/drivers/virtio/) (block and input) are guest-side: they let FarfaOS 64 use devices a host provides. A hypervisor needs the opposite, host-side device emulation, which is a separate code path.
 
 **Planned.** Seven research sections, all behind a compile-time `ENABLE_HYPERVISOR` flag so a normal build carries no hypervisor code:
 
@@ -25,7 +25,7 @@ ImpossibleHV is a research spike for a hypervisor built into the kernel, so Impo
 
 ```mermaid
 flowchart TB
-    subgraph Host[Impossible OS kernel, VMX root]
+    subgraph Host[FarfaOS 64 kernel, VMX root]
         V[VMM: vcpu_t, vm_t, exit dispatch] --> E[EPT tables]
         V --> D[host-side virtio-mmio devices]
     end
@@ -58,7 +58,7 @@ The IOMMU driver that GPU passthrough needs has no owner yet; section 6 records 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships Hyper-V, a Type-1 hypervisor that also underpins its virtualization-based security, with second-level address translation, synthetic VMBus devices, checkpoints and live migration; whole-GPU passthrough through Discrete Device Assignment is a Windows Server Hyper-V feature that Microsoft does not support on client Windows 11. Linux ships KVM as a kernel module with EPT, relies on QEMU for virtio devices and snapshots, and passes GPUs through with VFIO and IOMMU groups. Impossible OS has none of these (sections 2 to 6). The planned difference is the build flag: without `ENABLE_HYPERVISOR` the kernel carries none of the code, and a later phase would run Impossible OS as its own guest.
+Windows 11 ships Hyper-V, a Type-1 hypervisor that also underpins its virtualization-based security, with second-level address translation, synthetic VMBus devices, checkpoints and live migration; whole-GPU passthrough through Discrete Device Assignment is a Windows Server Hyper-V feature that Microsoft does not support on client Windows 11. Linux ships KVM as a kernel module with EPT, relies on QEMU for virtio devices and snapshots, and passes GPUs through with VFIO and IOMMU groups. FarfaOS 64 has none of these (sections 2 to 6). The planned difference is the build flag: without `ENABLE_HYPERVISOR` the kernel carries none of the code, and a later phase would run FarfaOS 64 as its own guest.
 
 ## See also
 

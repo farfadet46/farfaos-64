@@ -46,7 +46,7 @@ To change a design value, edit [`tokens.json`](../design/tokens.json), run `pyth
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 stores light or dark mode and the accent colour under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, exposes WinUI resource brushes and redraws every window live when you change them. GNOME keeps the colour scheme in GSettings and GTK and libadwaita apps reload named colours live. Impossible OS already has a generated, drift-checked token set shared by the website and the kernel headers. Start and the taskbar use these constants at build time.
+Windows 11 stores light or dark mode and the accent colour under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, exposes WinUI resource brushes and redraws every window live when you change them. GNOME keeps the colour scheme in GSettings and GTK and libadwaita apps reload named colours live. FarfaOS 64 already has a generated, drift-checked token set shared by the website and the kernel headers. Start and the taskbar use these constants at build time.
 
 ## See also
 

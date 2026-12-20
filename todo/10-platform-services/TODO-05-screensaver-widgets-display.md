@@ -204,7 +204,7 @@ Screensavers is developed in its own repository and proved on Windows. This sect
 
 **Need:** screensavers-selector
 
-One place to choose a saver, see it move and change its own settings (operator, 2026-12-17). It is reached from Settings > Personalisation > Lock screen > Screen saver. The savers and their choices come from the imported program (§7), through the catalogue its `docs/impossible-os.md` describes; the selector holds no list of its own.
+One place to choose a saver, see it move and change its own settings (operator, 2026-12-17). It is reached from Settings > Personalisation > Lock screen > Screen saver. The savers and their choices come from the imported program (§7), through the catalogue its `docs/farfaos-64.md` describes; the selector holds no list of its own.
 
 - [ ] List None, Blank and every saver the catalogue names, so a saver added there appears without a change here
 - [ ] Show the chosen saver live in the small monitor picture, drawn by the saver itself, and stop it when the window is hidden or closed
@@ -220,7 +220,7 @@ One place to choose a saver, see it move and change its own settings (operator, 
 ## OS Comparison
 
 
-| ⭐  | Feature                   | 🪟 Win11                                        | 🐧 Linux                                                   | 🚀 Impossible OS                                                            |
+| ⭐  | Feature                   | 🪟 Win11                                        | 🐧 Linux                                                   | 🚀 FarfaOS 64                                                            |
 | --- | ------------------------- | ----------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
 | 💎  | Screensaver               | ✅ Built-in screensavers; idle timeout; lock    | ✅ GNOME/KDE screensavers; `xscreensaver`; idle timeout    | ⬜ §1 -- `⭐` `scr_entry_fn` pluggable API; 5                               |
 | 💎  | Screensaver → lock bridge | ✅ Windows lock screen shown on                 | ✅ `gnome-screensaver` + PAM; `xscreensaver-auth`; `slock` | ⬜ §2 -- direct `lock_screen_show()` callback from `scr_dismiss()`          |
@@ -229,7 +229,7 @@ One place to choose a saver, see it move and change its own settings (operator, 
 | 💎  | Display management        | ✅ Display Settings: all resolutions; refresh   | ✅ `xrandr`; `arandr`; GNOME/KDE display settings;         | ⬜ §5 -- `display_enum_modes()` from `boot_info->gop_modes[]`; DPI Registry |
 | 💎  | Multi-monitor stubs       | ✅ Full multi-monitor: per-monitor taskbar; DPI | ✅ `xrandr --output`; wayland `wl_output`; virtual         | ⬜ §6 -- (stubs) -- ; `monitor_enum()`; `wm_to_monitor()`                   |
 
-> **After §1–§6:** The Impossible OS desktop shell is feature-complete for single-monitor use. The `⭐` differentiators: the widget framework runs as a compositor layer with zero separate processes (unlike KDE's QML plasmoids or Windows' Electron-based widgets panel); the screensaver uses a pluggable `scr_entry_fn` callback that runs in the compositor context with no process spawn overhead; and the CPU meter widget uses a precomputed sin/cos table (16 bytes) to avoid any floating-point dependency in the compositor rendering path.
+> **After §1–§6:** The FarfaOS 64 desktop shell is feature-complete for single-monitor use. The `⭐` differentiators: the widget framework runs as a compositor layer with zero separate processes (unlike KDE's QML plasmoids or Windows' Electron-based widgets panel); the screensaver uses a pluggable `scr_entry_fn` callback that runs in the compositor context with no process spawn overhead; and the CPU meter widget uses a precomputed sin/cos table (16 bytes) to avoid any floating-point dependency in the compositor rendering path.
 
 ## Verification
 

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-`ixfs-mount` mounts an IXFS partition from a disk image or a USB drive as an ordinary Linux directory through libfuse3, so a developer can browse and copy Impossible OS files without booting the OS. It is a host tool built by [`tools/build-host.sh`](host-tools-build.md), with its own copy of the IXFS parser that uses host types instead of kernel headers. The first five roadmap sections are marked shipped, but **the tool no longer reads images made by the current kernel correctly**, and its write path does not maintain the metadata the kernel now checks. Read [What is not implemented yet?](#what-is-not-implemented-yet) before mounting anything you care about.
+`ixfs-mount` mounts an IXFS partition from a disk image or a USB drive as an ordinary Linux directory through libfuse3, so a developer can browse and copy FarfaOS 64 files without booting the OS. It is a host tool built by [`tools/build-host.sh`](host-tools-build.md), with its own copy of the IXFS parser that uses host types instead of kernel headers. The first five roadmap sections are marked shipped, but **the tool no longer reads images made by the current kernel correctly**, and its write path does not maintain the metadata the kernel now checks. Read [What is not implemented yet?](#what-is-not-implemented-yet) before mounting anything you care about.
 
 ## How does it work?
 
@@ -57,7 +57,7 @@ The development check shows what the parser sees. Against the image built on 202
 ```text
 Disk: partition 3 at offset 203423744 (282066944 bytes)
 Sector 0 magic: 0x49584653 (IXFS OK)
-IXFS: "Impossible OS" v2, 68864 blocks (63987 free)
+IXFS: "FarfaOS 64" v2, 68864 blocks (63987 free)
 
 ROOT directory (inode 1):
 

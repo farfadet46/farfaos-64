@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This is the base of the Impossible OS network stack: the Ethernet, ARP, IPv4, ICMP, UDP and DHCP code that runs today, and the TCP, interface manager, loopback and connection tracking that the roadmap adds on top. Today a booted system gets an address from a DHCP server and answers ping, but it cannot open a TCP connection, so no program can talk to a web server, a mail server or a remote shell yet. Every later networking roadmap (DNS and sockets, HTTP and TLS, the firewall, the browser and the other clients) waits on the TCP work here. None of its seven sections has started.
+This is the base of the FarfaOS 64 network stack: the Ethernet, ARP, IPv4, ICMP, UDP and DHCP code that runs today, and the TCP, interface manager, loopback and connection tracking that the roadmap adds on top. Today a booted system gets an address from a DHCP server and answers ping, but it cannot open a TCP connection, so no program can talk to a web server, a mail server or a remote shell yet. Every later networking roadmap (DNS and sockets, HTTP and TLS, the firewall, the browser and the other clients) waits on the TCP work here. None of its seven sections has started.
 
 ## How does it work?
 
@@ -72,7 +72,7 @@ No unit test covers the network stack today.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 implements all of this in `tcpip.sys` behind NDIS, and Linux in `net/ipv4/` with `net_device`, the loopback driver and `nf_conntrack`. Both have had a hardened TCP for decades. Impossible OS today matches only their smallest piece: one card, IPv4, ping and a DHCP lease. The roadmap aims for the same layering, with connection tracking shared between TCP and the firewall.
+Windows 11 implements all of this in `tcpip.sys` behind NDIS, and Linux in `net/ipv4/` with `net_device`, the loopback driver and `nf_conntrack`. Both have had a hardened TCP for decades. FarfaOS 64 today matches only their smallest piece: one card, IPv4, ping and a DHCP lease. The roadmap aims for the same layering, with connection tracking shared between TCP and the firewall.
 
 ## See also
 

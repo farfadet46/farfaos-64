@@ -4,14 +4,14 @@
 > **Owner:** [OS-Visible Loader UEFI Variables](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#15-os-visible-loader-uefi-variables).
 > Mirrors the upstream Linux systemd-boot Boot Loader Interface so user-mode
 > tools (`bootctl`, `systemctl reboot --boot-loader-entry`, custom UEFI
-> introspection) Just Work against an Impossible OS-booted system.
+> introspection) Just Work against an FarfaOS 64-booted system.
 
 ## Why this exists
 
 Without an OS-visible loader interface, dynamic entries (A/B-generated,
 recovery-generated, network-discovered, chainload) are invisible to
 userspace until the on-disk `bootentries.json` is regenerated. Linux
-ports of `bootctl` need a stable UEFI-variable surface; Impossible OS
+ports of `bootctl` need a stable UEFI-variable surface; FarfaOS 64
 publishes that surface using systemd-boot's canonical vendor GUID so
 those tools work unmodified.
 
@@ -24,9 +24,9 @@ systemd-boot's canonical vendor GUID:
 ```
 
 ALL read-only `Loader*` variables and both one-shot vars listed below
-live under this GUID. Impossible OS-specific extension capabilities
+live under this GUID. FarfaOS 64-specific extension capabilities
 live under our own vendor GUID (`6f35d3a4-c0e6-4a82-b5d8-7c9d2e4f8a13`)
-in a separate variable named `ImpossibleOSLoaderFeaturesExt` so we
+in a separate variable named `FarfaOS 64LoaderFeaturesExt` so we
 never lie about systemd-boot capability bits.
 
 ## Read-only variables (bootloader -> OS)
@@ -43,7 +43,7 @@ Every string variable is NUL-terminated UCS-2, as the Boot Loader Interface spec
 
 | Variable | Format | Set when | Cleared when |
 |---|---|---|---|
-| `LoaderInfo` | UCS-2 string | Always: `"Impossible OS bootloader 1.0"`. | Never. |
+| `LoaderInfo` | UCS-2 string | Always: `"FarfaOS 64 bootloader 1.0"`. | Never. |
 | `LoaderFirmwareInfo` | UCS-2 string | `<gST->FirmwareVendor> <major>.<minor>` from `gST->FirmwareRevision`, the minor padded to two digits as systemd-boot prints it (`EDK II 1.00`). | No system table, an empty vendor, or a vendor over 256 characters (never truncated). |
 | `LoaderFirmwareType` | UCS-2 string | `"UEFI <major>.<minor>"` from `gST->Hdr.Revision`, minor padded the same way (`UEFI 2.70`, `UEFI 2.00`). | No system table. |
 | `LoaderImageIdentifier` | UCS-2 string | The loader's own ESP path as firmware reports it in LoadedImage FilePath (for example `\EFI\BOOT\BOOTX64.EFI`), as systemd-boot does. | The device path cannot be measured with GetDevicePathSize or is not a plain file path. |
@@ -54,7 +54,7 @@ Every string variable is NUL-terminated UCS-2, as the Boot Loader Interface spec
 | `LoaderTimeExecUSec` | UCS-2 decimal | As above, from reset to just before the final memory map and kernel handoff. `systemd-analyze` reports the loader's time as Exec minus Init. | Not measured, or 0 (systemd rejects a zero ExecUSec). |
 | `LoaderFeatures` | uint64 LE | Always: capability bitmap (see below). | Never. |
 
-`ImpossibleOSLoaderFeaturesExt` (below) follows the same rules.
+`FarfaOS 64LoaderFeaturesExt` (below) follows the same rules.
 
 **Not published: `LoaderConfigTimeout` and `LoaderEntryDefault`.** These are persistent settings that `bootctl set-timeout` and `bootctl set-default` write for the boot loader to honour, so the per-boot publisher never sets or clears them. Until 2026-11-08 this loader wrote both every boot as a report of its own effective timeout and default; that overwrote, and on a rejected store deleted, a setting someone else owns. Both are now honoured, through their own read and write calls (bits 0 and 2).
 
@@ -87,7 +87,7 @@ semantic; not advertising means the capability is absent. Lying about
 capability bits would break `bootctl status` reports and one-shot /
 boot-counting behavior.
 
-| Bit | Upstream semantic                                 |   Impossible OS    | Notes                                                                                                                                                                                                                                    |
+| Bit | Upstream semantic                                 |   FarfaOS 64    | Notes                                                                                                                                                                                                                                    |
 | --: | ------------------------------------------------- | :----------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 |   0 | `LoaderConfigTimeout` writable from OS            |   **advertised**   | Read every boot, ranked below the one-shot and above the entry's `timeout_override`; the menu's `t`/`T` keys write it. Decimal seconds, `menu-force`, `menu-hidden` and `menu-disabled` are all honoured; a countdown is capped at 60 s. |
 |   1 | `LoaderConfigTimeoutOneShot` honored              |   **advertised**   | Bootloader reads + deletes per-boot.                                                                                                                                                                                                     |
@@ -100,11 +100,11 @@ boot-counting behavior.
 
 The published bitmap is exactly `(1<<0) | (1<<1) | (1<<2) | (1<<3) | (1<<4) | (1<<8) | (1<<13) = 0x211F`. Bit 13 tells `bootctl set-timeout` it may write `menu-force`, `menu-hidden` and `menu-disabled` as words; the loader also reads `4294967295` as `menu-force`, the number an older `bootctl` writes.
 
-## Impossible OS extension features
+## FarfaOS 64 extension features
 
-The variable `ImpossibleOSLoaderFeaturesExt` (under
+The variable `FarfaOS 64LoaderFeaturesExt` (under
 `IMPOSSIBLE_OS_VENDOR_GUID`) advertises capabilities specific to
-Impossible OS that are not part of the systemd-boot surface. Linux
+FarfaOS 64 that are not part of the systemd-boot surface. Linux
 tools never read this; Impossible-OS-aware userspace (sysinfo CLI,
 future bootcfg native binary) does.
 
@@ -112,7 +112,7 @@ future bootcfg native binary) does.
 |---:|---|
 | 0 | Per-decision audit JSONL (`X:\Boot\history.jsonl`) -- shipped by the policy-audit feature. |
 | 1 | Per-entry kinds (split / UKI / chainload / network / resume / safe / recovery / installer / diagnostics / test) -- shipped by the entry-kinds feature. |
-| 2 | Per-entry health-gated mark-good (`ImpossibleOS-MarkGood` cross-boot record) -- shipped by the health-gate feature. |
+| 2 | Per-entry health-gated mark-good (`FarfaOS 64-MarkGood` cross-boot record) -- shipped by the health-gate feature. |
 | 3 | Demote-not-drop UX (entries with `tries_left=0` stay visible with `last_failure_reason`). |
 
 ## Failure model
@@ -124,7 +124,7 @@ The kernel boot tests (`src/kernel/test/test_loader_vars.c`) run the same publis
 ## systemd-boot compatibility statement
 
 A Linux user-mode tool that reads the systemd-boot Boot Loader
-Interface against an Impossible OS-booted system observes:
+Interface against an FarfaOS 64-booted system observes:
 
 - The variables in the table above, each present when this boot knows its value and absent when it does not; none carries a value from an earlier boot.
 - `LoaderEntries` parseable as a NUL-separated list.
@@ -143,10 +143,10 @@ surface without modification.
   **not** block user-mode writes to `Loader*` vars under the
   systemd-boot vendor GUID: that would break the one-shot interface
   Linux tools depend on. The read-only variables are volatile, and the bootloader deletes and rewrites each one every boot, so a value written from user mode does not survive into the next boot's report.
-- Impossible OS-owned NV vars (`ImpossibleOS-MarkGood`,
-  `ImpossibleOS-CurBootCtr`, `ImpossibleOS-HealthSubset`,
-  `ImpossibleOS-BootSticky`) remain guarded by the syscall-level
+- FarfaOS 64-owned NV vars (`FarfaOS 64-MarkGood`,
+  `FarfaOS 64-CurBootCtr`, `FarfaOS 64-HealthSubset`,
+  `FarfaOS 64-BootSticky`) remain guarded by the syscall-level
   reserved-name check.
-- `ImpossibleOSLoaderFeaturesExt` is published under our vendor GUID;
+- `FarfaOS 64LoaderFeaturesExt` is published under our vendor GUID;
   user-mode reads are allowed, writes are not (the syscall guard
   rejects writes to the vendor GUID by default).

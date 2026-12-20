@@ -76,7 +76,7 @@ title: "TODO-33 -- Higher-Half Kernel Relocation"
 | 💎  |  27   | Review follow-up 2: Per-Process PML4: Kernel High Shared, User Low Private -- 2 left when its review chain stopped | §25                 |  [x]   |
 
 > 💎 = parity work -- matches the Windows 11 and Linux memory model.
-> ⭐ = exclusive work -- LA57 5-level paging is supported by Linux but **not** Windows; Impossible OS can surpass Win11 here.
+> ⭐ = exclusive work -- LA57 5-level paging is supported by Linux but **not** Windows; FarfaOS 64 can surpass Win11 here.
 > 🔥 = unblocks the stalled kernel queue; depends on nothing and ships FIRST (see §10, then the §11 sweep that collects on it).
 > **Ship order note:** the row order above IS the ship order; the number column is the section-heading id. Original §2 (direct map + walker conversion) was SPLIT 2026-07-16 on the design review's SPLIT-CONFIRMED verdict (2+ worker contexts) into §2 (HHDM construction, additive, kernel still walks identity) and a new §9 (walker conversion) appended at file end to keep the §5/§6/§7 external XREF anchors stable. §9 ships between §2 and §3; §3 and §5 both depend on it.
 
@@ -1207,7 +1207,7 @@ With user space owning the lower half, drop the hardcoded ceiling and all the bo
 Optional competitive edge: support 57-bit virtual addresses on capable hardware. Linux made LA57 unconditional in 6.10; Windows does not support 5-level paging at all.
 
 > [!TIP]
-> Supporting LA57 lets Impossible OS address 128 PiB of virtual space and surpass Windows 11, which is stuck at 48-bit (256 TiB). Gate on `CPUID` leaf 7 subleaf 0 ECX bit 16, fall back to 4-level cleanly.
+> Supporting LA57 lets FarfaOS 64 address 128 PiB of virtual space and surpass Windows 11, which is stuck at 48-bit (256 TiB). Gate on `CPUID` leaf 7 subleaf 0 ECX bit 16, fall back to 4-level cleanly.
 
 > [!WARNING]
 > **`CR4.LA57` CANNOT be set from the running kernel.** x86 forbids modifying `CR4.LA57` while `CR0.PG=1`, and UEFI hands off with paging + Long Mode already enabled (`bootx64.c:8522`), so "detect LA57 then set `CR4.LA57`" implemented literally raises `#GP`, not a 5-level boot. Enablement must happen in a pre-paging window (the bootloader, which builds our page tables, drops to a PML5 root before enabling paging) or via a full architectural transition that exits paging, installs PML5, sets LA57, and re-enters Long Mode.
@@ -2590,7 +2590,7 @@ Section 25 (Review follow-up: Per-Process PML4: Kernel High Shared, User Low Pri
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                 | 🐧 Linux                         | 🚀 Impossible OS                                                              |
+| ⭐  | Feature                           | 🪟 Win11                 | 🐧 Linux                         | 🚀 FarfaOS 64                                                              |
 | --- | --------------------------------- | ------------------------ | -------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | Kernel in upper canonical half    | ✅ `0xFFFF800000000000`+ | ✅ `0xffffffff80000000` (-2 GiB) | ⚠️ §1 pins `0xffffffff80000000`; §2-§3 move it                                |
 | 💎  | Direct physmap of RAM (HHDM)      | ⚠️ PFN db + dynamic PTEs | ✅ `page_offset_base` physmap    | ✅ §2 HHDM (PML4 273-400); §9 walkers + §16 scratch route through it          |
@@ -2606,8 +2606,8 @@ Section 25 (Review follow-up: Per-Process PML4: Kernel High Shared, User Low Pri
 | ⭐  | Layout as asserted single source  | ⚠️ undocumented publicly | ⚠️ macros + prose, no manifest   | ✅ §1 `memmap.h` + 20-assert gate (live)                                      |
 | ⭐  | Phys<->virt relations type-split  | ⚠️ single blended macro  | ⚠️ single `__pa`/`__va` pair     | ✅ §1 HHDM vs image, range-checked + rejecting                                |
 
-> **After §1-§7:** Impossible OS matches the Windows 11 / Linux memory model -- higher-half kernel, private per-process lower half, and the security split that KASLR / SMEP / SMAP / KPTI build on.
-> **After §8:** Impossible OS exceeds Windows 11, which has no 5-level paging support.
+> **After §1-§7:** FarfaOS 64 matches the Windows 11 / Linux memory model -- higher-half kernel, private per-process lower half, and the security split that KASLR / SMEP / SMAP / KPTI build on.
+> **After §8:** FarfaOS 64 exceeds Windows 11, which has no 5-level paging support.
 
 ---
 

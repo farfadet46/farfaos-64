@@ -52,7 +52,7 @@ Nothing here can be used yet. For kernel debugging today, read the serial log an
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 covers every row: WinDbg, touch and pen messages, XInput, Microsoft Print to PDF, Narrator, the WARP software renderer, fast user switching, diagnostic data settings and Family Safety. Linux has KGDB and GDB, libinput, evdev and SDL for gamepads, CUPS, eSpeak NG, Mesa's llvmpipe, multi-seat logins and distribution-specific telemetry. The Impossible OS plan's two distinctive items are a kernel GDB stub and user debugger that share one debug-register interface, and an in-kernel debug console. Nothing is built yet.
+Windows 11 covers every row: WinDbg, touch and pen messages, XInput, Microsoft Print to PDF, Narrator, the WARP software renderer, fast user switching, diagnostic data settings and Family Safety. Linux has KGDB and GDB, libinput, evdev and SDL for gamepads, CUPS, eSpeak NG, Mesa's llvmpipe, multi-seat logins and distribution-specific telemetry. The FarfaOS 64 plan's two distinctive items are a kernel GDB stub and user debugger that share one debug-register interface, and an in-kernel debug console. Nothing is built yet.
 
 ## See also
 

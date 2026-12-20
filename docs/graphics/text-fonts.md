@@ -58,7 +58,7 @@ Every label on the desktop, taskbar and window titles goes through `ttf_draw_str
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 uses DirectWrite for its font catalog, fallback, shaping and layout, with RichEdit for editing services and `ChooseFont` for picking. Linux desktops combine Fontconfig for the catalog with HarfBuzz and FreeType underneath Pango or Qt. The plan puts Impossible OS on the same HarfBuzz and FreeType pair Linux uses, behind Win32-shaped APIs; today it draws Latin-1 text only.
+Windows 11 uses DirectWrite for its font catalog, fallback, shaping and layout, with RichEdit for editing services and `ChooseFont` for picking. Linux desktops combine Fontconfig for the catalog with HarfBuzz and FreeType underneath Pango or Qt. The plan puts FarfaOS 64 on the same HarfBuzz and FreeType pair Linux uses, behind Win32-shaped APIs; today it draws Latin-1 text only.
 
 ## See also
 

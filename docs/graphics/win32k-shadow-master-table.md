@@ -7,7 +7,7 @@ The master table is the ledger of every planned Win32k shadow service: one row p
 
 ## How does it work?
 
-**The ledger.** Rows are grouped under range headings: GDI objects, drawing, text, bitmaps, pens and regions; USER windows, messages, input, menus and the clipboard; then paths, transforms, printing, advanced fonts, window properties, dialogs, keyboard and hooks, DPI and accessibility, touch, monitors, shell integration, DirectX, the 55 Impossible OS extensions at `0x1300` to `0x1336`, and internal GDI, DXGK and USER ranges above them.
+**The ledger.** Rows are grouped under range headings: GDI objects, drawing, text, bitmaps, pens and regions; USER windows, messages, input, menus and the clipboard; then paths, transforms, printing, advanced fonts, window properties, dialogs, keyboard and hooks, DPI and accessibility, touch, monitors, shell integration, DirectX, the 55 FarfaOS 64 extensions at `0x1300` to `0x1336`, and internal GDI, DXGK and USER ranges above them.
 
 **Against the code.**
 
@@ -37,7 +37,7 @@ Before implementing a shadow service, find its row, register the handler at that
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has no public ledger: the order of `win32k.sys` services changes between builds, which is why the user-mode stubs in `win32u.dll` are rebuilt with each release. Linux numbers its single table in `syscall_64.tbl`, and a number is never reused once assigned. Impossible OS takes the Linux habit of a fixed, checked-in table and applies it to the Windows two-table layout.
+Windows 11 has no public ledger: the order of `win32k.sys` services changes between builds, which is why the user-mode stubs in `win32u.dll` are rebuilt with each release. Linux numbers its single table in `syscall_64.tbl`, and a number is never reused once assigned. FarfaOS 64 takes the Linux habit of a fixed, checked-in table and applies it to the Windows two-table layout.
 
 ## See also
 

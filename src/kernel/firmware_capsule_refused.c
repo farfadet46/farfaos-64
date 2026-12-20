@@ -41,7 +41,7 @@
  * fail must fire only for people trying to disable it. */
 #ifdef CAPSULE_REFUSAL_ENABLED
 _Static_assert(0,
-    "Impossible OS does not implement firmware capsule delivery. "
+    "FarfaOS 64 does not implement firmware capsule delivery. "
     "Removing this assert requires explicit policy review -- see "
     "include/kernel/firmware_advisor.h for the rationale and the "
     "stance-change conditions.");

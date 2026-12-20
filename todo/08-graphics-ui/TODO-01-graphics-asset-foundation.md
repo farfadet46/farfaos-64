@@ -69,7 +69,7 @@ title: "TODO-01 -- Advanced 2D Graphics and Visual Asset Foundation"
 | 💎  |  22   | §22 Every family in the image, and an image sized by its content                         | §21          |  [ ]   |
 
 > 💎 = parity work -- matches the reusable graphics and asset layers that Windows 11 and Linux already have.
-> ⭐ = exclusive work -- Impossible OS goes beyond both with a simpler and more deterministic foundation.
+> ⭐ = exclusive work -- FarfaOS 64 goes beyond both with a simpler and more deterministic foundation.
 
 ---
 
@@ -246,10 +246,10 @@ Move preview generation and thumbnail reuse into one shared service so File Mana
 
 ## 6. Recorded Scene Lists and Deterministic Re-render
 
-Add a retained "record once, replay many" graphics layer that lets Impossible OS outperform the ad hoc immediate-mode redraw patterns common in legacy stacks.
+Add a retained "record once, replay many" graphics layer that lets FarfaOS 64 outperform the ad hoc immediate-mode redraw patterns common in legacy stacks.
 
 > [!TIP]
-> Windows GDI and most Linux UI toolkits expose rich immediate-mode drawing, but they still leave a lot of invalidation and replay policy to each framework. Impossible OS can do better by making deterministic scene recording a first-class primitive for shell and Win32k consumers.
+> Windows GDI and most Linux UI toolkits expose rich immediate-mode drawing, but they still leave a lot of invalidation and replay policy to each framework. FarfaOS 64 can do better by making deterministic scene recording a first-class primitive for shell and Win32k consumers.
 
 - [ ] Add `gfx_cmd_buf_t` / `gfx_scene_t` with record/replay for rect, rounded rect, path, text-run, icon, image, and layer operations
 - [ ] Store dirty-region ownership at the command or layer level so scene replay can skip unaffected subtrees instead of repainting entire overlays
@@ -268,7 +268,7 @@ Add a retained "record once, replay many" graphics layer that lets Impossible OS
 
 **Design:** [`icons.md#system-icons`](../../docs/design/icons.md#system-icons)
 
-Impossible OS is SVG-first: icons, cursors and shell glyphs are drawn from SVG at whatever size and DPI they are needed. Vendor-first evaluation (2026-09-28) chose plutovg (the general 2D vector canvas) plus plutosvg (the SVG parser and renderer on top of it): pure C, no C++ runtime, active upstreams, licences MIT plus FreeType FTL and stb public-domain/MIT for bundled files, all GPL-3.0 compatible. Rejected: ThorVG (the widest SVG coverage, but about 28,000 lines of C++ to port freestanding), lunasvg (C++ with the STL), nanosvg (unmaintained by its own README, no `use` or `clipPath`).
+FarfaOS 64 is SVG-first: icons, cursors and shell glyphs are drawn from SVG at whatever size and DPI they are needed. Vendor-first evaluation (2026-09-28) chose plutovg (the general 2D vector canvas) plus plutosvg (the SVG parser and renderer on top of it): pure C, no C++ runtime, active upstreams, licences MIT plus FreeType FTL and stb public-domain/MIT for bundled files, all GPL-3.0 compatible. Rejected: ThorVG (the widest SVG coverage, but about 28,000 lines of C++ to port freestanding), lunasvg (C++ with the STL), nanosvg (unmaintained by its own README, no `use` or `clipPath`).
 
 - [ ] Vendor plutovg and plutosvg under `src/libs/`, pinned to a release; read each LICENSE file (and plutovg's `FTL.TXT`) before committing; add rows to `src/libs/PROVENANCE.md` and `CREDITS.md` in the same commit
 - [ ] Freestanding port: `malloc`/`realloc`/`free` onto `kmalloc` (with `pmm_alloc_contiguous` for large surfaces), `math.h` onto the kernel's float math, atomics for reference counts; no stdio; build with the kernel's flags
@@ -287,7 +287,7 @@ Impossible OS is SVG-first: icons, cursors and shell glyphs are drawn from SVG a
 
 > **Spawned-by:** root
 
-Moving to Impossible Brand ([brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md)): the OS keeps the interface and Impossible Brand builds the art tools. §12 registers the source and marks this section `**Moved:** impossible-brand`, after which its items are kept in Impossible Brand's roadmap; until then this section is not built here, which is why it depends on §12.
+Moving to Impossible Brand (brand split design): the OS keeps the interface and Impossible Brand builds the art tools. §12 registers the source and marks this section `**Moved:** impossible-brand`, after which its items are kept in Impossible Brand's roadmap; until then this section is not built here, which is why it depends on §12.
 
 **Design:** [`icons.md#the-set`](../../docs/design/icons.md#the-set), [`icons.md#adding-or-changing-an-icon`](../../docs/design/icons.md#adding-or-changing-an-icon)
 
@@ -312,7 +312,7 @@ A host tool that builds the icon set from shared parts, so the set stays consist
 
 > **Spawned-by:** root
 
-Moving to Impossible Brand ([brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md)): the OS keeps the interface and Impossible Brand builds the art tools. §12 registers the source and marks this section `**Moved:** impossible-brand`, after which its items are kept in Impossible Brand's roadmap; until then this section is not built here, which is why it depends on §12.
+Moving to Impossible Brand (brand split design): the OS keeps the interface and Impossible Brand builds the art tools. §12 registers the source and marks this section `**Moved:** impossible-brand`, after which its items are kept in Impossible Brand's roadmap; until then this section is not built here, which is why it depends on §12.
 
 **Design:** [`icons.md#what-happens-when-an-icon-is-missing`](../../docs/design/icons.md#what-happens-when-an-icon-is-missing), [`icons.md#drafts-awaiting-polish`](../../docs/design/icons.md#drafts-awaiting-polish)
 
@@ -341,7 +341,7 @@ Decided 2026-09-28: when any section, the unattended run included, needs an icon
 
 > **Spawned-by:** root
 
-Moving to Impossible Brand ([brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md)): the OS keeps the interface and Impossible Brand builds the art tools. §12 registers the source and marks this section `**Moved:** impossible-brand`, after which its items are kept in Impossible Brand's roadmap; until then this section is not built here, which is why it depends on §12.
+Moving to Impossible Brand (brand split design): the OS keeps the interface and Impossible Brand builds the art tools. §12 registers the source and marks this section `**Moved:** impossible-brand`, after which its items are kept in Impossible Brand's roadmap; until then this section is not built here, which is why it depends on §12.
 
 **Design:** [`icons.md#what-happens-when-an-icon-is-missing`](../../docs/design/icons.md#what-happens-when-an-icon-is-missing), [`icons.md#small-size-rules`](../../docs/design/icons.md#small-size-rules)
 
@@ -358,7 +358,7 @@ Decided 2026-11-14 (owner direction: no manual icon work, and icons are finished
   - One that fails the last round stays a draft with the failing points written in its drafts row
 - [ ] A section that draws a surface is not done while an icon it added is a draft: `icon-engine drafts --needed-by <todo#section>` must print none before the section's commit, unless the drafts row records a failed final round
 - [ ] Rejection without editing: `icon-engine reject <name> "<reason>"` returns a promoted icon to draft with the reason as an extra rubric point, and the next polish pass must satisfy it
-- [ ] Icon gallery page: `gh-pages/design/icons.html`, generated by the site build from the icon set and `build/icons/*.score.json`, published at impossibleos.co/design/icons.html on every push
+- [ ] Icon gallery page: `gh-pages/design/icons.html`, generated by the site build from the icon set and `build/icons/*.score.json`, published at github.com/farfadet46/farfaos-64/design/icons.html on every push
   - Every icon at every size in light and dark, with its state (draft, generated, hand-authored), its score per rubric point and the section that needed it; drafts and rejected icons listed first
   - The same file opens locally from `_site/design/icons.html` after `python3 scripts/site/build.py`, so it can be read without the network
 - [ ] Unit tests: an off-palette icon and an off-grid icon each fail scoring and name the point; a passing icon is promoted and its row removed; a rejected icon returns to draft and keeps the reason
@@ -372,7 +372,7 @@ Decided 2026-11-14 (owner direction: no manual icon work, and icons are finished
 
 **Design:** [`icons.md#how-are-icons-rendered`](../../docs/design/icons.md#how-are-icons-rendered), [`icons.md#the-set`](../../docs/design/icons.md#the-set)
 
-Impossible Brand draws the art; the OS owns what the art must satisfy ([brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md#what-is-the-contract-this-repository-validates-against)). This section turns that interface into one generated file, `docs/design/brand-contract.json`, which Impossible Brand copies at a named OS commit (`tools/contract.py pull`) and validates every icon against. It also takes over the icon reference inventory from §9, because the inventory reads OS code and stays here when §9 moves.
+Impossible Brand draws the art; the OS owns what the art must satisfy (brand split design). This section turns that interface into one generated file, `docs/design/brand-contract.json`, which Impossible Brand copies at a named OS commit (`tools/contract.py pull`) and validates every icon against. It also takes over the icon reference inventory from §9, because the inventory reads OS code and stays here when §9 moves.
 
 - [x] System SVG profile as data in `docs/design/svg-profile.json`, cited by `icons.md#how-are-icons-rendered`
   - Elements with their attributes, `forbidden`, the `paint` grammar (`none`, hex, `var(--token)`, local gradient), `references` and `prolog`
@@ -426,7 +426,7 @@ Impossible Brand draws the art; the OS owns what the art must satisfy ([brand sp
 
 **Design:** [`icons.md#the-set`](../../docs/design/icons.md#the-set)
 
-Impossible Brand publishes the art as a pack pinned by commit ([brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md#what-is-the-brand-pack)). `scripts/imports.py` today accepts one destination folder under `src/` per source and replaces it whole, so it cannot bring art into `resources/` without putting fonts and boot files at risk. This section adds a `brand` kind whose destinations are explicit, non-overlapping paths under `resources/`, and registers Impossible Brand as a source.
+Impossible Brand publishes the art as a pack pinned by commit (brand split design). `scripts/imports.py` today accepts one destination folder under `src/` per source and replaces it whole, so it cannot bring art into `resources/` without putting fonts and boot files at risk. This section adds a `brand` kind whose destinations are explicit, non-overlapping paths under `resources/`, and registers Impossible Brand as a source.
 
 - [ ] `brand` kind in `scripts/imports.py` and `todo/imports.json`: a source of this kind carries `paths`, an object mapping a top-level path of the pack to one destination under `resources/`
   - The mappings: `icons/src` to `resources/icons/src`, `icons/color` to `resources/icons/color`, `cursors` to `resources/cursors`, `identity/png` to `resources/logo`, `identity/logo.svg`, the wordmarks, `identity/src` and `identity/shortcuts` to `resources/brand`, `wallpapers` to `resources/backgrounds`
@@ -450,7 +450,7 @@ Impossible Brand publishes the art as a pack pinned by commit ([brand split desi
 
 **Design:** [`icons.md#what-happens-when-an-icon-is-missing`](../../docs/design/icons.md#what-happens-when-an-icon-is-missing), [`icons.md#adding-or-changing-an-icon`](../../docs/design/icons.md#adding-or-changing-an-icon)
 
-The art was seeded into Impossible Brand from OS commit `75c468c32` on 2026-11-25 ([brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md#in-what-order), phase 4). This section makes the pinned pack the only source of the OS's art, keeps only the interface half of the icon spec here, and routes a missing icon through Impossible Brand's pinned engine instead of drawing it in this repository.
+The art was seeded into Impossible Brand from OS commit `75c468c32` on 2026-11-25 (brand split design, phase 4). This section makes the pinned pack the only source of the OS's art, keeps only the interface half of the icon spec here, and routes a missing icon through Impossible Brand's pinned engine instead of drawing it in this repository.
 
 - [ ] Three-way reconciliation of every art path against the seed (`75c468c32`), recording the reconciled OS commit in `todo/imports.json`
   - Each OS change since the seed, including deletions and renames, is carried into Impossible Brand without overwriting work done there
@@ -479,7 +479,7 @@ The art was seeded into Impossible Brand from OS commit `75c468c32` on 2026-11-2
 
 > **Spawned-by:** root
 
-**Design:** [`icons.md#what-about-cursors`](../../docs/design/icons.md#what-about-cursors), [brand split design](https://github.com/rizonesoft/ImpossibleBrand/blob/main/docs/specs/2026-11-25-brand-split-design.md#what-is-the-brand-pack)
+**Design:** [`icons.md#what-about-cursors`](../../docs/design/icons.md#what-about-cursors), brand split design
 
 The pinned Impossible Brand pack names which of its assets are the shipped defaults, so a redesign reaches users by moving the pin, never by hand-copying files. The pack's manifest carries a `defaults` map: the wallpaper pair (light and dark), the cursor theme, and later sounds or other themed sets. Today the default wallpaper is the literal `C:\Impossible\Web\Wallpaper\default.jpg`, written by `src/kernel/registry.c` into `HKLM\SYSTEM\Theme\Wallpaper` and `HKU\Default\Desktop\Wallpaper` and read by `src/desktop/desktop.c`; the cursor is one fixed Adwaita set named in `src/kernel/drivers/cursor.c` `cursor_filenames[]`, with no theme setting at all.
 
@@ -550,7 +550,7 @@ The plan review of §11 (2026-11-25, eight passes) found that every boundary an 
 
 **Needs:** operator
 
-The one check that needs the operator: the pinned CI image (`ghcr.io/rizonesoft/impossible-os-ci`) gains `librsvg2-bin` and its new digest is pinned in `build.yml` and `release.yml` before `rsvg-convert` becomes a required tool (operator scope decision, 2026-11-25: §11 makes nothing require it). Everything else in this section builds without it.
+The one check that needs the operator: the pinned CI image (`the pinned CI image`) gains `librsvg2-bin` and its new digest is pinned in `build.yml` and `release.yml` before `rsvg-convert` becomes a required tool (operator scope decision, 2026-11-25: §11 makes nothing require it). Everything else in this section builds without it.
 
 - [ ] `scripts/icon_render.py render`: full canonical render or `--src DIR --out DIR` into a separate root; `convert-icons.sh` calls it
   - Every source read once, validated with `brand_contract.validate_svg` (literal colours only), rendered from those bytes on stdin
@@ -673,7 +673,7 @@ The Xcursor loader in `src/kernel/drivers/cursor.c` (`xcur_parse`) keeps only th
 
 **Design:** n/a -- imports files, it designs nothing
 
-Impossible Fonts is the system font pack: 262 static files, 35 families, one flat folder `system/` with `manifest.json`, the substitutes and the licences. This section adds a `fonts` kind beside the `brand` kind of §12 and pins the first pack. The requests are Heliograph 1797363053056270-adde98 (import), 1797363359256166-b69033 (management) and 1797364674807114-1ad2f5 (growth), and the design is [the font system](https://github.com/rizonesoft/ImpossibleFonts/blob/main/docs/specs/2026-12-15-font-system-design.md).
+Impossible Fonts is the system font pack: 262 static files, 35 families, one flat folder `system/` with `manifest.json`, the substitutes and the licences. This section adds a `fonts` kind beside the `brand` kind of §12 and pins the first pack. The requests are Heliograph 1797363053056270-adde98 (import), 1797363359256166-b69033 (management) and 1797364674807114-1ad2f5 (growth), and the design is the font system.
 
 - [ ] `fonts` kind in `scripts/imports.py` and `todo/imports.json`: `system` maps to one destination under `resources/fonts/`, outside the files kept there today
   - The Bismuth PSF folder (`families/bismuth/fonts/psf`) is a second mapping of the same entry at the same commit; `path` stays the key for `system`, which the sync check in Impossible Fonts reads
@@ -685,7 +685,7 @@ Impossible Fonts is the system font pack: 262 static files, 35 families, one fla
   - Test: `python3 scripts/imports.py --check` exits 0, and the sha256 of every imported font equals its value in `manifest.json`
 - [ ] `CREDITS.md` row for each licence of the pack: OFL 1.1, MIT, LPPL 1.3c (GUST), Bitstream Vera, and Argon Narrow as separate data (`todo/answers.md` Q159)
   - Test: a check fails when a family in `manifest.json` has no `licences/` folder or its licence has no row
-- [ ] Write down how the pack stays in step: releases arrive by Heliograph, the copy is never edited, a change is proposed on an `impossible-os/` branch of ImpossibleFonts
+- [ ] Write down how the pack stays in step: releases arrive by Heliograph, the copy is never edited, a change is proposed on an `farfaos-64/` branch of ImpossibleFonts
   - The lane `impossible/fonts` is named beside the SDK and Brand lanes in `CLAUDE.md` and `docs/infrastructure/sessions.md`; no work waits for its answer
   - Test: the fixture for a moved pin reports the old and new commit, and `python3 scripts/site/build.py --check` exits 0
 - [ ] Commit: `"imports: fonts kind, Impossible Fonts pinned"`
@@ -718,7 +718,7 @@ Impossible Fonts is the system font pack: 262 static files, 35 families, one fla
 
 ## OS Comparison
 
-| ⭐  | Feature                            | 🪟 Win11                    | 🐧 Linux                     | 🚀 Impossible OS                    |
+| ⭐  | Feature                            | 🪟 Win11                    | 🐧 Linux                     | 🚀 FarfaOS 64                    |
 | --- | ---------------------------------- | --------------------------- | ---------------------------- | ----------------------------------- |
 | 💎  | PMM-safe render targets            | ✅ DComp/D2D surfaces       | ✅ Cairo/Skia surfaces       | ✅ Views, PMM and glass caches (§1) |
 | 💎  | Clip + transform state             | ✅ GDI/D2D state            | ✅ Cairo/Qt painter          | ✅ Clip and Q16 stack (§2)          |
@@ -729,7 +729,7 @@ Impossible Fonts is the system font pack: 262 static files, 35 families, one fla
 | ⭐  | SVG-first system icons and cursors | ⚠️ ICO bitmaps, fixed sizes | ⚠️ SVG themes, bitmap caches | ⬜ Planned - §7                     |
 | ⭐  | Icon engine with polish guarantees | ❌ Hand-made per size       | ❌ Hand-made per theme       | ⬜ Planned - §8                     |
 
-After §1-§5, Impossible OS reaches parity with the reusable graphics and asset layers that modern Windows and Linux desktop stacks already depend on. After §6, it gains a cleaner replay model that keeps shell and Win32k code fast without spreading invalidation policy across every consumer.
+After §1-§5, FarfaOS 64 reaches parity with the reusable graphics and asset layers that modern Windows and Linux desktop stacks already depend on. After §6, it gains a cleaner replay model that keeps shell and Win32k code fast without spreading invalidation policy across every consumer.
 
 ## Unit Tests
 

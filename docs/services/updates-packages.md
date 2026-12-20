@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap makes Impossible OS maintain itself: an update client that checks a server, downloads an update, verifies its SHA-256 hash and applies it after taking a restore point, and a package format, `.ipkg`, with an installer, an uninstaller and the Programs and Features applet (`appwiz.cpl`). None of its nine sections has shipped. Several libraries it will use are already in the tree, but the network stack has no TCP yet, so nothing can be downloaded.
+This roadmap makes FarfaOS 64 maintain itself: an update client that checks a server, downloads an update, verifies its SHA-256 hash and applies it after taking a restore point, and a package format, `.ipkg`, with an installer, an uninstaller and the Programs and Features applet (`appwiz.cpl`). None of its nine sections has shipped. Several libraries it will use are already in the tree, but the network stack has no TCP yet, so nothing can be downloaded.
 
 ## How does it work?
 
@@ -63,7 +63,7 @@ The Registry layout for installed apps is not settled: this roadmap writes `HKLM
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows Update downloads signed cabinet and WIM packages and services them with component-store rollback, and apps install through MSI databases or third-party installers. Linux distributions use apt or dnf with GPG-signed repositories and `.deb` or `.rpm` packages, usually with no atomic rollback. The Impossible OS plan uses a readable INI manifest inside an ordinary ZIP, a SHA-256 gate, and an explicit restore point before every update or install. None of it exists yet.
+Windows Update downloads signed cabinet and WIM packages and services them with component-store rollback, and apps install through MSI databases or third-party installers. Linux distributions use apt or dnf with GPG-signed repositories and `.deb` or `.rpm` packages, usually with no atomic rollback. The FarfaOS 64 plan uses a readable INI manifest inside an ordinary ZIP, a SHA-256 gate, and an explicit restore point before every update or install. None of it exists yet.
 
 ## See also
 

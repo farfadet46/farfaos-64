@@ -53,7 +53,7 @@ bash scripts/test.sh SUITE=boot
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 exposes `COMn` through `serial.sys` and `usbser.sys`, with GPIO and SPI under the Simple Peripheral Bus framework. Linux has the tty serial core (`/dev/ttyS*`, `/dev/ttyACM*`), `parport`, `gpiolib` and the SPI subsystem. Impossible OS has a robust kernel console port, including a crash-safe path, but no user-openable serial devices yet.
+Windows 11 exposes `COMn` through `serial.sys` and `usbser.sys`, with GPIO and SPI under the Simple Peripheral Bus framework. Linux has the tty serial core (`/dev/ttyS*`, `/dev/ttyACM*`), `parport`, `gpiolib` and the SPI subsystem. FarfaOS 64 has a robust kernel console port, including a crash-safe path, but no user-openable serial devices yet.
 
 ## See also
 

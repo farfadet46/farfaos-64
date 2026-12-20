@@ -86,7 +86,7 @@ Cursors are a deliberate decision, not a gap: the system keeps the existing Adwa
 
 ## How are icons rendered?
 
-Impossible OS is SVG-first (decided 2026-09-28). System icons, cursors and shell glyphs ship as SVG and are drawn at the exact size, scale and theme where they appear, so they are crisp at 100%, 150%, 200% and every size in between. Native apps can carry an SVG icon inside their EIF executable. PNG, ICO, BMP and JPEG stay fully supported for Windows apps and for pictures.
+FarfaOS 64 is SVG-first (decided 2026-09-28). System icons, cursors and shell glyphs ship as SVG and are drawn at the exact size, scale and theme where they appear, so they are crisp at 100%, 150%, 200% and every size in between. Native apps can carry an SVG icon inside their EIF executable. PNG, ICO, BMP and JPEG stay fully supported for Windows apps and for pictures.
 
 - **Rendering.** A vendored SVG renderer (plutovg and plutosvg) draws each icon once per size, scale, theme and accent and keeps the result in an on-disk icon cache, so an icon is never drawn twice for the same size, and a theme change redraws only what is on screen.
 - **The system SVG profile.** System icons use a fixed subset of SVG: paths and basic shapes, fills and strokes, linear and radial gradients, opacity, transforms, `defs`, `use`, `symbol` and `clipPath`. No masks, filters, text or CSS. The exact rules (elements and attributes, the paint grammar, same-document references, the prolog, and the parser limits) are data in [`svg-profile.json`](svg-profile.json); `scripts/brand_contract.py` enforces them on every shipped icon at each commit (lint Check 30).

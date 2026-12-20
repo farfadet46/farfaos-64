@@ -1,19 +1,19 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-09-repository-transfer-rizonetech.md sources=.github/workflows/build.yml,.github/workflows/release.yml,.github/workflows/pages.yml,.github/workflows/site-live.yml,.github/workflows/linkcheck.yml,.github/workflows/stale.yml,.github/workflows/labeler.yml,.github/workflows/docs-release.yml,scripts/build.sh reviewed=2026-09-30T06:30 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-08-automation-hardening.md sources=.github/workflows/farfa-ci.yml,.github/workflows/farfa-release.yml,.github/workflows/stale.yml,.github/workflows/labeler.yml,scripts/build.sh reviewed=2026-09-30T06:30 -->
 # GitHub Repository Setup
 
-> Professional GitHub repository infrastructure for Impossible OS -- CI/CD, templates, security policies, and community assets.
+> Professional GitHub repository infrastructure for FarfaOS 64 -- CI/CD, templates, security policies, and community assets.
 
 ## Overview
 
-The `rizonesoft/impossible-os` GitHub repository is configured with CI/CD pipelines, automated release management, issue/PR templates, branch protection, and community documentation. A secondary archived repo (`rizonesoft/impossible-os-bootloader`) exists but all development happens in the main repo.
+The `farfadet46/farfaos-64` GitHub repository is configured with CI/CD pipelines, automated release management, issue/PR templates, branch protection, and community documentation. A secondary archived repo (`farfadet46/farfaos-64-bootloader`) exists but all development happens in the main repo.
 
-> **Repository ownership and org policy.** [`todo/00-infrastructure/TODO-09`](../../todo/00-infrastructure/TODO-09-repository-transfer-rizonetech.md) tracks the completed transfer (executed **2026-04-27**) from `rizonesoft/impossible-os` to `rizonesoft/impossible-os` (enterprise org), plus the §8 future move-back / public-visibility runbook ([`repository-move-back-runbook.md`](repository-move-back-runbook.md)).
+> **Repository ownership and org policy.** `todo/00-infrastructure/TODO-09` tracks the completed transfer (executed **2026-04-27**) from `farfadet46/farfaos-64` to `farfadet46/farfaos-64` (enterprise org), plus the §8 future move-back / public-visibility runbook (`repository-move-back-runbook.md`).
 >
-> **Moved back and made public 2026-09-27:** owner is `rizonesoft` (personal account), visibility **public**, `rizonetech/impossible-os` 301-redirects here. Custom domain `impossibleos.co` (apex A records on GitHub Pages IPs, cert approved, HTTPS **enforced**). The admin bypass on the `Default Branch Security` ruleset is restored. Secret scanning and push protection are enabled. Execution record: [move-back and public-visibility runbook](../../todo/00-infrastructure/TODO-09-repository-transfer-rizonetech.md#8-move-back-and-public-visibility-runbook).
+> **Moved back and made public 2026-09-27:** owner is `farfadet46` (personal account), visibility **public**, `farfadet46/farfaos-64` 301-redirects here. Custom domain `github.com/farfadet46/farfaos-64` (apex A records on GitHub Pages IPs, cert approved, HTTPS **enforced**). The admin bypass on the `Default Branch Security` ruleset is restored. Secret scanning and push protection are enabled. Execution record: move-back and public-visibility runbook.
 >
-> **DNS:** the `www` CNAME targets `rizonesoft.github.io` (flipped 2026-09-27; re-checked 2026-09-28 through a public resolver, and `https://www.impossibleos.co/` returns 301 to the apex). **Operator-pending:** the autonomous-agent boundary check (Settings -> Copilot -> Access policies) is an operator-only UI check with no public API.
+> **DNS:** the `www` CNAME targets `farfadet46.github.io` (flipped 2026-09-27; re-checked 2026-09-28 through a public resolver, and `https://www.github.com/farfadet46/farfaos-64/` returns 301 to the apex). **Operator-pending:** the autonomous-agent boundary check (Settings -> Copilot -> Access policies) is an operator-only UI check with no public API.
 >
-> The pre-transfer current-state baseline -- repository identity, Pages source mode, DNS, Actions/secrets/rulesets, hard-coded owner references, risk register -- is captured once in [`repository-transfer-preflight.md`](repository-transfer-preflight.md) so the §5 / §7 audits and the eventual §8 move-back compare against a single source of truth.
+> The pre-transfer current-state baseline -- repository identity, Pages source mode, DNS, Actions/secrets/rulesets, hard-coded owner references, risk register -- is captured once in `repository-transfer-preflight.md` so the §5 / §7 audits and the eventual §8 move-back compare against a single source of truth.
 
 ```mermaid
 graph TD
@@ -46,10 +46,10 @@ graph TD
 
 | Repository                            | Visibility | Purpose                                    |
 | ------------------------------------- | ---------- | ------------------------------------------ |
-| `rizonesoft/impossible-os`            | Public     | Kernel, bootloader, desktop, drivers, apps |
-| `rizonesoft/impossible-os-bootloader` | Public     | Superseded pre-release stopgap -- retire post-acceptance (see Secure Boot note) |
+| `farfadet46/farfaos-64`            | Public     | Kernel, bootloader, desktop, drivers, apps |
+| `farfadet46/farfaos-64-bootloader` | Public     | Superseded pre-release stopgap -- retire post-acceptance (see Secure Boot note) |
 
-> **Secure Boot release plan (decided 2026-06-16).** At public release, the shim-review / Microsoft 3rd-party UEFI CA submission uses the **main source** (`rizonesoft/impossible-os`, which builds `BOOTX64.EFI` from `src/boot/uefi/`), NOT a separate bootloader repo. `rizonesoft/impossible-os-bootloader` was only ever a pre-release stopgap; it is not part of the future signing path. Retire it once the release main-source submission is accepted. Do not delete it while any upstream `rhboot/shim-review` submission referencing it is still open. The local `bootloader` git remote was removed 2026-06-16 (nothing syncs to it; the `BOOTLOADER_REPO_TOKEN` secret is orphaned with no consumer).
+> **Secure Boot release plan (decided 2026-06-16).** At public release, the shim-review / Microsoft 3rd-party UEFI CA submission uses the **main source** (`farfadet46/farfaos-64`, which builds `BOOTX64.EFI` from `src/boot/uefi/`), NOT a separate bootloader repo. `farfadet46/farfaos-64-bootloader` was only ever a pre-release stopgap; it is not part of the future signing path. Retire it once the release main-source submission is accepted. Do not delete it while any upstream `rhboot/shim-review` submission referencing it is still open. The local `bootloader` git remote was removed 2026-06-16 (nothing syncs to it; the `BOOTLOADER_REPO_TOKEN` secret is orphaned with no consumer).
 
 ---
 
@@ -101,7 +101,7 @@ Vulnerability reporting policy:
 
 | Item               | Detail                                                  |
 | ------------------ | ------------------------------------------------------- |
-| Contact            | `derick@rizonetech.com` (not public issues)             |
+| Contact            | `the project maintainers on GitHub` (not public issues)             |
 | Response timeline  | 48h acknowledge → 7d assess → 14–30d fix                |
 | Threat categories  | Bootloader bypass, privilege escalation, memory corrupt |
 | MOK key compromise | 6-step revoke/re-sign/release procedure                 |
@@ -111,7 +111,7 @@ Vulnerability reporting policy:
 
 ### CODE_OF_CONDUCT.md
 
-Contributor Covenant v2.1. Contact: `derick@rizonetech.com`.
+Contributor Covenant v2.1. Contact: `the project maintainers on GitHub`.
 
 ### LICENSE
 
@@ -144,7 +144,7 @@ graph LR
 | `BUILD_BRANCH`  | `git rev-parse --abbrev-ref HEAD` | `main`    |
 
 > [!NOTE]
-> CalVer was chosen over SemVer because Impossible OS is in rapid development with no stable API to version against. Can migrate to SemVer when releases become meaningful.
+> CalVer was chosen over SemVer because FarfaOS 64 is in rapid development with no stable API to version against. Can migrate to SemVer when releases become meaningful.
 
 ### Git Tag Conventions
 
@@ -342,7 +342,7 @@ Located in `.github/ISSUE_TEMPLATE/`:
 
 ### GitHub Project Board
 
-"Impossible OS Development" -- GitHub Projects v2.
+"FarfaOS 64 Development" -- GitHub Projects v2.
 
 | Column      | Purpose                       |
 | ----------- | ----------------------------- |
@@ -412,7 +412,7 @@ The landing page, the design mockups and the documentation site, generated by `s
 | Releases   | `docs-release.yml` on a `v*` tag: freeze that release's docs, then redeploy      |
 | Link check | `linkcheck.yml` every Monday: external links in `docs/` and `gh-pages/`          |
 | Trigger    | Every push to `main`, full history (the docs freshness table needs it)           |
-| URL        | `https://impossibleos.co/` (custom domain, HTTPS enforced)                       |
+| URL        | `https://github.com/farfadet46/farfaos-64/` (custom domain, HTTPS enforced)                       |
 | Facts      | `project.json`: owner, URLs, release date, PayPal `donate_url`, About box        |
 
 ---
@@ -434,8 +434,8 @@ The landing page, the design mockups and the documentation site, generated by `s
 | `.github/ISSUE_TEMPLATE/hardware-report.yml` | Hardware compat report        |
 | `.github/ISSUE_TEMPLATE/config.yml`          | Issue template config         |
 | `.github/labeler.yml`                        | PR auto-label definitions     |
-| `.github/workflows/build.yml`                | CI build + smoke test         |
-| `.github/workflows/release.yml`              | Disk image release on tag     |
+| `.github/workflows/farfa-ci.yml`                | CI build + smoke test         |
+| `.github/workflows/farfa-release.yml`              | Disk image release on tag     |
 | `.github/workflows/stale.yml`                | Stale issue cleanup           |
 | `.github/workflows/labeler.yml`              | PR auto-labeler               |
 | `.github/workflows/pages.yml`                | GitHub Pages deploy + verify  |
@@ -467,7 +467,7 @@ The landing page, the design mockups and the documentation site, generated by `s
 
 ## OS Comparison
 
-| Feature                      | 🐧 Linux Kernel (GitHub) | 🌊 SerenityOS          | 🚀 Impossible OS                         |
+| Feature                      | 🐧 Linux Kernel (GitHub) | 🌊 SerenityOS          | 🚀 FarfaOS 64                         |
 | ---------------------------- | ----------------------- | --------------------- | --------------------------------------- |
 | Professional README          | ✅ Extensive             | ✅ Screenshots + GIF   | ✅ Badges + feature table + architecture |
 | Badges (build, version, LOC) | ⚠️ Minimal              | ✅ Build badge         | ✅ 6 badges including LOC auto-tracking  |
@@ -490,7 +490,7 @@ The landing page, the design mockups and the documentation site, generated by `s
 
 ## References
 
-- Repository: [rizonesoft/impossible-os](https://github.com/rizonesoft/impossible-os)
+- Repository: [farfadet46/farfaos-64](https://github.com/farfadet46/farfaos-64)
 - CI config: `.github/workflows/`
 - Templates: `.github/ISSUE_TEMPLATE/`
 - Related: [Development Tooling](development-tooling.md)

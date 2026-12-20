@@ -51,7 +51,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 splits Bluetooth between kernel drivers (`BTHUSB.sys`, `bthport.sys`, `hidbth.sys`) and the user-mode `bthserv` service. Linux keeps HCI, L2CAP and RFCOMM in the kernel and the rest in the BlueZ daemon `bluetoothd`, driven by `bluetoothctl`. Impossible OS plans the whole stack in the kernel with no daemon, plus a `btctl` command, and has no Bluetooth support today.
+Windows 11 splits Bluetooth between kernel drivers (`BTHUSB.sys`, `bthport.sys`, `hidbth.sys`) and the user-mode `bthserv` service. Linux keeps HCI, L2CAP and RFCOMM in the kernel and the rest in the BlueZ daemon `bluetoothd`, driven by `bluetoothctl`. FarfaOS 64 plans the whole stack in the kernel with no daemon, plus a `btctl` command, and has no Bluetooth support today.
 
 ## See also
 

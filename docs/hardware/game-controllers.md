@@ -59,7 +59,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 handles gamepads through HIDClass with XInput and Windows.Gaming.Input on top, and ships the `joy.cpl` tester. Linux parses them in the HID and input layers into evdev devices, with force feedback through `ff-memless`, and tests them with `evtest` and `jstest`. Impossible OS plans a dedicated controller class plus a unified live tester, and ignores gamepads today.
+Windows 11 handles gamepads through HIDClass with XInput and Windows.Gaming.Input on top, and ships the `joy.cpl` tester. Linux parses them in the HID and input layers into evdev devices, with force feedback through `ff-memless`, and tests them with `evtest` and `jstest`. FarfaOS 64 plans a dedicated controller class plus a unified live tester, and ignores gamepads today.
 
 ## See also
 

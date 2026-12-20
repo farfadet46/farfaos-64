@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Every task carries a private, sorted array of `"NAME=VALUE"` UTF-8 strings (`task->environ`) plus an argument vector (`task->argv`), the kernel-side storage and API a Win32 process needs for `PATH`, `%VAR%` expansion, and `argv`/`argc` delivery. Unlike Windows, where `GetEnvironmentVariable` resolves entirely in user-mode ntdll over a PEB-resident block, Impossible OS keeps the authoritative copy in the kernel and exposes it through two `Nt*` syscalls; user-mode callers are meant to reach it through Win32 `kernel32` and ntdll `Rtl*Environment*` wrappers, neither of which exists yet (see below).
+Every task carries a private, sorted array of `"NAME=VALUE"` UTF-8 strings (`task->environ`) plus an argument vector (`task->argv`), the kernel-side storage and API a Win32 process needs for `PATH`, `%VAR%` expansion, and `argv`/`argc` delivery. Unlike Windows, where `GetEnvironmentVariable` resolves entirely in user-mode ntdll over a PEB-resident block, FarfaOS 64 keeps the authoritative copy in the kernel and exposes it through two `Nt*` syscalls; user-mode callers are meant to reach it through Win32 `kernel32` and ntdll `Rtl*Environment*` wrappers, neither of which exists yet (see below).
 
 ## How does it work?
 
@@ -54,7 +54,7 @@ The suite lives in [`test_env.c`](../../src/kernel/test/test_env.c) under `TEST_
 
 ## How does it compare with Windows 11 and Linux?
 
-The kernel-side storage model matches both operating systems in shape: a per-process environment block, `%VAR%`/`$VAR` expansion, `argv` delivered to `main`, and a sorted, size-limited block matching Windows' `CreateProcess` contract more closely than Linux's unsorted `ARG_MAX`-bounded one. Where Impossible OS currently falls short of both is the user-visible surface: Windows and Linux processes can call `getenv()`/`GetEnvironmentVariable` and a shell can run `SET`/`export`; here, only kernel-resident code and the two `Nt*` syscalls can read or write an environment, because the `kernel32` wrappers, the ntdll export rows and the shell's `SET` support are unbuilt. The architecture itself diverges from Windows by design: Windows resolves environment access in user-mode ntdll over a PEB-resident block with no syscall, while Impossible OS keeps the authoritative store in the kernel and treats the Rtl layer as a compatibility bridge over two syscalls.
+The kernel-side storage model matches both operating systems in shape: a per-process environment block, `%VAR%`/`$VAR` expansion, `argv` delivered to `main`, and a sorted, size-limited block matching Windows' `CreateProcess` contract more closely than Linux's unsorted `ARG_MAX`-bounded one. Where FarfaOS 64 currently falls short of both is the user-visible surface: Windows and Linux processes can call `getenv()`/`GetEnvironmentVariable` and a shell can run `SET`/`export`; here, only kernel-resident code and the two `Nt*` syscalls can read or write an environment, because the `kernel32` wrappers, the ntdll export rows and the shell's `SET` support are unbuilt. The architecture itself diverges from Windows by design: Windows resolves environment access in user-mode ntdll over a PEB-resident block with no syscall, while FarfaOS 64 keeps the authoritative store in the kernel and treats the Rtl layer as a compatibility bridge over two syscalls.
 
 ## See also
 

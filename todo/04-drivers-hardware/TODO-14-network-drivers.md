@@ -8,7 +8,7 @@ title: "TODO-14 -- Network Drivers"
 
 # TODO-14 -- Network Drivers
 
-> **Goal:** Expand the Impossible OS wired NIC roster beyond the working RTL8139 by delivering Intel e1000, VirtIO-net, RTL8169/8111, Intel igc (2.5 GbE), and RTL8125 (2.5 GbE) as loadable `.kmod` modules, add a WiFi 802.11 MAC-layer stub plus Intel iwlwifi and Realtek rtw89 device stubs, and maintain a complete license-tracking record for all ported files.
+> **Goal:** Expand the FarfaOS 64 wired NIC roster beyond the working RTL8139 by delivering Intel e1000, VirtIO-net, RTL8169/8111, Intel igc (2.5 GbE), and RTL8125 (2.5 GbE) as loadable `.kmod` modules, add a WiFi 802.11 MAC-layer stub plus Intel iwlwifi and Realtek rtw89 device stubs, and maintain a complete license-tracking record for all ported files.
 
 > [!IMPORTANT]
 > **Already complete:** RTL8139 built-in driver (`src/kernel/drivers/rtl8139.c`) -- functional, uses port I/O, hands received frames to `net_rx()` in `src/kernel/net/ethernet.c` (via `sys_wq`); `ethernet.c` calls `rtl8139_send()` / `rtl8139_get_mac()` by name, so no NIC driver table exists yet (see §2). The kernel module loader from `04-drivers-hardware/TODO-05-kernel-module-system.md` is a prerequisite for all loadable-module sections below. WiFi stubs (§8–§10) are **P4 stretch** -- placeholder infrastructure only; no firmware or WPA supplicant implementation is expected here.
@@ -45,7 +45,7 @@ title: "TODO-14 -- Network Drivers"
 | 💎  |   9   | §9 Intel iwlwifi stub (P4 stretch)              | §8                                  |  [ ]   |
 | 💎  |  10   | §10 Realtek rtw89 stub (P4 stretch)             | §8                                  |  [ ]   |
 
-> All rows are 💎 parity: Windows 11 ships inbox drivers for all listed NICs; Linux ships them in `drivers/net/ethernet/`. The differentiator is delivery as proper `.kmod` files loaded by the Impossible OS module system, proving end-to-end loadable-module infrastructure with real network hardware.
+> All rows are 💎 parity: Windows 11 ships inbox drivers for all listed NICs; Linux ships them in `drivers/net/ethernet/`. The differentiator is delivery as proper `.kmod` files loaded by the FarfaOS 64 module system, proving end-to-end loadable-module infrastructure with real network hardware.
 
 ---
 
@@ -228,7 +228,7 @@ Register an rtw89 PCI device stub against the WiFi MAC layer. Clean-room. Covers
 ## OS Comparison
 
 
-| ⭐  | Feature                                       | 🪟 Win11                                          | 🐧 Linux                                                            | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                                       | 🪟 Win11                                          | 🐧 Linux                                                            | 🚀 FarfaOS 64                                                      |
 | --- | --------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Intel e1000 / e1000e wired NIC                | ✅ `e1000e.sys` inbox NDIS driver                 | ✅ `drivers/net/ethernet/intel/e1000/`                              | ⬜ §2 -- loadable `.kmod`, VirtualBox default NIC,                    |
 | 💎  | VirtIO-net paravirtual NIC                    | ✅ `netkvm.sys` (Red Hat VirtIO drivers           | ✅ `drivers/net/virtio_net.c`; widely used in QEMU/KVM              | ⬜ §3 -- loadable `.kmod`, reuses VirtIO transport                    |
@@ -240,7 +240,7 @@ Register an rtw89 PCI device stub against the WiFi MAC layer. Clean-room. Covers
 | 💎  | Realtek Wi-Fi 6                               | ✅ `rtwlane6.sys` inbox driver                    | ✅ `drivers/net/wireless/realtek/rtw89/`; open firmware + GPL       | ⬜ §10 -- PCI detection stub (P4); full                               |
 | ⭐  | License tracking                              | ❌ Closed-source; no per-driver attribution table | ⚠️ `LICENSES/` directory exists; no per-file                        | ⬜ §1 -- `NOTICES.md` table with file, upstream,                      |
 
-> **After §1–10:** Impossible OS covers five wired NIC families spanning the three most common PC environments (VirtualBox, QEMU, bare metal) and a WiFi stub infrastructure that positions the OS for future AX200/rtw89 support. The `NOTICE.md` per-file attribution table (§1, `⭐`) is Impossible OS's strongest open-source governance commitment -- more granular than Linux's `LICENSES/` directory and filling the gap entirely absent from Windows.
+> **After §1–10:** FarfaOS 64 covers five wired NIC families spanning the three most common PC environments (VirtualBox, QEMU, bare metal) and a WiFi stub infrastructure that positions the OS for future AX200/rtw89 support. The `NOTICE.md` per-file attribution table (§1, `⭐`) is FarfaOS 64's strongest open-source governance commitment -- more granular than Linux's `LICENSES/` directory and filling the gap entirely absent from Windows.
 
 ## Verification
 

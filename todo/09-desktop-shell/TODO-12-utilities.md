@@ -8,7 +8,7 @@ title: "TODO-12 -- Task Manager, Device Manager & Core Utilities"
 
 # TODO-12 -- Task Manager, Device Manager & Core Utilities
 
-> **Goal:** Deliver the process manager, hardware inspector, and the full suite of small core apps (Calculator, Image Viewer, Screenshot region select, Archive Manager, Calendar, System Info) plus shell command expansion -- everything that completes Impossible OS as a self-sufficient desktop OS.
+> **Goal:** Deliver the process manager, hardware inspector, and the full suite of small core apps (Calculator, Image Viewer, Screenshot region select, Archive Manager, Calendar, System Info) plus shell command expansion -- everything that completes FarfaOS 64 as a self-sufficient desktop OS.
 
 > [!IMPORTANT]
 > **Already exists**: `struct task { pid, state, name, parent_pid, num_threads }` + `task_get_by_pid()` + `SYS_GETPROCS=10` in `task.h/syscall.h`. `pci_scan()` + `struct pci_device { vendor_id, device_id, ... }` + `pci_find_device()` in `pci.h` -- but no `pci_get_all_devices()` accessor. `image_load/scale/save_bmp()` in `image.h`. `kmath_sqrt/pow/fabs/floor` in `kmath.h` -- but no `kmath_sin/cos/tan/log`. `pmm_get_total_frames()`, `cpuid_get()->brand`, `acpi_get_cpu_count()`. `zip_create/extract/list()` (TODO-04 §6 forward dep). `CTRL_TREEVIEW` (08-graphics-ui/TODO-06 §2) / `CTRL_TABSTRIP` (08-graphics-ui/TODO-05 §6) forward deps. `search_query_scoped()` (TODO-05). `context_menu_show()` (D08 T09 §1). **Missing**: `cpu_ticks` field in `struct task` (add for CPU%); `sched_get_task_list(out, max)` helper; `pci_get_all_devices(out, max)` helper; `blkdev_get_stats()` / `net_get_stats()` for performance charts; `kmath_sin/cos/tan/log` for scientific calculator. **New functions needed in §1**: add `uint64_t cpu_ticks` to `struct task`; add `sched_get_task_list(proc_info_t *out, int max)`. Complete sections in order: shell commands → calculator → image viewer → screenshot → archive manager → calendar → task manager → device manager → system info.
@@ -184,7 +184,7 @@ Ctrl+Shift+Esc hotkey. Two tabs: **Processes** (Name/CPU%/RAM/PID/Status, End Ta
 ## OS Comparison
 
 
-| ⭐  | Feature           | 🪟 Win11                                                                 | 🐧 Linux                                                      | 🚀 Impossible OS                                                           |
+| ⭐  | Feature           | 🪟 Win11                                                                 | 🐧 Linux                                                      | 🚀 FarfaOS 64                                                           |
 | --- | ----------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | 💎  | Task Manager      | ✅ Task Manager: CPU/memory/disk/network charts; Details                 | ✅ `gnome-system-monitor`; `htop`; `ps`; `top`; process       | ⬜ §1 -- `cpu_ticks` in task_t; rolling 60-s                               |
 | 💎  | Device Manager    | ✅ Device Manager: full PnP tree;                                        | ✅ `lspci`, `lshw`; GNOME `gnome-device-manager`; `hwinfo`;   | ⬜ §2 -- `pci_get_all_devices()`; `CTRL_TREEVIEW` categories; ✅⚠❌ driver |
@@ -196,7 +196,7 @@ Ctrl+Shift+Esc hotkey. Two tabs: **Processes** (Name/CPU%/RAM/PID/Status, End Ta
 | 💎  | Calendar          | ✅ Calendar app; Outlook integration; Exchange                           | ✅ GNOME Calendar; KOrganizer; iCal format;                   | ⬜ §6 -- Registry-backed events; Zeller formula; taskbar                   |
 | 💎  | System Info       | ✅ `msinfo32.exe`: comprehensive; WMI queries; network                   | ✅ `inxi`; `lshw`; `neofetch`; no single                      | ⬜ §9 -- `msinfo32.cpl` 3-tab display; `pci_get_all_devices()`; export     |
 
-> **After §1–§9:** Impossible OS is self-sufficient -- every essential utility exists. The `⭐` differentiators: the screenshot region select runs entirely in the kernel compositor layer (single dim overlay + rubber-band capture, no GPU delegation); and Task Manager CPU% is computed from `cpu_ticks` incremented directly in the PIT interrupt handler (lowest overhead possible, no sampling daemon).
+> **After §1–§9:** FarfaOS 64 is self-sufficient -- every essential utility exists. The `⭐` differentiators: the screenshot region select runs entirely in the kernel compositor layer (single dim overlay + rubber-band capture, no GPU delegation); and Task Manager CPU% is computed from `cpu_ticks` incremented directly in the PIT interrupt handler (lowest overhead possible, no sampling daemon).
 
 ## Verification
 

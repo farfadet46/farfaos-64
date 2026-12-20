@@ -61,7 +61,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 Notepad shows the line ending and encoding in its status bar, has find and replace, and now has tabs. On Linux, gedit and Kate build on GTK and KDE text components with the same basics and much more. The Impossible OS plan is a small native editor whose status bar and save path treat line endings as a first-class property of the file. It does not exist yet.
+Windows 11 Notepad shows the line ending and encoding in its status bar, has find and replace, and now has tabs. On Linux, gedit and Kate build on GTK and KDE text components with the same basics and much more. The FarfaOS 64 plan is a small native editor whose status bar and save path treat line endings as a first-class property of the file. It does not exist yet.
 
 ## See also
 

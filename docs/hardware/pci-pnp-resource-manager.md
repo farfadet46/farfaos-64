@@ -3,7 +3,7 @@
 
 ## What is it?
 
-PCI is the bus almost every device sits on, and the resource manager is what decides which memory windows, I/O ports and interrupts each device gets, then binds the right driver to it. Impossible OS can read and write PCI configuration space safely, list the devices at boot and move a device between power states. It has no device tree, no bridge or BAR allocator, no central interrupt routing and no driver binding yet: each driver searches the bus for its own hardware. None of this roadmap's ten sections is complete.
+PCI is the bus almost every device sits on, and the resource manager is what decides which memory windows, I/O ports and interrupts each device gets, then binds the right driver to it. FarfaOS 64 can read and write PCI configuration space safely, list the devices at boot and move a device between power states. It has no device tree, no bridge or BAR allocator, no central interrupt routing and no driver binding yet: each driver searches the bus for its own hardware. None of this roadmap's ten sections is complete.
 
 ## How does it work?
 
@@ -63,7 +63,7 @@ bash scripts/test.sh SUITE=boot
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 builds a device tree in the PnP Manager, assigns resources through its arbiters and reports conflicts as Device Manager problem codes. Linux does the same in its driver core and PCI core, with `pciehp` for hot-plug and conflicts reported in `dmesg` and sysfs. Impossible OS has safe configuration access and power transitions but no tree, allocator or binding. The roadmap's addition is a single resource conflict report that names both claimants.
+Windows 11 builds a device tree in the PnP Manager, assigns resources through its arbiters and reports conflicts as Device Manager problem codes. Linux does the same in its driver core and PCI core, with `pciehp` for hot-plug and conflicts reported in `dmesg` and sysfs. FarfaOS 64 has safe configuration access and power transitions but no tree, allocator or binding. The roadmap's addition is a single resource conflict report that names both claimants.
 
 ## See also
 

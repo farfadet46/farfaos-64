@@ -38,7 +38,7 @@ Before adding a comctl32 export, find its row, confirm the native control it wra
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships comctl32 version 6 with visual styles, activated through an application manifest, alongside the older version 5. Linux programs use GTK or Qt widget sets instead, and Wine reimplements comctl32 for Windows programs. The Impossible OS plan maps common controls onto its own `CTRL_*` widgets rather than a second control implementation.
+Windows 11 ships comctl32 version 6 with visual styles, activated through an application manifest, alongside the older version 5. Linux programs use GTK or Qt widget sets instead, and Wine reimplements comctl32 for Windows programs. The FarfaOS 64 plan maps common controls onto its own `CTRL_*` widgets rather than a second control implementation.
 
 ## See also
 

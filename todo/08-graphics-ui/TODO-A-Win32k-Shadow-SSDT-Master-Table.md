@@ -760,7 +760,7 @@ title: "Win32k Shadow SSDT Master Table"
 | 0x12F3 | NtGdiDdDDIGetProcessSchedulingPriority | §26 | T12 / T08-gfx | [ ]  |
 | 0x12F4 | NtGdiDdDDISetProcessSchedulingPriority | §26 | T12 / T08-gfx | [ ]  |
 
-**0x1300–0x135F: Impossible OS Exclusive Graphics Extensions**
+**0x1300–0x135F: FarfaOS 64 Exclusive Graphics Extensions**
 
 | Index  | Function                       | §   | Owner | Done |
 | ------ | ------------------------------ | --- | ----- | ---- |
@@ -1456,7 +1456,7 @@ title: "Win32k Shadow SSDT Master Table"
 | 0x15A1 | NtUserSetSystemMenu2                       | §10 | T12   | [ ]  |
 | 0x15A2 | NtUserSetThreadDesktop2                    | §25 | T12   | [ ]  |
 
-> **Total: 1300 shadow SSDT entries** across 29 functional ranges -- full Windows 11 win32k.sys parity plus 55 Impossible OS exclusive graphics extensions. All entries initially return `STATUS_NOT_IMPLEMENTED` until their owning section is implemented.
+> **Total: 1300 shadow SSDT entries** across 29 functional ranges -- full Windows 11 win32k.sys parity plus 55 FarfaOS 64 exclusive graphics extensions. All entries initially return `STATUS_NOT_IMPLEMENTED` until their owning section is implemented.
 
 **Test checkpoint:** `syscall_dispatch(0x1FFF)` (or first out-of-table shadow index) returns `STATUS_NOT_IMPLEMENTED`, not crash. `syscall_dispatch(0x1000)` reaches the Win32k handler registered for `NtGdiCreateCompatibleDC` once `TODO-12` §1 is wired. Serial: `"win32k: shadow SSDT registered, 1300 services"` during init when the table is fully populated.
 

@@ -64,7 +64,7 @@ The [Kernel Module System](../hardware/kernel-modules.md) roadmap (`04-drivers-h
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows loads drivers as PE `.sys` files and resolves them against the `ntoskrnl.exe` export table; it has no ELF path at all. Linux loads `.ko` files, which are `ET_REL` objects relocated by `arch/x86/kernel/module.c`, resolves them against `EXPORT_SYMBOL` and `kallsyms`, and manages them with `lsmod`, `insmod` and `modprobe`. The Impossible OS plan follows the Linux module model for native modules while the kernel image itself stays ELF permanently; PE drivers are a separate loader in the module system roadmap.
+Windows loads drivers as PE `.sys` files and resolves them against the `ntoskrnl.exe` export table; it has no ELF path at all. Linux loads `.ko` files, which are `ET_REL` objects relocated by `arch/x86/kernel/module.c`, resolves them against `EXPORT_SYMBOL` and `kallsyms`, and manages them with `lsmod`, `insmod` and `modprobe`. The FarfaOS 64 plan follows the Linux module model for native modules while the kernel image itself stays ELF permanently; PE drivers are a separate loader in the module system roadmap.
 
 ## See also
 

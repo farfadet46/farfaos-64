@@ -66,7 +66,7 @@ Two design points are settled in the roadmap as of 2026-09-30. The host tool rea
 
 ## How does it compare with Windows 11 and Linux?
 
-On Windows, WinDbg resolves addresses against PDB symbols and `!analyze -v` decodes the bug check. On Linux, `addr2line`, `scripts/faddr2line` and `scripts/decode_stacktrace.sh` in the kernel tree turn an oops into file and line. Impossible OS already symbolises frames inside the kernel at crash time, which Linux does only with `CONFIG_KALLSYMS`; the planned tool adds source context, error-code decoding and region mapping in a single command.
+On Windows, WinDbg resolves addresses against PDB symbols and `!analyze -v` decodes the bug check. On Linux, `addr2line`, `scripts/faddr2line` and `scripts/decode_stacktrace.sh` in the kernel tree turn an oops into file and line. FarfaOS 64 already symbolises frames inside the kernel at crash time, which Linux does only with `CONFIG_KALLSYMS`; the planned tool adds source context, error-code decoding and region mapping in a single command.
 
 ## See also
 

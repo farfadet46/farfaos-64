@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The audio roadmap plans sound output for Impossible OS: a small audio device interface, drivers for AC97, Intel High Definition Audio (HDA), VirtIO Sound and USB Audio Class 1.0, switching between devices when headphones or a USB headset are plugged in, and conversion of every driver into a loadable module. Nothing in it has shipped. The system has no audio support today, so this page describes the plan.
+The audio roadmap plans sound output for FarfaOS 64: a small audio device interface, drivers for AC97, Intel High Definition Audio (HDA), VirtIO Sound and USB Audio Class 1.0, switching between devices when headphones or a USB headset are plugged in, and conversion of every driver into a loadable module. Nothing in it has shipped. The system has no audio support today, so this page describes the plan.
 
 ## How will it work?
 
@@ -46,7 +46,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 drives HD Audio with `HDAudBus.sys` and `hdaudio.sys` under the WaveRT port driver, USB Audio 1.0 with `usbaudio.sys` (an AVStream driver) and USB Audio 2.0 with `usbaudio2.sys` (WaveRT); the audio engine behind WASAPI does the mixing in user mode. Linux uses ALSA drivers such as `snd_hda_intel`, `snd_intel8x0` and `snd_usb_audio`, with PipeWire or PulseAudio mixing in user space. Impossible OS plans the same split, a thin kernel pass-through with mixing in the desktop, and has no audio today.
+Windows 11 drives HD Audio with `HDAudBus.sys` and `hdaudio.sys` under the WaveRT port driver, USB Audio 1.0 with `usbaudio.sys` (an AVStream driver) and USB Audio 2.0 with `usbaudio2.sys` (WaveRT); the audio engine behind WASAPI does the mixing in user mode. Linux uses ALSA drivers such as `snd_hda_intel`, `snd_intel8x0` and `snd_usb_audio`, with PipeWire or PulseAudio mixing in user space. FarfaOS 64 plans the same split, a thin kernel pass-through with mixing in the desktop, and has no audio today.
 
 ## See also
 

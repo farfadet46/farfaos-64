@@ -51,7 +51,7 @@ Type in the Command Prompt after boot. Arrow keys recall shell history and Alt+F
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 tracks left and right modifiers per thread, delivers `WM_KEYDOWN` to the focused window, moves focus with Tab through dialog controls and registers global shortcuts with `RegisterHotKey`. Wayland compositors deliver keys to the focused surface with full modifier state, and X11 programs grab global keys with `XGrabKey`. Impossible OS now ships unified modifier tracking and focus-aware `struct key_event` / `input_dispatch()` routing; Tab navigation and the general hotkey registration table remain to build in sections 3 and 4.
+Windows 11 tracks left and right modifiers per thread, delivers `WM_KEYDOWN` to the focused window, moves focus with Tab through dialog controls and registers global shortcuts with `RegisterHotKey`. Wayland compositors deliver keys to the focused surface with full modifier state, and X11 programs grab global keys with `XGrabKey`. FarfaOS 64 now ships unified modifier tracking and focus-aware `struct key_event` / `input_dispatch()` routing; Tab navigation and the general hotkey registration table remain to build in sections 3 and 4.
 
 ## See also
 

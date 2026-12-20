@@ -287,7 +287,7 @@ If any handover validation fails, transparently fall back to the proven halt/res
 
 ## OS Comparison
 
-| ⭐  | Feature             | 🪟 Win11         | 🐧 Linux        | 🚀 Impossible OS                  |
+| ⭐  | Feature             | 🪟 Win11         | 🐧 Linux        | 🚀 FarfaOS 64                  |
 | --- | ------------------- | ---------------- | --------------- | --------------------------------- |
 | ⭐  | Pre-boot USB driver | ✅ winload.efi   | ❌ Post-boot    | 🔄 §1-§2 DMA only                 |
 | ⭐  | Zero-delay handover | ✅ Seamless      | ❌ Halt/reset   | 🔄 §5 partial (500ms+enum remain) |

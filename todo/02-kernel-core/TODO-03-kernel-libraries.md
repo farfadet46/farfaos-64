@@ -81,7 +81,7 @@ title: "TODO-03 -- Kernel Embedded Libraries"
 | 💎  |  10   | SHA-3 / SHAKE (Keccak) hash family                   | §1         |  [x]   |
 
 > 💎 = parity work: matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work: Impossible OS is superior or first.
+> ⭐ = exclusive work: FarfaOS 64 is superior or first.
 
 ---
 
@@ -430,7 +430,7 @@ SHA-3 (FIPS 202, Keccak) is a both-platform baseline the §5 Monocypher set (Bla
 
 ## OS Comparison
 
-| ⭐  | Feature                                                         | 🪟 Win11                    | 🐧 Linux                        | 🚀 Impossible OS                                           |
+| ⭐  | Feature                                                         | 🪟 Win11                    | 🐧 Linux                        | 🚀 FarfaOS 64                                           |
 | --- | --------------------------------------------------------------- | --------------------------- | ------------------------------- | ---------------------------------------------------------- |
 | 💎  | snprintf safe                                                   | ✅ Rtl safe                 | ✅ vsprintf                     | ✅ §1 libc                                                 |
 | 💎  | Core string ops                                                 | ✅ Rtl mem                  | ✅ string.c                     | ✅ §1 libc                                                 |

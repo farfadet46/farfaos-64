@@ -55,7 +55,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 includes `ftp.exe` and, since Windows 10, `curl`; it has no inbox `wget`, and users install FileZilla for a graphical FTP client. Wi-Fi is handled by WLAN AutoConfig. Linux distributions ship `wget` and `curl`, offer `ftp` or `lftp` and FileZilla, and manage Wi-Fi with NetworkManager and `wpa_supplicant`. The Impossible OS plan puts `ftp`, `wget` and `curl` in the base shell with one shared progress display, and adds its own dual-pane client. It does not exist yet.
+Windows 11 includes `ftp.exe` and, since Windows 10, `curl`; it has no inbox `wget`, and users install FileZilla for a graphical FTP client. Wi-Fi is handled by WLAN AutoConfig. Linux distributions ship `wget` and `curl`, offer `ftp` or `lftp` and FileZilla, and manage Wi-Fi with NetworkManager and `wpa_supplicant`. The FarfaOS 64 plan puts `ftp`, `wget` and `curl` in the base shell with one shared progress display, and adds its own dual-pane client. It does not exist yet.
 
 ## See also
 

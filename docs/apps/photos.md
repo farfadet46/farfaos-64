@@ -64,7 +64,7 @@ WebP and TIFF are not decodable: stb_image has no decoder for either, so those f
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 Photos handles viewing, folders, slideshows, EXIF details and basic edits, with extra codecs for formats such as HEIC. On Linux, Eye of GNOME, Gwenview and feh cover viewing and slideshows, with editing mostly left to other apps. The Impossible OS plan keeps viewing, slideshow, EXIF and light editing in one inbox app, decoding with the same code that draws the wallpaper. It does not exist yet.
+Windows 11 Photos handles viewing, folders, slideshows, EXIF details and basic edits, with extra codecs for formats such as HEIC. On Linux, Eye of GNOME, Gwenview and feh cover viewing and slideshows, with editing mostly left to other apps. The FarfaOS 64 plan keeps viewing, slideshow, EXIF and light editing in one inbox app, decoding with the same code that draws the wallpaper. It does not exist yet.
 
 ## See also
 

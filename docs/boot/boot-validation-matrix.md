@@ -69,7 +69,7 @@ For the separate smoke gate, `bash scripts/test-smoke-matrix.sh` prints one line
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 hardware certification runs through the Windows Hardware Lab Kit, a closed test suite vendors run against published requirements, including reliability testing. Linux has no single equivalent: each distribution runs its own CI, and the Firmware Test Suite (FWTS) checks ACPI and UEFI tables separately. Impossible OS has an open, roadmap-mapped matrix and a repeat-boot flake gate, but without the remaining suites and the release gate it does not yet certify a build end to end.
+Windows 11 hardware certification runs through the Windows Hardware Lab Kit, a closed test suite vendors run against published requirements, including reliability testing. Linux has no single equivalent: each distribution runs its own CI, and the Firmware Test Suite (FWTS) checks ACPI and UEFI tables separately. FarfaOS 64 has an open, roadmap-mapped matrix and a repeat-boot flake gate, but without the remaining suites and the release gate it does not yet certify a build end to end.
 
 ## See also
 

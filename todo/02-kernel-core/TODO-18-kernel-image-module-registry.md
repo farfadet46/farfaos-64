@@ -201,7 +201,7 @@ title: "TODO-18 -- Kernel Image & Module Registry"
   - BLOCKED: payload of the event above.
 - [/] Payload carries a copied SNAPSHOT of `KIMAGE_ENTRY.full_path` + stable identity fields, never a live-recomputed path -- avoids the Windows `FullImageName` stale-buffer class of bug.
   - BLOCKED: payload of the event above.
-- [/] Define the Impossible OS ordered sequence explicitly (process-create notify, then image-load notify, then user entrypoint) as our own contract -- Windows does not guarantee cross-callback ordering portably.
+- [/] Define the FarfaOS 64 ordered sequence explicitly (process-create notify, then image-load notify, then user entrypoint) as our own contract -- Windows does not guarantee cross-callback ordering portably.
   - BLOCKED: contract for the event above; nothing produces process-create notify yet.
 - [/] Ensure callbacks run after registry insertion but before user entrypoint for user images; specify callback IRQL, reentrancy, and unregister-drain rules.
   - BLOCKED: needs §2's insertion point.
@@ -283,7 +283,7 @@ title: "TODO-18 -- Kernel Image & Module Registry"
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                       | 🐧 Linux                   | 🚀 Impossible OS                     |
+| ⭐  | Feature                    | 🪟 Win11                       | 🐧 Linux                   | 🚀 FarfaOS 64                     |
 | --- | -------------------------- | ------------------------------ | -------------------------- | ------------------------------------ |
 | 💎  | Loaded-image registry      | ✅ PsLoadedModuleList          | ✅ /proc/modules + vmap    | 🔄 §1-§2 KIMAGE_ENTRY registries     |
 | 💎  | Address-to-image lookup    | ✅ KLDR range tables           | ✅ __module_address        | 🔄 §3 interval index + per-CPU cache |

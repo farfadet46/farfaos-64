@@ -246,7 +246,7 @@ void hw_dump_write_file(void)
     buf = (char *)kmalloc(max_sz);
     if (!buf) return;
 
-    pos = hw_line(buf, pos, max_sz, "Impossible OS -- Hardware Inventory");
+    pos = hw_line(buf, pos, max_sz, "FarfaOS 64 -- Hardware Inventory");
     pos = hw_line(buf, pos, max_sz, "===================================");
 
     /* CPU */

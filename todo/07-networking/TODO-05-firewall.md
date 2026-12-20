@@ -59,7 +59,7 @@ Define `struct fw_rule`. Implement the 64-rule ordered table with first-match-wi
 **Files:** `src/kernel/net/firewall.c` (new), `include/kernel/net/firewall.h` (new)
 
 > [!NOTE]
-> This is `[Opus]` -- the firewall engine is a novel security-critical component with no prior implementation in Impossible OS. The rule match logic must be correct for all edge cases: zero-prefix (`0.0.0.0/0` or `::/0`) matches any address; `port_min == port_max == 0` means any port; protocol `FW_PROTO_ANY=0` matches all protocols; direction `FW_DIR_BOTH` matches inbound and outbound. `fw_check()` is called on every received and sent packet -- it must be O(64) worst case and branch-predictor-friendly (no malloc, no locks held across I/O). Guard the rule table with a spinlock held only during reads (rule scan) and writes (add/remove); the spinlock must not be held during logging. IPv4 address matching: `(pkt_ip & mask) == (rule_ip & mask)` where `mask = ~0u << (32 - prefix_len)`. IPv6 matching: byte-level prefix compare up to `prefix_len / 8` full bytes + partial byte mask for non-octet-aligned prefixes.
+> This is `[Opus]` -- the firewall engine is a novel security-critical component with no prior implementation in FarfaOS 64. The rule match logic must be correct for all edge cases: zero-prefix (`0.0.0.0/0` or `::/0`) matches any address; `port_min == port_max == 0` means any port; protocol `FW_PROTO_ANY=0` matches all protocols; direction `FW_DIR_BOTH` matches inbound and outbound. `fw_check()` is called on every received and sent packet -- it must be O(64) worst case and branch-predictor-friendly (no malloc, no locks held across I/O). Guard the rule table with a spinlock held only during reads (rule scan) and writes (add/remove); the spinlock must not be held during logging. IPv4 address matching: `(pkt_ip & mask) == (rule_ip & mask)` where `mask = ~0u << (32 - prefix_len)`. IPv6 matching: byte-level prefix compare up to `prefix_len / 8` full bytes + partial byte mask for non-octet-aligned prefixes.
 
 - [ ] `fw_action_t { FW_ALLOW=0, FW_BLOCK=1 }` and `fw_proto_t { FW_PROTO_ANY=0, FW_PROTO_TCP=6, FW_PROTO_UDP=17, FW_PROTO_ICMP=1, FW_PROTO_ICMPV6=58 }` in `firewall.h`
 - [ ] `fw_dir_t { FW_DIR_IN=0, FW_DIR_OUT=1, FW_DIR_BOTH=2 }` in `firewall.h`
@@ -225,7 +225,7 @@ Atomic `u64 hits` per `fw_rule_t` entry, incremented on each rule match in `fw_c
 ## OS Comparison
 
 
-| ⭐  | Feature                                                 | 🪟 Win11                                                 | 🐧 Linux                                                                | 🚀 Impossible OS                                            |
+| ⭐  | Feature                                                 | 🪟 Win11                                                 | 🐧 Linux                                                                | 🚀 FarfaOS 64                                            |
 | --- | ------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
 | 💎  | Packet filter engine                                    | ✅ Windows Firewall (`mpssvc`); thousands of             | ✅ `nftables`/`iptables` in kernel; arbitrary rule                      | ⬜ §1 -- 64-rule compact table; O(64) linear                |
 | 💎  | Stateful CT integration                                 | ✅ WFP stateful inspection; SYN-flood protection         | ✅ `conntrack` module; `nftables ct state                               | ⬜ §3 -- CT 4-tuple lookup (reversed) before                |
@@ -237,7 +237,7 @@ Atomic `u64 hits` per `fw_rule_t` entry, incremented on each rule match in `fw_c
 | 💎  | `firewall.cpl` applet                                   | ✅ Windows Defender Firewall GUI in                      | ✅ `gufw` (userspace); `firewall-config` for firewalld                  | ⬜ §8 -- kernel-native desktop applet; 100-entry block      |
 | ⭐  | Per-rule atomic hit counters + `/sys/firewall` VFS file | ✅ Per-rule packet/byte counters in WFP;                 | ✅ `nftables` per-rule `counter packets bytes`;                         | ⬜ §9 -- `⭐` atomic `u64` per rule                         |
 
-> **After §1–§9:** Impossible OS has a kernel-native stateful firewall matching Windows Firewall and Linux `nftables` in coverage. The atomic per-rule hit counters exposed via `/sys/firewall` (`⭐`) provide real-time observability without any userspace tool dependency. The `firewall.cpl` applet gives GUI management from day one, and Registry persistence means all rules survive reboots using the same Win32 API that system administrators already know.
+> **After §1–§9:** FarfaOS 64 has a kernel-native stateful firewall matching Windows Firewall and Linux `nftables` in coverage. The atomic per-rule hit counters exposed via `/sys/firewall` (`⭐`) provide real-time observability without any userspace tool dependency. The `firewall.cpl` applet gives GUI management from day one, and Registry persistence means all rules survive reboots using the same Win32 API that system administrators already know.
 
 ## Verification
 

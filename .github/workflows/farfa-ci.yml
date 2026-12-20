@@ -1,9 +1,9 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# FarfaOS 64 — CI rapide (fork farfadet46/impossible-os)
+# FarfaOS 64 — CI rapide (fork farfadet46/farfaos-64)
 #
-# Remplace l'ancien workflows/build.yml upstream, qui etait couple a toute
-# l'infrastructure Rizonetech (image CI poussee dans leur namespace GHCR,
-# pack IA « overnight », drift du site impossibleos.co, timeout de 60 min).
+# Remplace l'ancien workflows/farfa-ci.yml upstream, qui etait couple a toute
+# l'infrastructure FarfaOS (image CI poussee dans leur namespace GHCR,
+# pack IA « overnight », drift du site github.com/farfadet46/farfaos-64, timeout de 60 min).
 # Ici, volontairement simple et sans dependance aux secrets upstream :
 #
 #   1. le lint de style du projet (scripts/lint.sh, quelques secondes) ;
@@ -15,7 +15,7 @@
 # en local ; ils sont en revanche executes par farfa-release.yml avant une
 # publication.
 #
-# Toolchain : on reutilise l'image CI *publique* d'Impossible OS, epinglee par
+# Toolchain : on reutilise l'image CI *publique* d'FarfaOS 64, epinglee par
 # digest (la meme que celle de l'ancien build.yml). Pour un toolchain 100 %
 # local, voir « bash scripts/setup.sh » dans le README.
 #
@@ -24,7 +24,7 @@
 # (pousse dans ghcr.io/rizonesoft/*, sans droits ici), release.yml (remplace
 # par farfa-release.yml ; il publiant aussi les demos hebdomadaires upstream),
 # pages.yml / docs-release.yml / site-live.yml / repo-metadata.yml /
-# linkcheck.yml (site impossibleos.co et metadonnees du repo upstream),
+# linkcheck.yml (site github.com/farfadet46/farfaos-64 et metadonnees du repo upstream),
 # todo-graph.yml et visual-regression.yml (outillage amont, couteux en
 # minutes CI). Seuls labeler.yml et stale.yml sont conserves tels quels.
 # ──────────────────────────────────────────────────────────────────────────────

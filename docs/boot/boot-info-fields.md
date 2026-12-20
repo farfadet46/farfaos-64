@@ -91,7 +91,7 @@ See **Legacy / Multiboot2-only** block below for the full retain/deprecate break
 
 | Field | Producer | First valid | Consumer | Lifetime | Owning roadmap | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| `config` (see nested table below) | bootx64 (parses `\EFI\ImpossibleOS\boot.conf`) | P0 | boot init, test runner, splash, debug paths | runtime | boot-entry-store-menu-policy | Size + offsets pinned at compile time; `config_found` gates fallbacks. |
+| `config` (see nested table below) | bootx64 (parses `\EFI\FarfaOS 64\boot.conf`) | P0 | boot init, test runner, splash, debug paths | runtime | boot-entry-store-menu-policy | Size + offsets pinned at compile time; `config_found` gates fallbacks. |
 
 ### UEFI Configuration Table
 
@@ -152,7 +152,7 @@ See **Legacy / Multiboot2-only** block below for the full retain/deprecate break
 
 | Field | Producer | First valid | Consumer | Lifetime | Owning roadmap | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| `last_boot_error` | bootx64 (reads `ImpossibleOS-LastBootError` NVRAM var) | P0 | boot recovery UX | runtime | bootloader-error-recovery | `0` = last boot OK; otherwise panic/error code consumed by QR/BSOD path. |
+| `last_boot_error` | bootx64 (reads `FarfaOS 64-LastBootError` NVRAM var) | P0 | boot recovery UX | runtime | bootloader-error-recovery | `0` = last boot OK; otherwise panic/error code consumed by QR/BSOD path. |
 
 ### Boot device identity
 
@@ -418,7 +418,7 @@ Result of the boot-entry policy ladder (boot-entry policy feature, owning TODO `
 
 ## Policy audit surface (v20)
 
-Surface for the per-decision boot policy audit trail (boot-entry audit feature, owning TODO `01-boot-platform/TODO-07`). The bootloader reads the `ImpossibleOS-BootSticky` UEFI variable (single 256-byte record, exceptional-only -- per-boot history goes to `X:\Boot\history.jsonl`) and surfaces the relevant bits here. The kernel's `boot_audit_publish()` consumes this block plus the v19 selection block to compose one JSONL line per boot, then acks consumed triggers via `uefi_var_set` post-publish. Bootloader is read-only on the sticky var.
+Surface for the per-decision boot policy audit trail (boot-entry audit feature, owning TODO `01-boot-platform/TODO-07`). The bootloader reads the `FarfaOS 64-BootSticky` UEFI variable (single 256-byte record, exceptional-only -- per-boot history goes to `X:\Boot\history.jsonl`) and surfaces the relevant bits here. The kernel's `boot_audit_publish()` consumes this block plus the v19 selection block to compose one JSONL line per boot, then acks consumed triggers via `uefi_var_set` post-publish. Bootloader is read-only on the sticky var.
 
 | Field | Producer | Phase | Consumer | Lifetime | Owning TODO | Notes |
 | --- | --- | --- | --- | --- | --- | --- |

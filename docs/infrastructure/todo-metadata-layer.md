@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-06-todo-metadata-layer.md sources=scripts/todo-graph/build.py,scripts/todo-graph/validate.py,scripts/todo-graph/query.py,scripts/todo-graph/mcp_server.py,scripts/todo-graph/build-and-validate.sh,.github/workflows/todo-graph.yml reviewed=2026-11-13T23:50 order=7 -->
+<!-- docs: covers=todo/00-infrastructure/TODO-06-todo-metadata-layer.md sources=scripts/todo-graph/build.py,scripts/todo-graph/validate.py,scripts/todo-graph/query.py,scripts/todo-graph/mcp_server.py,scripts/todo-graph/build-and-validate.sh reviewed=2026-11-13T23:50 order=7 -->
 # TODO Metadata Layer and Graph
 
 ## What is it?
@@ -43,7 +43,7 @@ Dependencies are tracked at two levels. File-level `depends_on` frontmatter is s
 | `make todo-graph-render-mermaid` | Regenerate the published graph page |
 | `make todo-graph-mcp` | Run the MCP server in the foreground |
 
-The CI gate is [`todo-graph.yml`](../../.github/workflows/todo-graph.yml), which rebuilds and validates on every push that touches `todo/`.
+The CI gate is `todo-graph.yml`, which rebuilds and validates on every push that touches `todo/`.
 
 ## How do I use it?
 

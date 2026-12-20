@@ -3,24 +3,24 @@ schema_version: 1
 id: office
 domain: 11-apps
 status: active
-title: "TODO-16 -- Rizonesoft Office"
+title: "TODO-16 -- FarfaOS Office"
 ---
 
-# TODO-16 -- Rizonesoft Office
+# TODO-16 -- FarfaOS Office
 
-> **Goal:** Bundle Rizonesoft Office (`github.com/rizonesoft/Office`, public) as a permanent app of Impossible OS. Office runs as an Impossible SDK program: it is built from imported source with the pinned SDK toolchain, calls the operating system only through the functions listed in the SDK's `abi/tiers.json`, and has no backend of its own on this OS. Impossible OS imports its source at a pinned commit, builds it, and compares each executable it built with the hash the Office release recorded for it.
+> **Goal:** Bundle FarfaOS Office (`github.com/farfadet46/Office`, public) as a permanent app of FarfaOS 64. Office runs as an Impossible SDK program: it is built from imported source with the pinned SDK toolchain, calls the operating system only through the functions listed in the SDK's `abi/tiers.json`, and has no backend of its own on this OS. FarfaOS 64 imports its source at a pinned commit, builds it, and compares each executable it built with the hash the Office release recorded for it.
 
 > [!IMPORTANT]
-> **Current state:** Measured 2026-11-27. Nothing in this file is built, and Office has no code yet: its tech stack record plans C++23 with its own toolkit. Under the approved design (`impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md`), Office's toolkit is built on Impossible SDK from its first line, with `sdk.json` and `app.json` in its first program. Impossible OS user mode has a C library and no C++ runtime (the SDK's `cxx` part arrives through `11-apps/TODO-15-imported-programs.md` §22). So §1 and §2 are ours now, §3 waits for Office's first program, and §4 and §5 follow.
+> **Current state:** Measured 2026-11-27. Nothing in this file is built, and Office has no code yet: its tech stack record plans C++23 with its own toolkit. Under the approved design (`impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md`), Office's toolkit is built on Impossible SDK from its first line, with `sdk.json` and `app.json` in its first program. FarfaOS 64 user mode has a C library and no C++ runtime (the SDK's `cxx` part arrives through `11-apps/TODO-15-imported-programs.md` §22). So §1 and §2 are ours now, §3 waits for Office's first program, and §4 and §5 follow.
 
 > [!NOTE]
-> **Owner direction, 2026-11-22:** Office is a permanent part of Impossible OS, like Recto, Inkeys and Isotone. Each is made to work on Windows first, then Impossible OS is made compatible with it. **Owner decisions, 2026-11-27:** one shared seam, built into Impossible SDK; no double work, so Impossible OS builds no per-app backend and no drawing library, text engine, control set or C++ runtime for Office. **Approach decision (this file):** Office runs as an Impossible SDK program built from imported source with the pinned SDK toolchain; it gets no Impossible OS backend (Recto's §12 seam model of `11-apps/TODO-05-pdf-viewer.md` is not used here), and its build is reproducible, so what this repository builds is the executable the release shipped. Why: every call Office makes is a listed SDK call, and each listed call is already a roadmap section here (`10-platform-services/TODO-13-program-needs.md`, with the GPU tier at §7 and §8). Reversal cost: medium; a backend would add a section between §3 and §4. **Vendor verdict:** Office's licence is read from its `LICENSE` at the pinned commit by §1 and recorded before anything is copied.
+> **Owner direction, 2026-11-22:** Office is a permanent part of FarfaOS 64, like Recto, Inkeys and Isotone. Each is made to work on Windows first, then FarfaOS 64 is made compatible with it. **Owner decisions, 2026-11-27:** one shared seam, built into Impossible SDK; no double work, so FarfaOS 64 builds no per-app backend and no drawing library, text engine, control set or C++ runtime for Office. **Approach decision (this file):** Office runs as an Impossible SDK program built from imported source with the pinned SDK toolchain; it gets no FarfaOS 64 backend (Recto's §12 seam model of `11-apps/TODO-05-pdf-viewer.md` is not used here), and its build is reproducible, so what this repository builds is the executable the release shipped. Why: every call Office makes is a listed SDK call, and each listed call is already a roadmap section here (`10-platform-services/TODO-13-program-needs.md`, with the GPU tier at §7 and §8). Reversal cost: medium; a backend would add a section between §3 and §4. **Vendor verdict:** Office's licence is read from its `LICENSE` at the pinned commit by §1 and recorded before anything is copied.
 
 ---
 
 ## Inputs
 
-- `github.com/rizonesoft/Office` -- the source, its `sdk.json`, `app.json`, tech stack record and release record -- imported by §1
+- `github.com/farfadet46/Office` -- the source, its `sdk.json`, `app.json`, tech stack record and release record -- imported by §1
 - `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` -- the approved design: the boundary rules, the `cxx` part, the GPU tier and who builds what
 - -> XREF: `11-apps/TODO-15-imported-programs.md §1,§2,§22,§23` -- the SDK import, its parts, the `cxx` part here and the reproducible build check this file's §3 uses; one copy of each, never repeated in this file
 - -> XREF: `10-platform-services/TODO-13-program-needs.md §1,§2,§3` -- the Windows functions of tiers 0 to 2 that a CPU screen calls (§4)
@@ -34,7 +34,7 @@ title: "TODO-16 -- Rizonesoft Office"
 
 ## Outcome
 
-`C:\Program Files\Rizonesoft Office\` starts from the Start menu and runs the Office programs of the pinned commit, built here with the SDK toolchain from Office's own source. The SDK's check refuses a build that calls anything not on the list, and the hash of each executable equals the one the Office release recorded. A newer Office arrives by re-importing a pinned commit and passing §5.
+`C:\Program Files\FarfaOS Office\` starts from the Start menu and runs the Office programs of the pinned commit, built here with the SDK toolchain from Office's own source. The SDK's check refuses a build that calls anything not on the list, and the hash of each executable equals the one the Office release recorded. A newer Office arrives by re-importing a pinned commit and passing §5.
 
 ---
 
@@ -45,7 +45,7 @@ title: "TODO-16 -- Rizonesoft Office"
 | 1    | Office Source Import and Provenance | ⭐    | --                                |
 | 2    | Office Boundary Check on Import     | ⭐    | §1, D11 T15 §1                    |
 | 3    | Office Build with the SDK Toolchain | 💎    | §2, D11 T15 §2,§22,§23            |
-| 4    | Office App on Impossible OS         | 💎    | §3, D10 T13 §1,§2,§3, D03 T06 §16 |
+| 4    | Office App on FarfaOS 64         | 💎    | §3, D10 T13 §1,§2,§3, D03 T06 §16 |
 | 5    | Office Conformance and Performance  | ⭐    | §4                                |
 
 ---
@@ -106,20 +106,20 @@ Office is built from the imported tree with the pinned SDK toolchain (`toolchain
 
 **Test checkpoint:** `bash scripts/build.sh` ends with `=== BUILD OK ===`; the log prints `office: <exe> hash matches the release` for each executable; changing one byte of an imported source file makes the hash comparison fail.
 
-## 4. Office App on Impossible OS
+## 4. Office App on FarfaOS 64
 
 > **Spawned-by:** root
 
 **Needs:** third-party
 
-**Design:** n/a -- Office draws its own interface with its own toolkit; Impossible OS supplies the window, input and files it runs on
+**Design:** n/a -- Office draws its own interface with its own toolkit; FarfaOS 64 supplies the window, input and files it runs on
 
-- [ ] Ship Office in the image at `C:\Program Files\Rizonesoft Office\` with a Start menu entry for each program
+- [ ] Ship Office in the image at `C:\Program Files\FarfaOS Office\` with a Start menu entry for each program
 - [ ] Each program opens its window, draws its first screen and takes mouse and keyboard input
 - [ ] Open, edit, save and reopen a document, with the save atomic (a simulated power cut leaves the original intact)
 - [ ] Threaded work runs only after per-thread vector state is in place: `03-memory-concurrency/TODO-06-scheduler-enhancement.md` §16 is done and its SSE2 isolation test passes
 - [ ] A fault inside an Office program ends that program only and is logged with its module and offset
-- [ ] Commit: `"apps: Office runs on Impossible OS"`
+- [ ] Commit: `"apps: Office runs on FarfaOS 64"`
 
 **Test checkpoint:** the serial log contains `office: started` for each program and `office: document saved` after a scripted save; the desktop stays responsive throughout. Test on: QEMU TCG and KVM at 1 and 2 CPUs, QEMU WHPX.
 
@@ -140,13 +140,13 @@ Office is built from the imported tree with the pinned SDK toolchain (`toolchain
 
 ## OS Comparison
 
-| ⭐  | Feature                                | 🪟 Win11                 | 🐧 Linux                   | 🚀 Impossible OS |
+| ⭐  | Feature                                | 🪟 Win11                 | 🐧 Linux                   | 🚀 FarfaOS 64 |
 | --- | -------------------------------------- | ------------------------ | -------------------------- | ---------------- |
 | 💎  | Office suite bundled in the image      | ❌ Store or subscription | ⚠️ LibreOffice, per distro | ⬜ Planned -- §4 |
 | ⭐  | Same source and hash on Windows and OS | ❌ Separate builds       | ❌ Per distro build        | ⬜ Planned -- §3 |
 | ⭐  | Bundled app measured by CI             | ❌ No                    | ❌ No                      | ⬜ Planned -- §5 |
 
-> **After §1-§2:** Office's source is in the tree and every call it makes is checked against the list. **After §3-§4:** Impossible OS ships Office built from the same source and toolchain as the Windows release. **After §5:** every Office update and every OS change is measured against the same session.
+> **After §1-§2:** Office's source is in the tree and every call it makes is checked against the list. **After §3-§4:** FarfaOS 64 ships Office built from the same source and toolchain as the Windows release. **After §5:** every Office update and every OS change is measured against the same session.
 
 ---
 
@@ -154,8 +154,8 @@ Office is built from the imported tree with the pinned SDK toolchain (`toolchain
 
 > Office's own tests at the pinned commit are the unit tests: they run on Windows first and inside the OS. No kernel test category is needed.
 
-- [ ] Office's automated test suite at the pinned commit builds and passes on Impossible OS under the user-mode test launcher
-- [ ] Commit: `"test: Office suites on Impossible OS"`
+- [ ] Office's automated test suite at the pinned commit builds and passes on FarfaOS 64 under the user-mode test launcher
+- [ ] Commit: `"test: Office suites on FarfaOS 64"`
 
 ## Verification
 

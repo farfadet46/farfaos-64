@@ -53,7 +53,7 @@ The desktop icon roadmap also plans a `.lnk` format and file-type icons ([Deskto
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 resolves a file through `HKCR` and `ShellExecuteEx`, ships default associations, offers Open With and "Always use", uses binary Shell Link `.lnk` files, and has sound schemes and a Fonts page in Settings. Linux desktops use the XDG MIME database (`xdg-open`, `mimeapps.list`), `.desktop` launcher files, freedesktop sound themes and GNOME or KDE font viewers. Impossible OS has only file-type icons today. The plan copies the Windows Registry layout so Windows tools find what they expect, and chooses a human-editable shortcut format instead of the binary one.
+Windows 11 resolves a file through `HKCR` and `ShellExecuteEx`, ships default associations, offers Open With and "Always use", uses binary Shell Link `.lnk` files, and has sound schemes and a Fonts page in Settings. Linux desktops use the XDG MIME database (`xdg-open`, `mimeapps.list`), `.desktop` launcher files, freedesktop sound themes and GNOME or KDE font viewers. FarfaOS 64 has only file-type icons today. The plan copies the Windows Registry layout so Windows tools find what they expect, and chooses a human-editable shortcut format instead of the binary one.
 
 ## See also
 

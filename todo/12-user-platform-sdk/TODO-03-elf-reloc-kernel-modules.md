@@ -73,7 +73,7 @@ title: "TODO-03 -- ELF Relocations & Kernel Module System"
 ## 1. ELF Relocation Engine
 
 > Novel architecture: applies CPU-specific `R_X86_64_*` relocation types against
-> live kernel address space. No prior Impossible OS relocation engine exists.
+> live kernel address space. No prior FarfaOS 64 relocation engine exists.
 
 **Source file:** `src/kernel/elf_reloc.c`; extend `include/kernel/elf.h`
 
@@ -207,7 +207,7 @@ title: "TODO-03 -- ELF Relocations & Kernel Module System"
 
 ## 4. Kernel Symbol Export (`EXPORT_SYMBOL`)
 
-> Novel linker-script + macro infrastructure. No prior Impossible OS `__ksymtab` exists.
+> Novel linker-script + macro infrastructure. No prior FarfaOS 64 `__ksymtab` exists.
 
 **Header:** `include/kernel/export.h`; linker script: `scripts/linker-kernel.ld`
 
@@ -274,7 +274,7 @@ title: "TODO-03 -- ELF Relocations & Kernel Module System"
 
 ## 6. GOT / PLT Lazy Binding
 
-> Novel lazy-binding PLT trampoline patching GOT entries. No prior Impossible OS precedent.
+> Novel lazy-binding PLT trampoline patching GOT entries. No prior FarfaOS 64 precedent.
 
 **Source file:** `src/kernel/elf_plt.c`
 
@@ -341,7 +341,7 @@ title: "TODO-03 -- ELF Relocations & Kernel Module System"
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                | 🐧 Linux                               | 🚀 Impossible OS                                           |
+| ⭐  | Feature                                            | 🪟 Win11                                | 🐧 Linux                               | 🚀 FarfaOS 64                                           |
 | --- | -------------------------------------------------- | --------------------------------------- | -------------------------------------- | ---------------------------------------------------------- |
 | 💎  | ELF `R_X86_64_*` relocation engine                 | ❌ PE/COFF only in ntoskrnl             | ✅ `arch/x86/kernel/module.c`          | ⬜ §1 -- `elf_apply_rela/rel` for all 9 reloc              |
 | ⭐  | `.kmod` ELF relocatable kernel modules             | ✅ Windows drivers (PE `.sys`)          | ✅ Linux `ko` (ELF `ET_REL`)           | ⬜ §2 -- §3; ELF format + `kmod_load/unload`               |
@@ -351,7 +351,7 @@ title: "TODO-03 -- ELF Relocations & Kernel Module System"
 | ⭐  | Module hot-swap without reboot                     | ✅ Partial (driver update via WU,       | ✅ `rmmod`+`insmod` (limited)          | ⬜ §7 -- (Stretch) -- ; `kmod_reload` with                 |
 | 💎  | `lsmod`/`insmod`/`rmmod`/`modprobe` shell commands | ✅ `sc.exe` / `devcon.exe` (PE drivers) | ✅ `lsmod`/`insmod`/`rmmod`/`modprobe` | ⬜ §8 -- full command suite with dependency                |
 
-Impossible OS kernel modules use **ELF `ET_REL` format** (the same format the Linux kernel uses for `.ko` files), giving access to the entire LLVM/Clang toolchain for driver development, while the native user-mode binary format remains PE for Win32 compatibility. The `EXPORT_SYMBOL` + `__ksymtab` model explicitly bounds the attack surface: a malicious module cannot call arbitrary kernel addresses -- only the kernel's published symbol table.
+FarfaOS 64 kernel modules use **ELF `ET_REL` format** (the same format the Linux kernel uses for `.ko` files), giving access to the entire LLVM/Clang toolchain for driver development, while the native user-mode binary format remains PE for Win32 compatibility. The `EXPORT_SYMBOL` + `__ksymtab` model explicitly bounds the attack surface: a malicious module cannot call arbitrary kernel addresses -- only the kernel's published symbol table.
 
 ---
 

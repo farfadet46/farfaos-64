@@ -44,7 +44,7 @@ bash scripts/test.sh SUITE=except   # exception dispatch and kernel SEH suites
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows ships WinDbg over KD on serial, network (KDNET) and USB, with breakpoints, register and memory access and a module list; Linux offers the same through kgdb (a GDB remote stub) and the kdb shell. Impossible OS has neither today. It has already matched one structural piece of Windows: the kernel exception dispatcher gives a debugger first-chance and second-chance notification exactly where NT's `KiDebugRoutine` sits, so the stub has a defined place to plug in. The roadmap targets WinDbg's wire protocol rather than GDB's.
+Windows ships WinDbg over KD on serial, network (KDNET) and USB, with breakpoints, register and memory access and a module list; Linux offers the same through kgdb (a GDB remote stub) and the kdb shell. FarfaOS 64 has neither today. It has already matched one structural piece of Windows: the kernel exception dispatcher gives a debugger first-chance and second-chance notification exactly where NT's `KiDebugRoutine` sits, so the stub has a defined place to plug in. The roadmap targets WinDbg's wire protocol rather than GDB's.
 
 ## See also
 

@@ -60,7 +60,7 @@ On a booted system, the `[Phase0] CPU security` line shows the live SMEP and SMA
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 enables SMEP and SMAP, uses the IOMMU for Kernel DMA Protection, exposes the TPM through `tpm.sys` and TBS, and runs CET on x64 with HVCI and Measured Boot. Linux does the same with `intel_iommu`, `/dev/tpm0`, CET from 6.6 and IMA extending PCR 10. Impossible OS has a comparable random generator, TPM transport and Secure Boot reporting, but none of the memory-protection features are active yet. The roadmap marks CET and kernel self-measurement as the areas it intends to lead on.
+Windows 11 enables SMEP and SMAP, uses the IOMMU for Kernel DMA Protection, exposes the TPM through `tpm.sys` and TBS, and runs CET on x64 with HVCI and Measured Boot. Linux does the same with `intel_iommu`, `/dev/tpm0`, CET from 6.6 and IMA extending PCR 10. FarfaOS 64 has a comparable random generator, TPM transport and Secure Boot reporting, but none of the memory-protection features are active yet. The roadmap marks CET and kernel self-measurement as the areas it intends to lead on.
 
 ## See also
 

@@ -1,6 +1,6 @@
 # EIF -- Executable Impossible Format
 
-> **Version 1.0** -- Impossible OS native binary format.
+> **Version 1.0** -- FarfaOS 64 native binary format.
 > Designed for minimal parsing overhead, integer-only import resolution,
 > and mandatory code signing support. Target: < 10 us load time for a 64 KB binary.
 
@@ -62,7 +62,7 @@
 | `0x04` | 2 | `version` | Format version (1 = this spec) |
 | `0x06` | 2 | `arch` | Target architecture: `1` = x86_64, `2` = AArch64 |
 | `0x08` | 4 | `flags` | Bitfield (see below) |
-| `0x0C` | 4 | `api_version` | Minimum Impossible OS API version required |
+| `0x0C` | 4 | `api_version` | Minimum FarfaOS 64 API version required |
 | `0x10` | 8 | `entry_point` | Virtual address of entry point (relative to load_base) |
 | `0x18` | 8 | `load_base` | Preferred load base address (0 = position-independent) |
 | `0x20` | 4 | `segment_count` | Number of segments in segment table |

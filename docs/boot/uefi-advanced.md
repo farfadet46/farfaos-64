@@ -9,7 +9,7 @@ Four pieces ship: multi-OS chainload, the read-only firmware update advisor, sta
 
 ## How does it work?
 
-**Multi-OS chainload.** Before `ExitBootServices()`, `chainload_detect()` scans the other volumes for well-known foreign bootloader files, recording up to eight. `chainload_synthesize()` adds each as a chainload entry in the boot menu, after the Impossible OS default. Choosing one runs `chainload_exec()`, which loads and starts the target through firmware. Secure Boot verifies the target as usual; a Secure Boot refusal is logged and boot falls back to Impossible OS.
+**Multi-OS chainload.** Before `ExitBootServices()`, `chainload_detect()` scans the other volumes for well-known foreign bootloader files, recording up to eight. `chainload_synthesize()` adds each as a chainload entry in the boot menu, after the FarfaOS 64 default. Choosing one runs `chainload_exec()`, which loads and starts the target through firmware. Secure Boot verifies the target as usual; a Secure Boot refusal is logged and boot falls back to FarfaOS 64.
 
 **Firmware update advisor.** `firmware_advisor_init()` reads the ESRT (through the `uefi_config.h` API) and an offline metadata cache at `X:\Diag\lvfs-metadata.json`, joins them by firmware class GUID, and classifies each component as up to date, update available or unknown (`fa_classify()`). Results go to the Registry under `HKLM\SOFTWARE\Impossible\FirmwareAdvisor\` and to `X:\Diag\firmware-advisor.json` (`fa_publish_json()`). The advisor never calls `UpdateCapsule()`, never sets the `OsIndications` capsule bit and never stages a capsule; `firmware_capsule_refused.c` pins that refusal with a compile-time assertion and linker symbols.
 
@@ -48,7 +48,7 @@ At the `C:\>` prompt:
 sysinfo firmware-updates
 ```
 
-On QEMU with OVMF, which reports no ESRT entries, this prints `No firmware components reported by ESRT (firmware does not advertise updatable resources).` Every run ends with `Apply via the vendor's BIOS update tool; Impossible OS does not write firmware.`
+On QEMU with OVMF, which reports no ESRT entries, this prints `No firmware components reported by ESRT (firmware does not advertise updatable resources).` Every run ends with `Apply via the vendor's BIOS update tool; FarfaOS 64 does not write firmware.`
 
 ## What is not implemented yet?
 
@@ -59,7 +59,7 @@ On QEMU with OVMF, which reports no ESRT entries, this prints `No firmware compo
 
 ## How does it compare with Windows 11 and Linux?
 
-The roadmap rates chainload discovery ahead: Windows Boot Manager and GRUB list other systems through separate configuration (BCD entries, os-prober), while Impossible OS detects them itself at boot. The firmware advisor is deliberately narrower than Windows Update and fwupd, which both apply firmware; Impossible OS only reports and points the operator at the vendor's tool, because a failed firmware write can make a machine unbootable. Static W^X, multi-GPU GOP and the SMBIOS tables are at parity. Secure Boot enforcement and DBX freshness exist on both other systems (Windows lockdown and silent DBX updates; Linux kernel lockdown, fwupd and dbxtool) and are missing here.
+The roadmap rates chainload discovery ahead: Windows Boot Manager and GRUB list other systems through separate configuration (BCD entries, os-prober), while FarfaOS 64 detects them itself at boot. The firmware advisor is deliberately narrower than Windows Update and fwupd, which both apply firmware; FarfaOS 64 only reports and points the operator at the vendor's tool, because a failed firmware write can make a machine unbootable. Static W^X, multi-GPU GOP and the SMBIOS tables are at parity. Secure Boot enforcement and DBX freshness exist on both other systems (Windows lockdown and silent DBX updates; Linux kernel lockdown, fwupd and dbxtool) and are missing here.
 
 ## See also
 

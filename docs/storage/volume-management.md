@@ -68,7 +68,7 @@ There is no command to list, mount or unmount volumes yet. The VFS suites in [`t
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11's mount manager (`mountmgr.sys`) assigns and remembers letters, mounts hot-plugged disks and offers Safely Remove Hardware; Linux mounts through `udev`, `udisks2` and `/etc/fstab`, with `mount` and `umount` commands. Impossible OS mounts what is present at boot by fixed rules and has no hot-plug mount, removal or remembered letters yet.
+Windows 11's mount manager (`mountmgr.sys`) assigns and remembers letters, mounts hot-plugged disks and offers Safely Remove Hardware; Linux mounts through `udev`, `udisks2` and `/etc/fstab`, with `mount` and `umount` commands. FarfaOS 64 mounts what is present at boot by fixed rules and has no hot-plug mount, removal or remembered letters yet.
 
 ## See also
 

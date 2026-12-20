@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap is the engine half of the Impossible OS web browser: the page loader, HTML parser and DOM tree, layout, images, CSS, a JavaScript placeholder, tabs as data, bookmarks, downloads, and security features such as the TLS padlock, mixed-content blocking and a cookie jar. The window, toolbar and tab strip the user sees belong to a separate apps roadmap, [Web Browser app](../../todo/11-apps/TODO-01-web-browser.md). No browser code exists yet, and nothing can be fetched until the HTTP and TLS stack exists. All ten sections are unstarted.
+This roadmap is the engine half of the FarfaOS 64 web browser: the page loader, HTML parser and DOM tree, layout, images, CSS, a JavaScript placeholder, tabs as data, bookmarks, downloads, and security features such as the TLS padlock, mixed-content blocking and a cookie jar. The window, toolbar and tab strip the user sees belong to a separate apps roadmap, [Web Browser app](../../todo/11-apps/TODO-01-web-browser.md). No browser code exists yet, and nothing can be fetched until the HTTP and TLS stack exists. All ten sections are unstarted.
 
 ## How does it work?
 

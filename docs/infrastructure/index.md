@@ -16,7 +16,7 @@ One page per infrastructure roadmap file, each following the [page contract](../
 | [TODO Metadata Layer and Graph](todo-metadata-layer.md)       | Roadmap frontmatter, derived cache, queries, MCP server               |
 | [LSP to MCP Bridge](lsp-mcp-bridge.md)                        | Language servers as read-only MCP tools for AI agents                 |
 | [Automation Hardening](automation-hardening.md)               | Commit and review gates, hook audits, Codex policy                    |
-| [Repository Ownership and Transfers](repository-transfer.md)  | Where the repository lives, transfer runbooks, owner-reference checks |
+| Repository Ownership and Transfers  | Where the repository lives, transfer runbooks, owner-reference checks |
 
 ## Reference Documents
 

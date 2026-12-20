@@ -62,7 +62,7 @@ Programs cannot use it yet. `bash scripts/test.sh SUITE=desktop` runs the tree's
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 exposes UI Automation providers and events (with MSAA underneath), ships Narrator and the Inspect tool, and handles composition through IMM32 and the Text Services Framework. Linux desktops use AT-SPI for roles, states and events, Orca as the screen reader, and IBus or Fcitx for input methods. Impossible OS plans one shared provider model for both the native desktop and Win32 programs, and already has the skeleton of a WCAG sweep in its test suite; once the provider exists and the rule checks are written, accessibility regressions will fail the build.
+Windows 11 exposes UI Automation providers and events (with MSAA underneath), ships Narrator and the Inspect tool, and handles composition through IMM32 and the Text Services Framework. Linux desktops use AT-SPI for roles, states and events, Orca as the screen reader, and IBus or Fcitx for input methods. FarfaOS 64 plans one shared provider model for both the native desktop and Win32 programs, and already has the skeleton of a WCAG sweep in its test suite; once the provider exists and the rule checks are written, accessibility regressions will fail the build.
 
 ## See also
 

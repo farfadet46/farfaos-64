@@ -52,7 +52,7 @@ title: "TODO-12 -- Apple Filesystems: APFS & HFS+ (Read-Only)"
 | ⭐  |  11   | §11 HFS+ file read + Extents Overflow B-tree -- inline extents, overflow lookup         | §10 (Catalog record gives inline extents + CNID for overflow lookup) |  [ ]   |
 | ⭐  |  12   | §12 VFS registration -- `apfs_probe`, `hfsplus_probe`, read-only mount, volume metadata | §1–§11 complete                                                      |  [ ]   |
 
-> All rows are `⭐` exclusive -- neither Windows 11 nor any non-Apple, non-Linux OS reads APFS or HFS+ natively. Linux reads HFS+ via `hfsplus.ko` but has no upstream APFS driver (only the third-party `apfs-fuse` in userspace). Impossible OS will deliver native in-kernel APFS read alongside HFS+ read in a single driver pair.
+> All rows are `⭐` exclusive -- neither Windows 11 nor any non-Apple, non-Linux OS reads APFS or HFS+ natively. Linux reads HFS+ via `hfsplus.ko` but has no upstream APFS driver (only the third-party `apfs-fuse` in userspace). FarfaOS 64 will deliver native in-kernel APFS read alongside HFS+ read in a single driver pair.
 
 ---
 
@@ -265,7 +265,7 @@ Register both drivers with `vfs_probe()`. Probe APFS then HFS+ for Apple-partiti
 ## OS Comparison
 
 
-| ⭐  | Feature                                                         | 🪟 Win11                                   | 🐧 Linux                                             | 🚀 Impossible OS                                                  |
+| ⭐  | Feature                                                         | 🪟 Win11                                   | 🐧 Linux                                             | 🚀 FarfaOS 64                                                  |
 | --- | --------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------- |
 | ⭐  | APFS container superblock + Fletcher-64 + checkpoint resolution | ❌ No native support (requires third-party | ❌ No upstream kernel driver; `apfs-fuse`            | ⬜ §1 -- native in-kernel; Fletcher-64 verify; checkpoint         |
 | ⭐  | APFS object map B-tree                                          | ❌ N/A                                     | ❌ `apfs-fuse` only (userspace FUSE)                 | ⬜ §2 -- MVCC lookup (highest xid ≤                               |
@@ -280,7 +280,7 @@ Register both drivers with `vfs_probe()`. Probe APFS then HFS+ for Apple-partiti
 | ⭐  | HFS+ file read + Extents Overflow B-tree for fragmented files   | ❌ No native support                       | ✅ `hfsplus.ko`; Extents Overflow lookup; fragmented | ⬜ §11 -- inline extents + overflow B-tree                        |
 | ⭐  | Dual read-only probe                                            | ❌ No native support for either            | ✅ HFS+ via `hfsplus.ko`; APFS only                  | ⬜ §12 -- both in-kernel; GPT GUID guard                          |
 
-> **After §1–§12:** Impossible OS becomes the only non-Apple, non-Linux OS with native in-kernel APFS read support -- surpassing Windows 11 (which requires a paid Paragon driver for both formats). The in-kernel APFS driver with proper MVCC object map semantics, FileVault detection, and NFD→NFC filename normalization provides a cleaner experience than the `apfs-fuse` userspace approach on Linux. The GPT GUID guard on both probes prevents any false-positive mounts on non-Apple drives.
+> **After §1–§12:** FarfaOS 64 becomes the only non-Apple, non-Linux OS with native in-kernel APFS read support -- surpassing Windows 11 (which requires a paid Paragon driver for both formats). The in-kernel APFS driver with proper MVCC object map semantics, FileVault detection, and NFD→NFC filename normalization provides a cleaner experience than the `apfs-fuse` userspace approach on Linux. The GPT GUID guard on both probes prevents any false-positive mounts on non-Apple drives.
 
 ## Verification
 

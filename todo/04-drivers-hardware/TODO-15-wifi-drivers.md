@@ -8,7 +8,7 @@ title: "TODO-15 -- WiFi Hardware Drivers"
 
 # TODO-15 -- WiFi Hardware Drivers
 
-> **Goal:** Implement the complete WiFi hardware driver layer -- a `wifi_device_t` vtable abstraction, four real-hardware drivers (RTL8188/8192 USB, RTL8821CE/8822BE PCIe, Intel AX200/AX210 iwlwifi, MediaTek MT7921/MT7922), a WPA2-PSK EAPOL supplicant with CCMP decryption, 802.11 frame layer, scan/association state machine, power management, and `netsh wlan` + `ncpa.cpl` WiFi UI integration -- making Impossible OS functional on any laptop or device that lacks Ethernet.
+> **Goal:** Implement the complete WiFi hardware driver layer -- a `wifi_device_t` vtable abstraction, four real-hardware drivers (RTL8188/8192 USB, RTL8821CE/8822BE PCIe, Intel AX200/AX210 iwlwifi, MediaTek MT7921/MT7922), a WPA2-PSK EAPOL supplicant with CCMP decryption, 802.11 frame layer, scan/association state machine, power management, and `netsh wlan` + `ncpa.cpl` WiFi UI integration -- making FarfaOS 64 functional on any laptop or device that lacks Ethernet.
 
 > [!IMPORTANT]
 > **No WiFi infrastructure exists.** The networking stack (`src/kernel/net/`) handles Ethernet frames via `net_rx()`; WiFi feeds into the same hook after stripping the 802.11 header and LLC/SNAP. The WiFi driver layer is architecturally independent of the Ethernet NIC drivers (`04-drivers-hardware/TODO-14`). The WPA2-PSK supplicant (§5) is the most security-critical piece -- it must use constant-time comparison for MIC verification to prevent timing side-channels. WiFi UI (`ncpa.cpl` §10) and connection manager live here; the `ncpa.cpl` base infrastructure belongs to `10-platform-services/TODO-08 §10`.
@@ -49,7 +49,7 @@ title: "TODO-15 -- WiFi Hardware Drivers"
 | 💎  |  10   | §10 `ncpa.cpl` WiFi tab + `netsh wlan` commands                                 | §3 (scan/connect API), §5 (WPA2)                 |  [ ]   |
 | 💎  |  11   | §11 Airplane mode radio coordinator -- all radios together                      | --                                               |  [ ]   |
 
-> §1 `wifi_device_t` is `⭐` exclusive by architecture: Windows uses NDIS 6.x miniport with a fixed DDI; Linux uses `mac80211` + `cfg80211`. Impossible OS defines a lean 7-function vtable that any driver can satisfy, with `wifi_manager.c` as the single ownership point for scan results, preferred networks, and syscall dispatch -- no kernel socket layer or `wpa_supplicant` daemon required.
+> §1 `wifi_device_t` is `⭐` exclusive by architecture: Windows uses NDIS 6.x miniport with a fixed DDI; Linux uses `mac80211` + `cfg80211`. FarfaOS 64 defines a lean 7-function vtable that any driver can satisfy, with `wifi_manager.c` as the single ownership point for scan results, preferred networks, and syscall dispatch -- no kernel socket layer or `wpa_supplicant` daemon required.
 
 ---
 
@@ -283,7 +283,7 @@ The quick settings Airplane mode tile needs one owner that switches every radio 
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                                                           | 🐧 Linux                                            | 🚀 Impossible OS                                                 |
+| ⭐  | Feature                                        | 🪟 Win11                                                           | 🐧 Linux                                            | 🚀 FarfaOS 64                                                 |
 | --- | ---------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- | ---------------------------------------------------------------- |
 | ⭐  | WiFi driver vtable                             | ❌ NDIS 6.x miniport DDI --                                        | ❌ `mac80211` + `cfg80211` -- two-layer             | ⬜ §1 -- 7-function vtable, `wifi_manager.c` singleton, no       |
 | 💎  | Realtek RTL8188/8192 USB WiFi                  | ✅ `rtwlane.sys` inbox; some via WU                                | ✅ `rtl8xxxu.c`; embedded firmware; USB bulk        | ⬜ §4 -- firmware embed, USB control upload,                     |
@@ -296,7 +296,7 @@ The quick settings Airplane mode tile needs one owner that switches every radio 
 | 💎  | 802.11 PS-Poll power management + wake-on-WLAN | ✅ NDIS selective suspend; `NdisMIndicateStatus(WLAN_POWER_STATE)` | ✅ `mac80211` PS mode; `rfkill`; wake-on-WLAN       | ⬜ §9 -- PS-Poll PM bit, DTIM wake,                              |
 | 💎  | WiFi UI                                        | ✅ WiFi tray flyout; Settings WiFi                                 | ✅ `nm-applet`; `nmcli`; GNOME WiFi settings        | ⬜ §10 -- `ncpa.cpl` WiFi tab, passphrase dialog,                |
 
-> **After §1–10:** Impossible OS covers the four most prevalent laptop WiFi chipsets (Realtek USB, Realtek PCIe, Intel AX200/AX210, MediaTek MT7921) plus complete WPA2-PSK in kernel. The `wifi_device_t` vtable (`⭐`) is the differentiating architecture: the entire WiFi stack -- scan, association, 4-way handshake, CCMP decryption, DHCP -- runs in the kernel without a `wpa_supplicant` daemon or NDIS intermediate driver. This eliminates the 50–200 ms handshake delays caused by user-space daemon round-trips in Linux and the NDIS miniport marshalling overhead in Windows.
+> **After §1–10:** FarfaOS 64 covers the four most prevalent laptop WiFi chipsets (Realtek USB, Realtek PCIe, Intel AX200/AX210, MediaTek MT7921) plus complete WPA2-PSK in kernel. The `wifi_device_t` vtable (`⭐`) is the differentiating architecture: the entire WiFi stack -- scan, association, 4-way handshake, CCMP decryption, DHCP -- runs in the kernel without a `wpa_supplicant` daemon or NDIS intermediate driver. This eliminates the 50–200 ms handshake delays caused by user-space daemon round-trips in Linux and the NDIS miniport marshalling overhead in Windows.
 
 ## Verification
 

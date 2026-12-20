@@ -57,7 +57,7 @@ It cannot be used yet. Use `dir` and `type` in the terminal to look at files.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 File Explorer has tabs, a simplified command bar, a navigation pane, several icon sizes plus list, details and tiles views, a full copy engine, context menus with shell extensions, indexed search, drag and drop with thumbnails, and preview and details panes. GNOME Files (Nautilus) and Dolphin offer toolbars, sidebars with bookmarks, icon and list views, trash and progress dialogs, indexed search through Tracker or Baloo, and preview panes and tabs. Impossible OS has no file manager yet. The plan follows the Windows 11 layout and shows the IXFS owner and permission bits in Properties.
+Windows 11 File Explorer has tabs, a simplified command bar, a navigation pane, several icon sizes plus list, details and tiles views, a full copy engine, context menus with shell extensions, indexed search, drag and drop with thumbnails, and preview and details panes. GNOME Files (Nautilus) and Dolphin offer toolbars, sidebars with bookmarks, icon and list views, trash and progress dialogs, indexed search through Tracker or Baloo, and preview panes and tabs. FarfaOS 64 has no file manager yet. The plan follows the Windows 11 layout and shows the IXFS owner and permission bits in Properties.
 
 ## See also
 

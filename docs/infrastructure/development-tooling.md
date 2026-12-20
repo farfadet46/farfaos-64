@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/00-infrastructure/TODO-01-developer-tooling-stack.md sources=scripts/build.sh,scripts/hooks/heavy.sh,scripts/setup.sh,scripts/ci/check-compile-cache.py,scripts/ci/check-pinned-image.py,scripts/ci/toolchain.sh,scripts/ci/toolchain-packages.txt,scripts/ci/image/Dockerfile,scripts/ci-container.sh,tools/fuzz/run.sh,ruff.toml,scripts/release-flavor-check.py,scripts/static-analysis.sh,scripts/gen-compile-db.py,scripts/hooks/static-analysis-gate.sh,scripts/test.sh,scripts/lint.sh,scripts/debug.sh,scripts/run-qemu.sh reviewed=2026-11-27 -->
 # Development Tooling & Automation
 
-> Complete build system, test framework, asset pipeline, and development utilities for Impossible OS.
+> Complete build system, test framework, asset pipeline, and development utilities for FarfaOS 64.
 
 This page is the canonical reference for the repo-local developer tooling contract. `README.md` and `CLAUDE.md` link here instead of restating setup commands. Roadmap ownership for this contract lives in the [Developer Tooling Stack TODO](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md) (file-path link; section anchors inside that TODO may renumber as the plan evolves).
 
@@ -259,7 +259,7 @@ Every wrapper reads from and writes to a small set of well-known paths. Treat th
 | `build/kernel.sym`                      | `scripts/build.sh` (`tools/convert_symmap.py`) | kernel BSOD resolver (loaded at boot)                  |
 | `build/boot-info-abi.kernel.json`       | `scripts/build.sh` (`boot_info ABI` step) | `tools/boot-info-manifest/compare.sh`; `tools/boot-info-manifest/test-drift-detection.sh`; future ABI changelog |
 | `build/boot-info-abi.mirror.json`       | `scripts/build.sh` (`boot_info ABI` step) | Same; diffed row-for-row against the kernel view       |
-| `tools/boot-info-manifest/test-drift-detection.sh` | Checked into repo (not generated)       | `make test-boot-info-abi`; `.github/workflows/build.yml` "Run boot_info ABI drift tests" step; regress-tests `compare.sh` by mutating the real mirror header into five known-broken fixtures |
+| `tools/boot-info-manifest/test-drift-detection.sh` | Checked into repo (not generated)       | `make test-boot-info-abi`; `.github/workflows/farfa-ci.yml` "Run boot_info ABI drift tests" step; regress-tests `compare.sh` by mutating the real mirror header into five known-broken fixtures |
 | `build/test.log`                        | `scripts/test.sh` (QEMU serial file:)   | test.sh parse step, coverage scanner                   |
 | `build/smoke-test.log`                  | `scripts/test-smoke.sh`                 | smoke test summary/tail                                |
 | `build/OVMF_VARS_4M.fd`                 | copy of `/usr/share/OVMF/OVMF_VARS_4M.fd` | all QEMU launchers (writable EFI variable store)      |
@@ -297,7 +297,7 @@ scripts/debug/
 
 ## Overview
 
-Impossible OS uses a single-script build system (`bash scripts/build.sh`) that wraps a Makefile-based pipeline. The toolchain is Clang-19/LLD-19 targeting `x86_64-elf` in freestanding mode. The development environment includes incremental builds with parallel compilation, automated QEMU testing, a kernel unit test framework, an asset pipeline with validation, and code intelligence via clangd (LSP).
+FarfaOS 64 uses a single-script build system (`bash scripts/build.sh`) that wraps a Makefile-based pipeline. The toolchain is Clang-19/LLD-19 targeting `x86_64-elf` in freestanding mode. The development environment includes incremental builds with parallel compilation, automated QEMU testing, a kernel unit test framework, an asset pipeline with validation, and code intelligence via clangd (LSP).
 
 ```mermaid
 graph TD
@@ -406,7 +406,7 @@ independently of the link and asserts `build/kernel.map` carries none of it; (B)
 `ld.lld --trace` input list emitted as a byproduct of the kernel link (`kernel.link-trace.txt`,
 sha-bound to the shipped `kernel.exe`) to prove no `src/kernel/test/` object linked; and (C)
 verifies the non-alloc `.ipos.provenance` marker (`src/kernel/provenance_release.c`, linked
-only at `KERNEL_TESTS=off`). Both packaging paths -- `.github/workflows/release.yml` and
+only at `KERNEL_TESTS=off`). Both packaging paths -- `.github/workflows/farfa-release.yml` and
 `scripts/release/build-image.sh` -- run it (release.yml also runs `scripts/check-release-image-binding.sh`, which
 rebinds both kernel copies in `system-disk.img` to the gated hash at offsets read from the GPT and
 cross-checked against the image's `.info` sidecar) and refuse an unstamped kernel. Design + the flavor-diff's
@@ -560,7 +560,7 @@ Version is auto-generated using CalVer: `YY.M.D` (e.g., `26.3.17`).
 | `BUILD_VERSION`   | CalVer from build date            | `26.3.17`              |
 
 **Where version appears:**
-- Boot log first line: `Impossible OS v26.3.17 (build 809, main@d1016ab, ...)`
+- Boot log first line: `FarfaOS 64 v26.3.17 (build 809, main@d1016ab, ...)`
 - Shell `ver` command: same format
 - BSOD crash screen: version footer in dim color
 
@@ -619,8 +619,8 @@ Idempotent -- checks `command -v` before installing. Colored output with ✓/·/
 ### One-Command Setup
 
 ```bash
-git clone https://github.com/rizonesoft/impossible-os.git
-cd impossible-os
+git clone https://github.com/farfadet46/farfaos-64.git
+cd farfaos-64
 bash scripts/setup.sh    # installs deps + verification build
 bash scripts/build.sh run
 ```
@@ -1036,7 +1036,7 @@ No external dependencies (stdlib only, Pillow optional for JPEG). Negative test 
 
 ## Local CI Hooks
 
-**The CI image (2026-11-13).** Every CI job that checks out the tree runs in one image, `ghcr.io/rizonesoft/impossible-os-ci`, pinned by `@sha256` digest, and installs nothing at run time: on 2026-11-11 nine Build runs in a row failed in their package-install step and no project code ran. The image is `scripts/ci/image/Dockerfile` (Ubuntu 26.04 by digest, user `runner` at uid 1001, the hosted runner's uid, so the job's workspace mount is writable). `scripts/ci/toolchain.sh` installs `scripts/ci/toolchain-packages.txt` into it through `scripts/ci/apt-install.sh`, so a stalled mirror fails or retries an image build, never a job. `.github/workflows/ci-image.yml` publishes it when those inputs change, refuses an image whose QEMU is not exactly `scripts/ci-qemu-version.txt` (`scripts/ci/check-qemu-version.py`), and runs `setup.sh --verify` as uid 1001. Moving to a new toolchain is two pushes: publish, then a commit that changes the digest in every workflow (`todo/answers.md` Q44). `scripts/ci/check-pinned-image.py` (tooling pack, with a selftest) refuses an install step, a checkout job with no image, a tag instead of a digest, two digests, a container workflow whose steps do not default to bash, and a container without `--init` as uid 1001. Every job container runs `--init`: GitHub makes `tail -f /dev/null` PID 1, which never reaps an orphan, so the tests that prove a process tree is reaped (the LSP bridge, the identity gate, `pdeathsig`) saw zombies as live processes and failed on the first container run; `scripts/ci-container.sh` runs the same way. The compile caches are keyed `ccache-image-`: a cache saved on the hosted runner stored its paths relative to that runner's workspace, and restoring one in the container wrote to `/.cache`. A tool a job needs goes in the package list, including one the hosted runner used to supply.
+**The CI image (2026-11-13).** Every CI job that checks out the tree runs in one image, `the pinned CI image`, pinned by `@sha256` digest, and installs nothing at run time: on 2026-11-11 nine Build runs in a row failed in their package-install step and no project code ran. The image is `scripts/ci/image/Dockerfile` (Ubuntu 26.04 by digest, user `runner` at uid 1001, the hosted runner's uid, so the job's workspace mount is writable). `scripts/ci/toolchain.sh` installs `scripts/ci/toolchain-packages.txt` into it through `scripts/ci/apt-install.sh`, so a stalled mirror fails or retries an image build, never a job. `.github/workflows/ci-image.yml` publishes it when those inputs change, refuses an image whose QEMU is not exactly `scripts/ci-qemu-version.txt` (`scripts/ci/check-qemu-version.py`), and runs `setup.sh --verify` as uid 1001. Moving to a new toolchain is two pushes: publish, then a commit that changes the digest in every workflow (`todo/answers.md` Q44). `scripts/ci/check-pinned-image.py` (tooling pack, with a selftest) refuses an install step, a checkout job with no image, a tag instead of a digest, two digests, a container workflow whose steps do not default to bash, and a container without `--init` as uid 1001. Every job container runs `--init`: GitHub makes `tail -f /dev/null` PID 1, which never reaps an orphan, so the tests that prove a process tree is reaped (the LSP bridge, the identity gate, `pdeathsig`) saw zombies as live processes and failed on the first container run; `scripts/ci-container.sh` runs the same way. The compile caches are keyed `ccache-image-`: a cache saved on the hosted runner stored its paths relative to that runner's workspace, and restoring one in the container wrote to `/.cache`. A tool a job needs goes in the package list, including one the hosted runner used to supply.
 
 **Clean-container tier.** `CI_CONTAINER=1 bash scripts/test.sh` runs lint, a clean build and the CI-parity suite from a clean copy of HEAD inside the CI image, by the digest `build.yml` pins, as uid 1001; `bash scripts/ci-container.sh --tooling` adds the tooling pack. It runs exactly what CI runs in, so it cannot drift. `CI_IMAGE=<ref>` runs a candidate image instead, such as one built locally before it is published. It tests HEAD, not the working tree, so commit first. Output lands in `build/ci-container.log`.
 
@@ -1126,7 +1126,7 @@ Bypass for one push: `git push --no-verify ...` (CI remains the mandatory gate).
 
 | Caller | Trigger | Range |
 | --- | --- | --- |
-| [`.github/workflows/todo-graph.yml`](../../.github/workflows/todo-graph.yml) (line 112) | every push | last successfully gated SHA `..` HEAD |
+| `.github/workflows/todo-graph.yml` (line 112) | every push | last successfully gated SHA `..` HEAD |
 | [`.githooks/pre-push`](../../.githooks/pre-push) (always on, conditional) | a push touching the resolver closure (`scripts/todo-graph/*.py`, the gate itself, `snapshot_protocol.json`, `check_bucket_emission.py`) | pushed ref's remote OID `..` HEAD |
 
 The pre-push half was added 2026-08-10 because the gate was the last CI-only gate of its class: it turned `main` red twice (`todo-graph.yml` runs 31381391940, 31388159279) having passed every local gate, since nothing local ran it. It is conditional, so a push that does not touch the closure pays nothing. Override with `SKIP_IDENTITY_GATE=1`.
@@ -1171,9 +1171,9 @@ CI mirrors the local wrapper contract: every workflow that builds or tests the O
 
 | Workflow | Trigger | Class | Required check? |
 | --- | --- | --- | --- |
-| [`build.yml`](../../.github/workflows/build.yml) | `push` to main + `pull_request` to main | Required on PRs | **Yes** -- PR green gate |
-| [`release.yml`](../../.github/workflows/release.yml) | `push` on tag `v*` | Release-only | N/A (triggers on tag, not PR) |
-| [`pages.yml`](../../.github/workflows/pages.yml) | `push` to main when `gh-pages/**` changes, plus `workflow_dispatch` | Maintenance | No |
+| [`build.yml`](../../.github/workflows/farfa-ci.yml) | `push` to main + `pull_request` to main | Required on PRs | **Yes** -- PR green gate |
+| [`release.yml`](../../.github/workflows/farfa-release.yml) | `push` on tag `v*` | Release-only | N/A (triggers on tag, not PR) |
+| `pages.yml` | `push` to main when `gh-pages/**` changes, plus `workflow_dispatch` | Maintenance | No |
 | [`labeler.yml`](../../.github/workflows/labeler.yml) | `pull_request` (opened / synchronize) | Maintenance | No |
 | [`stale.yml`](../../.github/workflows/stale.yml) | `schedule` daily 01:30 UTC | Maintenance | No |
 
@@ -1259,7 +1259,7 @@ Categories tested (~36 assertions):
 - `.githooks/{pre-commit,prepare-commit-msg,commit-msg,post-commit,pre-push}` executable bits still set.
 - Doc mentions: `CLAUDE.md` and `README.md` reference `install-hooks.sh`; `development-tooling.md` mentions `tooling-doctor`.
 
-Wired into [`.github/workflows/build.yml`](../../.github/workflows/build.yml) so wrapper drift surfaces on every PR, before the expensive build stage runs. Run locally with `bash scripts/test-tooling.sh` (or `--quiet`).
+Wired into [`.github/workflows/farfa-ci.yml`](../../.github/workflows/farfa-ci.yml) so wrapper drift surfaces on every PR, before the expensive build stage runs. Run locally with `bash scripts/test-tooling.sh` (or `--quiet`).
 
 ---
 
@@ -1371,7 +1371,7 @@ The MCP SDK is OPTIONAL per [`scripts/setup-deps.sh`](../../scripts/setup-deps.s
 
 ## OS Comparison
 
-| Feature                        | 🪟 Windows 11 (WDK/VS)       | 🐧 Linux Kernel                 | 🚀 Impossible OS                                           |
+| Feature                        | 🪟 Windows 11 (WDK/VS)       | 🐧 Linux Kernel                 | 🚀 FarfaOS 64                                           |
 | ------------------------------ | --------------------------- | ------------------------------- | ---------------------------------------------------------- |
 | Build system                   | ✅ MSBuild / WDK            | ✅ Kbuild (make)                 | ✅ Make + `scripts/build.sh` wrapper                        |
 | Incremental builds             | ✅ MSBuild deps             | ✅ `.d` dependency files          | ✅ `-MMD -MP` + `.d` includes                               |

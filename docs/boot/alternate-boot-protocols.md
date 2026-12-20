@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This is a closed policy decision, not a live subsystem: UEFI/GPT/ESP is the only boot path Impossible OS supports, and Multiboot2, GRUB, Limine, legacy BIOS, the Linux x86 boot protocol, EFI stub direct boot and kexec are all explicit non-goals. The roadmap closed by deleting the code rather than gating it behind a flag, so there is nothing left to accidentally re-enable.
+This is a closed policy decision, not a live subsystem: UEFI/GPT/ESP is the only boot path FarfaOS 64 supports, and Multiboot2, GRUB, Limine, legacy BIOS, the Linux x86 boot protocol, EFI stub direct boot and kexec are all explicit non-goals. The roadmap closed by deleting the code rather than gating it behind a flag, so there is nothing left to accidentally re-enable.
 
 ## How does it work?
 
@@ -44,7 +44,7 @@ Reopening this area at all (toward `diagnostic` or `compatible`) needs a new pol
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has shipped UEFI/GPT-only since 24H2, with no Multiboot equivalent and legacy BIOS/CSM removed. Linux distributions widely ship Multiboot2 through GRUB and still support legacy BIOS on many distros. Impossible OS sits at the Windows 11 end of that range by policy (UEFI/GPT only) but goes further than either incumbent on how the boundary is enforced: deletion-as-enforcement leaves no code to drift out of sync with the policy, and the non-goal table in `alt-boot.md` documents each adjacent rejection (Multiboot1, the Linux x86 boot protocol, EFI stub direct boot, kexec, Limine/stivale) so a later contributor does not have to rediscover why each one is out of scope.
+Windows 11 has shipped UEFI/GPT-only since 24H2, with no Multiboot equivalent and legacy BIOS/CSM removed. Linux distributions widely ship Multiboot2 through GRUB and still support legacy BIOS on many distros. FarfaOS 64 sits at the Windows 11 end of that range by policy (UEFI/GPT only) but goes further than either incumbent on how the boundary is enforced: deletion-as-enforcement leaves no code to drift out of sync with the policy, and the non-goal table in `alt-boot.md` documents each adjacent rejection (Multiboot1, the Linux x86 boot protocol, EFI stub direct boot, kexec, Limine/stivale) so a later contributor does not have to rediscover why each one is out of scope.
 
 ## See also
 

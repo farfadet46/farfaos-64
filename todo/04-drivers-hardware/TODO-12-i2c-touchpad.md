@@ -8,7 +8,7 @@ title: "TODO-12 -- I2C/SMBus Bus & Precision Touchpad"
 
 # TODO-12 -- I2C/SMBus Bus & Precision Touchpad
 
-> **Goal:** Add an I2C/SMBus host controller driver, ACPI I2C device enumeration, HID-over-I2C transport, HID report descriptor parser, Microsoft Precision Touchpad (PTP) multi-touch support, a gesture engine, Synaptics/ELAN PS/2 touchpad driver, vendor quirks, a touchpad control panel, and diagnostic shell commands -- making Impossible OS a first-class laptop OS.
+> **Goal:** Add an I2C/SMBus host controller driver, ACPI I2C device enumeration, HID-over-I2C transport, HID report descriptor parser, Microsoft Precision Touchpad (PTP) multi-touch support, a gesture engine, Synaptics/ELAN PS/2 touchpad driver, vendor quirks, a touchpad control panel, and diagnostic shell commands -- making FarfaOS 64 a first-class laptop OS.
 >
 > → **Loadable module** -- touchpads are not boot-critical. The kernel boots with PS/2 keyboard plus the boot-platform USB HID path (`01-boot-platform/TODO-18-usb-hid-keyboard-mouse.md`). This driver loads from the filesystem after C:\ is mounted.
 
@@ -50,7 +50,7 @@ title: "TODO-12 -- I2C/SMBus Bus & Precision Touchpad"
 | 💎  |   9   | §9 Touchpad control panel (`mouse.cpl` Touchpad tab)                      | §2 (gestures configurable), Registry            |  [ ]   |
 | 💎  |  10   | §10 `xinput list` / `touchpad-info` shell command                         | §7 (PTP active), §3 (Synaptics active)          |  [ ]   |
 
-> §8 gesture engine is `⭐` exclusive: Windows PTP gestures run in `HIDCLASS.sys` + `precision touchpad.dll` (closed, user-mode); Linux `libinput` runs entirely in user space. Impossible OS implements the gesture engine in the kernel driver where it can fire `WM_GESTURE_*` messages directly into the compositor without a user-space daemon round-trip -- lower latency, no race between gesture recognition and window focus change.
+> §8 gesture engine is `⭐` exclusive: Windows PTP gestures run in `HIDCLASS.sys` + `precision touchpad.dll` (closed, user-mode); Linux `libinput` runs entirely in user space. FarfaOS 64 implements the gesture engine in the kernel driver where it can fire `WM_GESTURE_*` messages directly into the compositor without a user-space daemon round-trip -- lower latency, no race between gesture recognition and window focus change.
 
 ---
 
@@ -220,7 +220,7 @@ Print connected input devices and detailed touchpad diagnostics from the shell. 
 **Files:** `src/shell/cmd_xinput.c` (new), `src/shell/cmd_touchpad_info.c` (new)
 
 - [ ] `xinput list`: print one line per input device: `⎜ ↳ Precision Touchpad  id=2 [slave pointer (3)]` (Linux `xinput list` format); includes keyboard, mouse, touchpad; device IDs from `input_device_db[]`
-- [ ] `xinput list-props <id>`: print all input device properties (e.g., `libinput Tapping Enabled (280): 1`); map Impossible OS Registry keys to libinput-style property names for script compatibility
+- [ ] `xinput list-props <id>`: print all input device properties (e.g., `libinput Tapping Enabled (280): 1`); map FarfaOS 64 Registry keys to libinput-style property names for script compatibility
 - [ ] `touchpad-info`: print: model name/ACPI HID string, firmware version (from Goodix `0x8140` or ELAN version register), max contacts, physical dimensions (mm), current Registry settings (all `HKLM\SYSTEM\Input\Touchpad\*`), Synaptics vs I2C active path
 - [ ] `touchpad-info --contacts`: enter live contact-display mode (ncurses-style); refresh at 30 Hz; print `Contact 0: x=%d y=%d tip=%d width=%.1fmm` per active contact; Ctrl+C to exit
 - [ ] Register both commands in `src/shell/shell.c` dispatch table
@@ -231,7 +231,7 @@ Print connected input devices and detailed touchpad diagnostics from the shell. 
 ## OS Comparison
 
 
-| ⭐  | Feature                               | 🪟 Win11                                               | 🐧 Linux                                                   | 🚀 Impossible OS                                                     |
+| ⭐  | Feature                               | 🪟 Win11                                               | 🐧 Linux                                                   | 🚀 FarfaOS 64                                                     |
 | --- | ------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------- |
 | 💎  | I2C/SMBus host controller driver      | ✅ `smbus.sys`; inbox ACPI-enumerated SMBus            | ✅ `i2c-i801.c`; `i2c-piix4.c` (AMD); ACPI `_CRS`          | ⬜ §1 -- PCI + ACPI `PNP0C50`, `bus_controller_t`,                   |
 | 💎  | ACPI I2C device enumeration from DSDT | ✅ ACPI PnP manager; `I2CSerialBusV2` resource         | ✅ `i2c-acpi.c`; `acpi_i2c_register_devices()`             | ⬜ §3 -- ACPICA walk, `I2CSerialBusV2` CRS parse,                    |
@@ -245,7 +245,7 @@ Print connected input devices and detailed touchpad diagnostics from the shell. 
 | 💎  | Touchpad settings GUI                 | ✅ Settings → Bluetooth & Devices                      | ✅ GNOME Settings → Mouse &                                | ⬜ §9 -- `mouse.cpl` Touchpad tab, live contact                      |
 | 💎  | `xinput list` / `touchpad-info` CLI   | ❌ No inbox `xinput`; PowerShell `Get-PnpDevice`       | ✅ `xinput`; `libinput debug-events`; standard diagnostic  | ⬜ §10 -- `xinput list/list-props`, `touchpad-info --contacts` live  |
 
-> **After §1–10:** Impossible OS supports the full modern laptop touchpad stack -- I2C bus enumeration from ACPI DSDT, HID-over-I2C, PTP 10-touch, and a gesture engine that is architecturally superior to both Windows and Linux. The kernel-resident gesture engine (§8, `⭐`) fires `WM_GESTURE_*` messages directly into the compositor message queue without a user-space daemon round-trip -- eliminating the latency introduced by `precision touchpad.dll` (Windows) and `libinput` (Linux) when a gesture needs to change window focus or trigger a system-level action.
+> **After §1–10:** FarfaOS 64 supports the full modern laptop touchpad stack -- I2C bus enumeration from ACPI DSDT, HID-over-I2C, PTP 10-touch, and a gesture engine that is architecturally superior to both Windows and Linux. The kernel-resident gesture engine (§8, `⭐`) fires `WM_GESTURE_*` messages directly into the compositor message queue without a user-space daemon round-trip -- eliminating the latency introduced by `precision touchpad.dll` (Windows) and `libinput` (Linux) when a gesture needs to change window focus or trigger a system-level action.
 
 ## Verification
 

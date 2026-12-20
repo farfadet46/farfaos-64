@@ -3,7 +3,7 @@
 
 ## What is it?
 
-When Impossible OS runs inside VirtualBox, QEMU or Hyper-V, guest support lets it cooperate with the host: an absolute mouse pointer, a display that follows the window size, shared folders and a shared clipboard. Impossible OS detects which hypervisor it is running under and supports two absolute pointers, VirtualBox's and VirtIO's tablet. The rest of the guest additions, and the single backend interface the roadmap plans for them, do not exist yet. None of the roadmap's twelve sections is complete.
+When FarfaOS 64 runs inside VirtualBox, QEMU or Hyper-V, guest support lets it cooperate with the host: an absolute mouse pointer, a display that follows the window size, shared folders and a shared clipboard. FarfaOS 64 detects which hypervisor it is running under and supports two absolute pointers, VirtualBox's and VirtIO's tablet. The rest of the guest additions, and the single backend interface the roadmap plans for them, do not exist yet. None of the roadmap's twelve sections is complete.
 
 ## How does it work?
 
@@ -55,7 +55,7 @@ bash scripts/test.sh SUITE=x86
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 runs a separate set of guest drivers per hypervisor (VirtualBox Guest Additions, VirtIO drivers, Hyper-V integration services). Linux ships `vboxguest`, `vboxsf`, `virtio-gpu`, 9P and the Hyper-V `hv_*` drivers in-tree, detected through CPUID. Neither has one interface across hypervisors. Impossible OS detects every major hypervisor and supports two absolute pointers; the roadmap's addition is a single backend table with a bare-metal null backend.
+Windows 11 runs a separate set of guest drivers per hypervisor (VirtualBox Guest Additions, VirtIO drivers, Hyper-V integration services). Linux ships `vboxguest`, `vboxsf`, `virtio-gpu`, 9P and the Hyper-V `hv_*` drivers in-tree, detected through CPUID. Neither has one interface across hypervisors. FarfaOS 64 detects every major hypervisor and supports two absolute pointers; the roadmap's addition is a single backend table with a bare-metal null backend.
 
 ## See also
 

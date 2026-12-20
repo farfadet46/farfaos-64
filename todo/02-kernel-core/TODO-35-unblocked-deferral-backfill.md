@@ -201,7 +201,7 @@ triage. Grouped because none is large enough to carry a section alone, not becau
 
 ## OS Comparison
 
-| ⭐  | Feature                              | 🪟 Win11             | 🐧 Linux                 | 🚀 Impossible OS                        |
+| ⭐  | Feature                              | 🪟 Win11             | 🐧 Linux                 | 🚀 FarfaOS 64                        |
 | --- | ------------------------------------ | -------------------- | ------------------------ | --------------------------------------- |
 | 💎  | Registry/config store SMP-safe       | ✅ CM lock hierarchy | ✅ per-subsystem locking | ⬜ §1 no lock in the tree today         |
 | 💎  | Hive journal with dual-log recovery  | ✅ `.LOG1`/`.LOG2`   | ⚠️ no direct analogue    | ⬜ §1 matches the NT scheme             |

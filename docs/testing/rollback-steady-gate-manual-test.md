@@ -10,7 +10,7 @@ Owner: [Anti-Rollback Raise Timing Hardening](../../todo/01-boot-platform/TODO-0
 > bash scripts/debug/rollback-fixtures/run-fixtures.sh
 > ```
 >
-> It drives four sequenced boots over one persistent `OVMF_VARS.fd` (opt-in killed before the first composited frame, an opt-out boot whose own validator record independently proves the floor held, an opt-in boot run to steady, and a read-back boot), asserts each outcome from the serial log, and runs on every push as the "Anti-rollback NVRAM fixtures" step in [`.github/workflows/build.yml`](../../.github/workflows/build.yml). It needs no `virt-fw-vars` and exits non-zero on a real regression, on a forced QEMU teardown, and on a silent skip under CI.
+> It drives four sequenced boots over one persistent `OVMF_VARS.fd` (opt-in killed before the first composited frame, an opt-out boot whose own validator record independently proves the floor held, an opt-in boot run to steady, and a read-back boot), asserts each outcome from the serial log, and runs on every push as the "Anti-rollback NVRAM fixtures" step in [`.github/workflows/farfa-ci.yml`](../../.github/workflows/farfa-ci.yml). It needs no `virt-fw-vars` and exits non-zero on a real regression, on a forced QEMU teardown, and on a silent skip under CI.
 >
 > The steps below are retained as the DEBUGGING FALLBACK: use them when a fixture fails and you want to drive the boots by hand, or when inspecting the variable store directly. Two things in them are known-stale and are corrected by the harness:
 >
@@ -53,7 +53,7 @@ Run C is a control: it proves the gate did not advance the counter "eventually" 
 ## Setup
 
 ```bash
-cd /path/to/impossible-os
+cd /path/to/farfaos-64
 mkdir -p build/fixtures/rollback-timing
 cp /usr/share/OVMF/OVMF_VARS_4M.fd build/fixtures/rollback-timing/OVMF_VARS.fd
 OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd

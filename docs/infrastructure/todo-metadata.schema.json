@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://impossible-os/docs/infrastructure/todo-metadata.schema.json",
-    "title": "Impossible OS TODO Frontmatter",
+    "$id": "https://farfaos-64/docs/infrastructure/todo-metadata.schema.json",
+    "title": "FarfaOS 64 TODO Frontmatter",
     "description": "Canonical schema for the YAML frontmatter block carried by every file under todo/**/*.md. Mirrors docs/infrastructure/todo-metadata.md (the human-readable spec). Programmatic validators (the generator at scripts/todo-graph/build.py, CI lint via remark-lint-frontmatter-schema, ad-hoc jsonschema.validate calls) follow the per-file $schema field to load this sidecar. The stock Red Hat YAML language server does NOT auto-detect $schema as a schema directive in markdown frontmatter; editor-time diagnostics require remark-lint-frontmatter-schema or markdown-yaml-embedded-langservers. The §6 CI gate in todo/00-infrastructure/TODO-06-todo-metadata-layer.md is the authoritative line of defense.",
     "type": "object",
     "additionalProperties": true,

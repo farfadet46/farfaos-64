@@ -8,7 +8,7 @@ title: "TODO-06 -- Video Player"
 
 # TODO-06 -- Video Player
 
-> **Goal:** Build `player.exe` -- a video player for Impossible OS backed by **pl_mpeg** (public
+> **Goal:** Build `player.exe` -- a video player for FarfaOS 64 backed by **pl_mpeg** (public
 > domain, single-header MPEG-1/MPEG audio decoder). Decodes MPEG-1 video frames, converts YCbCr
 > to RGB via an SSE2-optimised path, synchronises A/V streams against a wall-clock baseline,
 > and presents a clean windowed UI with seek, zoom, fullscreen, playlist, and SRT subtitles.
@@ -128,10 +128,10 @@ Built in MediaPlayer, where the items of this section are kept in `docs/os-roadm
 What is this OS's own work stays here:
 
 - [ ] **File associations** (registered at app init):
-  - [ ] `file_assoc_set(".mpg",  "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
-  - [ ] `file_assoc_set(".mpeg", "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
-  - [ ] `file_assoc_set(".avi",  "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; plays if container has MPEG-1 video track)
-  - [ ] `file_assoc_set(".mp4",  "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; "Format not yet supported" message until H.264 phase)
+  - [ ] `file_assoc_set(".mpg",  "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
+  - [ ] `file_assoc_set(".mpeg", "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
+  - [ ] `file_assoc_set(".avi",  "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; plays if container has MPEG-1 video track)
+  - [ ] `file_assoc_set(".mp4",  "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; "Format not yet supported" message until H.264 phase)
 - [ ] Shown to work here on the imported copy, as §9 brings it
 - [ ] Commit: `"imports: media-player brings File Operations"`
 
@@ -189,7 +189,7 @@ Media Player is developed in its own repository and proved on Windows. This sect
 ## OS Comparison
 
 
-| ⭐  | Feature                                  | 🪟 Win11                    | 🐧 Linux              | 🚀 Impossible OS                                     |
+| ⭐  | Feature                                  | 🪟 Win11                    | 🐧 Linux              | 🚀 FarfaOS 64                                     |
 | --- | ---------------------------------------- | --------------------------- | --------------------- | ---------------------------------------------------- |
 | 💎  | MPEG-1 video decode                      | ✅ Windows Media Player     | ✅ VLC / mpv          | ⬜ §1 -- pl_mpeg single-header port                  |
 | 💎  | YCbCr → RGB                              | ✅ WMP (GPU)                | ✅ VLC (libyuv)       | ⬜ §2 -- SSE2 4-pixel-at-a-time                      |
@@ -201,7 +201,7 @@ Media Player is developed in its own repository and proved on Windows. This sect
 | 💎  | File associations                        | ✅ WMP default              | ✅ `xdg-open`         | ⬜ §5 -- `file_assoc_set`                            |
 | 💎  | H.264 / MP4 support                      | ✅ WMP / HEVC codec         | ✅ VLC / mpv          | ⬜ §8 -- (Phase 2) -- ; h264bsd                      |
 
-Impossible OS ships a fully native, zero-dependency video player backed by a public-domain single-header codec -- no COM, no DirectShow, no GStreamer pipeline. The SSE2 YCbCr converter and 3-frame ring buffer with drift correction give smooth playback on commodity hardware from day one.
+FarfaOS 64 ships a fully native, zero-dependency video player backed by a public-domain single-header codec -- no COM, no DirectShow, no GStreamer pipeline. The SSE2 YCbCr converter and 3-frame ring buffer with drift correction give smooth playback on commodity hardware from day one.
 
 ---
 

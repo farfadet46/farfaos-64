@@ -9,19 +9,19 @@ title: "TODO-02 -- Type-1 Hypervisor (ImpossibleHV)"
 # TODO-02 -- Type-1 Hypervisor (ImpossibleHV)
 
 > **Goal:** Research spike to design and prove out a built-in Type-1.5 hypervisor
-> (ImpossibleHV) that runs Windows, Linux, and other OS guests inside Impossible OS.
+> (ImpossibleHV) that runs Windows, Linux, and other OS guests inside FarfaOS 64.
 > Scope: Intel VT-x/AMD-V feasibility analysis, minimal VMCS-based VMM design, a
 > Linux guest boot proof-of-concept, virtio device emulation plan, snapshot/migration
 > research, and GPU passthrough feasibility -- all gated by `#ifdef ENABLE_HYPERVISOR`.
 
 > [!IMPORTANT]
-> **Type-1.5 design**: Impossible OS kernel runs in VMX root mode; guests run in VMX
+> **Type-1.5 design**: FarfaOS 64 kernel runs in VMX root mode; guests run in VMX
 > non-root mode. No separate hypervisor binary. This is the same model used by KVM
 > (Linux) and Hyper-V -- the host OS kernel *is* the VMM.
 >
 > **Existing VirtIO drivers** (`src/kernel/drivers/virtio/blk_core.c`, `virtio.c`, etc.)
-> are **guest-side** drivers (Impossible OS running inside QEMU/Hyper-V). §4 here adds
-> the **host-side** virtio device *emulation* (Impossible OS acting as VMM for its
+> are **guest-side** drivers (FarfaOS 64 running inside QEMU/Hyper-V). §4 here adds
+> the **host-side** virtio device *emulation* (FarfaOS 64 acting as VMM for its
 > guests). These are different code paths -- do not conflate them.
 >
 > **Hypervisor detection** (CPUID `0x40000000`, `boot_info.hv_flags`) is owned by
@@ -58,7 +58,7 @@ title: "TODO-02 -- Type-1 Hypervisor (ImpossibleHV)"
 A research document `docs/architecture/hypervisor-design.md` describing the full
 ImpossibleHV design, plus a `#ifdef ENABLE_HYPERVISOR`-gated prototype in
 `src/kernel/hypervisor/` that boots a minimal Linux `bzImage` as a guest and prints
-its first serial line to the Impossible OS console. This proves the host→guest→exit
+its first serial line to the FarfaOS 64 console. This proves the host→guest→exit
 loop works end-to-end before committing to full implementation.
 
 ---
@@ -79,7 +79,7 @@ loop works end-to-end before committing to full implementation.
 
 ## 1. Intel VT-x / AMD-V Gap Analysis
 
-> Novel: first hypervisor feasibility study for Impossible OS. Requires reading Intel
+> Novel: first hypervisor feasibility study for FarfaOS 64. Requires reading Intel
 > SDM Vol. 3C (VMX) and AMD APM Vol. 2 (SVM). Documents VMCS field layout, EPT
 > structure, and VM exit reason taxonomy that the rest of the spike builds on.
 
@@ -222,7 +222,7 @@ loop works end-to-end before committing to full implementation.
   ```
 - [ ] **VM exit dispatch loop** (`vmx_handle_exit(vcpu_t *vcpu)`):
   - Read `VM_EXIT_REASON`; dispatch on low 16 bits:
-  - `EXIT_REASON_IO_INSTRUCTION` (port access): read `EXIT_QUALIFICATION` for port number + direction + size; if port `0x3F8` (COM1 UART TX): `klog_char((char)vmcs_read64(GUEST_RDX))` → forward to Impossible OS serial log; advance `GUEST_RIP += VM_EXIT_INSTR_LEN`
+  - `EXIT_REASON_IO_INSTRUCTION` (port access): read `EXIT_QUALIFICATION` for port number + direction + size; if port `0x3F8` (COM1 UART TX): `klog_char((char)vmcs_read64(GUEST_RDX))` → forward to FarfaOS 64 serial log; advance `GUEST_RIP += VM_EXIT_INSTR_LEN`
   - `EXIT_REASON_CPUID`: return safe values (mask out VMX bit in ECX, cap PHYS_BITS); `GUEST_RIP += 2`
   - `EXIT_REASON_HLT`: set vCPU blocked state; yield host CPU; wake on next interrupt injection; `GUEST_RIP += 1`
   - `EXIT_REASON_RDMSR` / `EXIT_REASON_WRMSR`: allow `IA32_TSC`, `IA32_MISC_ENABLE`; intercept or zero-return others; `GUEST_RIP += 2`
@@ -253,7 +253,7 @@ loop works end-to-end before committing to full implementation.
   6. Write result to `UsedRing.ring[used_idx]` = `{id, len}`; increment `UsedRing.idx`
   7. Inject virtual interrupt to guest: write `InterruptStatus = 1`; `vmcs_write64(VM_ENTRY_INTR_INFO, ...)` with interrupt vector assigned to the virtio device
 - [ ] **`virtio-blk` emulation**: guest block I/O → host file I/O; disk image: `C:\Impossible\VMs\{vm-name}\disk.img`; `virtio_blk_handle_request(req_hdr, data, status)`: `IN` request → `vfs_read(disk_img, offset, len, host_buf)`; `OUT` request → `vfs_write(disk_img, offset, len, host_buf)`
-- [ ] **`virtio-net` emulation**: guest packet TX → host network stack; `virtio_net_handle_tx(buf, len)`: inspect Ethernet header; forward to `net_send_frame(buf, len)` (Impossible OS network stack); for RX: poll host RX queue; inject packet into guest virtio RX ring
+- [ ] **`virtio-net` emulation**: guest packet TX → host network stack; `virtio_net_handle_tx(buf, len)`: inspect Ethernet header; forward to `net_send_frame(buf, len)` (FarfaOS 64 network stack); for RX: poll host RX queue; inject packet into guest virtio RX ring
 - [ ] **Device emulation design constraint**: all MMIO accesses are serialized through the VM exit handler; no concurrency between vCPU execution and device processing in prototype; production version would require per-device worker threads
 
 ---
@@ -261,7 +261,7 @@ loop works end-to-end before committing to full implementation.
 ## 5. Snapshot & Live Migration Research
 
 > Complex algorithm: dirty page tracking via EPT write bits while vCPU runs; concurrent
-> memory copy; brief pause to copy final pages. No prior Impossible OS VM migration.
+> memory copy; brief pause to copy final pages. No prior FarfaOS 64 VM migration.
 > This section is research and design only -- not prototype code.
 
 - [ ] **VM snapshot design** (pause-and-copy):
@@ -275,16 +275,16 @@ loop works end-to-end before committing to full implementation.
   1. Enable EPT dirty tracking: set `SECONDARY_EXEC_CTRL.EPT_AD = 1`; EPT entries gain Accessed (bit 8) and Dirty (bit 9) bits
   2. **Pre-copy phase**: scan all EPT entries; copy each 4 KB page with Dirty=1 to destination; clear Dirty bit; repeat until dirty set < threshold (e.g., < 50 pages changed per 100 ms)
   3. **Stop-and-copy phase**: pause vCPU; copy remaining dirty pages (small set); serialize VMCS + device state
-  4. **Resume on destination**: requires distributed kernel support -- destination host must run Impossible OS kernel and accept VM state via `SYS_VM_RECEIVE` (new syscall); this is a **hard prerequisite not yet available**
-  5. **Blocking issue**: live migration requires a network channel between two Impossible OS instances and a kernel VM receive path. Defer to post-`TODO-07` (distributed kernel, stretch goal)
-- [ ] **Snapshot format reference**: KVM uses `kvmtool` savevm format; Linux QEMU uses `QEMUSaveVM` format; Impossible OS snapshot format is simpler (single flat file, no migration wire format needed for pause-and-copy)
+  4. **Resume on destination**: requires distributed kernel support -- destination host must run FarfaOS 64 kernel and accept VM state via `SYS_VM_RECEIVE` (new syscall); this is a **hard prerequisite not yet available**
+  5. **Blocking issue**: live migration requires a network channel between two FarfaOS 64 instances and a kernel VM receive path. Defer to post-`TODO-07` (distributed kernel, stretch goal)
+- [ ] **Snapshot format reference**: KVM uses `kvmtool` savevm format; Linux QEMU uses `QEMUSaveVM` format; FarfaOS 64 snapshot format is simpler (single flat file, no migration wire format needed for pause-and-copy)
 
 ---
 
 ## 6. GPU Passthrough Research (VT-d / AMD-Vi)
 
 > Documentation/feasibility study. GPU passthrough has substantial hardware prerequisites
-> that do not yet exist in Impossible OS. This section documents what is needed.
+> that do not yet exist in FarfaOS 64. This section documents what is needed.
 
 - [ ] **IOMMU basics**: Intel VT-d (Virtualization Technology for Directed I/O) maps guest physical addresses to device DMA addresses; AMD-Vi is the equivalent; prevents guest DMA attacks by isolating device DMA to a specific physical address range
 - [ ] **Prerequisite analysis** (all blocking, none yet implemented):
@@ -308,7 +308,7 @@ loop works end-to-end before committing to full implementation.
 
 - [ ] **`docs/architecture/hypervisor-design.md`** -- sections:
   - **CPU feature requirements**: Intel `VMXE` + `IA32_FEATURE_CONTROL`; AMD `SVM`; minimum Intel microarch: Haswell (EPT + VPID + INVEPT + INVVPID); minimum AMD microarch: Zen (NPT + AVIC)
-  - **VMCS field layout** (from §1 table): categorised by control / guest state / host state / VM-exit info; annotated with Impossible OS usage
+  - **VMCS field layout** (from §1 table): categorised by control / guest state / host state / VM-exit info; annotated with FarfaOS 64 usage
   - **VMM architecture**: Type-1.5 diagram (host kernel in VMX root, guest in VMX non-root, EPT separating guest physical from host physical)
   - **Device emulation plan** (from §4): virtio MMIO + split-ring; `virtio-blk` disk image backend; `virtio-net` packet forwarding; `virtio-gpu` stretch
   - **Guest OS support matrix**:
@@ -316,12 +316,12 @@ loop works end-to-end before committing to full implementation.
 | Guest OS                  | CPU mode         | Boot protocol             | Serial            | virtio-blk                         | Status  |
 | ------------------------- | ---------------- | ------------------------- | ----------------- | ---------------------------------- | ------- |
 | 🐧 Linux x64 (busybox)    | 64-bit long mode | `bzImage` + `boot_params` | COM1 via I/O exit | ✅ prototype                       | Phase 1 |
-| 🚀 Impossible OS (nested) | 64-bit long mode | ELF + boot_info struct    | Serial            | ✅ same                            | Phase 2 |
+| 🚀 FarfaOS 64 (nested) | 64-bit long mode | ELF + boot_info struct    | Serial            | ✅ same                            | Phase 2 |
 | Windows 10 x64            | 64-bit long mode | UEFI boot                 | Hyper-V synthetic | Requires APIC virt + UEFI firmware | Phase 3 |
 
   - **Phased implementation plan**:
     - Phase 1: single vCPU, Intel VMX only, Linux busybox boot, COM1 serial, EPT identity map
-    - Phase 2: multi-vCPU (per-vCPU VMCS + LAPIC IPI delivery), AMD-V support, nested Impossible OS
+    - Phase 2: multi-vCPU (per-vCPU VMCS + LAPIC IPI delivery), AMD-V support, nested FarfaOS 64
     - Phase 3: virtio-blk + virtio-net + virtio-gpu, Windows guest (Hyper-V enlightenments), UI for VM management
     - Phase 4: snapshots, live migration (post-distributed kernel), GPU passthrough (post-IOMMU driver)
   - **Effort estimate**: Phase 1: `[X person-weeks]`; Phase 2: `[Y person-weeks]`; total Phase 1+2: estimated from §1 LOC analysis
@@ -334,7 +334,7 @@ loop works end-to-end before committing to full implementation.
 ## OS Comparison
 
 
-| ⭐  | Feature                                    | 🪟 Win11                                              | 🐧 Linux                                      | 🚀 Impossible OS                                               |
+| ⭐  | Feature                                    | 🪟 Win11                                              | 🐧 Linux                                      | 🚀 FarfaOS 64                                               |
 | --- | ------------------------------------------ | ----------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------- |
 | 💎  | Type-1 / Type-1.5 hypervisor built into OS | ✅ Hyper-V (Type-1, HVCI, VBS, Hyper-V                | ✅ KVM (Type-2 module in Linux                | ⬜ §2 -- §3; Type-1.5 ImpossibleHV in `src/kernel/hypervisor/` |
 | 💎  | EPT (Extended Page Tables) nested paging   | ✅ Hyper-V second-level address translation           | ✅ KVM EPT + shadow page                      | ⬜ §3 -- 4-level EPT; 2 MiB large                              |
@@ -344,7 +344,7 @@ loop works end-to-end before committing to full implementation.
 | ⭐  | GPU passthrough                            | ⚠️ DDA on Windows Server only, not client Win11       | ✅ VFIO passthrough + IOMMU groups            | ⬜ §6 -- research only; blocking: IOMMU driver                 |
 | ⭐  | Public hypervisor design doc + phased plan | ✅ Hyper-V: architecture docs on Learn.microsoft.com; | ✅ KVM: open source; architecture in          | ⬜ §7 -- `hypervisor-design.md` with VMCS layout, guest        |
 
-Impossible OS's `⭐` advantage: ImpossibleHV is designed as an integral kernel subsystem from the start -- not a separate binary (unlike Hyper-V), not a loadable module requiring a frontend (unlike KVM + QEMU). The `#ifdef ENABLE_HYPERVISOR` gate means the hypervisor adds zero binary size or boot overhead to normal builds. The phase plan targets Impossible OS as a *guest of itself* in Phase 2 -- enabling nested virtualization for CI test isolation without any external hypervisor dependency.
+FarfaOS 64's `⭐` advantage: ImpossibleHV is designed as an integral kernel subsystem from the start -- not a separate binary (unlike Hyper-V), not a loadable module requiring a frontend (unlike KVM + QEMU). The `#ifdef ENABLE_HYPERVISOR` gate means the hypervisor adds zero binary size or boot overhead to normal builds. The phase plan targets FarfaOS 64 as a *guest of itself* in Phase 2 -- enabling nested virtualization for CI test isolation without any external hypervisor dependency.
 
 ---
 
@@ -354,7 +354,7 @@ Impossible OS's `⭐` advantage: ImpossibleHV is designed as an integral kernel 
 - [ ] **VMXON succeeds**: `vmx_init()` → no `#GP` on `VMXON`; RFLAGS.CF=0; serial shows `"[HV] VMX root mode active on CPU 0"`
 - [ ] **VMCS allocation**: `vmcs_alloc()` returns non-null; `VMPTRLD` succeeds (RFLAGS.CF=0); `vmcs_write64(GUEST_RIP, 0xDEAD)` + `vmcs_read64(GUEST_RIP)` returns `0xDEAD`
 - [ ] **Linux guest boot**: `HYPERVISOR=1 bash scripts/build.sh run`; `hv_launch_linux("bzImage")` → VMLAUNCH succeeds; serial output from VM exit handler shows `"[guest] Uncompressing Linux..."` within 10 s; guest halts cleanly (no infinite EPT violation loop)
-- [ ] **COM1 serial forwarding**: Linux kernel `printk` to `ttyS0` → COM1 port `0x3F8` → `EXIT_REASON_IO_INSTRUCTION` → character forwarded to Impossible OS serial log; full Linux boot messages visible in `build/serial.log`
+- [ ] **COM1 serial forwarding**: Linux kernel `printk` to `ttyS0` → COM1 port `0x3F8` → `EXIT_REASON_IO_INSTRUCTION` → character forwarded to FarfaOS 64 serial log; full Linux boot messages visible in `build/serial.log`
 - [ ] **HLT exit**: guest executes `hlt` (idle) → `EXIT_REASON_HLT` logged; vCPU re-entered on next interrupt; no busy-spin
 - [ ] **Snapshot**: `vm_snapshot(vm, "test.vmsnapshot")` → file created; VMCS region serialized; `ls -la test.vmsnapshot` shows non-zero size; restore: `vm_restore("test.vmsnapshot")` → VMLAUNCH succeeds (same guest state as before snapshot)
 - [ ] **Zero overhead on normal build**: `bash scripts/build.sh` (without `HYPERVISOR=1`) → no hypervisor symbols in `nm build/kernel.elf | grep hv_`; binary size unchanged

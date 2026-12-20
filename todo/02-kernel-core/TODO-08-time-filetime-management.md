@@ -485,7 +485,7 @@ FILETIME does not count leap seconds -- this matches Windows behavior exactly. T
 Hot paths like klog timestamping, scheduler accounting, and network packet timestamping call `KeQuerySystemTime()` thousands of times per second. A "coarse" variant avoids the seqlock read and TSC access by returning the last ISR-cached value. Linux provides `ktime_get_coarse()` for the same reason -- 10x faster than the precise variant, accurate to the timer tick period.
 
 > [!TIP]
-> Neither Windows nor Linux exposes a single API that explicitly distinguishes "coarse kernel time" -- Windows uses KUSER_SHARED_DATA reads implicitly, and Linux has `ktime_get_coarse()` internally. Impossible OS can provide a clean `KeQuerySystemTimeCoarse()` API for kernel drivers.
+> Neither Windows nor Linux exposes a single API that explicitly distinguishes "coarse kernel time" -- Windows uses KUSER_SHARED_DATA reads implicitly, and Linux has `ktime_get_coarse()` internally. FarfaOS 64 can provide a clean `KeQuerySystemTimeCoarse()` API for kernel drivers.
 
 - [x] `FILETIME KeQuerySystemTimeCoarse(void)` in `wall_clock.c` -- lock-free `__atomic` ACQUIRE read of the ISR-cached SystemTime (no clocksource read, no seqlock); return-by-value matching `KeQuerySystemTime`/`Precise`
 - [x] `uint64_t KeQueryInterruptTimeCoarse(void)` -- same lock-free ISR-cached read via `s_coarse_interrupt_time` (the spec's `g_interrupt_time` never existed; interrupt time is derived)
@@ -803,7 +803,7 @@ Section 22 (Every Processor Starts) stopped its review chain (the spiral detecto
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11                 | 🐧 Linux                  | 🚀 Impossible OS           |
+| ⭐  | Feature               | 🪟 Win11                 | 🐧 Linux                  | 🚀 FarfaOS 64           |
 | --- | --------------------- | ------------------------ | ------------------------- | -------------------------- |
 | 💎  | 100 ns wall time      | ✅ FILETIME API          | ⚠️ timespec, diff epoch   | ✅ §1,§5,§6 done           |
 | 💎  | Monotonic counter     | ✅ QPC via TSC/HPET      | ✅ CLOCK_MONOTONIC vDSO   | ✅ §2/§4/§18, AP-sync §3   |
@@ -827,7 +827,7 @@ Section 22 (Every Processor Starts) stopped its review chain (the spiral detecto
 | ⭐  | Fixed 10 MHz QPC      | ⚠️ varies by hardware    | ❌ no fixed-freq API      | ✅ §9 -- 10 MHz fixed      |
 | ⭐  | Coarse time API       | ⚠️ implicit KUSD         | ⚠️ ktime_get_coarse       | ✅ explicit Ke*Coarse      |
 
-> **After §1–§15:** Impossible OS matches Windows NT exactly on FILETIME semantics, QPC, interrupt time, timer resolution, precise time, timezone handling, KUSD time updates, suspend bias, and filesystem timestamp accuracy.
+> **After §1–§15:** FarfaOS 64 matches Windows NT exactly on FILETIME semantics, QPC, interrupt time, timer resolution, precise time, timezone handling, KUSD time updates, suspend bias, and filesystem timestamp accuracy.
 > **§9** locks `QueryPerformanceFrequency` to 10 MHz (FILETIME ticks/second), making it constant and hardware-independent -- Windows still returns variable hardware frequencies and apps must handle this; Linux has no equivalent fixed-frequency API.
 > **§16** provides a clean `KeQuerySystemTimeCoarse()` API that neither Windows nor Linux explicitly exposes as a named kernel function -- drivers and hot-path code get a documented O(1) cached-read path.
 

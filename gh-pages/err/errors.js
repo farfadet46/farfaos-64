@@ -62,7 +62,7 @@ const BOOT_ERROR_PAGES = {
             'Confirm the firmware is booting the intended EFI System Partition; authoritative entries and staged payloads require the kernel on the boot device.'
         ],
         recovery: [
-            'Mount the volume that holds your Impossible OS kernel from another OS.',
+            'Mount the volume that holds your FarfaOS 64 kernel from another OS.',
             'If a SPLIT or SAFE boot entry named a specific path, restore the kernel image at that exact path on the boot device or correct the selected boot entry.',
             'For ambient boots, restore a fresh kernel.exe at the path and volume your installation updates (ambient search checks \\boot\\kernel.exe, then \\kernel.exe, then \\EFI\\ImpossibleOS\\kernel.exe, and a copy on the boot device takes precedence over other volumes), or rebuild the boot media if the file is already present.'
         ]
@@ -274,7 +274,7 @@ const BOOT_ERROR_PAGES = {
     '0010': {
         symbol: 'BOOT_ERR_ESP_MISSING_FILES',
         title: 'Required boot files are missing from the EFI System Partition',
-        summary: 'The loader checked for the canonical Impossible OS boot files on the ESP and at least one was absent, so it stopped instead of half-booting an incomplete install.',
+        summary: 'The loader checked for the canonical FarfaOS 64 boot files on the ESP and at least one was absent, so it stopped instead of half-booting an incomplete install.',
         stage: 'ESP integrity check',
         screen: 'The serial log lists the file that was expected but not found.',
         checks: [
@@ -539,7 +539,7 @@ function buildOverview() {
         <section class="hero-card">
             <span class="eyebrow"><span class="dot"></span> Boot recovery</span>
             <div class="overview-copy">
-                <h1><span class="gradient-text">Impossible OS</span><br>Boot error recovery</h1>
+                <h1><span class="gradient-text">FarfaOS 64</span><br>Boot error recovery</h1>
                 <p>These pages back the bootloader QR codes and structured boot error registry. Scan a code on the boot failure screen or open any route under <code>/err/XXXX</code> to get the matching recovery steps.</p>
                 <p>If you are debugging a real machine, keep the exact error code, the on-screen title, and the last serial lines together. The bootloader registry is intentionally narrow so the code maps to a small set of likely recovery actions.</p>
             </div>
@@ -661,15 +661,15 @@ function render() {
 
     const code = getRequestedCode();
     if (!code) {
-        document.title = 'Impossible OS -- Boot error recovery';
+        document.title = 'FarfaOS 64 -- Boot error recovery';
         app.innerHTML = buildOverview();
         return;
     }
 
     const entry = BOOT_ERROR_PAGES[code];
     document.title = entry
-        ? `Impossible OS -- Error 0x${formatCode(code)}`
-        : `Impossible OS -- Unknown boot error ${formatCode(code)}`;
+        ? `FarfaOS 64 -- Error 0x${formatCode(code)}`
+        : `FarfaOS 64 -- Unknown boot error ${formatCode(code)}`;
     app.innerHTML = entry ? buildErrorPage(code, entry) : buildUnknownPage(code);
 }
 

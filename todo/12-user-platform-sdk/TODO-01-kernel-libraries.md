@@ -154,7 +154,7 @@ title: "TODO-01 -- Kernel Embedded Libraries"
 ## 4. monocypher + CSPRNG + SYS_GETRANDOM
 
 > Security-critical: RDRAND-seeded entropy, ChaCha20 stream CSPRNG, and Ed25519 sign/verify
-> have no prior Impossible OS precedent and are used by SSH (§4), WiFi WPA2, and the
+> have no prior FarfaOS 64 precedent and are used by SSH (§4), WiFi WPA2, and the
 > credential store. `SYS_GETRANDOM` is a new kernel–userspace boundary.
 
 **Output files:** `src/libs/monocypher/monocypher.c`, `include/libs/monocypher.h`,
@@ -203,14 +203,14 @@ title: "TODO-01 -- Kernel Embedded Libraries"
   - `cJSON *cJSON_CreateObject()`, `cJSON *cJSON_CreateArray()`, `cJSON *cJSON_CreateString(const char *)`, `cJSON *cJSON_CreateNumber(double)`, `cJSON *cJSON_CreateBool(int)`
   - `cJSON_AddItemToObject`, `cJSON_AddItemToArray` -- for building JSON
 - [ ] **Depth limit**: any parse that exceeds 32 nesting levels returns NULL + serial log `"[cJSON] max depth exceeded"`
-- [ ] **Verification**: parse `{"version":"1.0","name":"Impossible OS","flags":[1,2,3]}`; verify `cJSON_GetObjectItem(..., "name")->valuestring == "Impossible OS"`; verify array size = 3; `cJSON_Print` → round-trip parse → re-verify; `cJSON_Delete` → no memory leak check via PMM frame delta
+- [ ] **Verification**: parse `{"version":"1.0","name":"FarfaOS 64","flags":[1,2,3]}`; verify `cJSON_GetObjectItem(..., "name")->valuestring == "FarfaOS 64"`; verify array size = 3; `cJSON_Print` → round-trip parse → re-verify; `cJSON_Delete` → no memory leak check via PMM frame delta
 
 ---
 
 ## 6. Mbed TLS Subset
 
 > Security-critical TLS 1.2 client: certificate chain validation, RSA key exchange, AES-GCM
-> record encryption. No prior Impossible OS TLS implementation exists.
+> record encryption. No prior FarfaOS 64 TLS implementation exists.
 > → XREF: `07-networking/TODO-03-http-tls.md` -- primary consumer.
 
 **Output files:** `src/libs/mbedtls/` (selected source files), `include/libs/mbedtls/`
@@ -291,7 +291,7 @@ title: "TODO-01 -- Kernel Embedded Libraries"
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                         | 🐧 Linux                        | 🚀 Impossible OS                                          |
+| ⭐  | Feature                                            | 🪟 Win11                         | 🐧 Linux                        | 🚀 FarfaOS 64                                          |
 | --- | -------------------------------------------------- | -------------------------------- | ------------------------------- | --------------------------------------------------------- |
 | 💎  | Freestanding string/printf libc                    | ✅ ntdll CRT subset              | ✅ kernel/lib/string.c + printk | ⬜ §1 -- `include/libc/string.h` consolidation            |
 | 💎  | Full software math library                         | ✅ MSVC CRT `libcmt`             | ✅ kernel/lib/math.c + libm     | ⬜ §2 -- extends existing `kmath.h`; all trig/exp/log     |
@@ -302,7 +302,7 @@ title: "TODO-01 -- Kernel Embedded Libraries"
 | 💎  | STB image decode/encode                            | ✅ WIC (COM, Ring 3)             | ✅ GdkPixbuf / libpng           | ✅ §7 -- Done -- stb_truetype + stb_image                 |
 | ⭐  | Host-side integration test suite for embedded libs | ✅ Partial (vendor unit tests)   | ✅ Partial (lib/crypto/testmgr) | ⬜ §8 -- `scripts/test-libs.sh` with known test vectors   |
 
-Impossible OS carries the CSPRNG as an **inbox kernel service** backed by hardware RDRAND entropy -- the same CSPRNG that seeds SSH key generation, WiFi WPA2, and the credential store -- exposed to user-mode via a single `SYS_GETRANDOM` syscall. No COM stacks, no dynamic linking, no trust boundary crossings: pure in-kernel primitives directly callable from any driver or subsystem.
+FarfaOS 64 carries the CSPRNG as an **inbox kernel service** backed by hardware RDRAND entropy -- the same CSPRNG that seeds SSH key generation, WiFi WPA2, and the credential store -- exposed to user-mode via a single `SYS_GETRANDOM` syscall. No COM stacks, no dynamic linking, no trust boundary crossings: pure in-kernel primitives directly callable from any driver or subsystem.
 
 ---
 

@@ -45,7 +45,7 @@ title: "TODO-01 -- Block Storage Hardening"
 | ⭐  |   7   | §7 Block-level disk cache -- LRU sector cache, write-back 5 s, `cache_invalidate()` | §1 + §2 (flush/error path used by cache eviction)    |  [ ]   |
 | ⭐  |   8   | §8 Block-I/O QoS -- per-owner IOPS/bandwidth caps, period refill, backpressure      | §6 (dispatch counters), D02 T25 §7 (rate record)     |  [ ]   |
 
-> §6 (I/O metrics) and §7 (block-level LRU cache) are `⭐` exclusive: Windows exposes I/O counters only through PDH/ETW; Linux exposes them only through procfs. Impossible OS embeds live counters directly in `blkdev_t` and exposes them through both a kernel API and the Task Manager, eliminating the indirection of a separate monitoring daemon. The in-kernel LRU sector cache is a single write-back layer shared by all filesystem drivers -- neither Windows nor Linux unifies this at the `blkdev` level without a more complex page cache or request queue abstraction.
+> §6 (I/O metrics) and §7 (block-level LRU cache) are `⭐` exclusive: Windows exposes I/O counters only through PDH/ETW; Linux exposes them only through procfs. FarfaOS 64 embeds live counters directly in `blkdev_t` and exposes them through both a kernel API and the Task Manager, eliminating the indirection of a separate monitoring daemon. The in-kernel LRU sector cache is a single write-back layer shared by all filesystem drivers -- neither Windows nor Linux unifies this at the `blkdev` level without a more complex page cache or request queue abstraction.
 
 ---
 
@@ -201,7 +201,7 @@ Enforce the I/O rate-limit records published by the quota subsystem at the `blkd
 ## OS Comparison
 
 
-| ⭐  | Feature                                                        | 🪟 Win11                                                                 | 🐧 Linux                                                           | 🚀 Impossible OS                                                    |
+| ⭐  | Feature                                                        | 🪟 Win11                                                                 | 🐧 Linux                                                           | 🚀 FarfaOS 64                                                    |
 | --- | -------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | 💎  | VirtIO-blk flush (`VIRTIO_BLK_T_FLUSH`) + `fsync()`            | ✅ `storport.sys` flush via `SCSI_SYNCHRONIZE_CACHE`; `FlushFileBuffers` | ✅ `virtio_blk.c` `REQ_OP_FLUSH`; `fsync()` via `submit_bio()`     | ⬜ §1 -- `VIRTIO_BLK_T_FLUSH`, write-back queue, blocking `fsync()` |
 | 💎  | VirtIO-blk error recovery                                      | ✅ `storport.sys` request retry + error                                  | ✅ `virtio_blk.c` `VIRTIO_BLK_S_IOERR` → `BLK_STS_IOERR`; retry    | ⬜ §2 -- status byte parse, 3× retry,                               |
@@ -211,7 +211,7 @@ Enforce the I/O rate-limit records published by the quota subsystem at the `blkd
 | ⭐  | Per-device I/O counters in `blkdev_t` + `iostat` shell command | ⚠️ PDH/ETW counters; no unified per-device                               | ⚠️ `/proc/diskstats` per-device; no unified abstraction            | ⬜ §6 -- atomic counters in `blkdev_t` (shared                      |
 | ⭐  | In-kernel LRU sector cache                                     | ⚠️ Page cache (NTFS metadata/data) --                                    | ⚠️ Page cache + block device                                       | ⬜ §7 -- single LRU cache at `blkdev_t`                             |
 
-> **After §1–7:** Impossible OS has the most transparent and measurable block layer of the three platforms. The `⭐` sections -- §6 (in-kernel `blkdev_stats()`) and §7 (unified LRU sector cache) -- are architectural choices with no direct equivalent: Windows exposes I/O metrics only through PDH/ETW (external monitoring layers); Linux exposes them through procfs without a unified cache at the `blkdev` level. Impossible OS unifies both in `blkdev_t`, so every driver and every filesystem layer automatically inherits stats and caching without additional plumbing.
+> **After §1–7:** FarfaOS 64 has the most transparent and measurable block layer of the three platforms. The `⭐` sections -- §6 (in-kernel `blkdev_stats()`) and §7 (unified LRU sector cache) -- are architectural choices with no direct equivalent: Windows exposes I/O metrics only through PDH/ETW (external monitoring layers); Linux exposes them through procfs without a unified cache at the `blkdev` level. FarfaOS 64 unifies both in `blkdev_t`, so every driver and every filesystem layer automatically inherits stats and caching without additional plumbing.
 
 ## Verification
 

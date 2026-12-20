@@ -315,7 +315,7 @@ static void fa_write_header(enum firmware_advisor_cache_state state,
     RegSetQword(h,  "CacheFetchedUnixTime", fetched_unix_time);
     RegSetString(h, "CacheState",          firmware_advisor_cache_state_name(state));
     RegSetString(h, "RefusalNotice",
-        "Impossible OS does not write firmware. "
+        "FarfaOS 64 does not write firmware. "
         "Apply via the vendor's BIOS update tool.");
     RegCloseKey(h);
 }
@@ -471,7 +471,7 @@ static void fa_publish_json(struct cJSON *components, uint64_t fetched_unix_time
 
     jb_puts(&jb, ",\"refusal_notice\":");
     jb_str(&jb, "Apply via the vendor's BIOS update tool; "
-                "Impossible OS does not write firmware.");
+                "FarfaOS 64 does not write firmware.");
 
     jb_puts(&jb, ",\"components\":[");
     {

@@ -1695,7 +1695,7 @@ static void test_loader_readback_selected_classify(void)
 
 static void test_loader_readback_info_classify(void)
 {
-    static const uint16_t info[] = u"Impossible OS bootloader 1.0";
+    static const uint16_t info[] = u"FarfaOS 64 bootloader 1.0";
     static const uint16_t empty[] = { 0 };
     unsigned int ok = 0;
 

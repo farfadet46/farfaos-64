@@ -46,7 +46,7 @@ bash scripts/test.sh SUITE=sched
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 schedules 32 priority levels with dynamic boosts, affinity and ideal processors; Linux has CFS (now EEVDF), `SCHED_FIFO`, `SCHED_RR`, `SCHED_DEADLINE`, `sched_setaffinity` and cpufreq. Impossible OS matches Windows' 32-level fixed range and has priority inheritance, but has no dynamic boosts, fair-share accounting, real-time classes or affinity; only the per-thread kernel stack row of the roadmap's table is done. Deadline scheduling with bandwidth reclaim is planned parity with Linux (`SCHED_DEADLINE` with `SCHED_FLAG_RECLAIM`) and an addition beyond Windows; the planned addition beyond both is a single `/sys/sched` snapshot of every thread.
+Windows 11 schedules 32 priority levels with dynamic boosts, affinity and ideal processors; Linux has CFS (now EEVDF), `SCHED_FIFO`, `SCHED_RR`, `SCHED_DEADLINE`, `sched_setaffinity` and cpufreq. FarfaOS 64 matches Windows' 32-level fixed range and has priority inheritance, but has no dynamic boosts, fair-share accounting, real-time classes or affinity; only the per-thread kernel stack row of the roadmap's table is done. Deadline scheduling with bandwidth reclaim is planned parity with Linux (`SCHED_DEADLINE` with `SCHED_FLAG_RECLAIM`) and an addition beyond Windows; the planned addition beyond both is a single `/sys/sched` snapshot of every thread.
 
 ## See also
 

@@ -14,7 +14,7 @@ There is no FTP, SSH or SMB code and no `ssh`, `scp` or `ftp` command.
 **Planned design.**
 
 - **FTP** (sections 1 to 3). A control connection on port 21 with `USER`, `PASS`, passive mode, `LIST`, `RETR` and `STOR`; an interactive `ftp host` prompt and `wget ftp://`; then explicit TLS (`AUTH TLS`, `PBSZ 0`, `PROT P`) through Mbed TLS for FTPES. Implicit FTPS on port 990 is not supported.
-- **SSH transport** (section 4). Version exchange as `SSH-2.0-ImpossibleOS`, binary packet framing, and one fixed modern algorithm set: `curve25519-sha256` key exchange, the `chacha20-poly1305@openssh.com` cipher and `ssh-ed25519` host keys, checked against a `known_hosts` file.
+- **SSH transport** (section 4). Version exchange as `SSH-2.0-FarfaOS 64`, binary packet framing, and one fixed modern algorithm set: `curve25519-sha256` key exchange, the `chacha20-poly1305@openssh.com` cipher and `ssh-ed25519` host keys, checked against a `known_hosts` file.
 - **Authentication** (section 5). Password and Ed25519 public-key login, with `ssh-keygen -t ed25519`.
 - **Sessions** (sections 6 and 7). Channels with a pseudo-terminal, relayed through the terminal window, and the `ssh user@host`, `scp` and `ssh-keygen` commands.
 - **Agent and SFTP** (sections 8 and 9). An in-process key agent with `ssh-add`, and SFTP version 3 with an `sftp` prompt and `sftp://` locations in the file manager.
@@ -49,7 +49,7 @@ It cannot be used yet.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 includes the OpenSSH client (`ssh`, `scp`, `sftp`, `ssh-agent`) and a built-in SMB client with network discovery; its built-in `ftp.exe` has no TLS support. Linux distributions use OpenSSH, `lftp` or `curl` for FTP, and Samba or the kernel's CIFS client for shares. Impossible OS plans a smaller SSH that supports only one modern algorithm set, which covers current OpenSSH servers and keeps the security-critical code small, on crypto the kernel already ships.
+Windows 11 includes the OpenSSH client (`ssh`, `scp`, `sftp`, `ssh-agent`) and a built-in SMB client with network discovery; its built-in `ftp.exe` has no TLS support. Linux distributions use OpenSSH, `lftp` or `curl` for FTP, and Samba or the kernel's CIFS client for shares. FarfaOS 64 plans a smaller SSH that supports only one modern algorithm set, which covers current OpenSSH servers and keeps the security-critical code small, on crypto the kernel already ships.
 
 ## See also
 

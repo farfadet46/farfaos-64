@@ -3,7 +3,7 @@
 
 ## What is it?
 
-`tools/build-host.sh` builds the host tools: programs that run on the developer's Linux machine and work with Impossible OS formats, such as the IXFS mount tool. It is separate from the kernel build on purpose. The kernel uses the `clang-19 --target=x86_64-elf` cross toolchain through [`scripts/build.sh`](../../scripts/build.sh); host tools use the host's own C compiler and host libraries. The first three sections of the roadmap have shipped; section 4, honest skip reporting and a CI build, is open.
+`tools/build-host.sh` builds the host tools: programs that run on the developer's Linux machine and work with FarfaOS 64 formats, such as the IXFS mount tool. It is separate from the kernel build on purpose. The kernel uses the `clang-19 --target=x86_64-elf` cross toolchain through [`scripts/build.sh`](../../scripts/build.sh); host tools use the host's own C compiler and host libraries. The first three sections of the roadmap have shipped; section 4, honest skip reporting and a CI build, is open.
 
 ## How does it work?
 
@@ -70,4 +70,4 @@ Windows SDK tools are built with MSBuild or CMake and Linux tools with make or C
 - [Host Tools Build roadmap](../../todo/14-host-tools/TODO-01-host-tools-build.md)
 - [IXFS Mount](ixfs-mount.md)
 - [Development Tooling](../infrastructure/development-tooling.md)
-- [SDK Distribution](../sdk/sdk-distribution.md), the application SDK for programs that run on Impossible OS
+- [SDK Distribution](../sdk/sdk-distribution.md), the application SDK for programs that run on FarfaOS 64

@@ -8,7 +8,7 @@ title: "TODO-07 -- Web Browser"
 
 # TODO-07 -- Web Browser
 
-> **Goal:** Build Impossible OS's flagship internet application in ten progressive sections: text-only browser proving the HTTP stack, a full HTML tokenizer + DOM tree, block/inline layout engine, tab management, image rendering, CSS cascade engine, JavaScript stub, bookmarks manager, download manager with HTTP Range resume, and a privacy + security layer (TLS padlock, cookie jar, mixed-content blocking, HTTP caching). A QUIC/HTTP 2 upgrade path is noted for future work (→ XREF `07-networking/TODO-08` when created).
+> **Goal:** Build FarfaOS 64's flagship internet application in ten progressive sections: text-only browser proving the HTTP stack, a full HTML tokenizer + DOM tree, block/inline layout engine, tab management, image rendering, CSS cascade engine, JavaScript stub, bookmarks manager, download manager with HTTP Range resume, and a privacy + security layer (TLS padlock, cookie jar, mixed-content blocking, HTTP caching). A QUIC/HTTP 2 upgrade path is noted for future work (→ XREF `07-networking/TODO-08` when created).
 
 > [!IMPORTANT]
 > `http_get()`/`https_get()` from TODO-03 are the mandatory network primitives. `image_load_mem()` from `include/kernel/image.h` handles JPEG/PNG/BMP decoding -- the browser fetches image bytes via HTTP and passes them directly to this function. `wm_create_window()` from `include/desktop/wm.h` is the window creation API; `font_draw_string()` from `include/desktop/font.h` renders text. All source lives under `src/apps/browser/`; headers under `include/apps/browser/`. The DOM tree and layout engine are the two largest allocations in the browser -- use `pmm_alloc_contiguous()` for node arrays and render buffers > 4 KB; `kmalloc` only for small per-node structs (≤ 4 KB each). The CSS style engine (§6) depends on the DOM tree (§2) and the layout engine (§4) being stable before computed styles can be applied. Tab management (§3) must be added before HTML rendering to avoid a global-state refactor.
@@ -163,7 +163,7 @@ What is this OS's own work stays here:
 ## OS Comparison
 
 
-| ⭐  | Feature                                          | 🪟 Win11                                   | 🐧 Linux                                             | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                                          | 🪟 Win11                                   | 🐧 Linux                                             | 🚀 FarfaOS 64                                                      |
 | --- | ------------------------------------------------ | ------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Text-only HTML browser                           | ✅ Edge + IE legacy; `lynx`                | ✅ `w3m`, `lynx`, `elinks` text browsers             | ⬜ §1 -- kernel-native `http_get` → tag-strip →                       |
 | 💎  | HTML parser + DOM tree                           | ✅ Edge (Chromium Blink); IE (Trident);    | ✅ Firefox (Gecko), Chromium (Blink), WebKit;        | ⬜ §2 -- custom tokenizer; void-element auto-close; 20                |
@@ -176,7 +176,7 @@ What is this OS's own work stays here:
 | 💎  | Download manager                                 | ✅ Edge download shelf; resume via         | ✅ Firefox/Chromium download manager; resume support | ⬜ §9 -- `http_get_range()`; 8 concurrent; pause/resume; `Downloads\` |
 | 💎  | Privacy + security                               | ✅ Edge: HTTPS indicator, mixed content    | ✅ All major browsers implement these                | ⬜ §10 -- padlock/⚠ in address bar; cookie                            |
 
-> **After §1–§10:** Impossible OS has a kernel-native web browser with full HTML/CSS rendering, tabs, images, bookmarks, downloads, and TLS security -- all built on the in-kernel HTTP/HTTPS stack with zero external runtime libraries. The JavaScript stub with a clear `js_eval()` upgrade path means QuickJS can be dropped in as a freestanding port (analogous to Mbed TLS in TODO-03 §3) whenever needed, instantly upgrading the browser to ES2020 support.
+> **After §1–§10:** FarfaOS 64 has a kernel-native web browser with full HTML/CSS rendering, tabs, images, bookmarks, downloads, and TLS security -- all built on the in-kernel HTTP/HTTPS stack with zero external runtime libraries. The JavaScript stub with a clear `js_eval()` upgrade path means QuickJS can be dropped in as a freestanding port (analogous to Mbed TLS in TODO-03 §3) whenever needed, instantly upgrading the browser to ES2020 support.
 
 ## Verification
 

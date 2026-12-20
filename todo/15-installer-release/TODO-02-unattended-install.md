@@ -47,7 +47,7 @@ title: "TODO-02 -- Unattended Installation & Deployment"
 
 ## Outcome
 
-A machine booted from the release ISO with an `answer.ini` on the same media installs Impossible OS fully unattended -- partitions, formats, copies files, creates user, sets hostname, reboots -- without a single keypress. `sysprep /generalize` creates a clean deployment image. OEM partners place `$OEM$\` content on the media and it flows into the install. `pxesrv start` serves netboot images over TFTP to diskless clients.
+A machine booted from the release ISO with an `answer.ini` on the same media installs FarfaOS 64 fully unattended -- partitions, formats, copies files, creates user, sets hostname, reboots -- without a single keypress. `sysprep /generalize` creates a clean deployment image. OEM partners place `$OEM$\` content on the media and it flows into the install. `pxesrv start` serves netboot images over TFTP to diskless clients.
 
 ---
 
@@ -155,7 +155,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
   - Require Administrator privilege: check `HKCU\...\Privilege == Admin`; refuse with error if not
 - [ ] **`/generalize` -- machine-specific data removal**:
   - **Machine SID**: generate new 96-bit random SID via `csprng_fill(sid_bytes, 12)`; encode as `S-1-5-21-{rand1}-{rand2}-{rand3}`; write to `HKLM\SYSTEM\MachineGUID` (GUID format) + `HKLM\SAM\SID`; old SID is discarded
-  - **Hostname**: clear `HKLM\SYSTEM\ComputerName` → set to `"IMPOSSIBLEOS"` (default); will be set at OOBE or by admin after install
+  - **Hostname**: clear `HKLM\SYSTEM\ComputerName` → set to `"FARFAOS64"` (default); will be set at OOBE or by admin after install
   - **Hardware fingerprint**: clear `HKLM\SYSTEM\HardwareID` (computed from SMBIOS UUID + disk serial at first boot); regenerated on next boot
   - **Network adapter GUIDs**: clear `HKLM\SYSTEM\Network\Adapters\*` -- regenerated at next boot when NICs are re-enumerated
   - **Cached credentials**: `auth_clear_all_sessions()`; clear `HKCU\Security\SessionTokens\*`
@@ -196,7 +196,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
 
 ## 5. WIM / Image Capture (`imagex.exe`)
 
-> Novel: WIM single-instancing (SHA-1 hash deduplication). No prior Impossible OS file
+> Novel: WIM single-instancing (SHA-1 hash deduplication). No prior FarfaOS 64 file
 > archive with per-file identity-based deduplication. Custom `.iim` format if full WIM
 > compatibility is not feasible.
 
@@ -207,7 +207,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
   - Directory tree stored separately (metadata only); file data in deduplicated blob pool
   - Header: magic `"IIMF"` (4 bytes), version, image count, metadata offset, blob pool offset
   - Metadata: recursive directory tree (dir entries with file hash + size + attributes)
-  - Blob pool: SHA-1 (via `cng_sha256` fallback using BLAKE2b truncated -- note: true SHA-1 needs adding to `TODO-07 §2` if WIM compatibility required; use BLAKE2b-160 as Impossible OS native)
+  - Blob pool: SHA-1 (via `cng_sha256` fallback using BLAKE2b truncated -- note: true SHA-1 needs adding to `TODO-07 §2` if WIM compatibility required; use BLAKE2b-160 as FarfaOS 64 native)
 - [ ] **`imagex.exe /capture <src> <dst.iim> <name> [/compress fast|max|none]`**:
   1. Walk `src` directory tree via `vfs_readdir_entry` recursively; build in-memory dir tree
   2. For each file: read content; compute BLAKE2b-160 hash; check blob pool map for existing entry
@@ -227,7 +227,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
 
 ## 6. Network Boot (PXE + TFTP Server)
 
-> Novel: DHCP proxy + TFTP server. No prior Impossible OS network boot infrastructure.
+> Novel: DHCP proxy + TFTP server. No prior FarfaOS 64 network boot infrastructure.
 > Requires UDP raw sockets and correct DHCP option parsing.
 
 **Source:** `src/apps/pxeserver/pxeserver.c`
@@ -304,7 +304,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
 ## OS Comparison
 
 
-| ⭐  | Feature                                  | 🪟 Win11                                            | 🐧 Linux                                          | 🚀 Impossible OS                                                               |
+| ⭐  | Feature                                  | 🪟 Win11                                            | 🐧 Linux                                          | 🚀 FarfaOS 64                                                               |
 | --- | ---------------------------------------- | --------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
 | 💎  | Unattended install via answer file       | ✅ `unattend.xml`; Windows SIM; WDS                 | ✅ Kickstart (RHEL); `preseed` (Debian); AutoYaST | ⬜ §1 -- §2; `answer.ini` INI format; auto-proceed                             |
 | 💎  | `sysprep /generalize`                    | ✅ `sysprep.exe /generalize`; full SID regeneration | ✅ `virt-sysprep`; cloud-init; `cloud-utils`      | ⬜ §3 -- CSPRNG 96-bit SID; hostname/GUID/credential/log clear                 |
@@ -314,7 +314,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
 | ⭐  | VM provisioning scripts                  | ✅ Hyper-V PowerShell; Azure ARM templates          | ✅ `virt-install`; Vagrant; Packer                | ⬜ §7 `provision-qemu.sh` + `provision-hyperv.ps1`; CI-ready `ci-provision.sh` |
 | 💎  | Enterprise deployment documentation      | ✅ MSDN WDS/MDT/SCCM docs                           | ✅ Anaconda/Kickstart/AutoYaST docs               | ⬜ §8 -- `docs/guides/enterprise-deployment.md`; full answer file reference    |
 
-Impossible OS's `⭐` advantage: the entire deployment pipeline -- answer file, sysprep, OEM customization, PXE, and VM provisioning -- is built into the OS itself with no external tools (no MDT, no WDS, no Packer). The `$OEM$` layout directly mirrors Windows OEM conventions so hardware partners need zero re-training, and BLAKE2b-160 single-instancing in `.iim` is faster than SHA-1 WIM while using the same monocypher library already in the kernel.
+FarfaOS 64's `⭐` advantage: the entire deployment pipeline -- answer file, sysprep, OEM customization, PXE, and VM provisioning -- is built into the OS itself with no external tools (no MDT, no WDS, no Packer). The `$OEM$` layout directly mirrors Windows OEM conventions so hardware partners need zero re-training, and BLAKE2b-160 single-instancing in `.iim` is faster than SHA-1 WIM while using the same monocypher library already in the kernel.
 
 ---
 
@@ -325,7 +325,7 @@ Run `bash scripts/build.sh run` for each verification step.
 - [ ] **Answer file parse**: valid `answer.ini` → `answer_parse` returns 0; check all fields populated; invalid key → graceful default (not crash); missing required section → `-EINVAL` + log
 - [ ] **Unattended install (QEMU)**: `scripts/provision-qemu.sh ci-answer.ini` → QEMU boots ISO, serial shows `[setup] Unattended mode: answer file`, each step logged; boot from provisioned disk → kernel boots, user from answer file exists, OOBE skipped
 - [ ] **Unattended install error**: answer file with `DiskIndex=99` → serial shows `[setup] FATAL: no disk at index 99` + system halts (does not reboot)
-- [ ] **sysprep**: `sysprep.exe /generalize /oobe /shutdown` → `setup.log` shows all cleared items; reboot → OOBE triggers (`FirstBoot=1`); `HKLM\SYSTEM\MachineGUID` has new value; `HKLM\SYSTEM\ComputerName == "IMPOSSIBLEOS"`; two sysprep runs produce different `MachineGUID` values (CSPRNG uniqueness)
+- [ ] **sysprep**: `sysprep.exe /generalize /oobe /shutdown` → `setup.log` shows all cleared items; reboot → OOBE triggers (`FirstBoot=1`); `HKLM\SYSTEM\MachineGUID` has new value; `HKLM\SYSTEM\ComputerName == "FARFAOS64"`; two sysprep runs produce different `MachineGUID` values (CSPRNG uniqueness)
 - [ ] **OEM customization**: create `$OEM$\Drivers\test.kmod` on media; run installer → driver loads; `lsmod` shows `test`; `HKLM\SYSTEM\OEM\Name` populated from `[OEM] CompanyName`
 - [ ] **imagex capture+apply**: `imagex /capture C:\ test.iim "Test"` → file created; duplicate files stored once (verify blob pool size < raw size); `imagex /apply test.iim D:\` → files restored with matching sizes + hashes
 - [ ] **PXE boot**: start `pxesrv start`; boot another QEMU VM with `-netdev user,bootfile=EFI/BOOT/BOOTX64.EFI,tftp=C:\Impossible\PXE`; UEFI loads `BOOTX64.EFI` from TFTP; kernel starts; `pxesrv status` shows 1 active transfer

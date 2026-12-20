@@ -67,7 +67,7 @@ Serial shows the chosen monotonic source and the time zone default (`Timezone: U
 
 ## How does it compare with Windows 11 and Linux?
 
-Impossible OS matches both on the `FILETIME` wall clock, an invariant-TSC monotonic clock with HPET and PM timer fallback, a drift watchdog with demotion, NTP slew and frequency discipline, biased and unbiased interrupt time, per-process timer resolution, the shared time page updated from the timer interrupt, and FAT32 and NTFS timestamps. Leap seconds are not counted, as in Win32 and POSIX.
+FarfaOS 64 matches both on the `FILETIME` wall clock, an invariant-TSC monotonic clock with HPET and PM timer fallback, a drift watchdog with demotion, NTP slew and frequency discipline, biased and unbiased interrupt time, per-process timer resolution, the shared time page updated from the timer interrupt, and FAT32 and NTFS timestamps. Leap seconds are not counted, as in Win32 and POSIX.
 
 Two gaps remain: per-CPU TSC synchronization (Windows syncs at CPU start, Linux runs `check_tsc_sync`) and suspend-time bias (Windows `InterruptTimeBias`, Linux `CLOCK_BOOTTIME`). Two extras go beyond both: a fixed 10 MHz performance-counter frequency, so applications never need to query it, and named coarse time functions for hot paths.
 

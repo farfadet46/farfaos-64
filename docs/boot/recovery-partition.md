@@ -60,7 +60,7 @@ On Windows, `scripts\debug\kernel\run-fs-tests.bat` runs the same suite.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships a full recovery environment (WinRE) with `chkdsk`, System Restore and `bootrec` for rebuilding boot entries behind a menu. Linux distributions offer an initramfs repair shell with `fsck`, live media for reinstalling a damaged kernel, and `fallback.efi` for lost NVRAM entries, without a unified UI. Impossible OS has the protected partition, a kernel backup and a snapshot-aware filesystem checker, but none of it is reachable from a running recovery environment yet, so it is behind both until the recovery boot path and repair operations land.
+Windows 11 ships a full recovery environment (WinRE) with `chkdsk`, System Restore and `bootrec` for rebuilding boot entries behind a menu. Linux distributions offer an initramfs repair shell with `fsck`, live media for reinstalling a damaged kernel, and `fallback.efi` for lost NVRAM entries, without a unified UI. FarfaOS 64 has the protected partition, a kernel backup and a snapshot-aware filesystem checker, but none of it is reachable from a running recovery environment yet, so it is behind both until the recovery boot path and repair operations land.
 
 ## See also
 

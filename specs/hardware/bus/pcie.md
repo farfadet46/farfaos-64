@@ -9,7 +9,7 @@ under collaborative development by Intel, Dell, HP, and IBM, PCIe serves as the 
 between the CPU/memory subsystem and all major peripherals: NVMe storage controllers, Network
 Interface Controllers (NICs), Graphics Processing Units (GPUs), and USB host controllers.
 
-For a bare-metal OS like Impossible OS, the PCIe bus driver is the foundational subsystem that all
+For a bare-metal OS like FarfaOS 64, the PCIe bus driver is the foundational subsystem that all
 hardware drivers depend upon. It is responsible for discovering devices, allocating memory resources,
 configuring interrupts, and providing an internal kernel API used by every downstream device driver.
 
@@ -648,7 +648,7 @@ from or scattering data across multiple disjoint physical pages.
 
 > [!CAUTION]
 > On ARM64 (if ported in future), a DMA-capable driver **must** call explicit cache maintenance
-> ops. On x86-64 (Impossible OS's current target), hardware snooping handles coherency
+> ops. On x86-64 (FarfaOS 64's current target), hardware snooping handles coherency
 > automatically -- no explicit cache management is needed for DMA buffers.
 
 ---
@@ -918,7 +918,7 @@ qemu-system-x86_64 \
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Feature                              | Rationale                                        |
 | -------- | ------------------------------------ | ------------------------------------------------ |
@@ -940,6 +940,6 @@ qemu-system-x86_64 \
 | 🔵 P4    | Hotplug event handling               | Enterprise use case                              |
 
 > [!NOTE]
-> Impossible OS already has a basic PCI driver at `src/kernel/drivers/pci.c` with legacy I/O
+> FarfaOS 64 already has a basic PCI driver at `src/kernel/drivers/pci.c` with legacy I/O
 > port access and bus enumeration. The PCIe upgrade path should extend this with ECAM support,
 > MSI-X, and the standardized kernel API described above.

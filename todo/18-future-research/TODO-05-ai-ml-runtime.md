@@ -9,7 +9,7 @@ title: "TODO-05 -- AI/ML Native Inference Runtime"
 # TODO-05 -- AI/ML Native Inference Runtime
 
 > **Goal:** Research spike to determine how to run ONNX models and small LLMs
-> (Phi-3-mini, LLaMA 7B Q4, Whisper) natively on Impossible OS without a Linux kernel
+> (Phi-3-mini, LLaMA 7B Q4, Whisper) natively on FarfaOS 64 without a Linux kernel
 > -- assessing ggml/llama.cpp portability, designing user-mode AVX2 SIMD enablement,
 > specifying GGUF model loading, defining the `SYS_AI_INFER` syscall, and producing
 > a bench-backed plan for native on-device inference.
@@ -164,7 +164,7 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
 
 - [ ] **Dependency map** (what to replace):
 
-| ggml POSIX dependency                           | 🚀 Impossible OS replacement                                       | Notes                      |
+| ggml POSIX dependency                           | 🚀 FarfaOS 64 replacement                                       | Notes                      |
 | ----------------------------------------------- | ------------------------------------------------------------------ | -------------------------- |
 | `malloc(n)`                                     | `kmalloc(n)` for < 4 KB; `pmm_alloc_contiguous(pages)` for tensors | Tensor allocation via PMM  |
 | `free(p)`                                       | `kfree(p)` / `pmm_free_contiguous(p, pages)`                       | Match allocator            |
@@ -292,7 +292,7 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
 - [ ] **Blocking dependencies for GPU inference**:
   1. VirtIO-GPU Vulkan ICD (TODO-03 §6) -- minimum requirement
   2. `SYS_GPU_MAP` syscall (TODO-03 §6)
-  3. ggml Vulkan backend compile with Impossible OS headers (needs C++ or rewritten in C)
+  3. ggml Vulkan backend compile with FarfaOS 64 headers (needs C++ or rewritten in C)
   4. Large model VRAM budget: 7B Q4 needs ~4 GB VRAM; VirtIO-GPU shares host GPU VRAM
 
 ---
@@ -326,7 +326,7 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                                              | 🐧 Linux                                           | 🚀 Impossible OS                                                        |
+| ⭐  | Feature                                           | 🪟 Win11                                              | 🐧 Linux                                           | 🚀 FarfaOS 64                                                        |
 | --- | ------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
 | ⭐  | Native on-device LLM inference                    | ✅ Copilot+ (NPU/ONNX Runtime); DirectML; llama.cpp   | ✅ llama.cpp natively; ONNX Runtime; CPU/GPU       | ⬜ §3 -- ggml C99 port; AVX2 user-mode                                  |
 | ⭐  | AVX2 user-mode SIMD with per-thread XSAVE context | ✅ Windows handles XSAVE/XRSTOR automatically (FXSAVE | ✅ Linux XSAVE per-task (`task_struct.thread.fpu`) | ⬜ §2 -- `TEB.XSaveArea`; XSAVEOPT on context switch                    |
@@ -335,7 +335,7 @@ A `docs/architecture/ai-ml-runtime-plan.md` with: option comparison, SIMD enable
 | ⭐  | Start Menu semantic search                        | ✅ Windows Search AI (Copilot+, NPU,                  | ✅ GNOME/KDE: no on-device semantic search         | ⬜ §5 -- `all-MiniLM-L6-v2` 25 MB resident; cosine                      |
 | 💎  | GPU inference via Vulkan compute                  | ✅ DirectML Vulkan; CUDA; ROCm                        | ✅ Vulkan compute (`kompute`, `ggml-vulkan`)       | ⬜ §6 -- (stretch); `ggml-vulkan.c` backend; blocked by                 |
 
-Impossible OS's `⭐` advantage: `SYS_AI_INFER` makes inference a first-class kernel primitive -- the OS schedules inference workloads alongside threads, applies power management policies to AI background tasks, and allows the scheduler to pre-empt inference workers in favor of user-interactive tasks. No other OS exposes inference at the syscall level; Windows Copilot+ and Linux both delegate entirely to user-mode libraries. The Start Menu semantic search (`all-MiniLM-L6-v2`, 25 MB, always resident) also sets a standard -- a local-first AI search feature that works offline without cloud calls or NPU hardware.
+FarfaOS 64's `⭐` advantage: `SYS_AI_INFER` makes inference a first-class kernel primitive -- the OS schedules inference workloads alongside threads, applies power management policies to AI background tasks, and allows the scheduler to pre-empt inference workers in favor of user-interactive tasks. No other OS exposes inference at the syscall level; Windows Copilot+ and Linux both delegate entirely to user-mode libraries. The Start Menu semantic search (`all-MiniLM-L6-v2`, 25 MB, always resident) also sets a standard -- a local-first AI search feature that works offline without cloud calls or NPU hardware.
 
 ---
 

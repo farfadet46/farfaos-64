@@ -363,7 +363,7 @@ void boot_timing_write_report(void)
     uint64_t base = s_steps[0].tsc;
 
     /* Header */
-    static const char hdr[] = "# Impossible OS Boot Profile\n"
+    static const char hdr[] = "# FarfaOS 64 Boot Profile\n"
                                "# +NNNms [PHASEx] 0xNNNN step\n";
     vfs_write(file, offset, sizeof(hdr) - 1, (const uint8_t *)hdr);
     offset += sizeof(hdr) - 1;

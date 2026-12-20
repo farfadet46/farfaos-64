@@ -78,7 +78,7 @@ title: "TODO-14 -- Boot Diagnostics, Heartbeat & Spinner"
 | 💎  |  19   | Record the panic-page pin outcome in the boot_info handoff    | §14; D02 T33 §7 (image ceiling)    |  [ ]   |
 | 💎  |  20   | Complete the `.bss` poison reset discipline across the loader | §18                                |  [x]   |
 
-> 💎 = parity -- Windows and Linux both have equivalent diagnostics; Impossible OS must match them.
+> 💎 = parity -- Windows and Linux both have equivalent diagnostics; FarfaOS 64 must match them.
 > ⭐ = exclusive -- the QR code on BSOD and always-visible vital-signs strip are not present in either competitor at the kernel level.
 
 ---
@@ -230,7 +230,7 @@ Embed a minimal QR code encoder and render a phone-scannable URL in the BSOD cor
 - [ ] Extend the segno-verified bootloader V3/ECL-L encoder into freestanding `src/kernel/qr_encode.c`
   - `qr_encode(text, matrix, &size)` for QR **version 3-6 at ECL-M** (deltas from the V3 seed in the callout above)
 - [ ] `panic_qr_url(buf, bufsize, message, post_code, os_version)`
-  - format `https://docs.impossible-os.dev/panic?msg=<short>&post=0x{post}&v={ver}` (message truncated to 40 chars; not shipped ahead of the encoder)
+  - format `https://docs.farfaos-64.dev/panic?msg=<short>&post=0x{post}&v={ver}` (message truncated to 40 chars; not shipped ahead of the encoder)
 - [ ] In `kernel_panic()` BSOD renderer: after the main panic screen, call `qr_encode(url, matrix, &qr_size)`; render at bottom-right (12 px from corner), module = 4 px, white-on-black,
   - quiet zone = 4 modules
 - [ ] Ensure `qr_encode.c` is freestanding: no libc, no floating point; uses only `kernel/types.h` and `kernel/libc/string.h`
@@ -752,7 +752,7 @@ Two earlier drafts of this paragraph were wrong and both errors are recorded her
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                  | 🐧 Linux                  | 🚀 Impossible OS                     |
+| ⭐  | Feature                    | 🪟 Win11                  | 🐧 Linux                  | 🚀 FarfaOS 64                     |
 | --- | -------------------------- | ------------------------- | ------------------------- | ------------------------------------ |
 | 💎  | Boot POST codes            | ✅ Firmware boot mgr      | ✅ BIOS POST codes        | ✅ §1 §3 POST port 80 + FB hex       |
 | 💎  | Named boot progress        | ✅ ETW boot trace         | ✅ dmesg systemd-analyze  | ✅ §2 serial STAGE ms lines          |
@@ -767,7 +767,7 @@ Two earlier drafts of this paragraph were wrong and both errors are recorded her
 | ⭐  | Alive hang pixel           | ❌ No kernel hang pixel   | ❌ Not production default | [~] §4 permanently deferred          |
 | ⭐  | Live vital overlay         | ⚠️ Task Manager separate  | ⚠️ htop conky third-party | ⬜ §8 bottom metrics strip           |
 
-> **Parity scan:** Win11+Linux ✅ on POST, named progress, panic dumps, UI spinners -- Impossible OS matches via §1--§3 plus §10 bootloader identity and §11 ntbtlog-parity load/status log; timeline **export** + **v1 schema** exist (§9 `docs/boot/boot-timeline-schema.md`) and the **viewers** shipped in §16 as the host-side `tools/boot-timeline/` converter (Gantt SVG matching `systemd-analyze plot`, plus a Chrome trace-event export neither Windows nor `systemd-analyze` offers). §4 is permanently deferred; the ⬜ rows §6/§7/§8 remain deferred with recorded blockers (§6 segno+phone QR validation, §7 WM compositor integration, §8 the kernel-image ceiling -- its former scheduler-CPU% blocker closed 2026-07-20 with TODO-25 §7); **Edges:** §6 QR and §8 always-on strip are planned differentiators once unblocked.
+> **Parity scan:** Win11+Linux ✅ on POST, named progress, panic dumps, UI spinners -- FarfaOS 64 matches via §1--§3 plus §10 bootloader identity and §11 ntbtlog-parity load/status log; timeline **export** + **v1 schema** exist (§9 `docs/boot/boot-timeline-schema.md`) and the **viewers** shipped in §16 as the host-side `tools/boot-timeline/` converter (Gantt SVG matching `systemd-analyze plot`, plus a Chrome trace-event export neither Windows nor `systemd-analyze` offers). §4 is permanently deferred; the ⬜ rows §6/§7/§8 remain deferred with recorded blockers (§6 segno+phone QR validation, §7 WM compositor integration, §8 the kernel-image ceiling -- its former scheduler-CPU% blocker closed 2026-07-20 with TODO-25 §7); **Edges:** §6 QR and §8 always-on strip are planned differentiators once unblocked.
 
 ---
 

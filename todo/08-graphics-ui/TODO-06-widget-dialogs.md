@@ -171,7 +171,7 @@ Built in Impossible SDK, where the items of this section are kept in `docs/os-ro
 ## OS Comparison
 
 
-| ⭐  | Feature                                          | 🪟 Win11                                                        | 🐧 Linux                                                       | 🚀 Impossible OS                                                           |
+| ⭐  | Feature                                          | 🪟 Win11                                                        | 🐧 Linux                                                       | 🚀 FarfaOS 64                                                           |
 | --- | ------------------------------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | 💎  | ListView                                         | ✅ WinUI3 `ListView`/`GridView`; Win32 `LVM_SORTITEMS`; virtual | ✅ GTK `GtkTreeView`/`GtkIconView`; Qt `QListView`; virtual    | ⬜ §1 -- DFS-rebuilt visible list; shell-sort; `pmm_alloc_contiguous`      |
 | 💎  | TreeView                                         | ✅ WinUI3 `TreeView`; Win32 `WC_TREEVIEW`; `TVN_ITEMEXPANDING`  | ✅ GTK `GtkTreeView` with `GtkTreeStore`; Qt                   | ⬜ §2 -- 512-node `pmm_alloc_contiguous` slab; DFS visible-list            |
@@ -185,7 +185,7 @@ Built in Impossible SDK, where the items of this section are kept in `docs/os-ro
 | 💎  | File Open/Save dialog                            | ✅ `GetOpenFileNameW`; IFileOpenDialog Shell API; breadcrumb    | ✅ GTK `GtkFileChooserDialog`; Qt `QFileDialog`; bookmarks     | ⬜ §8 -- TreeView left + ListView right                                    |
 | ⭐  | `SYS_MSGBOX`                                     | ✅ User-mode `MessageBoxW` via `user32.dll`; `msg`              | ❌ No kernel-level MessageBox syscall; all                     | ⬜ §8 -- `⭐` kernel-dispatched MessageBox via syscall                     |
 
-> **After §1–§8:** Impossible OS has a production-quality widget library and dialog system entirely in kernel-native code. The `⭐` differentiators are: (1) `dialog_color()` rasterizes the hue wheel at init time -- no external color picker library needed; (2) `SYS_MSGBOX` (next free number) lets any user-mode program pop a MessageBox with a single syscall -- a pattern Linux has no equivalent for (GTK/Qt are userspace-only).
+> **After §1–§8:** FarfaOS 64 has a production-quality widget library and dialog system entirely in kernel-native code. The `⭐` differentiators are: (1) `dialog_color()` rasterizes the hue wheel at init time -- no external color picker library needed; (2) `SYS_MSGBOX` (next free number) lets any user-mode program pop a MessageBox with a single syscall -- a pattern Linux has no equivalent for (GTK/Qt are userspace-only).
 
 ## Verification
 

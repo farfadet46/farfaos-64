@@ -20,7 +20,7 @@ calls a "mark successful" API. Failed boots leave the counter decremented;
 the rollback / demote logic in the bootloader takes over once `tries_left`
 hits zero.
 
-Impossible OS implements the same model, with three differences:
+FarfaOS 64 implements the same model, with three differences:
 
 1. **State-bound consume.** The mark-good record carries the exact
    `{entry_id, tries_left, tries_done}` triple the bootloader wrote
@@ -57,7 +57,7 @@ Kernel Phase 3
     -> aggregate == PASS
       -> boot_status_note_health_pass()  <- records the verdict only
          <- the boot-status accepted transition later calls
-            mark_entry_successful(entry_id) -> ImpossibleOS-MarkGood, but only
+            mark_entry_successful(entry_id) -> FarfaOS 64-MarkGood, but only
             once the boot also reaches its acceptance stage (single bless owner)
 
 Next bootloader
@@ -74,17 +74,17 @@ All under `IMPOSSIBLE_OS_VENDOR_GUID`:
 
 | Variable | Attrs | Writer | Reader | Lifetime |
 |---|---|---|---|---|
-| `ImpossibleOS-CurBootCtr`   | BS+RT      | bootloader pre-EBS (post-decrement) | kernel post-EBS  | this boot only |
-| `ImpossibleOS-HealthSubset` | BS+RT      | bootloader pre-EBS (if envelope has subset) | kernel post-EBS | this boot only |
-| `ImpossibleOS-MarkGood`     | NV+BS+RT   | kernel mid-boot (health pass) | bootloader next boot | across reboot |
+| `FarfaOS 64-CurBootCtr`   | BS+RT      | bootloader pre-EBS (post-decrement) | kernel post-EBS  | this boot only |
+| `FarfaOS 64-HealthSubset` | BS+RT      | bootloader pre-EBS (if envelope has subset) | kernel post-EBS | this boot only |
+| `FarfaOS 64-MarkGood`     | NV+BS+RT   | kernel mid-boot (health pass) | bootloader next boot | across reboot |
 
 Layout, magic, version, and CRC fields are pinned in
 [`include/boot/boot_health_handoff.h`](../../include/boot/boot_health_handoff.h).
 
 A kernel-side reserved-name guard in `NtSetSystemEnvironmentValueEx`
 refuses user-mode writes to the four variable names in the
-`{ImpossibleOS-MarkGood, ImpossibleOS-CurBootCtr,
-ImpossibleOS-HealthSubset, ImpossibleOS-BootSticky}` set. Defense in
+`{FarfaOS 64-MarkGood, FarfaOS 64-CurBootCtr,
+FarfaOS 64-HealthSubset, FarfaOS 64-BootSticky}` set. Defense in
 depth on top of the state-binding -- an attacker who could bypass
 the syscall guard would still have to guess the live counter triple
 to win.
@@ -131,7 +131,7 @@ cached value without re-running.
 
 A boot entry can include an optional `health_check_subset` array to
 restrict the gate to a subset of registered checks. The bootloader
-copies the array into the `ImpossibleOS-HealthSubset` UEFI variable;
+copies the array into the `FarfaOS 64-HealthSubset` UEFI variable;
 the kernel reads it at gate time and runs only the named checks
 (intersection with the registry).
 
@@ -226,7 +226,7 @@ Userland entry is never blocked by a failure in this module.
   binding stops matching.
 - **Forgery via `NtSetSystemEnvironmentValueEx`.** The kernel-side
   reserved-name guard refuses user-mode writes to the four
-  Impossible OS-owned variable names. Combined with the state-binding,
+  FarfaOS 64-owned variable names. Combined with the state-binding,
   an attacker would need to bypass the syscall guard AND guess the
   live counter triple to forge a successful mark-good.
 - **Var write failures.** Treated as "no opinion": kernel falls back

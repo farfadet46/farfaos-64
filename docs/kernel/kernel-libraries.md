@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Impossible OS is a freestanding kernel: no libc, no libm, no standard headers. Every general-purpose facility the kernel needs (formatted output, floating-point math, compression, cryptography, JSON, checksums and hashing) has to be written or ported to run under `-ffreestanding -nostdlib` with the kernel's own allocators. This page covers that library layer.
+FarfaOS 64 is a freestanding kernel: no libc, no libm, no standard headers. Every general-purpose facility the kernel needs (formatted output, floating-point math, compression, cryptography, JSON, checksums and hashing) has to be written or ported to run under `-ffreestanding -nostdlib` with the kernel's own allocators. This page covers that library layer.
 
 Seven libraries are built into the kernel today: the string and `snprintf` library, the floating-point math headers, the LZ4 block compressor, Monocypher with the kernel CSPRNG, the cJSON parser, CRC32/CRC32C with base64 and hex codecs, and SHA-3/SHAKE. LZ4 ships its block codec, which klog uses to compress rotated log files, but not its frame layer. Three more are not in the kernel image: miniz and Mbed TLS are vendored as source but not built, and Zstandard is not vendored at all.
 

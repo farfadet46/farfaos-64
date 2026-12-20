@@ -3,7 +3,7 @@
 
 ## What is it?
 
-IPv6 is the newer Internet Protocol. Many mobile and corporate networks now hand out IPv6 addresses first, and some offer nothing else, so an operating system without it cannot reach those networks. This roadmap adds IPv6 beside the existing IPv4 stack: the IPv6 header and send and receive, Neighbor Discovery, automatic address configuration, a DHCPv6 client, AAAA name lookups, IPv6 sockets and `ifconfig` output. Impossible OS has no IPv6 code today; an IPv6 frame arriving at the network card is dropped. All ten sections are unstarted.
+IPv6 is the newer Internet Protocol. Many mobile and corporate networks now hand out IPv6 addresses first, and some offer nothing else, so an operating system without it cannot reach those networks. This roadmap adds IPv6 beside the existing IPv4 stack: the IPv6 header and send and receive, Neighbor Discovery, automatic address configuration, a DHCPv6 client, AAAA name lookups, IPv6 sockets and `ifconfig` output. FarfaOS 64 has no IPv6 code today; an IPv6 frame arriving at the network card is dropped. All ten sections are unstarted.
 
 ## How does it work?
 

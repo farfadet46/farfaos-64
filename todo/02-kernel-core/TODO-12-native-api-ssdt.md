@@ -1103,7 +1103,7 @@ Catch-all for global atom table, locale management, environment variables, and d
 ## 24. Syscall Audit and Tracing Hook
 
 > [!IMPORTANT]
-> **Impossible OS exclusive feature.** Windows uses ETW (heavyweight, complex configuration). Linux uses seccomp-bpf (complex BPF programs) or strace (ptrace overhead). Impossible OS provides a first-class kernel API for syscall-level auditing with minimal overhead.
+> **FarfaOS 64 exclusive feature.** Windows uses ETW (heavyweight, complex configuration). Linux uses seccomp-bpf (complex BPF programs) or strace (ptrace overhead). FarfaOS 64 provides a first-class kernel API for syscall-level auditing with minimal overhead.
 
 - [/] `NtRegisterSyscallAuditHook` → SSDT 0x0150: shipped as kernel C API `nt_audit_register` (`AUDIT_PRE`/`POST`/`BOTH`); raw-function-pointer SSDT syscall NOT exposed (unsafe pre-SMP-closed previous-mode) -> deferred to §29
   - `AuditRoutine(ServiceNumber, Args, Context, Phase, Status)` -- kernel context; a PRE routine returning non-`STATUS_SUCCESS` blocks the syscall
@@ -1139,7 +1139,7 @@ Catch-all for global atom table, locale management, environment variables, and d
 > [!NOTE]
 > → XREF: `TODO-21-process-model-extensions.md §12` -- scope overlap: TODO-21 §12 adds pledge/unveil-style category-based restriction (`NtPledge`/`NtUnveil`). This section adds per-index bitmap filtering. Both run in the SSDT dispatcher; bitmap filter runs FIRST (per-index), then pledge category check. Both must pass for the syscall to proceed.
 
-Per-process syscall restrictions allow a process to lock down which system services its children (or itself) can invoke. Windows has `PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY` (DisallowWin32kSystemCalls, DisallowFsctlSystemCalls) stored in EPROCESS MitigationFlags. Linux has seccomp-bpf with per-process BPF programs and constant-action bitmap caching. Impossible OS provides a first-class bitmap-based filter with optional BPF programs for argument inspection.
+Per-process syscall restrictions allow a process to lock down which system services its children (or itself) can invoke. Windows has `PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY` (DisallowWin32kSystemCalls, DisallowFsctlSystemCalls) stored in EPROCESS MitigationFlags. Linux has seccomp-bpf with per-process BPF programs and constant-action bitmap caching. FarfaOS 64 provides a first-class bitmap-based filter with optional BPF programs for argument inspection.
 
 - [x] `SYSCALL_FILTER` in `include/kernel/nt/syscall_filter.h`: `allow_main[16]` + `allow_shadow[16]` allow bitmaps (1=allowed; sized on `SSDT_MAIN_MAX`/`SSDT_SHADOW_MAX`), `flags` INHERIT=1/LOCKED=2/AUDIT=4, `retired_prev` retire chain.
 - [x] `struct task` gains `syscall_filter` (NULL=allow-all) + `syscall_filter_counted`; published/read via `__atomic` release/acquire, explicit NULL-reset at every create site (reused slot must not inherit a stale ptr).
@@ -1212,7 +1212,7 @@ Windows NT allows the kernel to call user-mode functions (window procedures, cli
 ## 27. SSDT Integrity Protection
 
 > [!TIP]
-> **Impossible OS competitive edge.** Windows uses PatchGuard/KPP -- a complex, opaque system that periodically checksums kernel structures and BSODs on tampering. It's a cat-and-mouse arms race with rootkits. Linux has no SSDT integrity protection at all (`sys_call_table` is `const` but not hardware-enforced). Impossible OS uses hardware write-protection: mark the SSDT pages as read-only via PTE after initialization. Any write attempt triggers a #PF that the kernel catches and escalates to `KeBugCheck(CRITICAL_STRUCTURE_CORRUPTION)`. Zero runtime overhead, no periodic polling, no timing-based detection -- just hardware-enforced immutability.
+> **FarfaOS 64 competitive edge.** Windows uses PatchGuard/KPP -- a complex, opaque system that periodically checksums kernel structures and BSODs on tampering. It's a cat-and-mouse arms race with rootkits. Linux has no SSDT integrity protection at all (`sys_call_table` is `const` but not hardware-enforced). FarfaOS 64 uses hardware write-protection: mark the SSDT pages as read-only via PTE after initialization. Any write attempt triggers a #PF that the kernel catches and escalates to `KeBugCheck(CRITICAL_STRUCTURE_CORRUPTION)`. Zero runtime overhead, no periodic polling, no timing-based detection -- just hardware-enforced immutability.
 
 - [/] After `ssdt_init()` completes and all allocated handlers are registered, mark SSDT pages as read-only via PTE manipulation (clear R/W bit, flush TLB for affected pages)
   - Blocked: no cross-CPU shootdown exists, and the SSDT registers after AP launch. Owner: `03-memory-concurrency/TODO-07` s2 (item: "`tlb_shootdown(cpu_mask, vaddr, len)`").
@@ -3386,7 +3386,7 @@ Split out of section 51 on 2026-12-18 by its last plan pass (2026-12-18 12:47), 
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                          | 🐧 Linux                                 | 🚀 Impossible OS                                                            |
+| ⭐  | Feature                    | 🪟 Win11                          | 🐧 Linux                                 | 🚀 FarfaOS 64                                                            |
 | --- | -------------------------- | --------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
 | 💎  | SYSCALL/SYSRET fast path   | ✅ KiSystemCall64+LSTAR           | ✅ entry_SYSCALL_64                      | ✅ §2 LSTAR + SYSRET enabled                                                |
 | 💎  | Typed failure return       | ✅ NTSTATUS on all NtXxx          | ✅ -ERRNO signed                         | ✅ §1 NTSTATUS + 66 codes                                                   |
@@ -3425,10 +3425,10 @@ Split out of section 51 on 2026-12-18 by its last plan pass (2026-12-18 12:47), 
 | 💎  | Kernel→user callbacks      | ✅ KeUserModeCallback             | ⚠️ Signals only                          | ⬜ §26                                                                      |
 | ⭐  | SSDT integrity protection  | ⚠️ PatchGuard (periodic)          | ❌ No protection                         | ⬜ §27 -- HW write-protect                                                  |
 
-> **Target after §1–§23 completion:** Impossible OS reaches complete NT native API coverage across 477 syscall endpoints. Current state is partial; many domain and deferred sections remain open.
+> **Target after §1–§23 completion:** FarfaOS 64 reaches complete NT native API coverage across 477 syscall endpoints. Current state is partial; many domain and deferred sections remain open.
 > **§12** makes the `ZwXxx` layer an explicit, documented public contract -- Windows keeps it internal/undocumented and Linux has no equivalent.
 > **§24** provides first-class syscall auditing -- no ETW complexity, no BPF programs, just a kernel callback with near-zero idle overhead.
-> **§25** closes the per-process syscall filtering parity gap -- both Win11 and Linux restrict per-process syscall access; Impossible OS uses a fast bitmap with optional BPF programs.
+> **§25** closes the per-process syscall filtering parity gap -- both Win11 and Linux restrict per-process syscall access; FarfaOS 64 uses a fast bitmap with optional BPF programs.
 > **§26** enables kernel→user callbacks required by Win32k for window procedure dispatch -- without it, `SendMessage` and `DispatchMessage` cannot work.
 > **§27** provides hardware-enforced SSDT immutability -- simpler and more secure than PatchGuard's periodic checksums.
 

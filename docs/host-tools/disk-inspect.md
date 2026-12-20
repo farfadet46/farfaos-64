@@ -3,7 +3,7 @@
 
 ## What is it?
 
-`disk-inspect` is a planned interactive browser for Impossible OS disk images and drives: the GPT partition table, the IXFS superblock, inodes and their extents, the directory tree, the block bitmap and raw sectors, in the spirit of `fdisk -l` plus `debugfs`. None of its five sections has been built. The partition-table half already exists in the boot-artifact inspector, and the IXFS half would reuse the host IXFS parser once that parser is back in step with the kernel's format.
+`disk-inspect` is a planned interactive browser for FarfaOS 64 disk images and drives: the GPT partition table, the IXFS superblock, inodes and their extents, the directory tree, the block bitmap and raw sectors, in the spirit of `fdisk -l` plus `debugfs`. None of its five sections has been built. The partition-table half already exists in the boot-artifact inspector, and the IXFS half would reuse the host IXFS parser once that parser is back in step with the kernel's format.
 
 ## How does it work?
 
@@ -48,10 +48,10 @@ $ python3 tools/bootimg/bootimg.py inspect build/system-disk.img
 Partitions:
   [1] EFI System ... fs=fat32 label='NO NAME' size=64 MiB lba=[2048..133119]
   [2] BlackBox ... fs=fat32 label='BLACKBOX' size=128 MiB lba=[133120..395263]
-  [3] Impossible OS A ... fs=ixfs label='Impossible OS' size=269 MiB lba=[397312..948223]
-  [4] Impossible OS B ... fs=ixfs label='Impossible OS' size=270 MiB lba=[948224..1501183]
-  [5] Impossible OS ABMeta ... fs=unknown label='' size=1 MiB lba=[395264..397311]
-  [6] Impossible OS Recovery ... fs=fat32 label='RECOVERY' size=34 MiB lba=[1501184..1572829]
+  [3] FarfaOS 64 A ... fs=ixfs label='FarfaOS 64' size=269 MiB lba=[397312..948223]
+  [4] FarfaOS 64 B ... fs=ixfs label='FarfaOS 64' size=270 MiB lba=[948224..1501183]
+  [5] FarfaOS 64 ABMeta ... fs=unknown label='' size=1 MiB lba=[395264..397311]
+  [6] FarfaOS 64 Recovery ... fs=fat32 label='RECOVERY' size=34 MiB lba=[1501184..1572829]
 ```
 
 Type GUIDs are elided here. The build makes the A/B layout, so IXFS is partitions 3 and 4, not 3 alone as the roadmap's example shows. For the FAT32 partitions, `mdir` and `mcopy` from mtools read the volume at its offset (`mdir -i build/system-disk.img@@<offset> ::/`). Raw sectors can be read with `xxd -s <offset> -l 512 build/system-disk.img`.
@@ -68,7 +68,7 @@ Sections 2 and 3 depend on the shared IXFS parser being resynchronised with the 
 
 ## How does it compare with Windows 11 and Linux?
 
-On Linux, `fdisk -l` or `sgdisk -p` show the partition table and `debugfs` browses ext4 metadata interactively; Windows offers `diskpart` and `fsutil` for volumes but no NTFS metadata browser. For Impossible OS the partition view already exists in the artifact inspector; the planned tool adds the `debugfs`-style IXFS view that neither host OS can give for this filesystem.
+On Linux, `fdisk -l` or `sgdisk -p` show the partition table and `debugfs` browses ext4 metadata interactively; Windows offers `diskpart` and `fsutil` for volumes but no NTFS metadata browser. For FarfaOS 64 the partition view already exists in the artifact inspector; the planned tool adds the `debugfs`-style IXFS view that neither host OS can give for this filesystem.
 
 ## See also
 

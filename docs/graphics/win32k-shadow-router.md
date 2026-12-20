@@ -56,7 +56,7 @@ A user program issues a shadow call like any other system call, with the number 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 keeps `ntoskrnl.exe` and `win32k.sys` services in separate tables chosen by the `0x1000` bit of the service number, and Win32k calls back into user mode with `KeUserModeCallback` for window procedures. Linux has a single linear `sys_call_table` with no table selector; its kernel graphics interface is the DRM/KMS `ioctl` set for display and buffers, with windowing left to user space. Impossible OS copies the Windows split, and already rejects out-of-range and unknown-table numbers at the dispatcher.
+Windows 11 keeps `ntoskrnl.exe` and `win32k.sys` services in separate tables chosen by the `0x1000` bit of the service number, and Win32k calls back into user mode with `KeUserModeCallback` for window procedures. Linux has a single linear `sys_call_table` with no table selector; its kernel graphics interface is the DRM/KMS `ioctl` set for display and buffers, with windowing left to user space. FarfaOS 64 copies the Windows split, and already rejects out-of-range and unknown-table numbers at the dispatcher.
 
 ## See also
 

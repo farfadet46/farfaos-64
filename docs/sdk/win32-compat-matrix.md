@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap is how Impossible OS will measure Windows compatibility instead of claiming it: a per-DLL coverage tracker, a ladder of test tiers from "a program can exit" to full Win32 windows and eventually WinUI 3, counters that record which unimplemented functions real programs call, and a CI gate that fails a build when the score drops. It is tracking and test infrastructure only; the APIs themselves are implemented by other roadmaps. None of its thirteen sections has shipped.
+This roadmap is how FarfaOS 64 will measure Windows compatibility instead of claiming it: a per-DLL coverage tracker, a ladder of test tiers from "a program can exit" to full Win32 windows and eventually WinUI 3, counters that record which unimplemented functions real programs call, and a CI gate that fails a build when the score drops. It is tracking and test infrastructure only; the APIs themselves are implemented by other roadmaps. None of its thirteen sections has shipped.
 
 ## How does it work?
 
@@ -72,7 +72,7 @@ The functions each tier needs come from other roadmaps: the PE loader and ring-3
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows needs no ladder of its own; Microsoft tracks application compatibility privately and exposes stub calls through ETW and Application Verifier. On Linux, Wine publishes its AppDB and logs every call with `WINEDEBUG=+relay`, and ReactOS runs its own test bot. Impossible OS combines those ideas: a public, generated coverage table, a published ladder with explicit gates, and a CI gate that stops a failing tier from landing unnoticed.
+Windows needs no ladder of its own; Microsoft tracks application compatibility privately and exposes stub calls through ETW and Application Verifier. On Linux, Wine publishes its AppDB and logs every call with `WINEDEBUG=+relay`, and ReactOS runs its own test bot. FarfaOS 64 combines those ideas: a public, generated coverage table, a published ladder with explicit gates, and a CI gate that stops a failing tier from landing unnoticed.
 
 ## See also
 

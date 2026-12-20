@@ -14,7 +14,7 @@ title: "TODO-07 -- ixfs-fsck (Filesystem Consistency Checker)"
 
 ```
 $ ixfs-fsck build/system-disk.img 3
-  IXFS v2 "Impossible OS" -- checking partition 3...
+  IXFS v2 "FarfaOS 64" -- checking partition 3...
 
   [1/6] Superblock.............. OK (v2, 110331 blocks, 128 inodes)
   [2/6] Block bitmap............ OK (105382 free, 4949 used)

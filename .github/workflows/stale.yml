@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Impossible OS — Stale Issue & PR Cleanup
+# FarfaOS 64 — Stale Issue & PR Cleanup
 #
 # Automatically labels and closes inactive issues and pull requests.
 # - 60 days of inactivity → labeled "stale"

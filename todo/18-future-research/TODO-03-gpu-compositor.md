@@ -8,7 +8,7 @@ title: "TODO-03 -- GPU-Accelerated Compositor"
 
 # TODO-03 -- GPU-Accelerated Compositor
 
-> **Goal:** Research spike to select a GPU acceleration strategy for the Impossible OS
+> **Goal:** Research spike to select a GPU acceleration strategy for the FarfaOS 64
 > compositor, design the Vulkan kernel driver architecture, assess Mesa lavapipe
 > feasibility, plan the GPU compositor path that replaces `wm_composite()` + `gfx_blit()`
 > with texture-based GPU rendering, research AMD/Intel display engines, and produce a
@@ -74,7 +74,7 @@ A `docs/architecture/gpu-compositor-plan.md` document that recommends VirtIO-GPU
 > Survey three access paths; recommend the one feasible within 12 months.
 
 - [ ] **Option A -- VirtIO-GPU (recommended first step)**:
-  - QEMU `virtio-gpu-gl` exposes host GPU's OpenGL/Vulkan via a virtio MMIO device; Impossible OS needs a guest-side `virtio-gpu` driver
+  - QEMU `virtio-gpu-gl` exposes host GPU's OpenGL/Vulkan via a virtio MMIO device; FarfaOS 64 needs a guest-side `virtio-gpu` driver
   - VirtIO-GPU protocol: `VIRTIO_GPU_CMD_GET_DISPLAY_INFO`, `VIRTIO_GPU_CMD_RESOURCE_CREATE_2D`, `VIRTIO_GPU_CMD_TRANSFER_TO_HOST_2D`, `VIRTIO_GPU_CMD_SET_SCANOUT`, `VIRTIO_GPU_CMD_RESOURCE_FLUSH`
   - Extend existing `src/kernel/drivers/virtio/` with `gpu.c` driver; uses same split-ring transport already implemented
   - **Feasibility**: ✅ works in QEMU today with `-device virtio-gpu-gl -display gtk,gl=on`; no IOMMU required; host handles DMA; OVMF firmware already used for x86 UEFI boot
@@ -111,7 +111,7 @@ A `docs/architecture/gpu-compositor-plan.md` document that recommends VirtIO-GPU
 - [ ] **Mesa lavapipe assessment**:
   - Mesa is ~10M LOC total; `lavapipe` (CPU Vulkan, `LLVMpipe` backend) is the isolated target
   - Key isolatable modules: `src/gallium/drivers/llvmpipe/` (~80 K LOC), `src/gallium/auxiliary/` (shared utils), `include/vulkan/vulkan.h` (Khronos headers)
-  - **Porting blockers for Impossible OS**:
+  - **Porting blockers for FarfaOS 64**:
     - Mesa uses `stdlib`, `stdio`, `pthread`, `mmap` -- all need kernel shims or elimination
     - LLVM backend (~2 M LOC) needed for `llvmpipe` JIT; alternative: `softpipe` (non-JIT, pure C, ~40 K LOC) is more portable
     - `lavapipe` requires `dlfcn.h` for ICD loading -- needs `dlopen` from `TODO-03 §3` (`12-user-platform-sdk/TODO-03`)
@@ -164,7 +164,7 @@ A `docs/architecture/gpu-compositor-plan.md` document that recommends VirtIO-GPU
 
 ## 4. Vulkan Kernel Driver Architecture
 
-> Novel: first GPU memory management subsystem in Impossible OS. Defines the
+> Novel: first GPU memory management subsystem in FarfaOS 64. Defines the
 > kernel-userspace GPU API boundary, GPU-visible memory allocator separate from PMM,
 > IOMMU-safe DMA mapping, and fence/semaphore GPU synchronization. No prior precedent.
 
@@ -267,7 +267,7 @@ A `docs/architecture/gpu-compositor-plan.md` document that recommends VirtIO-GPU
 ## OS Comparison
 
 
-| ⭐  | Feature                                   | 🪟 Win11                                  | 🐧 Linux                                        | 🚀 Impossible OS                                              |
+| ⭐  | Feature                                   | 🪟 Win11                                  | 🐧 Linux                                        | 🚀 FarfaOS 64                                              |
 | --- | ----------------------------------------- | ----------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
 | 💎  | GPU-accelerated compositor                | ✅ DWM (DirectCompose; D3D11; GPU flip    | ✅ Mutter/KWin (OpenGL/Vulkan; KMS; GPU planes; | ⬜ §5 -- VirtIO-GPU Phase 1; DMA flip                         |
 | 💎  | CPU Vulkan                                | ✅ WARPDevice (D3D12 software rasterizer) | ✅ Mesa lavapipe (CPU Vulkan 1.3)               | ⬜ §2 -- Mesa softpipe Phase 2; lavapipe                      |
@@ -276,7 +276,7 @@ A `docs/architecture/gpu-compositor-plan.md` document that recommends VirtIO-GPU
 | 💎  | DirectX / Vulkan on GPU                   | ✅ WDDM 3.x; D3D12; Vulkan via            | ✅ Mesa AMDGPU/RADV/ANV; AMDKFD; i915/xe kernel | ⬜ §3 -- §4; blocked by IOMMU +                               |
 | ⭐  | Zero-CPU-copy 4K 120 Hz compositor target | ✅ Windows 11 DWM: GPU flip               | ✅ KWin/Mutter: DRM page-flip, atomic commit    | ⬜ §5 -- VirtIO-GPU `RESOURCE_FLUSH` DMA flip; 4K             |
 
-Impossible OS's `⭐` advantage: the `display_plane_ops_t` abstraction layer means VirtIO-GPU in QEMU and bare-metal AMD/Intel share the same compositor call path from day one -- switching from VirtIO-GPU to native AMD RDNA is a driver swap, not a compositor rewrite. The GPU path is purely additive (full CPU fallback preserved), so the research spike produces zero regression risk while delivering the architectural foundation for 4K 120 Hz compositing.
+FarfaOS 64's `⭐` advantage: the `display_plane_ops_t` abstraction layer means VirtIO-GPU in QEMU and bare-metal AMD/Intel share the same compositor call path from day one -- switching from VirtIO-GPU to native AMD RDNA is a driver swap, not a compositor rewrite. The GPU path is purely additive (full CPU fallback preserved), so the research spike produces zero regression risk while delivering the architectural foundation for 4K 120 Hz compositing.
 
 ---
 

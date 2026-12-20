@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The Wi-Fi roadmap plans wireless networking for Impossible OS: a common driver interface, an 802.11 frame layer, scanning and association, drivers for Realtek, Intel and MediaTek chips, a WPA2-PSK supplicant, power management, the `netsh wlan` commands and an Airplane mode coordinator. Nothing in it has shipped. There is no Wi-Fi code in the tree today, so this page describes the plan and the pieces it will build on.
+The Wi-Fi roadmap plans wireless networking for FarfaOS 64: a common driver interface, an 802.11 frame layer, scanning and association, drivers for Realtek, Intel and MediaTek chips, a WPA2-PSK supplicant, power management, the `netsh wlan` commands and an Airplane mode coordinator. Nothing in it has shipped. There is no Wi-Fi code in the tree today, so this page describes the plan and the pieces it will build on.
 
 ## How will it work?
 
@@ -46,7 +46,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 uses NDIS Wi-Fi miniport drivers under the `wlansvc` service, with the tray flyout and `netsh wlan`. Linux splits the work between `cfg80211` and `mac80211` in the kernel and `wpa_supplicant` or NetworkManager in user space. Impossible OS plans a single in-kernel manager and supplicant, and has no Wi-Fi support today.
+Windows 11 uses NDIS Wi-Fi miniport drivers under the `wlansvc` service, with the tray flyout and `netsh wlan`. Linux splits the work between `cfg80211` and `mac80211` in the kernel and `wpa_supplicant` or NetworkManager in user space. FarfaOS 64 plans a single in-kernel manager and supplicant, and has no Wi-Fi support today.
 
 ## See also
 

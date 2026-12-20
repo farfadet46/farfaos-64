@@ -52,7 +52,7 @@ title: "TODO-09 -- Win32 IPC Extensions & Async I/O"
 | 💎  |  10   | IPC syscalls wired to SSDT                                      | §1–§4, D02 T12 §4                       |  [ ]   |
 | 💎  |  11   | Anonymous-pipe hardening: SMP-safe slots, error codes, capacity | `pipe.c` baseline                       |  [ ]   |
 
-> 💎 = parity -- named pipes, IOCP, named sync objects, LPC, and ALPC are Windows NT core IPC primitives; Impossible OS must match for Win32 compatibility. Mailslots are a Windows-exclusive feature Linux lacks.
+> 💎 = parity -- named pipes, IOCP, named sync objects, LPC, and ALPC are Windows NT core IPC primitives; FarfaOS 64 must match for Win32 compatibility. Mailslots are a Windows-exclusive feature Linux lacks.
 > ⭐ = exclusive -- `ImpossibleRing` provides io_uring–style zero-syscall async submission, going beyond classic Windows I/O models.
 
 ---
@@ -281,7 +281,7 @@ This file's preamble records anonymous pipes as "already complete" and the basel
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                                           | 🐧 Linux                                             | 🚀 Impossible OS                                                         |
+| ⭐  | Feature                                            | 🪟 Win11                                                           | 🐧 Linux                                             | 🚀 FarfaOS 64                                                         |
 | --- | -------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Named pipes -- byte/message, duplex                | ✅ NPFS; `CreateNamedPipe`; message + byte                         | ✅ `mkfifo(3)` / `open(O_RDWR)`; byte only;          | ⬜ §1 -- NPFS, `NtCreateNamedPipeFile`, byte + message,                  |
 | 💎  | Overlapped I/O + multiple pipe instances           | ✅ `dwMaxInstances`; `FILE_FLAG_OVERLAPPED`; `GetOverlappedResult` | ❌ No named pipe instances; `O_NONBLOCK`             | ⬜ §2 -- `dwMaxInstances`, `irp_t`, `FILE_FLAG_OVERLAPPED`               |
@@ -293,7 +293,7 @@ This file's preamble records anonymous pipes as "already complete" and the basel
 | 💎  | ALPC                                               | ✅ ALPC in Vista+; `NtAlpcSendWaitReceivePort`                     | ❌ No equivalent; D-Bus operates in                  | ⬜ §8 -- view + handle attributes, direct/indirect,                      |
 | ⭐  | `ImpossibleRing` zero-syscall async submission     | ❌ IOCP still requires one `GetQueuedCompletionStatus`             | ✅ `io_uring` SQ+CQ rings; `io_uring_enter` doorbell | ⬜ §9 -- SQ+CQ `NtMapViewOfSection`, `NtSubmitRing` batch doorbell       |
 
-> **After §1–8:** Impossible OS achieves full Win32 IPC parity required for CSRSS and Win32k -- named pipes, mailslots, IOCP, named sync objects, LPC, and ALPC all present. Mailslots and named sync objects fill gaps that Linux never addressed at the kernel level. `ImpossibleRing` (§9) then surpasses classic Windows IOCP by providing io_uring–style zero-per-operation-syscall async I/O with a shared ring buffer -- the same architecture that made io_uring the Linux storage throughput benchmark leader.
+> **After §1–8:** FarfaOS 64 achieves full Win32 IPC parity required for CSRSS and Win32k -- named pipes, mailslots, IOCP, named sync objects, LPC, and ALPC all present. Mailslots and named sync objects fill gaps that Linux never addressed at the kernel level. `ImpossibleRing` (§9) then surpasses classic Windows IOCP by providing io_uring–style zero-per-operation-syscall async I/O with a shared ring buffer -- the same architecture that made io_uring the Linux storage throughput benchmark leader.
 
 ## Verification
 

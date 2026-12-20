@@ -68,7 +68,7 @@ title: "TODO-01 -- VMM Memory Protection & Diagnostics"
 | 💎  |  16   | Process memory counters (`GetProcessMemoryInfo`)                    | §8                                                             |  [ ]   |
 | 💎  |  17   | Private-memory protection under concurrent dispatch + overlap tests | §1                                                             |  [ ]   |
 
-> 💎 = parity -- Windows and Linux both implement these memory management features; Impossible OS must match.
+> 💎 = parity -- Windows and Linux both implement these memory management features; FarfaOS 64 must match.
 > ⭐ = exclusive -- build-time allocator lint that fails the build on unannotated bare `kmalloc` calls is not present in Windows or Linux toolchains by default.
 
 ---
@@ -446,7 +446,7 @@ Map an arbitrary PMM-allocated physical frame into a specific process PML4 at a 
 
 ## 13. Auto-Growing User Stacks
 
-When a thread's stack guard page is hit, expand the stack instead of killing the thread. Windows grows stacks automatically up to the PE header's `SizeOfStackReserve` (default 1 MiB reserve, 4 KiB initial commit). Linux uses `RLIMIT_STACK` (default 8 MiB) and grows on fault. Currently Impossible OS allocates a fixed 16 KiB user stack -- any overflow past the guard page is fatal.
+When a thread's stack guard page is hit, expand the stack instead of killing the thread. Windows grows stacks automatically up to the PE header's `SizeOfStackReserve` (default 1 MiB reserve, 4 KiB initial commit). Linux uses `RLIMIT_STACK` (default 8 MiB) and grows on fault. Currently FarfaOS 64 allocates a fixed 16 KiB user stack -- any overflow past the guard page is fatal.
 
 - [ ] In the page fault handler: if faulting address is the guard page below a user stack, allocate a new frame via `vmm_map_user_page()`, install it below the current stack, move the guard page down by one page
 - [ ] Track per-thread stack limit (`stack_reserve`) and current committed extent in `struct thread`
@@ -479,7 +479,7 @@ Pin committed pages so they cannot be paged out. Required for DMA buffers, crypt
 Track system-wide committed virtual memory (sum of all MEM_COMMIT pages across all processes) against the commit limit (physical RAM + pagefile size). Prevents silent overcommit that would cause OOM crashes. Windows enforces this via the commit charge; Linux uses `vm.overcommit_memory` (default: heuristic overcommit, no hard limit).
 
 > [!TIP]
-> **Competitive edge:** Unlike Linux (which overcommits by default and relies on the OOM killer), Impossible OS tracks commit charge from day one and rejects allocations that would exceed the limit. This provides deterministic failure at allocation time rather than random process death under pressure.
+> **Competitive edge:** Unlike Linux (which overcommits by default and relies on the OOM killer), FarfaOS 64 tracks commit charge from day one and rejects allocations that would exceed the limit. This provides deterministic failure at allocation time rather than random process death under pressure.
 
 - [ ] Add `g_commit_charge` (atomic uint64) and `g_commit_limit` (physical RAM + swap size) in `vmm.c`
 - [ ] In `vmm_alloc_region(MEM_COMMIT)`: `atomic_add(&g_commit_charge, pages)`. If result exceeds `g_commit_limit`, undo and return `STATUS_COMMITMENT_LIMIT`
@@ -534,7 +534,7 @@ Section 1's private-memory protect briefly installs the new (possibly more restr
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11              | 🐧 Linux              | 🚀 Impossible OS         |
+| ⭐  | Feature                 | 🪟 Win11              | 🐧 Linux              | 🚀 FarfaOS 64         |
 | --- | ----------------------- | --------------------- | --------------------- | ------------------------ |
 | 💎  | Page protection + guard | ✅ VirtualProtect     | ✅ mprotect(2)        | ⬜ §1 vmm_protect        |
 | 💎  | W^X enforcement         | ⚠️ DEP; RWX allowed   | ✅ NX enforced        | ⬜ §2 hard reject        |

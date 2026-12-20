@@ -1,6 +1,6 @@
 # Host Tools
 
-Programs that run on the developer's Linux machine, not on Impossible OS, and work with its formats: disk images, IXFS partitions, serial logs, crash output and the BlackBox log partition. They build with the host's own compiler through `bash tools/build-host.sh`, separately from the kernel. Only the build script and the IXFS mount tool exist as tools of this kind; most of the planned tools already have a working stand-in elsewhere in the repository, which each page names.
+Programs that run on the developer's Linux machine, not on FarfaOS 64, and work with its formats: disk images, IXFS partitions, serial logs, crash output and the BlackBox log partition. They build with the host's own compiler through `bash tools/build-host.sh`, separately from the kernel. Only the build script and the IXFS mount tool exist as tools of this kind; most of the planned tools already have a working stand-in elsewhere in the repository, which each page names.
 
 ## Built
 

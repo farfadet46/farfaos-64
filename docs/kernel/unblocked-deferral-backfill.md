@@ -43,7 +43,7 @@ python3 scripts/overnight/stranded_deferrals.py --gate
 
 ## How does it compare with Windows 11 and Linux?
 
-Per the roadmap's comparison table, this cohort backfills parity both operating systems already have: Windows protects its registry with the configuration manager's lock hierarchy and a dual-log hive journal, both systems enforce working-set or memory limits (Windows directly, Linux through cgroups and rlimits), and Linux registers ELF unwind data through `.eh_frame_hdr`. Until the six sections ship, the Impossible OS registry is not safe under concurrent mutation and its quota limits are advisory.
+Per the roadmap's comparison table, this cohort backfills parity both operating systems already have: Windows protects its registry with the configuration manager's lock hierarchy and a dual-log hive journal, both systems enforce working-set or memory limits (Windows directly, Linux through cgroups and rlimits), and Linux registers ELF unwind data through `.eh_frame_hdr`. Until the six sections ship, the FarfaOS 64 registry is not safe under concurrent mutation and its quota limits are advisory.
 
 ## See also
 

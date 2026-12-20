@@ -3,9 +3,9 @@
 
 ## What is it?
 
-**Superseded on 2026-11-14.** Impossible OS will bundle Recto as its PDF app, so the in-house engine described below will not be built. Its sections are kept as pointers to the [PDF app roadmap](../../todo/11-apps/TODO-05-pdf-viewer.md); only opening a PDF straight from the web stays here, handing the file to Recto. The rest of this page records the earlier plan.
+**Superseded on 2026-11-14.** FarfaOS 64 will bundle Recto as its PDF app, so the in-house engine described below will not be built. Its sections are kept as pointers to the [PDF app roadmap](../../todo/11-apps/TODO-05-pdf-viewer.md); only opening a PDF straight from the web stays here, handing the file to Recto. The rest of this page records the earlier plan.
 
-This roadmap plans a PDF reader written for Impossible OS with no third-party PDF library: a file structure parser, the object model with stream decompression, the page tree, a content stream interpreter, embedded fonts, images, a page rasteriser, opening PDFs straight from the web, and a stub for fillable forms. The viewer window itself (toolbar, zoom, page navigation, search box) is built by the [PDF Viewer app roadmap](../../todo/11-apps/TODO-05-pdf-viewer.md). No PDF code exists yet. Nine sections are unstarted; the viewer app section is marked in progress only because its window moved to the app roadmap.
+This roadmap plans a PDF reader written for FarfaOS 64 with no third-party PDF library: a file structure parser, the object model with stream decompression, the page tree, a content stream interpreter, embedded fonts, images, a page rasteriser, opening PDFs straight from the web, and a stub for fillable forms. The viewer window itself (toolbar, zoom, page navigation, search box) is built by the [PDF Viewer app roadmap](../../todo/11-apps/TODO-05-pdf-viewer.md). No PDF code exists yet. Nine sections are unstarted; the viewer app section is marked in progress only because its window moved to the app roadmap.
 
 ## How does it work?
 

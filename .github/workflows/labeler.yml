@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Impossible OS — Auto-Label PRs by Path
+# FarfaOS 64 — Auto-Label PRs by Path
 #
 # Automatically applies labels to pull requests based on which files changed.
 # Label definitions are in .github/labeler.yml.

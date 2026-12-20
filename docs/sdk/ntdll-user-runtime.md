@@ -68,7 +68,7 @@ The TEB and PEB layouts belong to the [PEB, TEB and the User-Mode ABI](../kernel
 
 ## How does it compare with Windows 11 and Linux?
 
-On Windows, `ntdll.dll` provides the low-fragmentation heap, the loader and its PEB list, TLS, vectored handlers and fibers, and every process loads it. Linux splits the same jobs between glibc (`malloc()`, `pthread_key_create()`, `makecontext()`), the dynamic linker `ld-linux.so` and signals. Impossible OS follows the Windows layout so unmodified PE programs find what they expect at the same offsets; the TEB and the first PEB fields already match, and the PEB's version fields and TLS bitmap must move to their x64 offsets before a Win64 program can read them.
+On Windows, `ntdll.dll` provides the low-fragmentation heap, the loader and its PEB list, TLS, vectored handlers and fibers, and every process loads it. Linux splits the same jobs between glibc (`malloc()`, `pthread_key_create()`, `makecontext()`), the dynamic linker `ld-linux.so` and signals. FarfaOS 64 follows the Windows layout so unmodified PE programs find what they expect at the same offsets; the TEB and the first PEB fields already match, and the PEB's version fields and TLS bitmap must move to their x64 offsets before a Win64 program can read them.
 
 ## See also
 

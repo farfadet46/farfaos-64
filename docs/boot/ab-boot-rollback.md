@@ -62,7 +62,7 @@ The `test_ab_boot.c` cases (record validation, CRC, generation selection, the se
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 relies on Automatic Repair, which detects a failed boot and offers recovery rather than switching to an alternate slot. On Linux, systemd-boot's boot counting provides a similar try-and-assess model but is optional and not widely deployed. Impossible OS already rolls back automatically, with CRC-protected dual-copy metadata writes, which matches the core of the Android and ChromeOS model. It falls short of Android in one place: the anti-rollback floor that blocks downgrading to a vulnerable slot is designed but not enforced.
+Windows 11 relies on Automatic Repair, which detects a failed boot and offers recovery rather than switching to an alternate slot. On Linux, systemd-boot's boot counting provides a similar try-and-assess model but is optional and not widely deployed. FarfaOS 64 already rolls back automatically, with CRC-protected dual-copy metadata writes, which matches the core of the Android and ChromeOS model. It falls short of Android in one place: the anti-rollback floor that blocks downgrading to a vulnerable slot is designed but not enforced.
 
 ## See also
 

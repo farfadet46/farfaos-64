@@ -69,7 +69,7 @@ title: "TODO-11 -- Control Panel & Settings"
 **Files:** `include/cpl.h` (new), `include/apps/control.h` (new)
 
 > [!NOTE]
-> Exact Windows CPL message values: `CPL_INIT=1`, `CPL_GETCOUNT=2`, `CPL_INQUIRE=3`, `CPL_DBLCLK=5`, `CPL_STOP=6`, `CPL_EXIT=7`, `CPL_NEWINQUIRE=8`. `NEWCPLINFO` struct: `{ DWORD dwSize; DWORD dwFlags; DWORD dwHelpContext; LONG lData; HICON hIcon; char szName[32]; char szInfo[64]; char szHelpFile[128]; }` -- use Impossible OS types (`uint32_t` etc.) but keep layout compatible. `CPlApplet` type: `LONG (CALLBACK *APPLET_PROC)(HWND hwndCPl, UINT uMsg, LPARAM lParam1, LPARAM lParam2)` -- in Impossible OS: `typedef int (*CPlApplet_t)(uint32_t hwnd, uint32_t msg, uintptr_t lParam1, uintptr_t lParam2)`. Win32 apps calling `ShellExecute("desk.cpl")` will route through `shell_execute()` (TODO-02 §5) → `cpl_load_and_run(path)`. CPL lifecycle: `CPlApplet(hwnd, CPL_INIT, 0, 0)` → non-zero = success; `CPlApplet(hwnd, CPL_GETCOUNT, 0, 0)` → number of applets in this DLL; `CPlApplet(hwnd, CPL_NEWINQUIRE, idx, &info)` → fills `NEWCPLINFO`; `CPlApplet(hwnd, CPL_DBLCLK, idx, lData)` → open applet UI; `CPlApplet(hwnd, CPL_STOP, idx, lData)` → cleanup; `CPlApplet(hwnd, CPL_EXIT, 0, 0)` → unload.
+> Exact Windows CPL message values: `CPL_INIT=1`, `CPL_GETCOUNT=2`, `CPL_INQUIRE=3`, `CPL_DBLCLK=5`, `CPL_STOP=6`, `CPL_EXIT=7`, `CPL_NEWINQUIRE=8`. `NEWCPLINFO` struct: `{ DWORD dwSize; DWORD dwFlags; DWORD dwHelpContext; LONG lData; HICON hIcon; char szName[32]; char szInfo[64]; char szHelpFile[128]; }` -- use FarfaOS 64 types (`uint32_t` etc.) but keep layout compatible. `CPlApplet` type: `LONG (CALLBACK *APPLET_PROC)(HWND hwndCPl, UINT uMsg, LPARAM lParam1, LPARAM lParam2)` -- in FarfaOS 64: `typedef int (*CPlApplet_t)(uint32_t hwnd, uint32_t msg, uintptr_t lParam1, uintptr_t lParam2)`. Win32 apps calling `ShellExecute("desk.cpl")` will route through `shell_execute()` (TODO-02 §5) → `cpl_load_and_run(path)`. CPL lifecycle: `CPlApplet(hwnd, CPL_INIT, 0, 0)` → non-zero = success; `CPlApplet(hwnd, CPL_GETCOUNT, 0, 0)` → number of applets in this DLL; `CPlApplet(hwnd, CPL_NEWINQUIRE, idx, &info)` → fills `NEWCPLINFO`; `CPlApplet(hwnd, CPL_DBLCLK, idx, lData)` → open applet UI; `CPlApplet(hwnd, CPL_STOP, idx, lData)` → cleanup; `CPlApplet(hwnd, CPL_EXIT, 0, 0)` → unload.
 
 - [ ] `include/cpl.h` -- `#define CPL_INIT 1`, ..., `CPL_NEWINQUIRE 8`; `NEWCPLINFO` struct; `typedef int (*CPlApplet_t)(...)`;
 - [ ] `#define CPL_OK 0`, `CPL_ERR -1` return values
@@ -112,7 +112,7 @@ Nine applets: `sysdm.cpl` (System), `desk.cpl` (Display), `ncpa.cpl` (Network), 
 > [!NOTE]
 > Each applet is a `.c` file exposing a `CPlApplet_t` function registered in `g_cpl_entries[]`. All use `CTRL_SLIDER`/`CTRL_CHECKBOX`/`CTRL_DROPDOWN` (08-graphics-ui/TODO-05 forward deps) and `registry_get/set` for persistence. Details per applet:
 >
-> **`sysdm.cpl` -- System Properties**: render OS version (`"Impossible OS 1.0"`), CPU brand (`cpuid_get()->brand`), CPU count (`acpi_get_cpu_count()`), installed RAM (`pmm_get_total_frames() * 4096 / (1024*1024)` MiB), system uptime (`uptime()` → `"Xd Xh Xm"`), hostname (Registry `HKLM\SYSTEM\ComputerName`); "Computer Name" editable text field + Apply.
+> **`sysdm.cpl` -- System Properties**: render OS version (`"FarfaOS 64 1.0"`), CPU brand (`cpuid_get()->brand`), CPU count (`acpi_get_cpu_count()`), installed RAM (`pmm_get_total_frames() * 4096 / (1024*1024)` MiB), system uptime (`uptime()` → `"Xd Xh Xm"`), hostname (Registry `HKLM\SYSTEM\ComputerName`); "Computer Name" editable text field + Apply.
 >
 > **`desk.cpl` -- Display**: resolution picker (`CTRL_DROPDOWN` listing available GOP modes via `gop_get_mode_list()`); DPI scale dropdown (100/125/150/200% → `g_dpi_pct`; calls `DPI_CHANGED` broadcast); wallpaper picker (thumbnail strip + Browse button → `dialog_file_open()` for image → `wallpaper_set(path, fit_mode)`); accent color picker (8 preset swatches + "Custom" → hue/saturation wheel via `gfx_draw_hue_ring()`); Dark/Light mode toggle → `HKCU\...\Theme\Mode` + `WM_THEME_CHANGED` broadcast.
 >
@@ -215,7 +215,7 @@ Personalization, Fonts, on the same catalog and the same service as the Fonts fo
 ## OS Comparison
 
 
-| ⭐  | Feature                                          | 🪟 Win11                                              | 🐧 Linux                                        | 🚀 Impossible OS                                                              |
+| ⭐  | Feature                                          | 🪟 Win11                                              | 🐧 Linux                                        | 🚀 FarfaOS 64                                                              |
 | --- | ------------------------------------------------ | ----------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | CPL framework                                    | ✅ Full Win32 CPL ABI; `.cpl`                         | ❌ No CPL equivalent; GNOME uses                | ⬜ §1 -- `⭐` Win32-identical message IDs and                                 |
 | 💎  | Host app                                         | ✅ Control Panel + Settings app                       | ✅ GNOME Control Center; KDE System             | ⬜ §2 -- Settings frame, 980×640; `.cpl` scan                                 |
@@ -226,7 +226,7 @@ Personalization, Fonts, on the same catalog and the same service as the Fonts fo
 | 💎  | Programs applet -- installed app list, Uninstall | ✅ `appwiz.cpl`; full uninstaller list; size;         | ✅ GNOME Software; `apt`/`dnf`; no single       | ⬜ §4 `appwiz.cpl`; `HKLM\...\Uninstall\*` scan; `shortcut_execute`           |
 | ⭐  | Settings search                                  | ✅ Settings search: full indexed search               | ✅ GNOME Control Center: search bar             | ⬜ §5 -- `⭐` zero-overhead in-process substring scan                         |
 
-> **After §1–§5:** Impossible OS has a full Control Panel with Win32 CPL compatibility. The `⭐` differentiators: `ShellExecute("desk.cpl")` routes to the same compiled-in applet that the host app uses (no fake stub); settings search has zero latency because it's an in-process substring match over < 32 applet entries -- no indexer, no delay; and the CPL ABI is identical to Windows so future Win32 `.cpl` files can be loaded directly.
+> **After §1–§5:** FarfaOS 64 has a full Control Panel with Win32 CPL compatibility. The `⭐` differentiators: `ShellExecute("desk.cpl")` routes to the same compiled-in applet that the host app uses (no fake stub); settings search has zero latency because it's an in-process substring match over < 32 applet entries -- no indexer, no delay; and the CPL ABI is identical to Windows so future Win32 `.cpl` files can be loaded directly.
 
 ## Verification
 

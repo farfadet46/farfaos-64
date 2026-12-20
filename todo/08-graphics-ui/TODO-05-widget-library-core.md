@@ -160,7 +160,7 @@ Built in Impossible SDK, where the items of this section are kept in `docs/os-ro
 ## OS Comparison
 
 
-| ⭐  | Feature             | 🪟 Win11                                                 | 🐧 Linux                                                                | 🚀 Impossible OS                                                                |
+| ⭐  | Feature             | 🪟 Win11                                                 | 🐧 Linux                                                                | 🚀 FarfaOS 64                                                                |
 | --- | ------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | 💎  | Checkbox            | ✅ WinUI3 `CheckBox`; BS_CHECKBOX; full state            | ✅ GTK `GtkCheckButton`; Qt `QCheckBox`; full                           | ⬜ §1 -- `gfx_fill_rounded_rect` + Fluent checkmark glyph                       |
 | 💎  | Radio button        | ✅ WinUI3 `RadioButton`; BS_RADIOBUTTON; `WM_COMMAND` on | ✅ GTK `GtkRadioButton`; `..._from_widget` group link                   | ⬜ §2 -- `gfx_fill_circle` outer ring + inner                                   |
@@ -171,7 +171,7 @@ Built in Impossible SDK, where the items of this section are kept in `docs/os-ro
 | ⭐  | Theming             | ✅ WinUI3 resource brush system; Win32                   | ⚠️ GTK CSS variables per widget;                                        | ⬜ §7 -- `⭐` new controls never had                                            |
 | 💎  | Accessibility stubs | ✅ UIA (UI Automation); `IUIAutomationElement`; full     | ✅ ATK/AT-SPI2; `AtkObject::get_name/get_role`; full accessibility tree | ⬜ §8 -- plain-text name/role stubs; ARIA role                                  |
 
-> **After §1–§8:** Impossible OS has the complete set of controls needed for every settings applet, dialog box, and app panel. The `⭐` theming advantage is that all 6 new controls are written against `theme_get()` natively -- they never had hardcoded hex colors, unlike Win32 legacy controls which require a `WM_CTLCOLOR*` redirection chain to theme, and unlike GTK which has a parallel CSS variable system alongside older hardcoded GDK colors.
+> **After §1–§8:** FarfaOS 64 has the complete set of controls needed for every settings applet, dialog box, and app panel. The `⭐` theming advantage is that all 6 new controls are written against `theme_get()` natively -- they never had hardcoded hex colors, unlike Win32 legacy controls which require a `WM_CTLCOLOR*` redirection chain to theme, and unlike GTK which has a parallel CSS variable system alongside older hardcoded GDK colors.
 
 ## Verification
 

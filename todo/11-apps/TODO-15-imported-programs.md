@@ -8,7 +8,7 @@ title: "TODO-15 -- Imported Programs and Parts"
 
 # TODO-15 -- Imported Programs and Parts
 
-> **Goal:** Every program and part that is developed in its own repository, and has no roadmap file of its own here, arrives on Impossible OS and is not forgotten.
+> **Goal:** Every program and part that is developed in its own repository, and has no roadmap file of its own here, arrives on FarfaOS 64 and is not forgotten.
 
 > [!NOTE]
 > A program is written in its own repository, proved on Windows first, and waits for nothing here; nothing here waits for it either. An import is taken when what it depends on is there. A section here is one source of [`todo/imports.json`](../imports.json); `scripts/imports.py` brings it and keeps its pin. Programs that have a roadmap file here are imported by a section of that file.
@@ -371,7 +371,7 @@ A moved row accepts only `section`, `source` and `to` today (`ROW` in `scripts/i
 
 **Design:** n/a -- a language runtime, it draws nothing
 
-Impossible SDK's `cxx` part supplies the C++ runtime for user programs: LLVM libc++, libc++abi and libunwind built on the SDK's base and linked statically, with exceptions and RTTI on and no Microsoft runtime DLL. It arrives with §1. Impossible OS builds none of it (the work `11-apps/TODO-05-pdf-viewer.md` §11 planned moves here by the owner decision of 2026-11-27, no double work) and keeps only what the OS alone can do: the unwinder on its exception dispatch, the link from the compiler roadmap to the supported subset, and the tests of the runtime on this kernel.
+Impossible SDK's `cxx` part supplies the C++ runtime for user programs: LLVM libc++, libc++abi and libunwind built on the SDK's base and linked statically, with exceptions and RTTI on and no Microsoft runtime DLL. It arrives with §1. FarfaOS 64 builds none of it (the work `11-apps/TODO-05-pdf-viewer.md` §11 planned moves here by the owner decision of 2026-11-27, no double work) and keeps only what the OS alone can do: the unwinder on its exception dispatch, the link from the compiler roadmap to the supported subset, and the tests of the runtime on this kernel.
 
 - [ ] Build the imported `cxx` part for user mode with the flags of user programs, and run its own tests
 - [ ] Wire the part's unwinder to this kernel's user-mode exception dispatch and the image's unwind tables (`02-kernel-core/TODO-23-exception-dispatch-seh.md` §5, §6, §9)
@@ -406,7 +406,7 @@ Programs built with the SDK toolchain are reproducible (no timestamps), so an ex
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11           | 🐧 Linux             | 🚀 Impossible OS     |
+| ⭐  | Feature                           | 🪟 Win11           | 🐧 Linux             | 🚀 FarfaOS 64     |
 | --- | --------------------------------- | ------------------ | -------------------- | -------------------- |
 | 💎  | Games, tools and media programs   | ✅ Inbox and Store | ✅ Per desktop       | ⬜ Planned -- §3-§23 |
 | ⭐  | One source for the OS and Windows | ❌                 | ⚠️ Toolkit dependent | ⬜ Planned -- §1-§23 |

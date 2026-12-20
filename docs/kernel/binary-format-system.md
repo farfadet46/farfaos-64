@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The binary format system is the multi-format executable loader every user-mode program goes through. `exec_load()` auto-detects a binary's format from its magic bytes and dispatches to the matching loader: ELF (`\x7FELF`), PE32+ (`MZ`), or EIF (`EIF!`), Impossible OS's own native format. It replaces a direct call to the ELF loader that used to be hardwired into process creation, so the same entry point handles a Linux-compatible binary, a Windows-compatible binary, and a native binary without the caller knowing which one it got.
+The binary format system is the multi-format executable loader every user-mode program goes through. `exec_load()` auto-detects a binary's format from its magic bytes and dispatches to the matching loader: ELF (`\x7FELF`), PE32+ (`MZ`), or EIF (`EIF!`), FarfaOS 64's own native format. It replaces a direct call to the ELF loader that used to be hardwired into process creation, so the same entry point handles a Linux-compatible binary, a Windows-compatible binary, and a native binary without the caller knowing which one it got.
 
 ## How does it work?
 
@@ -60,7 +60,7 @@ bash scripts/test.sh SUITE=exec     # or: make test-exec
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows loads only PE32+ natively; Linux loads only ELF natively. Impossible OS's dispatcher already recognizes all three formats by magic and routes each to a real loader, which neither of the other two does at the kernel level. Where Impossible OS is behind both: Windows and Linux each run their native format end to end (imports callable, relocations applied, TLS working); today only EIF programs run end to end, because EIF deliberately has no name-based imports: a program reads SSDT service numbers from its dispatch table and issues `SYSCALL` itself, and EIF relocation and TLS directories are still planned extensions of the format. ELF loads and runs but without full physical isolation, NX, or RELRO enforcement. PE parses correctly but cannot yet execute an imported call.
+Windows loads only PE32+ natively; Linux loads only ELF natively. FarfaOS 64's dispatcher already recognizes all three formats by magic and routes each to a real loader, which neither of the other two does at the kernel level. Where FarfaOS 64 is behind both: Windows and Linux each run their native format end to end (imports callable, relocations applied, TLS working); today only EIF programs run end to end, because EIF deliberately has no name-based imports: a program reads SSDT service numbers from its dispatch table and issues `SYSCALL` itself, and EIF relocation and TLS directories are still planned extensions of the format. ELF loads and runs but without full physical isolation, NX, or RELRO enforcement. PE parses correctly but cannot yet execute an imported call.
 
 ## See also
 

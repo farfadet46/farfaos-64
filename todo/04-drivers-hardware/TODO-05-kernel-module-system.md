@@ -48,7 +48,7 @@ title: "TODO-05 -- Kernel Module System"
 | 💎  |   6   | §6 RTL8139 as first loadable module               | §3, §4, §2, §5                                   |  [ ]   |
 | 💎  |   7   | Plug and Play syscalls wired to SSDT              | §1, 02-kernel-core/TODO-12-native-api-ssdt.md §4 |  [ ]   |
 
-> All six rows are 💎 parity: Windows NT has `.sys` driver loading with a symbol table (HAL.dll exports); Linux has `insmod`/`modprobe` with `.ko` ELF modules and `EXPORT_SYMBOL`. Impossible OS matches both with a leaner design -- no separate HAL.dll, no kernel version magic -- but achieves the same driver isolation and hot-load capability.
+> All six rows are 💎 parity: Windows NT has `.sys` driver loading with a symbol table (HAL.dll exports); Linux has `insmod`/`modprobe` with `.ko` ELF modules and `EXPORT_SYMBOL`. FarfaOS 64 matches both with a leaner design -- no separate HAL.dll, no kernel version magic -- but achieves the same driver isolation and hot-load capability.
 
 ---
 
@@ -195,7 +195,7 @@ PnP syscalls (`NtPlugPlayControl`, device-enumeration) are exposed through the n
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                                                   | 🐧 Linux                                                  | 🚀 Impossible OS                                                         |
+| ⭐  | Feature                                           | 🪟 Win11                                                   | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                         |
 | --- | ------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Kernel symbol export table                        | ✅ `HAL.dll` + `ntoskrnl.exe` export tables                | ✅ `EXPORT_SYMBOL` → `.kallsyms`; `ksym_lookup` via       | ⬜ §1 -- `EXPORT_SYMBOL` → `.ksymtab` linker section,                    |
 | 💎  | Loadable kernel module                            | ✅ `.sys` PE/COFF loaded by I/O                            | ✅ `insmod`/`modprobe`; ELF `.ko` with relocations        | ⬜ §4 -- `ET_REL` ELF loader, 4 reloc                                    |
@@ -204,7 +204,7 @@ PnP syscalls (`NtPlugPlayControl`, device-enumeration) are exposed through the n
 | 💎  | Auto-load drivers at boot from filesystem         | ✅ `HKLM\SYSTEM\CurrentControlSet\Services`; SCM loads     | ✅ `initrd` + `depmod`; `modprobe` at                     | ⬜ §5 -- scan `C:\Impossible\System\Drivers\`, non-fatal on failure      |
 | 💎  | First-party driver as loadable module             | ✅ All NDIS miniport NIC drivers                           | ✅ Almost all NIC drivers are                             | ⬜ §6 -- RTL8139 migrated to `rtl8139.kmod`; networking                  |
 
-> **After §1–6:** Impossible OS reaches full parity with Windows NT and Linux for the foundational driver-loading infrastructure. The key design difference: no separate HAL binary (`HAL.dll`) -- the HAL vtables (`blk_ops`, `net_ops`) live directly in kernel address space and are accessed via standard C function-pointer dispatch, eliminating one indirection level and one binary boundary Windows drivers must cross.
+> **After §1–6:** FarfaOS 64 reaches full parity with Windows NT and Linux for the foundational driver-loading infrastructure. The key design difference: no separate HAL binary (`HAL.dll`) -- the HAL vtables (`blk_ops`, `net_ops`) live directly in kernel address space and are accessed via standard C function-pointer dispatch, eliminating one indirection level and one binary boundary Windows drivers must cross.
 
 ## Verification
 

@@ -26,7 +26,7 @@ to locate the volume.
 
 ### IXFS supports both MBR and GPT
 
-IXFS (Impossible OS native filesystem) is registered in both partition table systems:
+IXFS (FarfaOS 64 native filesystem) is registered in both partition table systems:
 
 | Partition Table | IXFS Identifier | Source File |
 |-----------------|-----------------|-------------|
@@ -57,7 +57,7 @@ table pointed to it.
 > [!CAUTION]
 > **Hyper-V Gen 2 has Secure Boot enabled by default.** Your `BOOTX64.EFI` is
 > not signed by Microsoft's key, so Secure Boot will reject it. You **must
-> disable Secure Boot** in the VM settings before Impossible OS will boot.
+> disable Secure Boot** in the VM settings before FarfaOS 64 will boot.
 >
 > **Settings → Security → uncheck "Enable Secure Boot"**
 
@@ -79,9 +79,9 @@ Our build system (`scripts/build.sh run`) uses QEMU with OVMF for UEFI booting.
 
 ---
 
-## Impossible OS Boot Chain
+## FarfaOS 64 Boot Chain
 
-The UEFI boot sequence for Impossible OS:
+The UEFI boot sequence for FarfaOS 64:
 
 ```
 UEFI Firmware

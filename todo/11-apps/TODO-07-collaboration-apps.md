@@ -154,14 +154,14 @@ What is this OS's own work stays here:
 ## 6. VNC Server (Stretch)
 
 > Captures the live compositor framebuffer and serves it via RFB to remote VNC clients.
-> Injects keyboard and mouse events into the WM input queue. Novel: no prior Impossible OS
+> Injects keyboard and mouse events into the WM input queue. Novel: no prior FarfaOS 64
 > component captures the output surface for network streaming.
 
 **Source file:** `src/apps/vnc/vncsrv.c`; header `include/apps/vnc/vncsrv.h`
 
 - [ ] **Listen**: `kern_socket(AF_INET, SOCK_STREAM, 0)` + `kern_bind(fd, 0, 5900)` + `kern_listen(fd, 2)` + `kern_accept()` → one client at a time (single-viewer server)
 - [ ] **RFB handshake** (server side): send `"RFB 003.008\n"`; recv client version; send `SecurityTypes=[2]` (VNC auth); recv client selection; send 16-byte random challenge; recv 16-byte DES response; verify against stored password hash (same `des_ecb_encrypt` from §1); send `SecurityResult=0`
-- [ ] **ServerInit**: send compositor framebuffer dimensions (`fb_width`, `fb_height`), pixel format (32 bpp, 24 depth, little-endian, true-color, RGB max=255 each, R-shift=16, G-shift=8, B-shift=0), name `"Impossible OS"`
+- [ ] **ServerInit**: send compositor framebuffer dimensions (`fb_width`, `fb_height`), pixel format (32 bpp, 24 depth, little-endian, true-color, RGB max=255 each, R-shift=16, G-shift=8, B-shift=0), name `"FarfaOS 64"`
 - [ ] **Framebuffer capture**: `vncsrv_get_framebuffer(dirty_rect)` → pointer into compositor output surface (read-only); dirty tracking: maintain `uint8_t dirty_tiles[fb_w/16][fb_h/16]` -- set on each WM composite call via `wm_register_dirty_cb(vncsrv_dirty_cb)`
 - [ ] **FramebufferUpdateRequest handler**: client sends request → build `FramebufferUpdate` message from dirty tiles; encode as `Raw` (simple, correct); send `NumRects` + each dirty rect header + pixel data; clear dirty flags
 - [ ] **Input injection**:
@@ -224,7 +224,7 @@ News Reader is developed in its own repository and proved on Windows. This secti
 ## OS Comparison
 
 
-| ⭐  | Feature                                          | 🪟 Win11                           | 🐧 Linux                          | 🚀 Impossible OS                                       |
+| ⭐  | Feature                                          | 🪟 Win11                           | 🐧 Linux                          | 🚀 FarfaOS 64                                       |
 | --- | ------------------------------------------------ | ---------------------------------- | --------------------------------- | ------------------------------------------------------ |
 | 💎  | VNC viewer                                       | ✅ no built-in; TightVNC / RealVNC | ✅ Remmina / TigerVNC             | ⬜ §1 -- DES auth, keyboard/mouse forward, viewer      |
 | 💎  | IRC client                                       | ✅ no built-in; HexChat / mIRC     | ✅ HexChat / irssi / WeeChat      | ⬜ §2 -- nick completion, colored usernames, PING/PONG |
@@ -235,7 +235,7 @@ News Reader is developed in its own repository and proved on Windows. This secti
 | 💎  | `arp -a` + `route print`                         | ✅ `arp -a`, `route print`         | ✅ `arp -n`, `ip route`           | ⬜ §5 -- `arp_cache_dump` wrapper + routing table      |
 | ⭐  | VNC server for headless remote access            | ❌ no built-in VNC server          | ⚠️ `x11vnc` / `wayvnc` (external) | ⬜ §6 -- (Stretch) -- ; compositor fb                  |
 
-Impossible OS ships RSS news reader and IRC client out of the box -- features Windows 11 dropped years ago -- plus a built-in VNC server enabling zero-install remote desktop for QEMU testing, all without any external dependencies beyond the existing TCP/TLS stack.
+FarfaOS 64 ships RSS news reader and IRC client out of the box -- features Windows 11 dropped years ago -- plus a built-in VNC server enabling zero-install remote desktop for QEMU testing, all without any external dependencies beyond the existing TCP/TLS stack.
 
 ---
 
@@ -251,5 +251,5 @@ Run `bash scripts/build.sh run` for each verification step.
 - [ ] **RSS auto-refresh:** `sched_task_add("news_refresh", ..., 1800, 1)` registered; after simulated 30 min → re-fetch fires; new items appear; toast shown for new articles
 - [ ] **`arp -a`:** after sending ICMP ping to 10.0.2.2; `arp -a` prints `10.0.2.2  52:54:00:12:34:56  Nms`; `arp -d 10.0.2.2` removes entry; `arp -a` shows empty
 - [ ] **`route print`:** prints at least default route `0.0.0.0 → 10.0.2.2` and loopback `127.0.0.0`; `route add 192.168.0.0 mask 255.255.0.0 10.0.2.2` → new entry appears
-- [ ] **VNC server (stretch):** `vncsrv start`; connect with TigerVNC from host → see Impossible OS desktop; mouse/keyboard work; `vncsrv stop` → connection dropped
+- [ ] **VNC server (stretch):** `vncsrv start`; connect with TigerVNC from host → see FarfaOS 64 desktop; mouse/keyboard work; `vncsrv stop` → connection dropped
 - [ ] Commit: `"apps: VNC client, IRC, RSS reader, arp/route commands, VNC server stretch"`

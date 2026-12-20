@@ -62,7 +62,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows WordPad was built on the RichEdit control with RTF as its native format; Microsoft removed it from Windows 11 in 2024 and points users to Word. On Linux, AbiWord and LibreOffice Writer cover rich text, with RTF import and export. The Impossible OS plan brings the WordPad middle ground back as an inbox app, on the OS's own TrueType stack rather than an external layout engine. It does not exist yet.
+Windows WordPad was built on the RichEdit control with RTF as its native format; Microsoft removed it from Windows 11 in 2024 and points users to Word. On Linux, AbiWord and LibreOffice Writer cover rich text, with RTF import and export. The FarfaOS 64 plan brings the WordPad middle ground back as an inbox app, on the OS's own TrueType stack rather than an external layout engine. It does not exist yet.
 
 ## See also
 

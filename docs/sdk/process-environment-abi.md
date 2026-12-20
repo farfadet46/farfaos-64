@@ -64,7 +64,7 @@ In the shell, `echo` works today; it does not expand `%VAR%` yet, and `set`, `en
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows keeps the environment as a UTF-16 block behind `PEB->ProcessParameters`, seeds it from two Registry hives, expands `%VAR%` with `ExpandEnvironmentStrings()` and splits command lines with `CommandLineToArgvW()`. Linux passes `envp[]` to `execve()`, seeds from `/etc/environment` and `~/.profile`, and leaves expansion to the shell. Impossible OS follows the Windows model, including the dual-hive defaults and the quoting rules, and adds a copy-only kernel API so no caller can hold a pointer into a block that may change.
+Windows keeps the environment as a UTF-16 block behind `PEB->ProcessParameters`, seeds it from two Registry hives, expands `%VAR%` with `ExpandEnvironmentStrings()` and splits command lines with `CommandLineToArgvW()`. Linux passes `envp[]` to `execve()`, seeds from `/etc/environment` and `~/.profile`, and leaves expansion to the shell. FarfaOS 64 follows the Windows model, including the dual-hive defaults and the quoting rules, and adds a copy-only kernel API so no caller can hold a pointer into a block that may change.
 
 ## See also
 

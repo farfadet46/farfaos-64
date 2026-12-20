@@ -63,7 +63,7 @@ The suite in [`test_ob.c`](../../src/kernel/test/test_ob.c) covers types, refere
 
 ## How does it compare with Windows 11 and Linux?
 
-| Capability | Windows 11 | Linux | Impossible OS |
+| Capability | Windows 11 | Linux | FarfaOS 64 |
 | --- | --- | --- | --- |
 | Typed object header and type descriptor | `OBJECT_HEADER`, `OBJECT_TYPE` | `kobject`, `kref` | Same shape |
 | Per-process handle table | Handle table | File descriptor table | Same shape |

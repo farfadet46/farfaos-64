@@ -67,7 +67,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships OpenSSH's `ssh.exe`, `scp.exe` and `sftp.exe`, keeping `known_hosts` and `config` in `%USERPROFILE%\.ssh`. Linux ships the same OpenSSH tools with files in `~/.ssh`. The Impossible OS plan uses the kernel's own vendored crypto instead of a ported OpenSSH, relays the shell through its own terminal rather than a POSIX pty or ConPTY, and keeps settings in Windows-style locations. It does not exist yet.
+Windows 11 ships OpenSSH's `ssh.exe`, `scp.exe` and `sftp.exe`, keeping `known_hosts` and `config` in `%USERPROFILE%\.ssh`. Linux ships the same OpenSSH tools with files in `~/.ssh`. The FarfaOS 64 plan uses the kernel's own vendored crypto instead of a ported OpenSSH, relays the shell through its own terminal rather than a POSIX pty or ConPTY, and keeps settings in Windows-style locations. It does not exist yet.
 
 ## See also
 

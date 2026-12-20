@@ -51,7 +51,7 @@ title: "TODO-02 -- Memory Security Hardening"
 | 💎  |   7   |   §7    | CET shadow stack stub                     | §3, §4 (CR4 baseline)                                          |  [ ]   |
 | ⭐  |   8   |   §8    | Security layout report                    | §1, §2                                                         |  [ ]   |
 
-> 💎 = parity -- Windows and Linux both implement SMEP/SMAP, KASLR, NX/DEP, KPTI, and CET; Impossible OS must match.
+> 💎 = parity -- Windows and Linux both implement SMEP/SMAP, KASLR, NX/DEP, KPTI, and CET; FarfaOS 64 must match.
 > ⭐ = exclusive -- ASLR mandatory for every process (no per-binary opt-in) and the structured security layout report are not surfaced the same way on Windows or Linux.
 
 ---
@@ -63,7 +63,7 @@ Randomize stack, heap, and mmap base addresses for every user process at launch 
 **Files:** `include/kernel/mm/vmm.h`, `src/kernel/mm/vmm.c`, `src/kernel/sched/task.c`
 
 > [!IMPORTANT]
-> Windows ASLR is opt-in per PE binary (`IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE`). Impossible OS enforces ASLR unconditionally for all user processes -- no legacy escape hatch. The Registry key is a debug-only override, not a production disable.
+> Windows ASLR is opt-in per PE binary (`IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE`). FarfaOS 64 enforces ASLR unconditionally for all user processes -- no legacy escape hatch. The Registry key is a debug-only override, not a production disable.
 
 - [ ] Add `g_aslr_enabled` flag (read from `HKLM\SYSTEM\Security\ASLR` at boot, default 1)
 - [ ] Generate per-boot `g_aslr_seed`: `RDRAND ^ PIT ticks` at kernel init; fallback to TSC if RDRAND unavailable (CPUID leaf 1 ECX bit 30)
@@ -207,7 +207,7 @@ Surface the active security configuration to diagnostics, the registry, and user
 ## OS Comparison
 
 
-| ⭐  | Feature                                      | 🪟 Win11                                                   | 🐧 Linux                                       | 🚀 Impossible OS                                   |
+| ⭐  | Feature                                      | 🪟 Win11                                                   | 🐧 Linux                                       | 🚀 FarfaOS 64                                   |
 | --- | -------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
 | ⭐  | User-space ASLR                              | ⚠️ Opt-in per PE (`IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE`) | ✅ Default on all processes; ELF               | ⬜ §1 -- mandatory, no per-binary opt-out          |
 | 💎  | KASLR -- kernel base randomized at each boot | ✅ Default since Vista; random kernel                      | ✅ `CONFIG_RANDOMIZE_BASE`; `kaslr` boot param | ⬜ §2 -- RDRAND offset in bootloader               |
@@ -218,7 +218,7 @@ Surface the active security configuration to diagnostics, the registry, and user
 | 💎  | CET shadow stack                             | ✅ Hardware-enforced stack protection (Win10 2004+)        | ✅ Kernel + glibc support since                | ⬜ §7 -- probe + enable + `NtSetInformationThread` |
 | ⭐  | Structured security layout report at boot    | ❌ No single boot-time security summary                    | ⚠️ `dmesg` grep; no unified security           | ⬜ §8 -- `secinfo` command + full registry         |
 
-> **After parity items:** Impossible OS matches Windows and Linux on KASLR, SMEP, SMAP, NX/DEP, KPTI, and CET. User-space ASLR is stronger than Windows -- mandatory for all processes rather than opt-in per PE binary. The structured `secinfo` command and boot-time security summary line give operator-visible confirmation that all mitigations are active without digging through `dmesg` or WinDbg.
+> **After parity items:** FarfaOS 64 matches Windows and Linux on KASLR, SMEP, SMAP, NX/DEP, KPTI, and CET. User-space ASLR is stronger than Windows -- mandatory for all processes rather than opt-in per PE binary. The structured `secinfo` command and boot-time security summary line give operator-visible confirmation that all mitigations are active without digging through `dmesg` or WinDbg.
 
 ## Verification
 

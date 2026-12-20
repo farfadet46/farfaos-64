@@ -50,7 +50,7 @@ bash scripts/test.sh SUITE=ob
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has large pages, section objects with views in any process, Job Object memory limits, memory compression, NUMA and AWE, but no `fork`. Linux has copy-on-write `fork`, `MAP_HUGETLB`, `madvise`, zram, `dma_alloc_coherent`, NUMA and `khugepaged`. Impossible OS has kernel large pages and single-process sections, with every roadmap row still planned; the roadmap takes both families, offering copy-on-write `fork` alongside Win32 sections and Job Object limits.
+Windows 11 has large pages, section objects with views in any process, Job Object memory limits, memory compression, NUMA and AWE, but no `fork`. Linux has copy-on-write `fork`, `MAP_HUGETLB`, `madvise`, zram, `dma_alloc_coherent`, NUMA and `khugepaged`. FarfaOS 64 has kernel large pages and single-process sections, with every roadmap row still planned; the roadmap takes both families, offering copy-on-write `fork` alongside Win32 sections and Job Object limits.
 
 ## See also
 

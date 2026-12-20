@@ -8,7 +8,7 @@ title: "TODO-03 -- SSH Client"
 
 # TODO-03 -- SSH Client
 
-> **Goal:** Build `ssh.exe` -- a complete SSH2 client for Impossible OS, delivering secure remote
+> **Goal:** Build `ssh.exe` -- a complete SSH2 client for FarfaOS 64, delivering secure remote
 > shell access, file transfer (SCP/SFTP), TOFU host verification, and a Windows-style SSH config
 > file. All sections build on the monocypher crypto primitives and TCP sockets established in
 > lower layers.
@@ -163,7 +163,7 @@ SSH is developed in its own repository and proved on Windows. This section bring
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                         | 🐧 Linux                  | 🚀 Impossible OS                                                |
+| ⭐  | Feature                                            | 🪟 Win11                                         | 🐧 Linux                  | 🚀 FarfaOS 64                                                |
 | --- | -------------------------------------------------- | ------------------------------------------------ | ------------------------- | --------------------------------------------------------------- |
 | 💎  | SSH2 transport -- ChaCha20-Poly1305 + RFC 4253 KDF | ✅ OpenSSH via `ssh.exe`                         | ✅ OpenSSH                | ⬜ §1 -- monocypher crypto; RFC 4253 section 7.2 key derivation |
 | 💎  | Password + pubkey (Ed25519) auth                   | ✅ OpenSSH                                       | ✅ OpenSSH                | ⬜ §2 -- Ed25519 auto-generate on first use                     |
@@ -173,7 +173,7 @@ SSH is developed in its own repository and proved on Windows. This section bring
 | ⭐  | Windows-style SSH config                           | ✅ `%USERPROFILE%\.ssh\config`                   | ✅ `~/.ssh/config`        | ⬜ §6 -- IxUI Registry fallback + auto-create                   |
 | 💎  | Interactive SFTP subsystem                         | ✅ OpenSSH `sftp.exe`                            | ✅ OpenSSH `sftp`         | ⬜ §7 -- (Stretch) -- ; `SSH2_FXP_*` protocol                   |
 
-Impossible OS stores known hosts natively in the Registry (no hidden dotfiles), auto-generates Ed25519 keys on first use, and routes PTY I/O directly through the native terminal API -- no POSIX pty layer, no ConPTY shim.
+FarfaOS 64 stores known hosts natively in the Registry (no hidden dotfiles), auto-generates Ed25519 keys on first use, and routes PTY I/O directly through the native terminal API -- no POSIX pty layer, no ConPTY shim.
 
 ---
 

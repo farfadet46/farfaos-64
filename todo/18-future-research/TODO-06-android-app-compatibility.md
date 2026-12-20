@@ -8,7 +8,7 @@ title: "TODO-06 -- Android App Compatibility (Research Spike)"
 
 # TODO-06 -- Android App Compatibility (Research Spike)
 
-> **Goal:** Research spike to scope how Impossible OS could run **Android applications**
+> **Goal:** Research spike to scope how FarfaOS 64 could run **Android applications**
 > (APK / AAB ecosystem) without abandoning the Win32-native host model -- surveying
 > proven industry patterns (VM guest, containerized Android userspace, translation-only
 > dead ends), host prerequisites (hypervisor, VirtIO, networking), guest runtime choices
@@ -17,7 +17,7 @@ title: "TODO-06 -- Android App Compatibility (Research Spike)"
 > a phased roadmap with explicit rejection criteria for infeasible shortcuts.
 
 > [!IMPORTANT]
-> **Current state:** Impossible OS is **Win32-first on x86-64** with no Android kernel
+> **Current state:** FarfaOS 64 is **Win32-first on x86-64** with no Android kernel
 > interfaces (no binder driver, no ashmem, no Zygote). There is **no supported path**
 > to execute Dalvik bytecode or load `.apk` payloads as native PE today. This TODO is
 > **research and planning only** until `TODO-02` / `TODO-03` / `TODO-01` mature enough
@@ -35,7 +35,7 @@ title: "TODO-06 -- Android App Compatibility (Research Spike)"
 >
 > **Chrome OS ARC++ vs ARCVM** shows the industry trend from in-container Android to
 > **crosvm-based VMs** for isolation and upgrade velocity -- assume VM-class isolation
-> for any serious Impossible OS design.
+> for any serious FarfaOS 64 design.
 >
 > Research deliverable: `docs/architecture/android-app-compatibility-plan.md` plus
 > optional **QEMU-only** prototype notes -- no production binder/ART merge during the
@@ -102,12 +102,12 @@ A `docs/architecture/android-app-compatibility-plan.md` that records: (1) reject
 
 ## 2. Architecture Options Record
 
-- [ ] **Option A -- Full Android guest VM** (recommended first): Impossible OS as host
+- [ ] **Option A -- Full Android guest VM** (recommended first): FarfaOS 64 as host
   VMM boots minimal AOSP generic target; VirtIO console / GPU / net / disk; lifecycle
   from a Win32 helper process.
 - [ ] **Option B -- Container / LXC-style** (Waydroid-class): requires Linux-like
   cgroups, network namespaces, binder, ashmem or memfd replacements, **Wayland** peer --
-  map each prerequisite to Impossible OS gaps; expect **high** host kernel work.
+  map each prerequisite to FarfaOS 64 gaps; expect **high** host kernel work.
 - [ ] **Option C -- Translation-only / PE shim**: run ARM/x86 native `.so` from APK on
   Win32 -- document why DEX + framework + permissions make this a **research dead end**
   for general APK compatibility.
@@ -229,7 +229,7 @@ deferred).
 ## OS Comparison
 
 
-| ⭐  | Feature                           | 🪟 Win11                                 | 🐧 Linux                                        | 🚀 Impossible OS                                           |
+| ⭐  | Feature                           | 🪟 Win11                                 | 🐧 Linux                                        | 🚀 FarfaOS 64                                           |
 | --- | --------------------------------- | ---------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
 | ⭐  | Run Android apps on desktop       | ✅ WSA (deprecated); emulators common    | ✅ Waydroid; Anbox-class containers             | ⬜ §2 §4 VM-first guest; no host ART today                 |
 | ⭐  | Isolated Android from host kernel | ✅ Hyper-V VM boundary for WSA           | ✅ Namespaces; cgroups; (ARCVM VM trend)        | ⬜ §2 Option A; ImpossibleHV guest RAM                     |
@@ -237,7 +237,7 @@ deferred).
 | ⭐  | ARM APK on x86_64 silicon         | ✅ ARM64 WSA guest; emulator translation | ✅ Waydroid arm64 profile; binfmt misc patterns | ⬜ §6 AArch64 guest per `TODO-01` or x86_64 AOSP trade-off |
 | ⭐  | GPU composited Android UI         | ✅ Host compositor + guest GPU paravirt  | ✅ Mesa + Wayland pipewire stacks               | ⬜ §5 `TODO-03` VirtIO-GPU path                            |
 
-Impossible OS should treat Android as **a guest environment** with a crisp security boundary, integrate its framebuffer through the same GPU research thread as `TODO-03`, and avoid ecosystem commitments (GMS) until the hypervisor and compositor foundations exist.
+FarfaOS 64 should treat Android as **a guest environment** with a crisp security boundary, integrate its framebuffer through the same GPU research thread as `TODO-03`, and avoid ecosystem commitments (GMS) until the hypervisor and compositor foundations exist.
 
 ---
 

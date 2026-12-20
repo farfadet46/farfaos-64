@@ -16,7 +16,7 @@ title: "TODO-20 -- EIF Full Implementation"
 > **Frozen (2026-12-18, `todo/answers.md` Q163):** PE32+ (.exe and .dll) is the native program format and EIF takes no new features. Its strengths move to the PE loader, [10-platform-services/TODO-07 section 11](../10-platform-services/TODO-07-win32-pe-loader.md#11-native-pe-carries-what-eif-carried); every open section here is deferred to its PE owner. Shipped EIF code stays until the last EIF producer is gone.
 
 > [!IMPORTANT]
-> **Decision pinned (2026-04-24):** EIF is the **native binary format** for Impossible OS user-mode and module code. EIF is **NOT** a replacement for the **kernel image format** -- the kernel itself stays **ELF indefinitely** (see `CLAUDE.md` → Toolchain → Kernel Binary Format). The kernel binary format is strictly internal to the UEFI bootloader handoff; nothing on the Win32 ABI surface or the EIF loader surface depends on it. Do not propose re-targeting the kernel to EIF or PE32+ under "unified format" reasoning -- the two layers are independently optimal. Distribution converters (`eif2pe`, `eif2elf`) exist for cross-OS user-app portability and are tracked in TODO-17 §13 as follow-ups.
+> **Decision pinned (2026-04-24):** EIF is the **native binary format** for FarfaOS 64 user-mode and module code. EIF is **NOT** a replacement for the **kernel image format** -- the kernel itself stays **ELF indefinitely** (see `CLAUDE.md` → Toolchain → Kernel Binary Format). The kernel binary format is strictly internal to the UEFI bootloader handoff; nothing on the Win32 ABI surface or the EIF loader surface depends on it. Do not propose re-targeting the kernel to EIF or PE32+ under "unified format" reasoning -- the two layers are independently optimal. Distribution converters (`eif2pe`, `eif2elf`) exist for cross-OS user-app portability and are tracked in TODO-17 §13 as follow-ups.
 
 > **Goal:** Complete the Executable Impossible Format (EIF) from its current basic loader to a production-quality native binary format. The basic loader (TODO-17 §5) validates headers, copies segments, and builds import dispatch tables. This TODO fills the gaps. Shipped + reviewed: range overlap validation, API version gating, metadata parsing, LZ4 decompression, CET flag reservation. Open: segment permission enforcement (§2), loader-owned module registration (§3), per-process dispatch isolation (§9), resource section (§12). Parked: optional import stubs (§7) and the signature-block ABI (§11) on operator decisions, ASLR (§8) on a PIC producer. When done, EIF is the fastest, most secure native binary format on any OS.
 
@@ -79,7 +79,7 @@ title: "TODO-20 -- EIF Full Implementation"
 | 💎  |  12   | §12 Resource section with SVG app icons (format version bump) | §5                  |  [/]   |
 | ⭐  |  13   | Remove EIF once native PE carries everything                  | D10 T07 §11         |  [ ]   |
 > 💎 = parity -- matches a capability Windows PE and Linux ELF both have.
-> ⭐ = exclusive -- Impossible OS native format superiority.
+> ⭐ = exclusive -- FarfaOS 64 native format superiority.
 
 ---
 
@@ -358,7 +358,7 @@ The spec'd signature block (`algo`, `sig_size`, `signature` over `[0, signature_
 
 **Design:** [`icons.md#how-are-icons-rendered`](../../docs/design/icons.md#how-are-icons-rendered)
 
-Impossible OS is SVG-first: system icons are SVG and rendered at the exact size and DPI they are needed. Native apps get the same: an EIF carries its icon as SVG. The spec reserves an `icon` metadata key but EIF has no resource section to hold one.
+FarfaOS 64 is SVG-first: system icons are SVG and rendered at the exact size and DPI they are needed. Native apps get the same: an EIF carries its icon as SVG. The spec reserves an `icon` metadata key but EIF has no resource section to hold one.
 
 > [!IMPORTANT]
 > This is an on-disk format change: design-review it, bump the EIF format version in `specs/eif-format.md`, and keep older EIFs loading (a missing resource section means "no resources", never an error).
@@ -408,7 +408,7 @@ EIF is frozen (`todo/answers.md` Q163). Once the PE loader carries what EIF carr
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11                 | 🐧 Linux                 | 🚀 Impossible OS                                        |
+| ⭐  | Feature                 | 🪟 Win11                 | 🐧 Linux                 | 🚀 FarfaOS 64                                        |
 | --- | ----------------------- | ------------------------ | ------------------------ | ------------------------------------------------------- |
 | 💎  | Segment RWX pages       | ✅ PE section chars      | ✅ ELF p_flags           | ⬜ §2                                                   |
 | 💎  | ASLR                    | ✅ HighEntropyVA + reloc | ✅ PIE + mmap ASLR       | ⬜ §8 T17 §15                                           |

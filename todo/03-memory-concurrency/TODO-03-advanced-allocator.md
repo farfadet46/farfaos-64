@@ -10,7 +10,7 @@ title: "TODO-03 -- Advanced Kernel Allocator"
 
 > **Goal:** Build the most self-defending kernel memory allocator in existence. Start with parity (growable heap, SLAB caches, vmalloc, NonPagedPool/PagedPool, tagged allocation, memory pressure, live stats) then go beyond both Windows and Linux with out-of-band metadata, type-isolated pools, probabilistic guard pages, production quarantine, per-page header encoding, zero-on-free, and lock-free SMP fast paths. Every allocation is tagged, every free is verified, every overflow is caught -- in production, not just in debug builds.
 >
-> When complete, Impossible OS has the only kernel allocator where:
+> When complete, FarfaOS 64 has the only kernel allocator where:
 > - Heap overflow cannot corrupt allocator metadata (out-of-band)
 > - Type confusion after UAF has < 10% success rate (type isolation, inspired by Apple XNU kalloc_type)
 > - Production systems detect UAF/overflow with < 1% overhead (probabilistic guard pages, inspired by GWP-ASan/KFENCE)
@@ -86,7 +86,7 @@ title: "TODO-03 -- Advanced Kernel Allocator"
 | 💎   |  18   | §18 Per-processor free-page caches                                                                                                        | §1                |  [ ]   |
 | ⭐   |  19   | §19 Memory benchmark against Linux on the same machine                                                                                    | --                |  [ ]   |
 
-> 💎 = parity (Windows + Linux both have equivalent). ⭐ = exclusive (neither OS does this in production, or Impossible OS does it better).
+> 💎 = parity (Windows + Linux both have equivalent). ⭐ = exclusive (neither OS does this in production, or FarfaOS 64 does it better).
 
 ---
 
@@ -905,7 +905,7 @@ One small benchmark, built from the same source for both systems and run in the 
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11                      | 🐧 Linux                   | 🚀 Impossible OS                                |
+| ⭐  | Feature                       | 🪟 Win11                      | 🐧 Linux                   | 🚀 FarfaOS 64                                |
 | --- | ----------------------------- | ----------------------------- | -------------------------- | ----------------------------------------------- |
 | 💎  | Growable kernel heap          | ✅ Segment Heap auto-grows    | ✅ SLUB backed by buddy    | ✅ §1 -- request-sized segments, HeapMaxMiB cap |
 | 💎  | Memory pressure notifications | ✅ Memory resource events     | ✅ Shrinker + OOM notifier | ⬜ §2 -- 4-level, 1 Hz poll                     |
@@ -923,7 +923,7 @@ One small benchmark, built from the same source for both systems and run in the 
 | ⭐  | Bulk alloc/free               | ❌ No bulk API                | ✅ kmem_cache_alloc_bulk   | ⬜ §14 -- slab_alloc_bulk/free_bulk             |
 | 💎  | Live allocator stats          | ✅ !poolused, Poolmon         | ✅ /proc/slabinfo          | ⬜ §15 -- /sys/slab + /sys/pooltags             |
 
-> **After all sections:** Impossible OS has the only kernel allocator where heap overflow cannot corrupt metadata (§8), type confusion succeeds < 10% of the time (§9), and production systems detect UAF/overflow with < 1% overhead (§11-§12). The parity features (§1-§7, §15) match Windows and Linux; the ⭐ features (§8-§14) surpass both.
+> **After all sections:** FarfaOS 64 has the only kernel allocator where heap overflow cannot corrupt metadata (§8), type confusion succeeds < 10% of the time (§9), and production systems detect UAF/overflow with < 1% overhead (§11-§12). The parity features (§1-§7, §15) match Windows and Linux; the ⭐ features (§8-§14) surpass both.
 
 ---
 

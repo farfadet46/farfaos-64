@@ -11,7 +11,7 @@ title: "TODO-26 -- Power Management (S-States, D-States, Thermal & Idle)"
 > **Validated:** 2026-09-03 | validate-todo-file clean; §1's missing Notes block added; 8 mistargeted compact/full XREFs corrected (each verified against the real target section heading -- D02T19§9->D02T09§9, D04T04§1/§4/§6/§7->D04T03§4/§6/§4/§8, D03T05§9->D03T06§9, D02T05§4->D02T12§4, TODO-08§1->§3, TODO-12§5->§4, TODO-11§2->§7) plus the self-contradicting legend example; todo-graph 10/10; no hard-wrap; no code-block bloat; bat runner present
 > **Gap-audited:** 2026-09-03 | gap-audit + codex-gap-audit; confirmatory parity pass (existing plan already comprehensive from its 2026-04-13 gap-analysis) found 1 new Win11 25H2 gap; codex-gap-audit red-teamed the diff and found 2 pre-existing High findings (S3 orchestration specified at DISPATCH_LEVEL where it blocks; charge-limit item wrote a vendor-guessed EC register with no capability check) plus corrected the new item's own policy model (was global C-state bias, should be per-process QoS per Microsoft's actual mechanism), a backwards ACPICA ownership boundary, and 2 more coverage gaps (composite/multi-battery, PCIe ASPM+L1SS); all fixed. 2 new sections added (§22 QoS throttling, §23 PCIe ASPM), 3 items added to §6, 21->23 sections total.
 
-> **Goal:** Implement the complete ACPI power management stack beyond the S5 shutdown that already works. This covers C1 processor idle (`HLT`), S3 suspend-to-RAM, S4 hibernate-to-disk, fast startup (hybrid shutdown / hiberboot), PCI/device D-states (D0--D3cold), runtime device idle management, the ACPI Embedded Controller (EC) driver required for every laptop, battery and AC adapter status (`_BIF`/`_BIX`/`_BST`), power button and lid-close event handling, driver power callbacks with query/veto and correct resume ordering, ACPI thermal zone management (`_TMP`/`_CRT`/`_HOT`/`_PSV`/`_ACx`) with passive and active cooling, CPU idle governor framework (C-states via `_CST`/`MWAIT`), CPU frequency scaling governor framework (HWP/CPPC/`_PSS`), connected standby (S0ix / Modern Standby), power request tracking, wake source management, and the power-plan UI. Without this, Impossible OS has no viable story on laptops or any real hardware that expects ACPI power events.
+> **Goal:** Implement the complete ACPI power management stack beyond the S5 shutdown that already works. This covers C1 processor idle (`HLT`), S3 suspend-to-RAM, S4 hibernate-to-disk, fast startup (hybrid shutdown / hiberboot), PCI/device D-states (D0--D3cold), runtime device idle management, the ACPI Embedded Controller (EC) driver required for every laptop, battery and AC adapter status (`_BIF`/`_BIX`/`_BST`), power button and lid-close event handling, driver power callbacks with query/veto and correct resume ordering, ACPI thermal zone management (`_TMP`/`_CRT`/`_HOT`/`_PSV`/`_ACx`) with passive and active cooling, CPU idle governor framework (C-states via `_CST`/`MWAIT`), CPU frequency scaling governor framework (HWP/CPPC/`_PSS`), connected standby (S0ix / Modern Standby), power request tracking, wake source management, and the power-plan UI. Without this, FarfaOS 64 has no viable story on laptops or any real hardware that expects ACPI power events.
 
 > [!IMPORTANT]
 > **Current state:** `src/kernel/acpi.c` implements RSDP through XSDT walk, FADT (PM1a control, PM timer), MADT, `acpi_shutdown()` / `acpi_reboot()`, and **`acpi_power_init()`** which parses `\_S1_`, `\_S3_`, and `\_S4_` from the DSDT via **`parse_sleep_type()`**, plus **`acpi_sleep_supported()`** / **`acpi_get_slp_typa()`** and the `Sleep states: S1=...` klog line. **`acpi_enter_sleep_state()`** performs the ACPI PM1a/b SLP_TYP+SLP_EN sequence then `sti; hlt` (S1-style wake only today; S3/S4 still need §3/§4 state save, FACS vector, and firmware resume). **`acpi_enable_fixed_events()`** and **`acpi_register_sci()`** / **`acpi_sci_process()`** enable the PM1a+PM1b fixed-event SCI path; the ISR acknowledges the hardware and records event counts only (it must not log -- `klog()` reaches disk I/O), and §7 owns the deferred user-visible dispatch. Phase 2 **`boot_storage.c`** wires `acpi_power_init()`, `acpi_enable_fixed_events()`, and `acpi_register_sci()` after timer init. **`src/kernel/test/test_acpi_power.c`** covers §1 discovery and unsupported-state rejection. **Still greenfield:** EC (§5), battery (§6), S3/S4 (§3/§4), C1 processor idle entry (§2), PCI D-states (§8), governors and `powercfg` (§15+), power syscalls (§20), Linux sysfs parity doc (§21).
@@ -73,7 +73,7 @@ title: "TODO-26 -- Power Management (S-States, D-States, Thermal & Idle)"
 - Power request tracking shows which applications are preventing sleep (`powercfg /requests`).
 - Wake source registry provides `powercfg /lastwake` and `powercfg /waketimers` diagnostics.
 - `powercfg` shell command and Power Options `sysdm.cpl` tab let users configure power plans.
-- Documented parity mapping from Linux `/sys/power` suspend variants (`mem_sleep` s2idle/shallow/deep) to Impossible OS S0ix/S1/S3 policy knobs (§21).
+- Documented parity mapping from Linux `/sys/power` suspend variants (`mem_sleep` s2idle/shallow/deep) to FarfaOS 64 S0ix/S1/S3 policy knobs (§21).
 
 ---
 
@@ -123,7 +123,7 @@ title: "TODO-26 -- Power Management (S-States, D-States, Thermal & Idle)"
 | 💎  |  40   | §40 Display backlight control -- ACPI _BCL/_BCM/_BQC, PWM fallback | §18                         |  [ ]   |
 
 > 💎 = parity work: matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work: Impossible OS is superior or first.
+> ⭐ = exclusive work: FarfaOS 64 is superior or first.
 > Compact XREF notation: D=domain, T=TODO, §=section (e.g. D02T06§3 = domain 02, TODO-06, §3).
 
 ---
@@ -1064,7 +1064,7 @@ Before changing system or device power state, query all affected drivers and all
 
 ## 19. Energy-Aware Scheduling Integration
 
-On heterogeneous CPU topologies (Intel Alder Lake+ P/E-cores, future ARM big.LITTLE), the scheduler should place tasks on the most energy-efficient core that can meet the task's performance requirements. This is Impossible OS's competitive edge -- integrating power and scheduling into a single decision loop rather than layering them separately.
+On heterogeneous CPU topologies (Intel Alder Lake+ P/E-cores, future ARM big.LITTLE), the scheduler should place tasks on the most energy-efficient core that can meet the task's performance requirements. This is FarfaOS 64's competitive edge -- integrating power and scheduling into a single decision loop rather than layering them separately.
 
 > [!IMPORTANT]
 > **Scope boundary:** D02T09§9 detects Intel hybrid P/E-core topology and Intel Thread Director (ITD) / Hardware Feedback Interface (HFI). D03T06§9 provides the scheduler's load metrics. This section integrates those signals with the CPU frequency governor (§15) to make energy-aware placement decisions.
@@ -1118,9 +1118,9 @@ Register all power management NtXxx entry points in the SSDT so user-mode code c
 
 ## 21. Linux `/sys/power` Suspend Variant Parity
 
-Linux exposes system suspend through `/sys/power/state` plus `/sys/power/mem_sleep` (`s2idle`, `shallow`, `deep`) and hibernation mode through `/sys/power/disk`. Windows 11 documents S0 low-power idle (Modern Standby) separately from ACPI S1 through S3. This section is the **policy and diagnostics parity** layer so developers know how Impossible OS maps those models onto ACPI and our §2/§3/§10 paths.
+Linux exposes system suspend through `/sys/power/state` plus `/sys/power/mem_sleep` (`s2idle`, `shallow`, `deep`) and hibernation mode through `/sys/power/disk`. Windows 11 documents S0 low-power idle (Modern Standby) separately from ACPI S1 through S3. This section is the **policy and diagnostics parity** layer so developers know how FarfaOS 64 maps those models onto ACPI and our §2/§3/§10 paths.
 
-- [ ] Author `docs/kernel/pm-linux-sysfs-parity.md` (or equivalent under `todo/02-kernel-core/` if docs tree is not ready): table columns `Linux interface`, `Typical ACPI mapping`, `Impossible OS owner (TODO-26 §N)`, `Notes` (include default `mem_sleep_default=s2idle` vs `deep` firmware behavior)
+- [ ] Author `docs/kernel/pm-linux-sysfs-parity.md` (or equivalent under `todo/02-kernel-core/` if docs tree is not ready): table columns `Linux interface`, `Typical ACPI mapping`, `FarfaOS 64 owner (TODO-26 §N)`, `Notes` (include default `mem_sleep_default=s2idle` vs `deep` firmware behavior)
 - [ ] Document `freeze` vs `mem`+`s2idle` equivalence for suspend-to-idle per upstream sleep-states.rst semantics
 - [ ] Document `disk` file modes (`platform`, `shutdown`, `reboot`, `suspend`, `test_resume`) and map `platform` to ACPI S4 vs power-off fallback
 - [ ] Add `pm_sleep_variant_t` enum in `include/kernel/pm/sleep.h` with `PM_SLEEP_S2IDLE`, `PM_SLEEP_STANDBY`, `PM_SLEEP_STR`, `PM_SLEEP_HIBER_PLATFORM`, `PM_SLEEP_HIBER_SHUTDOWN` mirroring the Linux strings we support first
@@ -1136,7 +1136,7 @@ Linux exposes system suspend through `/sys/power/state` plus `/sys/power/mem_sle
 ## 22. User-Interaction-Aware QoS Throttling
 
 > **Spawned-by:** §16 (review)
-> **User impact:** without this, background-idle machine time (compiles, benchmarks, servers) gets throttled by any HID-idle heuristic that is not scoped to the foreground app; with the wrong model, an unattended workload loses performance for no reason. Windows 11 25H2 ships this as a per-process QoS demotion, not a global cap, and Impossible OS needs the same scoping to be correct.
+> **User impact:** without this, background-idle machine time (compiles, benchmarks, servers) gets throttled by any HID-idle heuristic that is not scoped to the foreground app; with the wrong model, an unattended workload loses performance for no reason. Windows 11 25H2 ships this as a per-process QoS demotion, not a global cap, and FarfaOS 64 needs the same scoping to be correct.
 
 Windows 11 25H2 lowers the FOREGROUND application's QoS to Medium after a period with no keyboard/mouse/touch input, on battery; QoS then feeds scheduler placement and per-thread frequency policy, with a documented opt-out (`DisableUserPresenceQos`). No Linux equivalent (`power-profiles-daemon` and TLP tune per-workload, not per-input-presence). This is a gap-audit correction: an earlier draft of this item (filed in §16, since removed) modeled it as biasing every CPU's C-state/P-state globally regardless of load, which would throttle an unattended compile or benchmark just because nobody touched a HID device.
 
@@ -1723,7 +1723,7 @@ Quick settings and the brightness overlay call `brightness_set()`, but nothing i
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11        | 🐧 Linux          | 🚀 Impossible OS |
+| ⭐  | Feature                           | 🪟 Win11        | 🐧 Linux          | 🚀 FarfaOS 64 |
 | --- | --------------------------------- | --------------- | ----------------- | ---------------- |
 | 💎  | S5 ACPI shutdown                  | ✅ Full         | ✅ Full           | ✅ Done §1       |
 | 💎  | ACPI S-state discovery            | ✅ ACPI.sys     | ✅ acpi_sleep     | ✅ Done §1       |
@@ -1781,7 +1781,7 @@ Quick settings and the brightness overlay call `brightness_set()`, but nothing i
 | 💎  | ACPI table extent validation      | ✅ ACPI.sys     | ✅ acpi_tb_verify | ✅ Done §38      |
 | 💎  | RSDP v2 extended checksum         | ✅ ACPI.sys     | ✅ acpi_tb_check  | ⬜ §39           |
 
-After §1 through §21, Impossible OS reaches parity for laptop-grade power on real hardware: S-states, D-states, runtime idle including component F-states, USB LPM, NVMe APST, SATA ALPM, thermal, DVFS with HWP CPPC EPP RAPL, C-states, EC, battery with smart charging, power lid HPD events, driver callbacks with query veto, DFx for Modern Standby DRIPS, fast startup, Energy Saver, NIC offloads, power request tracking, and an explicit Linux `mem_sleep` vocabulary map for suspend diagnostics. Linux splits this across drivers, logind, upower, cpufreq, and cpufreq sysfs; Windows is the most integrated reference. Impossible OS adds a software energy model on hybrid CPUs, HPD wake and lock policies Linux lacks, adaptive Energy Saver, and convenient battery wear plus plain-text `powercfg /batteryreport`.
+After §1 through §21, FarfaOS 64 reaches parity for laptop-grade power on real hardware: S-states, D-states, runtime idle including component F-states, USB LPM, NVMe APST, SATA ALPM, thermal, DVFS with HWP CPPC EPP RAPL, C-states, EC, battery with smart charging, power lid HPD events, driver callbacks with query veto, DFx for Modern Standby DRIPS, fast startup, Energy Saver, NIC offloads, power request tracking, and an explicit Linux `mem_sleep` vocabulary map for suspend diagnostics. Linux splits this across drivers, logind, upower, cpufreq, and cpufreq sysfs; Windows is the most integrated reference. FarfaOS 64 adds a software energy model on hybrid CPUs, HPD wake and lock policies Linux lacks, adaptive Energy Saver, and convenient battery wear plus plain-text `powercfg /batteryreport`.
 
 ---
 

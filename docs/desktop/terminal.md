@@ -52,7 +52,7 @@ Keeping the terminal handle valid after its window is closed, and routing keys o
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows Terminal renders full Unicode with unlimited scrollback, VT sequences including Sixel images, ConPTY for console programs, a `settings.json` file, tabs, panes and acrylic. GNOME Terminal and Alacritty give near-complete VT220 with 256 colours, long scrollback, primary selection and PTY resize signals, with tmux for splits. Impossible OS has a plain 80 by 20 ASCII window today. The plan targets 16-colour SGR, 2,000 configurable rows, Registry settings that apply without a restart, and acrylic drawn by the kernel's own blur.
+Windows Terminal renders full Unicode with unlimited scrollback, VT sequences including Sixel images, ConPTY for console programs, a `settings.json` file, tabs, panes and acrylic. GNOME Terminal and Alacritty give near-complete VT220 with 256 colours, long scrollback, primary selection and PTY resize signals, with tmux for splits. FarfaOS 64 has a plain 80 by 20 ASCII window today. The plan targets 16-colour SGR, 2,000 configurable rows, Registry settings that apply without a restart, and acrylic drawn by the kernel's own blur.
 
 ## See also
 

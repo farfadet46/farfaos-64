@@ -8,7 +8,7 @@ title: "TODO-09 -- Hypervisor Abstraction Layer"
 
 # TODO-09 -- Hypervisor Abstraction Layer
 
-> **Goal:** Build a unified cross-hypervisor abstraction layer so Impossible OS works identically in VirtualBox, QEMU/KVM, Hyper-V, and on bare metal -- completing guest-additions support (display resize, HGCM, shared folders, shared clipboard, VirtIO GPU/9P, Hyper-V synthetic HID/video) and adding a clean `hv.h` backend dispatch table that eliminates all hypervisor-specific `if/else` chains from the kernel core.
+> **Goal:** Build a unified cross-hypervisor abstraction layer so FarfaOS 64 works identically in VirtualBox, QEMU/KVM, Hyper-V, and on bare metal -- completing guest-additions support (display resize, HGCM, shared folders, shared clipboard, VirtIO GPU/9P, Hyper-V synthetic HID/video) and adding a clean `hv.h` backend dispatch table that eliminates all hypervisor-specific `if/else` chains from the kernel core.
 
 > [!IMPORTANT]
 > **Already complete:** VBox absolute mouse (`vbox_mouse.c`), VirtIO tablet (`src/kernel/drivers/virtio/input.c`), and hypervisor detection as `platform_detect()` (`src/kernel/cpuid_platform.c`). There is no VMBus core or storvsc yet: only comments mention VMBus (`src/kernel/idt.c:9`), so §10 and §11 need a VMBus driver first. This TODO builds the remaining guest-additions stack (display, HGCM, shared folders, clipboard) and new hypervisor backends (VirtIO GPU, 9P, Hyper-V synthetic HID/video) plus the unified abstraction layer. The bare-metal path is the "null backend" -- every `hv_*` function must handle `HV_NONE` gracefully.
@@ -49,7 +49,7 @@ title: "TODO-09 -- Hypervisor Abstraction Layer"
 | 💎  |  11   | §11 Hyper-V synthetic video                                    | §2, VMBus, framebuffer infrastructure       |  [ ]   |
 | 💎  |  12   | §12 VirtIO RNG guest entropy                                   | §2, VirtIO core (existing), D02T03 §5       |  [ ]   |
 
-> All parity rows are 💎: VirtualBox, KVM/QEMU, and Hyper-V guest-additions are shipping features of those hypervisors. The ⭐ differentiator is the unified `hv.h` dispatch table -- Impossible OS treats all three hypervisors as first-class targets behind a single clean interface, whereas Linux's hypervisor drivers span dozens of kernel subsystems with no cross-hypervisor abstraction.
+> All parity rows are 💎: VirtualBox, KVM/QEMU, and Hyper-V guest-additions are shipping features of those hypervisors. The ⭐ differentiator is the unified `hv.h` dispatch table -- FarfaOS 64 treats all three hypervisors as first-class targets behind a single clean interface, whereas Linux's hypervisor drivers span dozens of kernel subsystems with no cross-hypervisor abstraction.
 
 ---
 
@@ -234,7 +234,7 @@ Discover the virtio-rng device (PCI device ID 0x1005), drain host-provided entro
 ## OS Comparison
 
 
-| ⭐  | Feature                                 | 🪟 Win11                                                       | 🐧 Linux                                                       | 🚀 Impossible OS                                                            |
+| ⭐  | Feature                                 | 🪟 Win11                                                       | 🐧 Linux                                                       | 🚀 FarfaOS 64                                                            |
 | --- | --------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | 💎  | Hypervisor detection                    | ✅ `hvinfo`; Hyper-V detection built into                      | ✅ `hypervisor` CPUID leaf; `arch/x86/kernel/cpu/hypervisor.c` | ⬜ §1 -- `HV_NONE/VBOX/KVM/HYPERV` enum, PCI `80EE:CAFE` fallback           |
 | ⭐  | Unified cross-hypervisor dispatch table | ❌ Per-hypervisor drivers in separate kernel                   | ❌ No unified abstraction; hypervisor drivers                  | ⬜ §2 -- single `hv_ops_t` vtable; one `hypervisor_init()`                  |
@@ -248,7 +248,7 @@ Discover the virtio-rng device (PCI device ID 0x1005), drain host-provided entro
 | 💎  | Hyper-V synthetic video                 | ✅ `hypervideo.sys` (pre-Hyper-V Integration Services); `synth | ✅ `hyperv_fb.c`; `fbdev` interface; dirty-region flush        | ⬜ §11 -- Video VSP GUID, VRAM GPA                                          |
 | ⭐  | Bare-metal null backend                 | ❌ HAL hardcodes bare-metal vs. guest                          | ❌ Hypervisor modules loaded/not loaded by                     | ⬜ §3 -- `hv_none_ops` struct; bare-metal boot is                           |
 
-> **After §1–11:** Impossible OS targets all four environments (VirtualBox, QEMU/KVM, Hyper-V, bare metal) with a single kernel binary and no `#ifdef` or `if/else` sprawl. The unified `hv_ops_t` dispatch table (§2) and null backend (§3) are exclusive to Impossible OS -- neither Linux nor Windows exposes a clean cross-hypervisor abstraction behind a single vtable in the kernel core. Linux users on Hyper-V, VirtualBox, and KVM each configure separate kernel modules; Impossible OS makes all three first-class targets behind one interface.
+> **After §1–11:** FarfaOS 64 targets all four environments (VirtualBox, QEMU/KVM, Hyper-V, bare metal) with a single kernel binary and no `#ifdef` or `if/else` sprawl. The unified `hv_ops_t` dispatch table (§2) and null backend (§3) are exclusive to FarfaOS 64 -- neither Linux nor Windows exposes a clean cross-hypervisor abstraction behind a single vtable in the kernel core. Linux users on Hyper-V, VirtualBox, and KVM each configure separate kernel modules; FarfaOS 64 makes all three first-class targets behind one interface.
 
 ## Verification
 

@@ -8,7 +8,7 @@
 | Older releases | ❌ No -- please upgrade to latest |
 
 > [!NOTE]
-> Impossible OS is in active pre-release development. Only the latest `main`
+> FarfaOS 64 is in active pre-release development. Only the latest `main`
 > branch is supported with security fixes.
 
 ---
@@ -17,7 +17,7 @@
 
 **Do NOT open a public issue for security vulnerabilities.**
 
-Instead, please email: **derick@rizonetech.com**
+Instead, please report it privately via [GitHub Security Advisories](https://github.com/farfadet46/farfaos-64/security/advisories/new) on this repository.
 
 Include as much detail as possible:
 
@@ -29,7 +29,7 @@ Include as much detail as possible:
 
 ### What Counts as a Security Issue?
 
-Since Impossible OS is a bare-metal operating system, security vulnerabilities include
+Since FarfaOS 64 is a bare-metal operating system, security vulnerabilities include
 (but are not limited to):
 
 - **Bootloader bypass** -- circumventing Secure Boot or loading unsigned code

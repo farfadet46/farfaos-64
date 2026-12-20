@@ -306,7 +306,7 @@ What a card does in the center of §6, measured in `docs/design/inventory/flyout
 ## OS Comparison
 
 
-| ⭐  | Feature                 | 🪟 Win11                                                          | 🐧 Linux                                               | 🚀 Impossible OS                                                              |
+| ⭐  | Feature                 | 🪟 Win11                                                          | 🐧 Linux                                               | 🚀 FarfaOS 64                                                              |
 | --- | ----------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | 💎  | Start Menu data loading | ✅ Start Menu from Start layout                                   | ✅ GNOME App Grid from `.desktop`                      | ⬜ §1 -- VFS scan of `C:\Impossible\Bin\` +                                   |
 | 💎  | Start Menu interaction  | ✅ Win key toggle; click launch;                                  | ✅ GNOME Activities overlay; KDE Kickoff;              | ⬜ §2 -- `task_exec()` launch; dual `anim_mgr` tween                          |
@@ -316,12 +316,12 @@ What a card does in the center of §6, measured in `docs/design/inventory/flyout
 | 💎  | Notification center     | ✅ Win+N notification center; grouped by                          | ✅ GNOME notification list (since 3.18);               | ⬜ §6 -- 100-entry Registry ring; "N min                                      |
 | 💎  | Notification settings   | ✅ Settings → System → Notifications;                             | ✅ GNOME per-app notification settings; KDE            | ⬜ §7 `Notifications\{app_name}\Enabled+Sound`; `CTRL_LISTVIEW` settings page |
 
-> **After §1–§7:** Impossible OS delivers the full Start Menu + tray + notification stack. The `⭐` differentiator is the toast notification system: a kernel-native ring-buffer queue with no separate daemon process, where both kernel subsystems and user-mode apps use the same code path via the `SYS_NOTIFY_SEND=54` syscall -- simpler, lower-latency, and zero IPC overhead compared to DBus-mediated Linux notification daemons.
+> **After §1–§7:** FarfaOS 64 delivers the full Start Menu + tray + notification stack. The `⭐` differentiator is the toast notification system: a kernel-native ring-buffer queue with no separate daemon process, where both kernel subsystems and user-mode apps use the same code path via the `SYS_NOTIFY_SEND=54` syscall -- simpler, lower-latency, and zero IPC overhead compared to DBus-mediated Linux notification daemons.
 
 ## Verification
 
 - [ ] `bash scripts/build.sh clean` → `tail -1 build/build.log` → `=== BUILD OK ===`
-- [ ] Win key → Start opens rising 48 px over 250 ms; search box on top, Pinned 6 x 3 grid populated, Recommended list, user + power footer (matches `impossibleos.co/design/?shot#start`)
+- [ ] Win key → Start opens rising 48 px over 250 ms; search box on top, Pinned 6 x 3 grid populated, Recommended list, user + power footer (matches `github.com/farfadet46/farfaos-64/design/?shot#start`)
 - [ ] Click pinned app → `task_exec()` launches it; serial log `[startmenu] launched: C:\...`; menu closes
 - [ ] "All" pill → All apps list (letter headings) cross-fades in; "Back" returns to Pinned; letter heading → jump grid
 - [ ] Type "cmd" in Start Menu → filter shows cmd.exe; matched "cmd" highlighted in accent color; Enter → launches
@@ -332,5 +332,5 @@ What a card does in the center of §6, measured in `docs/design/inventory/flyout
 - [ ] Set `FOCUS_ALARMS` → `notify_send(…, PRIORITY_NORMAL)` → no toast shown; check serial log confirms history entry still written
 - [ ] Click the bell → the 360 px flyout shows notifications grouped by app above the calendar; × dismisses one; "Clear all" → "No new notifications"
 - [ ] Settings page → Notifications: per-app toggle off for one app; send toast from that app → no toast shown
-- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `impossibleos.co/design/?shot` render (dark and light) passes the perceptual diff of `00-infrastructure/TODO-05 §9` at default threshold
+- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `github.com/farfadet46/farfaos-64/design/?shot` render (dark and light) passes the perceptual diff of `00-infrastructure/TODO-05 §9` at default threshold
 - [ ] Commit: `"startmenu+tray+notify: full Start Menu data, search, system tray, toast queue, notification center"`

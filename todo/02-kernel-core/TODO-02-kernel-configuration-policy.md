@@ -66,7 +66,7 @@ title: "TODO-02 -- Kernel Configuration & Policy Plane"
 | 💎  |  12   | Post-ship follow-up backfill (2026-07-31 cohort) | --                               |  [ ]   |
 
 > 💎 = parity work: matches what Windows 11 and Linux already ship.
-> ⭐ = exclusive work: Impossible OS adds provenance, rollout, and tamper semantics neither platform exposes as one kernel-owned plane.
+> ⭐ = exclusive work: FarfaOS 64 adds provenance, rollout, and tamper semantics neither platform exposes as one kernel-owned plane.
 
 ---
 
@@ -389,7 +389,7 @@ From the stamped section 6:
 
 ## OS Comparison
 
-| ⭐  | Feature                                 | 🪟 Win11                                       | 🐧 Linux                                           | 🚀 Impossible OS                                             |
+| ⭐  | Feature                                 | 🪟 Win11                                       | 🐧 Linux                                           | 🚀 FarfaOS 64                                             |
 | --- | --------------------------------------- | ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
 | 💎  | Boot entry policy store                 | ✅ BCD plus boot menu and recovery entries     | ✅ GRUB or systemd-boot plus kernel cmdline        | ⚠️ §1 parser done; §3,§4                                     |
 | 💎  | Safe and recovery boot modes            | ✅ `safeboot=minimal\|network` plus recovery   | ✅ `single`, rescue, emergency, and recovery menu  | ✅ `safe_mode_t` object, monotonic floor, KUSD mirror        |
@@ -401,8 +401,8 @@ From the stamped section 6:
 | ⭐  | Tamper-audit of blocked policy mutation | ⚠️ ETW security events, no ratchet plane       | ⚠️ Audit subsystem, scattered LSM hooks            | ✅ §9 ring + ETW, every blocked write observable             |
 | ⭐  | Per-key provenance plus cohorts         | ❌ No kernel-owned provenance plus cohorts     | ⚠️ Partial in userspace tooling, not kernel-native | ⚠️ §7 cohorts + owner tags; §3 provenance                    |
 
-> **After §1-§6:** Impossible OS reaches the same baseline the major platforms already have: typed boot policy, safe/recovery modes, and persistent tunables.
-> **After §7-§10:** Impossible OS pulls ahead with kernel-native provenance, explicit boot acceptance, rollout cohorts, and tamper-aware lock phases instead of scattered tooling.
+> **After §1-§6:** FarfaOS 64 reaches the same baseline the major platforms already have: typed boot policy, safe/recovery modes, and persistent tunables.
+> **After §7-§10:** FarfaOS 64 pulls ahead with kernel-native provenance, explicit boot acceptance, rollout cohorts, and tamper-aware lock phases instead of scattered tooling.
 
 ---
 

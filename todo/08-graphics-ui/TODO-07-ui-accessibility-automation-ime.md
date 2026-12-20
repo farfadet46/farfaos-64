@@ -8,7 +8,7 @@ title: "TODO-07 -- UI Accessibility, Automation, and IME Foundation"
 
 # TODO-07 -- UI Accessibility, Automation, and IME Foundation
 
-> **Goal:** Build the reusable semantics, automation, and text-composition infrastructure that modern desktop UI stacks require. Impossible OS already plans high-contrast, magnifier, sticky keys, and large-cursor features, and it already has placeholder control accessibility stubs plus future Win32k IME/accessibility syscall ranges; this TODO provides the missing shared foundation under those features: semantic trees, role/state/value providers, accessibility events, inspection and automation hooks, and an input-method/composition layer for multilingual text entry.
+> **Goal:** Build the reusable semantics, automation, and text-composition infrastructure that modern desktop UI stacks require. FarfaOS 64 already plans high-contrast, magnifier, sticky keys, and large-cursor features, and it already has placeholder control accessibility stubs plus future Win32k IME/accessibility syscall ranges; this TODO provides the missing shared foundation under those features: semantic trees, role/state/value providers, accessibility events, inspection and automation hooks, and an input-method/composition layer for multilingual text entry.
 
 > [!IMPORTANT]
 > **Current state:** `TODO-05-widget-library-core.md §8` already plans simple `ctrl_get_accessible_name()` and `ctrl_get_accessible_role()` stubs, but there is no semantic tree, event model, or assistive-service bridge yet. `D06 T03` already owns the base key-event routing, focus, and hotkey pipeline. `TODO-15-win32k-shadow-ssdt.md` already reserves USER keyboard, IME, hook, DPI, and accessibility waves, but those syscall rows do not yet have a shared provider layer underneath them. `D10 T06` already owns user-facing assistive features like magnifier, sticky keys, reduced motion, and large cursor, but it does not own semantic roles, automation providers, or IME composition internals. The missing work is the foundation that lets screen readers, automation tools, Win32 accessibility APIs, and multilingual text input work correctly across the whole UI stack.
@@ -49,7 +49,7 @@ title: "TODO-07 -- UI Accessibility, Automation, and IME Foundation"
 | 💎  |   7   | §7 Review follow-up: Semantic Node Tree, Roles, States, Values, and Action Descriptors -- what its closed review chain left | §1                |  [ ]   |
 
 > 💎 = parity work -- matches the accessibility and input-method layers that Windows 11 and Linux desktops already provide.
-> ⭐ = exclusive work -- Impossible OS gets a cleaner automation contract for both assistive tools and tests.
+> ⭐ = exclusive work -- FarfaOS 64 gets a cleaner automation contract for both assistive tools and tests.
 
 ---
 
@@ -328,10 +328,10 @@ Connect the semantics and IME foundation to the roadmap items that sit above it 
 
 ## 6. Deterministic Automation Transport for Testing and Assistive Tooling
 
-Add a first-class automation transport that lets Impossible OS do better than pixel-scraping or brittle synthetic-click frameworks.
+Add a first-class automation transport that lets FarfaOS 64 do better than pixel-scraping or brittle synthetic-click frameworks.
 
 > [!TIP]
-> Windows UI Automation and Linux AT-SPI already expose semantic trees, but automated test flows still often depend on framework-specific wrappers or race-prone user input synthesis. Impossible OS can do better by making deterministic semantic automation a core capability.
+> Windows UI Automation and Linux AT-SPI already expose semantic trees, but automated test flows still often depend on framework-specific wrappers or race-prone user input synthesis. FarfaOS 64 can do better by making deterministic semantic automation a core capability.
 
 - [ ] Add a transport for semantic node lookup, action invocation, value set/get, and event replay that does not require simulated mouse coordinates when a semantic action exists
 - [ ] Add ordering and acknowledgement rules so automated tests can wait for semantic completion instead of sleeping arbitrarily
@@ -445,7 +445,7 @@ Section 1 (Semantic Node Tree, Roles, States, Values, and Action Descriptors) st
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                  | 🚀 Impossible OS |
+| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                  | 🚀 FarfaOS 64 |
 | --- | --------------------------------- | ----------------------- | ------------------------- | ---------------- |
 | 💎  | Semantic accessibility tree       | ✅ UIA/MSAA bridge      | ✅ AT-SPI roles/states    | ⬜ Planned - §1  |
 | 💎  | Query + event provider API        | ✅ UIA providers/events | ✅ AT-SPI events          | ⬜ Planned - §2  |
@@ -454,7 +454,7 @@ Section 1 (Semantic Node Tree, Roles, States, Values, and Action Descriptors) st
 | 💎  | Win32/accessibility bridge        | ✅ USER32/Win32k        | ✅ toolkit + desktop glue | ⬜ Planned - §5  |
 | ⭐  | Deterministic semantic automation | ⚠️ UIA + app wrappers   | ⚠️ AT-SPI + app wrappers  | ⬜ Planned - §6  |
 
-After §1-§5, Impossible OS reaches parity with the semantics, automation, and IME layers exposed by modern Windows and Linux desktops. After §6, it gains a cleaner automation path that should be better for both accessibility tooling and regression tests.
+After §1-§5, FarfaOS 64 reaches parity with the semantics, automation, and IME layers exposed by modern Windows and Linux desktops. After §6, it gains a cleaner automation path that should be better for both accessibility tooling and regression tests.
 
 ## Unit Tests
 

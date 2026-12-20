@@ -49,7 +49,7 @@ title: "TODO-15 -- Security Reference Monitor"
 - Every kernel object type (file, process, thread, event, mutex, registry key) has a default security descriptor and enforces access via `ObpReferenceObjectByHandle`.
 - UAC filtered-token split is structurally in place; consent UI wired in `09-desktop-shell`.
 - Win32 token API surface (`OpenProcessToken`, `GetTokenInformation`, `AdjustTokenPrivileges`, `CreateRestrictedToken`, etc.) is complete.
-- `NtQueryAccessDenialReason` and `accesswhy.exe` explain exactly which ACE/MIC/privilege caused an access denial -- unique to Impossible OS.
+- `NtQueryAccessDenialReason` and `accesswhy.exe` explain exactly which ACE/MIC/privilege caused an access denial -- unique to FarfaOS 64.
 
 ---
 
@@ -75,7 +75,7 @@ title: "TODO-15 -- Security Reference Monitor"
 | 💎  |  16   | Security primitive hardening (SHA-1 SID, 64-bit LUID, const-time) | §1, T03 §5         |  [ ]   |
 
 > 💎 = parity work -- matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work -- Impossible OS is superior or first.
+> ⭐ = exclusive work -- FarfaOS 64 is superior or first.
 
 ---
 
@@ -765,7 +765,7 @@ When a new object is created (file, directory, registry key, process) without an
 AppContainer is the primary process sandboxing mechanism in modern Windows (used by UWP apps, browsers, and sandboxed legacy apps). An AppContainer token runs at Low IL with an AppContainer SID (`S-1-15-2-<hash>`) and a capability SID list, enforcing strict resource isolation with file/registry virtualization.
 
 > [!TIP]
-> Neither Win11's AppContainer (requires UWP/MSIX packaging) nor Linux's namespaces+seccomp (complex multi-syscall setup) are developer-friendly. Impossible OS can provide a single `CreateAppContainerToken()` call with a human-readable capability list -- sandbox any process in one line.
+> Neither Win11's AppContainer (requires UWP/MSIX packaging) nor Linux's namespaces+seccomp (complex multi-syscall setup) are developer-friendly. FarfaOS 64 can provide a single `CreateAppContainerToken()` call with a human-readable capability list -- sandbox any process in one line.
 
 - [/] Define `SECURITY_CAPABILITIES` structure:
   - Waits on §9 `NtFilterToken` and §5 (item: "Implement `SeAccessCheck(sd, ctx, ...)`").
@@ -826,7 +826,7 @@ AppContainer is the primary process sandboxing mechanism in modern Windows (used
 ## 15. Access Denial Explainer
 
 > [!TIP]
-> Neither Windows (buries denials in Event Viewer) nor Linux (returns `EACCES` with no context) tells the developer **why** access was denied. Impossible OS provides a kernel-side explainer that returns a structured denial reason -- which ACE denied, which SID failed, which MIC level blocked, which privilege was missing. This alone would save developers hours of debugging.
+> Neither Windows (buries denials in Event Viewer) nor Linux (returns `EACCES` with no context) tells the developer **why** access was denied. FarfaOS 64 provides a kernel-side explainer that returns a structured denial reason -- which ACE denied, which SID failed, which MIC level blocked, which privilege was missing. This alone would save developers hours of debugging.
 
 - [/] Define `ACCESS_DENIAL_REASON` structure:
   - Waits on §5 (item: "Implement `SeAccessCheck(sd, ctx, ...)`"): there is no decision to explain until the engine exists.
@@ -907,7 +907,7 @@ AppContainer is the primary process sandboxing mechanism in modern Windows (used
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11     | 🐧 Linux          | 🚀 Impossible OS        |
+| ⭐  | Feature                     | 🪟 Win11     | 🐧 Linux          | 🚀 FarfaOS 64        |
 | --- | --------------------------- | ------------ | ----------------- | ----------------------- |
 | 💎  | Token-based identity        | ✅ Full      | ⚠️ UID/GID only   | 🟡 ACCESS_TOKEN §4      |
 | 💎  | DACL access check           | ✅ Full      | ⚠️ POSIX perms    | ⬜ §5                   |
@@ -927,7 +927,7 @@ AppContainer is the primary process sandboxing mechanism in modern Windows (used
 | 💎  | Constant-time SID compare   | ✅ Implicit  | ✅ Implicit       | ⬜ §16                  |
 | 💎  | SHA-1 service SID parity    | ✅ Native    | ❌ N/A            | ⬜ §16                  |
 
-After §1–§13, Impossible OS reaches full Windows 11 security architecture parity -- SID tokens, DACL/SACL access checks with inheritance, MIC integrity levels, privilege separation, UAC elevation, and restricted tokens are all present. §14 (AppContainer) adds the modern sandboxing mechanism used by all UWP apps and browsers. Linux with only POSIX permissions and optional MAC add-ons (SELinux/AppArmor) is strictly weaker. The access denial explainer (§15), tray token inspector (§11), and integrated IL badges in the File Manager are exclusive features that make Impossible OS's security model visible, diagnosable, and actionable.
+After §1–§13, FarfaOS 64 reaches full Windows 11 security architecture parity -- SID tokens, DACL/SACL access checks with inheritance, MIC integrity levels, privilege separation, UAC elevation, and restricted tokens are all present. §14 (AppContainer) adds the modern sandboxing mechanism used by all UWP apps and browsers. Linux with only POSIX permissions and optional MAC add-ons (SELinux/AppArmor) is strictly weaker. The access denial explainer (§15), tray token inspector (§11), and integrated IL badges in the File Manager are exclusive features that make FarfaOS 64's security model visible, diagnosable, and actionable.
 
 > **Deferred features (noted, not blocked):**
 > - **SACL audit event generation**: the audit-record SINK (durable event log) is a `10-platform-services` concern (section TBD -- file the concrete owner when that domain is planned); §3 defines the `SYSTEM_AUDIT_ACE` type. Meanwhile `NtAccessCheckAndAuditAlarm` (§12) must gate on `SeAuditPrivilege`/`SE_AUDIT_NAME` and return the access-check result WITHOUT falsely claiming an audit was written (fail-closed, no silent success).

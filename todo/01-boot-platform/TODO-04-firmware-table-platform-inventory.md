@@ -376,7 +376,7 @@ Cross-section dedup / future-spec drift prevention. None of these items is an ac
 
 ## OS Comparison
 
-| ⭐  | Feature                               | 🪟 Win11                         | 🐧 Linux                         | 🚀 Impossible OS                  |
+| ⭐  | Feature                               | 🪟 Win11                         | 🐧 Linux                         | 🚀 FarfaOS 64                  |
 | --- | ------------------------------------- | -------------------------------- | -------------------------------- | --------------------------------- |
 | 💎  | Firmware table catalog API            | ✅ ACPI/HAL + WMI                | ✅ acpi_get_table + sysfs        | ✅ firmware_table_entry_t catalog |
 | 💎  | Physical range + checksum validation  | ✅ HAL validates pre-use         | ✅ acpi_tb_verify_checksum       | ✅ §2 mmap-bound + checksums      |

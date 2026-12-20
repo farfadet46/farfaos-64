@@ -7,7 +7,7 @@
  * disk topology, network ifconfig parity) can land here without renaming.
  *
  * Closing line on `firmware-updates` is the canonical refusal:
- *   "Apply via the vendor's BIOS update tool; Impossible OS does not write firmware."
+ *   "Apply via the vendor's BIOS update tool; FarfaOS 64 does not write firmware."
  * Required by policy -- never write firmware from this binary.
  *
  * Cache + JSON contract: the kernel publishes X:\Diag\firmware-advisor.json
@@ -314,7 +314,7 @@ static void render_firmware_updates(const struct top_view *tv)
 
     if (tv->n_components == 0) {
         printf("No firmware components reported by ESRT (firmware does not advertise updatable resources).\n\n");
-        printf("Apply via the vendor's BIOS update tool; Impossible OS does not write firmware.\n");
+        printf("Apply via the vendor's BIOS update tool; FarfaOS 64 does not write firmware.\n");
         return;
     }
 
@@ -349,7 +349,7 @@ static void render_firmware_updates(const struct top_view *tv)
         printf("\n");
     }
 
-    printf("Apply via the vendor's BIOS update tool; Impossible OS does not write firmware.\n");
+    printf("Apply via the vendor's BIOS update tool; FarfaOS 64 does not write firmware.\n");
 }
 
 /* ---- Main ---- */

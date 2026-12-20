@@ -276,7 +276,7 @@ Register ext4 with `vfs_probe()`. Wire dirty-volume journal replay. Implement `e
 ## OS Comparison
 
 
-| ⭐  | Feature                                                    | 🪟 Win11                                   | 🐧 Linux                                                                       | 🚀 Impossible OS                                                        |
+| ⭐  | Feature                                                    | 🪟 Win11                                   | 🐧 Linux                                                                       | 🚀 FarfaOS 64                                                        |
 | --- | ---------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | ⭐  | Native ext4 read support                                   | ❌ No native support (requires third-party | ✅ `ext4.ko`; first-class support since 2008                                   | ⬜ §1–§5 -- , §12; read path with                                       |
 | ⭐  | Native ext4 write support                                  | ❌ No native support                       | ✅ `ext4.ko`; full R/W with JBD2                                               | ⬜ §6–§10 -- JBD2-wrapped writes, extent tree mutation,                 |
@@ -289,7 +289,7 @@ Register ext4 with `vfs_probe()`. Wire dirty-volume journal replay. Implement `e
 | 💎  | Extended attributes                                        | ❌ N/A for ext4; NTFS has                  | ✅ `ext4_xattr_get/set()`; posix_acl + security namespaces                     | ⬜ §11 -- inline xattr + xattr block                                    |
 | ⭐  | Replace ext2 probe stub with full ext4 VFS driver          | ❌ N/A                                     | ✅ Full driver since 2.6.28 (2008)                                             | ⬜ §12 -- `ext4_probe()` replaces `probe_ext2_sector2()` stub in        |
 
-> **After §1–§12:** Impossible OS becomes one of only two desktop OS kernels (alongside Linux) capable of natively reading and writing ext4 volumes -- surpassing Windows 11 which requires third-party drivers. The in-kernel `ext4_fsck()` callable via `chkdsk /ext4` is a further exclusive -- Linux uses the external `e2fsck` tool which is not available in-kernel.
+> **After §1–§12:** FarfaOS 64 becomes one of only two desktop OS kernels (alongside Linux) capable of natively reading and writing ext4 volumes -- surpassing Windows 11 which requires third-party drivers. The in-kernel `ext4_fsck()` callable via `chkdsk /ext4` is a further exclusive -- Linux uses the external `e2fsck` tool which is not available in-kernel.
 
 ## Verification
 
@@ -298,9 +298,9 @@ Register ext4 with `vfs_probe()`. Wire dirty-volume journal replay. Implement `e
 - [ ] Superblock: mount Linux-formatted ext4 image in QEMU; `[ext4] Mounted D: "..." 4096 blocks, block_size=4096` in serial log
 - [ ] Inode reader: `ext4_read_inode(sb, 2)` returns root dir inode; `mode & S_IFDIR`; `size > 0`
 - [ ] Extent tree: read a 100 MiB file fragmented into 3 extents; all bytes match the source
-- [ ] Inline data: create a 10-byte file on a Linux ext4 volume; read on Impossible OS returns correct bytes (no block I/O, just inode data)
+- [ ] Inline data: create a 10-byte file on a Linux ext4 volume; read on FarfaOS 64 returns correct bytes (no block I/O, just inode data)
 - [ ] htree lookup: directory with 10 000 files; `FindFirstFileW("D:\\bigdir\\target.txt")` returns in < 1 ms (no linear scan)
-- [ ] Journal replay: dirty ext4 volume (Linux crashed mid-write); mount on Impossible OS → `[ext4] JBD2: replayed N transactions, M blocks`; file content correct after replay
+- [ ] Journal replay: dirty ext4 volume (Linux crashed mid-write); mount on FarfaOS 64 → `[ext4] JBD2: replayed N transactions, M blocks`; file content correct after replay
 - [ ] File write + JBD2: write 1 MiB to a new file; unmount; remount; read back; content identical; journal commit log visible
 - [ ] Extent tree write: write 64 MiB sequentially to a new file; verify single extent in inode (no fragmentation); `ee_len == 16384` for 4 KiB blocks
 - [ ] Create/delete: create 1000 files; delete 500; verify inode bitmap reflects correct free count; `ext4_fsck()` reports 0 errors

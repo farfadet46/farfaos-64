@@ -63,7 +63,7 @@ Kernel code calls a `ZwXxx` alias directly, for example `ZwClose(handle)`. User 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows has the SSDT and the shadow SSDT; Linux has `sys_call_table[]`. Impossible OS matches the dispatch model and adds two things neither offers: a low-cost system-call audit hook (Windows relies on ETW, Linux on seccomp and ptrace) and a documented `ZwXxx` kernel alias contract, which Windows keeps internal. Per-process system-call filtering matches the Windows system-call disable policy and Linux seccomp. Asynchronous `IO_STATUS_BLOCK` completion, device I/O control and Registry calls are still open, and neither table is write-protected yet.
+Windows has the SSDT and the shadow SSDT; Linux has `sys_call_table[]`. FarfaOS 64 matches the dispatch model and adds two things neither offers: a low-cost system-call audit hook (Windows relies on ETW, Linux on seccomp and ptrace) and a documented `ZwXxx` kernel alias contract, which Windows keeps internal. Per-process system-call filtering matches the Windows system-call disable policy and Linux seccomp. Asynchronous `IO_STATUS_BLOCK` completion, device I/O control and Registry calls are still open, and neither table is write-protected yet.
 
 ## See also
 

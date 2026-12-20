@@ -8,7 +8,7 @@ title: "TODO-31 -- Kernel Bulletproofing"
 
 # TODO-31 -- Kernel Bulletproofing
 
-> **Goal:** Apply 5-layer defense-in-depth (static assert, runtime verify, unit test, canary, documentation) to every critical invariant in the kernel. Make it impossible for code changes to silently break cross-file dependencies, struct layouts, assembly offsets, ABI contracts, or memory layout constraints. The GDT SYSRET ordering protection (5 layers, implemented 2026-04-03) is the reference implementation; this TODO extends the same pattern to all 24 identified fragile subsystems. When complete, Impossible OS is the most self-verifying kernel in existence -- every critical invariant is checked at compile time, boot time, and test time. Silent corruption is architecturally impossible.
+> **Goal:** Apply 5-layer defense-in-depth (static assert, runtime verify, unit test, canary, documentation) to every critical invariant in the kernel. Make it impossible for code changes to silently break cross-file dependencies, struct layouts, assembly offsets, ABI contracts, or memory layout constraints. The GDT SYSRET ordering protection (5 layers, implemented 2026-04-03) is the reference implementation; this TODO extends the same pattern to all 24 identified fragile subsystems. When complete, FarfaOS 64 is the most self-verifying kernel in existence -- every critical invariant is checked at compile time, boot time, and test time. Silent corruption is architecturally impossible.
 
 > [!IMPORTANT]
 > **Reference implementation:** GDT SYSRET ordering (gdt.h + gdt.c + syscall_fast.c + test_nt_types.c + CLAUDE.md) already has all 5 layers. Use it as a template for every section below.
@@ -370,7 +370,7 @@ Five non-negotiable rules for correct framebuffer/GOP handling on real hardware.
 
 ## OS Comparison
 
-| ⭐  | Feature                | 🪟 Win11  | 🐧 Linux        | 🚀 Impossible OS    |
+| ⭐  | Feature                | 🪟 Win11  | 🐧 Linux        | 🚀 FarfaOS 64    |
 | --- | ---------------------- | --------- | --------------- | ------------------- |
 | ⭐  | Compile struct asserts | ❌ sparse | ⚠️ BUILD_BUG_ON | ✅ §1--§15          |
 | ⭐  | Boot invariant verify  | ❌ hidden | ⚠️ BUG_ON       | ✅ §1--§15          |

@@ -39,7 +39,7 @@ Every implementation section of the roadmap has shipped. What remains open is th
 
 ## How does it compare with Windows 11 and Linux?
 
-Neither operating system documents a repo-wide invariant discipline of this shape. Linux uses `BUILD_BUG_ON` in places and generates `asm-offsets.h` for assembly-visible structures; Windows keeps its equivalents internal. Guard pages at stack boundaries exist in both (Windows kernel stacks, Linux `VMAP_STACK`); Impossible OS applies them to heap, user range, AP and IST stacks too. The `swapgs` self-pointer check and the stuck-scheduler-flag timer have no documented counterpart in either.
+Neither operating system documents a repo-wide invariant discipline of this shape. Linux uses `BUILD_BUG_ON` in places and generates `asm-offsets.h` for assembly-visible structures; Windows keeps its equivalents internal. Guard pages at stack boundaries exist in both (Windows kernel stacks, Linux `VMAP_STACK`); FarfaOS 64 applies them to heap, user range, AP and IST stacks too. The `swapgs` self-pointer check and the stuck-scheduler-flag timer have no documented counterpart in either.
 
 ## See also
 

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap gives Impossible OS a developer kit and a compiler that runs on the OS itself: SDK headers installed at `C:\Impossible\Include\`, import libraries, a port of the Tiny C Compiler (TCC) that produces PE programs, `cc`, `run` and `make` in the shell, an SDK installer and documentation, with GCC or Clang as a long-term goal. None of its eleven sections has shipped. Today every user program is cross-compiled on the host with clang-19, and the application SDK is a separate project, Impossible SDK; paths here that start with `ImpossibleSDK/` are in that repository.
+This roadmap gives FarfaOS 64 a developer kit and a compiler that runs on the OS itself: SDK headers installed at `C:\Impossible\Include\`, import libraries, a port of the Tiny C Compiler (TCC) that produces PE programs, `cc`, `run` and `make` in the shell, an SDK installer and documentation, with GCC or Clang as a long-term goal. None of its eleven sections has shipped. Today every user program is cross-compiled on the host with clang-19, and the application SDK is a separate project, Impossible SDK; paths here that start with `ImpossibleSDK/` are in that repository.
 
 ## How does it work?
 
@@ -14,7 +14,7 @@ This roadmap gives Impossible OS a developer kit and a compiler that runs on the
 - **Output.** Statically linked ELF at base `0x800000` through [`user.ld`](../../user/user.ld). The files are named `.exe` (for example `hello.exe` and `cmd.exe` on the system disk), but they are ELF inside.
 - **EIF.** The OS also has its own native executable format. Today the host script [`build-eif.py`](../../scripts/build-eif.py) only wraps a raw binary (from `nasm -f bin`) into a one-segment EIF for the loader test; see [EIF Executable Format](../kernel/eif-executable-format.md).
 
-**Today: no SDK in this repository.** The `sdk/` folder, which held one header of file API declarations, an example and an API reference with no library behind them, was removed on 2026-11-23 in favour of Impossible SDK. Impossible SDK is developed separately, has no public release yet, and its programs run on Windows but not yet on Impossible OS.
+**Today: no SDK in this repository.** The `sdk/` folder, which held one header of file API declarations, an example and an API reference with no library behind them, was removed on 2026-11-23 in favour of Impossible SDK. Impossible SDK is developed separately, has no public release yet, and its programs run on Windows but not yet on FarfaOS 64.
 
 **Planned design.**
 
@@ -42,7 +42,7 @@ To build a program today, add it to the `userland` target in the `Makefile` besi
 
 - [SDK C Headers](../../todo/10-platform-services/TODO-09-compiler-sdk.md#1-sdk-c-headers) and [SDK GUI Headers](../../todo/10-platform-services/TODO-09-compiler-sdk.md#2-sdk-gui-headers)
 - [SDK Import Libraries](../../todo/10-platform-services/TODO-09-compiler-sdk.md#3-sdk-import-libraries)
-- [Cross-Compile TCC](../../todo/10-platform-services/TODO-09-compiler-sdk.md#4-cross-compile-tcc-for-impossible-os), [Install TCC](../../todo/10-platform-services/TODO-09-compiler-sdk.md#5-install-tcc-on-os-disk-image), [TCC Self-Hosting Tests](../../todo/10-platform-services/TODO-09-compiler-sdk.md#6-tcc-self-hosting-tests) and [TCC IxUI Integration](../../todo/10-platform-services/TODO-09-compiler-sdk.md#7-tcc-ixui-integration); all need programs that can call Win32, from [Win32 PE Loader](win32-pe-loader.md) and [Win32 API Surface](win32-api-surface.md)
+- [Cross-Compile TCC](../../todo/10-platform-services/TODO-09-compiler-sdk.md#4-cross-compile-tcc-for-farfaos-64), [Install TCC](../../todo/10-platform-services/TODO-09-compiler-sdk.md#5-install-tcc-on-os-disk-image), [TCC Self-Hosting Tests](../../todo/10-platform-services/TODO-09-compiler-sdk.md#6-tcc-self-hosting-tests) and [TCC IxUI Integration](../../todo/10-platform-services/TODO-09-compiler-sdk.md#7-tcc-ixui-integration); all need programs that can call Win32, from [Win32 PE Loader](win32-pe-loader.md) and [Win32 API Surface](win32-api-surface.md)
 - [Shell Compiler Integration](../../todo/10-platform-services/TODO-09-compiler-sdk.md#8-shell-compiler-integration)
 - [SDK Installer](../../todo/10-platform-services/TODO-09-compiler-sdk.md#9-sdk-installer--on-os-pre-install) and [SDK Documentation](../../todo/10-platform-services/TODO-09-compiler-sdk.md#10-sdk-documentation)
 - [GCC and Clang](../../todo/10-platform-services/TODO-09-compiler-sdk.md#11-gccclang-long-term-c-support)
@@ -51,7 +51,7 @@ The host-side SDK packaging (the cross-compile wrapper and release bundle) is pl
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has no compiler out of the box; developers install Visual Studio or MinGW and the Windows SDK. Linux distributions ship or package GCC and Clang with headers under `/usr/include` and `make`. The Impossible OS plan is to ship a small C compiler and the SDK pre-installed, so `run hello.c` works on a fresh install with no setup. Today programs can only be built on the host.
+Windows 11 has no compiler out of the box; developers install Visual Studio or MinGW and the Windows SDK. Linux distributions ship or package GCC and Clang with headers under `/usr/include` and `make`. The FarfaOS 64 plan is to ship a small C compiler and the SDK pre-installed, so `run hello.c` works on a fresh install with no setup. Today programs can only be built on the host.
 
 ## See also
 

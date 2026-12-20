@@ -8,7 +8,7 @@ On 2026-12-08 the main host (an i5-11600K with WSL given 6 of its 12 threads) ra
 
 ## What moves, in order
 
-1. **The runner and pre-push suites** (first, biggest win, smallest change). They are the heaviest Impossible OS load, they need no shared state beyond the commit under test, and a remote failure is still a failure.
+1. **The runner and pre-push suites** (first, biggest win, smallest change). They are the heaviest FarfaOS 64 load, they need no shared state beyond the commit under test, and a remote failure is still a failure.
 2. **Whole worker lanes** (second). A lane is an agy session, a linked worktree and its own test runs; moving one moves all of its CPU. It needs the lane bus reachable from bosun-srv, which today is local files on the main host.
 3. **The other site projects** are out of scope here; they belong to their own repositories.
 

@@ -8,7 +8,7 @@ title: "TODO-04 -- Pager, Reclaim, and Working Set Manager"
 
 # TODO-04 -- Pager, Reclaim, and Working Set Manager
 
-> **Goal:** Complete the memory-manager layer between basic `MEM_COMMIT` support and advanced VM features: pagefile ownership, working-set residency, background reclaim, dirty-page writeback, lazy file-backed faults, replacement policy, and user-visible trim/control APIs. When this TODO is done, Impossible OS has one canonical owner for how anonymous pages, mapped-file pages, transition pages, compressed pages, and pagefile-backed pages move through the system under memory pressure.
+> **Goal:** Complete the memory-manager layer between basic `MEM_COMMIT` support and advanced VM features: pagefile ownership, working-set residency, background reclaim, dirty-page writeback, lazy file-backed faults, replacement policy, and user-visible trim/control APIs. When this TODO is done, FarfaOS 64 has one canonical owner for how anonymous pages, mapped-file pages, transition pages, compressed pages, and pagefile-backed pages move through the system under memory pressure.
 
 > [!IMPORTANT]
 > **Current state:** `src/kernel/mm/swap.c` and `include/kernel/mm/swap.h` already implement a basic pagefile-backed clock pager with swap-encoded PTEs, but nothing calls `swap_init()` outside `test_swap.c`, so a normal boot never swaps (the §1 discovery item owns boot-time init), and the implementation is global-array based, file-path specific, and not wired to per-process working sets, background reclaim, or modified-page writeback. `src/kernel/mm/mmap.c` eagerly loads file mappings because the current page-fault path cannot yet issue blocking VFS I/O safely from the fault context. `TODO-01`, `TODO-04`, and `TODO-09` already depend on swap, commit accounting, compressed memory, and `/sys/mem` stats, but no active TODO owns the full pager pipeline or the policy that decides whether a page stays resident, moves to transition/standby, is compressed, or is written to `pagefile.sys`.
@@ -48,7 +48,7 @@ title: "TODO-04 -- Pager, Reclaim, and Working Set Manager"
 | 💎  |   5   | §5 Replacement policy + refault tracking               | §2, §3, §4                 |  [ ]   |
 | 💎  |   6   | §6 Control surface + observability handoff             | §2-5                       |  [ ]   |
 
-> 💎 = parity work: Windows and Linux both ship a first-class pager, pagefile/swap policy, working-set trim, and reclaim daemons. Impossible OS must reach that baseline before higher VM features feel real.
+> 💎 = parity work: Windows and Linux both ship a first-class pager, pagefile/swap policy, working-set trim, and reclaim daemons. FarfaOS 64 must reach that baseline before higher VM features feel real.
 
 ---
 
@@ -148,7 +148,7 @@ Upgrade victim selection from a flat clock array to a policy that can keep the r
 **Files:** `src/kernel/mm/pager.c`, `include/kernel/mm/pager.h`, `src/kernel/mm/swap.c`
 
 > [!NOTE]
-> Windows exposes transition, standby, and modified behavior; Linux exposes workingset/refault and swap-cache behavior. Impossible OS should unify the same ideas under one simpler pager policy, not keep the current global `clock_entries[]` forever.
+> Windows exposes transition, standby, and modified behavior; Linux exposes workingset/refault and swap-cache behavior. FarfaOS 64 should unify the same ideas under one simpler pager policy, not keep the current global `clock_entries[]` forever.
 
 - [ ] Replace the global `clock_entries[]` victim list with active/inactive tracking for anonymous and file-backed pages, or a Clock-Pro style equivalent that preserves hot vs cold distinction
 - [ ] Add shadow-entry or refault-distance tracking so a recently evicted page that faults back quickly is promoted and not re-evicted immediately
@@ -189,7 +189,7 @@ Wire the pager to the APIs and telemetry surfaces that make policy visible and d
 
 ## OS Comparison
 
-| ⭐  | Feature                               | 🪟 Win11                        | 🐧 Linux                          | 🚀 Impossible OS |
+| ⭐  | Feature                               | 🪟 Win11                        | 🐧 Linux                          | 🚀 FarfaOS 64 |
 | --- | ------------------------------------- | ------------------------------- | --------------------------------- | ---------------- |
 | 💎  | Pagefile / swap manager               | ✅ `pagefile.sys` managed       | ✅ swapfile or partition          | ⬜ Planned -- §1 |
 | 💎  | Working-set trim and residency        | ✅ min/max + trim APIs          | ⚠️ reclaim + `mlock` + `mincore`  | ⬜ Planned -- §2 |
@@ -198,7 +198,7 @@ Wire the pager to the APIs and telemetry surfaces that make policy visible and d
 | 💎  | Refault-aware replacement policy      | ✅ standby or transition reuse  | ✅ workingset refault             | ⬜ Planned -- §5 |
 | 💎  | Working-set and pager control surface | ✅ PSAPI + trim controls        | ⚠️ split across `/proc` + sysctls | ⬜ Planned -- §6 |
 
-> After §1-§3, Impossible OS has a credible pagefile and reclaim core instead of isolated swap primitives.
+> After §1-§3, FarfaOS 64 has a credible pagefile and reclaim core instead of isolated swap primitives.
 > After §4-§5, mapped files and refault behavior reach the level expected from a real desktop OS.
 > After §6, policy and telemetry are visible enough to debug and tune without grepping the kernel.
 

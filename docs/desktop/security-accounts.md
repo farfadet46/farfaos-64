@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap turns Impossible OS from a single all-powerful user into a multi-user system: user accounts with hashed passwords, a sign-in screen, a Win+L lock screen, user switching, per-user file permissions and a consent prompt before a program gains administrator rights. The kernel security primitives it builds on have shipped (random numbers, password-hashing code, access tokens and privileges), but nothing a user would see has: there are no accounts, no sign-in and no lock screen. The first section is in progress because its only remaining item is to confirm the kernel random number generator is the one consumed.
+This roadmap turns FarfaOS 64 from a single all-powerful user into a multi-user system: user accounts with hashed passwords, a sign-in screen, a Win+L lock screen, user switching, per-user file permissions and a consent prompt before a program gains administrator rights. The kernel security primitives it builds on have shipped (random numbers, password-hashing code, access tokens and privileges), but nothing a user would see has: there are no accounts, no sign-in and no lock screen. The first section is in progress because its only remaining item is to confirm the kernel random number generator is the one consumed.
 
 ## How does it work?
 
@@ -54,7 +54,7 @@ It cannot be used yet. The system starts straight to the desktop as the default 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has SAM and domain accounts with SIDs and full access control lists, Windows Hello and PIN sign-in, the Win+L lock screen, NTFS permissions and the UAC prompt with integrity levels. Linux uses `/etc/passwd` and `/etc/shadow` with yescrypt or SHA-512 hashes through PAM, display managers such as GDM and SDDM, `loginctl lock-session`, rwx bits plus ACLs, and `sudo` or PolicyKit for elevation. Impossible OS has the kernel token model already but only one user. The plan hashes passwords with Argon2, stores accounts in the Registry, and reuses the IXFS permission bits without changing the inode format.
+Windows 11 has SAM and domain accounts with SIDs and full access control lists, Windows Hello and PIN sign-in, the Win+L lock screen, NTFS permissions and the UAC prompt with integrity levels. Linux uses `/etc/passwd` and `/etc/shadow` with yescrypt or SHA-512 hashes through PAM, display managers such as GDM and SDDM, `loginctl lock-session`, rwx bits plus ACLs, and `sudo` or PolicyKit for elevation. FarfaOS 64 has the kernel token model already but only one user. The plan hashes passwords with Argon2, stores accounts in the Registry, and reuses the IXFS permission bits without changing the inode format.
 
 ## See also
 

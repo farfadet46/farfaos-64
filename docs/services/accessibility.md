@@ -54,7 +54,7 @@ Screen reader support, the accessibility tree and UI Automation are not part of 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has every feature on this list in Settings > Accessibility, including colour filters, plus Narrator. GNOME and KDE offer high contrast, large text, sticky and mouse keys, zoom and reduced animation, with Orca as the screen reader. The Impossible OS plan applies magnification and colour correction inside its own compositor, the correction as a fixed-point matrix on the final frame, and puts every setting on one page. Nothing is usable yet.
+Windows 11 has every feature on this list in Settings > Accessibility, including colour filters, plus Narrator. GNOME and KDE offer high contrast, large text, sticky and mouse keys, zoom and reduced animation, with Orca as the screen reader. The FarfaOS 64 plan applies magnification and colour correction inside its own compositor, the correction as a fixed-point matrix on the final frame, and puts every setting on one page. Nothing is usable yet.
 
 ## See also
 

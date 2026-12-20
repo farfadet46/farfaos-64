@@ -446,7 +446,7 @@ Impossible UI holds the controls of Impossible SDK, drawn from the values of Win
 
 ## OS Comparison
 
-| ⭐  | Feature                                 | 🪟 Win11                   | 🐧 Linux                 | 🚀 Impossible OS      |
+| ⭐  | Feature                                 | 🪟 Win11                   | 🐧 Linux                 | 🚀 FarfaOS 64      |
 | --- | --------------------------------------- | -------------------------- | ------------------------ | --------------------- |
 | 💎  | Modern control set                      | ✅ WinUI controls          | ✅ GTK 4, libadwaita, Qt | ⬜ Planned -- §2-§23  |
 | 💎  | Navigation view, tab view, command bar  | ✅ Present                 | ✅ Present               | ⬜ Planned -- §13-§17 |

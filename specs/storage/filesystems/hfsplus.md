@@ -977,7 +977,7 @@ mkfs.hfsplus -v TestHFS -J test_hfsplus_journaled.raw
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Feature                              | Description                                   |
 | -------- | ------------------------------------ | --------------------------------------------- |
@@ -1004,7 +1004,7 @@ mkfs.hfsplus -v TestHFS -J test_hfsplus_journaled.raw
 
 ### Current Codebase State
 
-The Impossible OS VFS layer (`src/kernel/fs/vfs.c`) provides generic file system mounting, inode
+The FarfaOS 64 VFS layer (`src/kernel/fs/vfs.c`) provides generic file system mounting, inode
 management, and POSIX system call routing. The HFS+ driver would register as a new file system
 type alongside the existing FAT32 and IXFS drivers, implementing the standard VFS operations
 (`mount`, `open`, `read`, `write`, `readdir`, `stat`, `close`).

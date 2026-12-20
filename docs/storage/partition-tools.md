@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Storage tools are the commands and windows a user runs to look after disks: create and delete partitions, format, check and repair, defragment, verify system files, recover deleted files, see what fills a drive and manage snapshots. Impossible OS has the kernel engines for several of these (GPT and MBR parsing, FAT32 and IXFS formatters, FAT32 and IXFS repair passes) but no command or window that runs them, and it cannot yet write a partition table. This roadmap adds the partition writers and ten tools in ten sections, none of them started.
+Storage tools are the commands and windows a user runs to look after disks: create and delete partitions, format, check and repair, defragment, verify system files, recover deleted files, see what fills a drive and manage snapshots. FarfaOS 64 has the kernel engines for several of these (GPT and MBR parsing, FAT32 and IXFS formatters, FAT32 and IXFS repair passes) but no command or window that runs them, and it cannot yet write a partition table. This roadmap adds the partition writers and ten tools in ten sections, none of them started.
 
 ## How does it work?
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ## How do I use it?
 
-There is nothing to run inside Impossible OS yet. On the build host, `bash scripts/build.sh` compiles `mkfs-ixfs` and uses it to build the IXFS images for the system disk. With debug logging on, the partition scan shows each partition, for example `Disk 0, Partition 1: FAT32, 16 MiB (EFI System)`.
+There is nothing to run inside FarfaOS 64 yet. On the build host, `bash scripts/build.sh` compiles `mkfs-ixfs` and uses it to build the IXFS images for the system disk. With debug logging on, the partition scan shows each partition, for example `Disk 0, Partition 1: FAT32, 16 MiB (EFI System)`.
 
 ## What is not implemented yet?
 
@@ -57,7 +57,7 @@ There is nothing to run inside Impossible OS yet. On the build host, `bash scrip
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships `diskpart`, `format`, `chkdsk`, `defrag`, `sfc` and the Disk Management console. Linux spreads the same work over `fdisk`, `gdisk`, `parted`, the `mkfs.*` and `fsck.*` families and GParted or GNOME Disks. Neither has built-in deleted-file recovery; Windows has no built-in disk-usage treemap, while GNOME's Disk Usage Analyzer draws one on Linux. Impossible OS has the kernel engines for formatting and repair and plans a Windows-style command set on top, plus recovery, which the other two lack, and a treemap built into the system.
+Windows 11 ships `diskpart`, `format`, `chkdsk`, `defrag`, `sfc` and the Disk Management console. Linux spreads the same work over `fdisk`, `gdisk`, `parted`, the `mkfs.*` and `fsck.*` families and GParted or GNOME Disks. Neither has built-in deleted-file recovery; Windows has no built-in disk-usage treemap, while GNOME's Disk Usage Analyzer draws one on Linux. FarfaOS 64 has the kernel engines for formatting and repair and plans a Windows-style command set on top, plus recovery, which the other two lack, and a treemap built into the system.
 
 ## See also
 

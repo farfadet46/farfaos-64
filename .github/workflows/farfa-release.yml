@@ -1,9 +1,9 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # FarfaOS 64 — Release depuis un tag « farfa-v* »
 #
-# Remplace l'ancien workflows/release.yml upstream (qui publiait aussi les
-# demos hebdomadaires « demo-* » d'Impossible OS, avec prunedage et gates
-# propres a Rizonetech).
+# Remplace l'ancien workflows/farfa-release.yml upstream (qui publiait aussi les
+# demos hebdomadaires « demo-* » d'FarfaOS 64, avec prunedage et gates
+# propres a FarfaOS).
 #
 # Publication :
 #   git tag farfa-v0.1.0
@@ -161,7 +161,7 @@ jobs:
           {
             echo "### FarfaOS 64 $TAG"
             echo ""
-            echo "Build de FarfaOS 64 (fork francophone d'Impossible OS), compile, teste en QEMU headless puis reconstruit au propre avant publication. Image a l'essai : donnez-lui 2 Gio de RAM, un firmware UEFI sans Secure Boot, et suivez \`QEMU-Setup-Guide.md\` dans l'archive."
+            echo "Build de FarfaOS 64 (fork francophone d'FarfaOS 64), compile, teste en QEMU headless puis reconstruit au propre avant publication. Image a l'essai : donnez-lui 2 Gio de RAM, un firmware UEFI sans Secure Boot, et suivez \`QEMU-Setup-Guide.md\` dans l'archive."
             echo ""
             echo "| Fichier | Description |"
             echo "|---|---|"

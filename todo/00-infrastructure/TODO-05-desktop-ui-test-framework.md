@@ -509,7 +509,7 @@ Consumes the deterministic automation transport from `D08 T07 §6`. Runs WCAG 2.
 Per-test fresh-desktop isolation and automatic artifact bundles on failure, so a developer can diagnose a flake from CI logs without re-running. This section owns the **isolation half + CI artifact-upload step** only; the capture hook + late-phase harness + every other cross-section loose end previously parked here moved to [`../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) (2026-04-23) so TODO-05 stays scoped to the in-tree desktop-test framework.
 
 - [x] `test_desktop_reset()` + `test_desktop_reset_action(ctx)` wrapper in `include/kernel/test/test_desktop_reset.h` + `src/kernel/test/test_desktop_reset.c`: zeroes WM slots/focus/pending-close queue, keyboard modifier latches + input ring, terminal ring drain, compositor test seed + headless flag. Idempotent. `src/kernel/test/test_runner.c` auto-invokes it before every `TEST_CAT_DESKTOP` suite body so existing 42+ desktop suites get isolation without per-test wiring.
-- [x] CI uploads `build/test-artifacts/` on job failure -- new step in `.github/workflows/build.yml` "Upload desktop test-artifacts on failure" using `actions/upload-artifact@v4` with 1-day retention and `if-no-files-found: ignore` so it stays a no-op today (capture hook owned by [`../09-desktop-shell/TODO-14`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) §2) and lights up the moment the late-phase harness starts populating the directory.
+- [x] CI uploads `build/test-artifacts/` on job failure -- new step in `.github/workflows/farfa-ci.yml` "Upload desktop test-artifacts on failure" using `actions/upload-artifact@v4` with 1-day retention and `if-no-files-found: ignore` so it stays a no-op today (capture hook owned by [`../09-desktop-shell/TODO-14`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) §2) and lights up the moment the late-phase harness starts populating the directory.
 - [x] Commit: `"test: per-test isolation + crash artifact capture"`
 
 > [!NOTE]
@@ -526,11 +526,11 @@ Per-test fresh-desktop isolation and automatic artifact bundles on failure, so a
 **Test checkpoint:** `TEST_CAT_DESKTOP` suites run with per-suite `test_desktop_reset()` fired automatically (42+ existing suites unchanged). GHA artifact-upload step is wired and picks up `build/test-artifacts/` when present (directory populated by TODO-14 §2 once shipped).
 **Platforms:** QEMU WHPX, QEMU TCG, VBox, bare metal.
 
-> **Test runner:** `scripts\debug\desktop\run-desktop-tests.bat` (SUITE=desktop) | 46 suites, 223 assertions + 1 pending, 0 failures (KVM 2026-04-23). CI artifact upload wired via `.github/workflows/build.yml` "Upload desktop test-artifacts on failure" step.
+> **Test runner:** `scripts\debug\desktop\run-desktop-tests.bat` (SUITE=desktop) | 46 suites, 223 assertions + 1 pending, 0 failures (KVM 2026-04-23). CI artifact upload wired via `.github/workflows/farfa-ci.yml` "Upload desktop test-artifacts on failure" step.
 > **Notes:**
 > - Shipped: `include/kernel/test/test_desktop_reset.h` + `src/kernel/test/test_desktop_reset.c` (~50 LOC). Public `test_desktop_reset()` clears WM slots/focus/pending-close, keyboard modifier latches + input ring, terminal handle + grid + input ring (via `terminal_test_force_open` + `force_close` cycle so prior test's force-open leak can't redirect later keyboard injects), compositor test seed + headless flag. Idempotent.
 > - Runner integration: `src/kernel/test/test_runner.c` auto-invokes `test_desktop_reset()` before every `TEST_CAT_DESKTOP` suite body (forward-decl extern inside the dispatch function). Existing 42 desktop suites now get isolation for free without touching a single test file -- Codex section 15 review required this so the reset couldn't be relied on only by new tests.
-> - GHA CI upload: new `.github/workflows/build.yml` step uploads `build/test-artifacts/` on failure with 1-day retention + `if-no-files-found: ignore`. Pure no-op today until the late-phase capture hook (TODO-14 §2) populates the directory; lights up automatically when that lands.
+> - GHA CI upload: new `.github/workflows/farfa-ci.yml` step uploads `build/test-artifacts/` on failure with 1-day retention + `if-no-files-found: ignore`. Pure no-op today until the late-phase capture hook (TODO-14 §2) populates the directory; lights up automatically when that lands.
 > - 4 new `TEST_CAT_DESKTOP` suites (+16 assertions): reset clears all 5 subsystems, reset is idempotent, reset closes leaked terminal (regression for the Codex [H] leak-poisoning finding -- proves a prior suite's force-open + `polluted content` write does NOT survive the reset and keyboard_inject routes to kb buffer not terminal ring), reset_action wrapper matches direct call.
 > - Loose-end migration: every cross-section parking-lot item previously held here moved to [`../09-desktop-shell/TODO-14`](../09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md) (2026-04-23) so TODO-05 scopes to the in-tree test framework and TODO-14 owns the late-phase harness + capture bundle + Ob pseudo-file + virtio-gpu + CI hardening.
 > - Canonical doc: `include/kernel/test/test_desktop_reset.h` (reset contract + test_add_action wrapper).
@@ -543,7 +543,7 @@ Per-test fresh-desktop isolation and automatic artifact bundles on failure, so a
 
 ## OS Comparison
 
-| ⭐  | Feature                         | 🪟 Win11                       | 🐧 Linux                      | 🚀 Impossible OS                   |
+| ⭐  | Feature                         | 🪟 Win11                       | 🐧 Linux                      | 🚀 FarfaOS 64                   |
 | --- | ------------------------------- | ------------------------------ | ----------------------------- | ---------------------------------- |
 | 💎  | UI automation framework         | ✅ UI Automation + WACK        | ⚠️ dogtail/LDTP               | ✅ §4 inject + §5 readback         |
 | 💎  | Automated boot UI test          | ✅ Internal CI                 | ⚠️ openQA (SUSE)              | ✅ D§3 smoke + GHA wired           |

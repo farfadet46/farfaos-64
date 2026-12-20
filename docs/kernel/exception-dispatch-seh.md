@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Impossible OS replaces "every CPU exception panics" with a Windows-shaped exception pipeline: a captured `CONTEXT` and `EXCEPTION_RECORD`, a page-fault triage layer that tells a recoverable fault from a fatal one, x64 table-based unwinding, kernel-mode `__try`/`__except`, and fault-recoverable copies to and from user memory. It is the kernel half of the contract only: the ring-3 half (`KiUserExceptionDispatcher`, VEH/SEH/VCH walking, the top-level filter) belongs to ntdll and has not landed, so a faulting user-mode process still terminates the whole kernel today rather than just itself.
+FarfaOS 64 replaces "every CPU exception panics" with a Windows-shaped exception pipeline: a captured `CONTEXT` and `EXCEPTION_RECORD`, a page-fault triage layer that tells a recoverable fault from a fatal one, x64 table-based unwinding, kernel-mode `__try`/`__except`, and fault-recoverable copies to and from user memory. It is the kernel half of the contract only: the ring-3 half (`KiUserExceptionDispatcher`, VEH/SEH/VCH walking, the top-level filter) belongs to ntdll and has not landed, so a faulting user-mode process still terminates the whole kernel today rather than just itself.
 
 ## How does it work?
 
@@ -60,7 +60,7 @@ A driver guarding an MMIO or DMA read declares `KI_EXCEPTION_FRAME(reg);`, then 
 
 ## How does it compare with Windows 11 and Linux?
 
-The types, dispatcher shape, unwind engine, VEH/VCH node ABI, and fault-recoverable usercopy all follow Windows' kernel-mode exception model directly (Linux has no equivalent to `CONTEXT`, SEH, or vectored handlers, relying instead on signals and `__ex_table`). Where Impossible OS is furthest behind both is the delivery half: Windows and Linux both get a faulting user process a chance to handle its own fault (via SEH/VEH or a signal handler) and, failing that, terminate only that process; here, an unhandled user-mode fault still brings down the whole kernel, because ring-3 delivery, ntdll, and the Linux-compat signal layer are all unbuilt. One piece is exclusive to Impossible OS: user-mode exception dispatch outcomes recorded as structured JSON (neither WER nor a Linux core dump records the dispatch decision), with per-process and system-wide budgets so an exception-flooding process cannot flood the log. The budget only limits logging; it does not throttle or terminate the flooding process.
+The types, dispatcher shape, unwind engine, VEH/VCH node ABI, and fault-recoverable usercopy all follow Windows' kernel-mode exception model directly (Linux has no equivalent to `CONTEXT`, SEH, or vectored handlers, relying instead on signals and `__ex_table`). Where FarfaOS 64 is furthest behind both is the delivery half: Windows and Linux both get a faulting user process a chance to handle its own fault (via SEH/VEH or a signal handler) and, failing that, terminate only that process; here, an unhandled user-mode fault still brings down the whole kernel, because ring-3 delivery, ntdll, and the Linux-compat signal layer are all unbuilt. One piece is exclusive to FarfaOS 64: user-mode exception dispatch outcomes recorded as structured JSON (neither WER nor a Linux core dump records the dispatch decision), with per-process and system-wide budgets so an exception-flooding process cannot flood the log. The budget only limits logging; it does not throttle or terminate the flooding process.
 
 ## See also
 

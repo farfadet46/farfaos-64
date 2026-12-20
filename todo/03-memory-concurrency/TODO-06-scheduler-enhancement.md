@@ -66,7 +66,7 @@ title: "TODO-06 -- Scheduler Enhancement"
 | 💎  |  18   |   §18   | Review follow-up: Cancellation-safe last-handle close and process termination lifecycle                                                                     | §1                                                                          |  [ ]   |
 | 💎  |  19   |   §19   | Review follow-up: Move XSAVE / FPU State Ownership from `struct task` to `struct thread` -- 1 implemented in §16 awaiting Orchestrator runtime verification | §16                                                                         |  [/]   |
 
-> 💎 = parity -- Windows and Linux both implement priority queues, aging, CFS-equivalent, RT classes, affinity, tick calibration, and cpufreq; Impossible OS must match.
+> 💎 = parity -- Windows and Linux both implement priority queues, aging, CFS-equivalent, RT classes, affinity, tick calibration, and cpufreq; FarfaOS 64 must match.
 > ⭐ = exclusive -- `SCHED_DEADLINE` with GRUB bandwidth reclaim and the unified `/sys/sched` all-threads snapshot are differentiators over the base Windows NT scheduler.
 
 ---
@@ -1589,7 +1589,7 @@ Section 16 (Move XSAVE / FPU State Ownership from `struct task` to `struct threa
 ## OS Comparison
 
 
-| ⭐  | Feature                      | 🪟 Win11              | 🐧 Linux                   | 🚀 Impossible OS          |
+| ⭐  | Feature                      | 🪟 Win11              | 🐧 Linux                   | 🚀 FarfaOS 64          |
 | --- | ---------------------------- | --------------------- | -------------------------- | ------------------------- |
 | 💎  | O(1) priority queues         | ✅ 32 levels          | ✅ 40 nice levels          | ⬜ §1 40-level bsf        |
 | 💎  | Starvation prevention        | ✅ priority boost     | ✅ priority decay          | ⬜ §2 ticks_waiting aging |

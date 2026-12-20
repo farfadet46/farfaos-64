@@ -271,7 +271,7 @@ This file owns it rather than TODO-03: §2 already captures `screen-NNN-*.ppm` t
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11              | 🐧 Linux                  | 🚀 Impossible OS                |
+| ⭐  | Feature                  | 🪟 Win11              | 🐧 Linux                  | 🚀 FarfaOS 64                |
 | --- | ------------------------ | --------------------- | ------------------------- | ------------------------------- |
 | 💎  | WHQL-style boot matrix   | ✅ WHQL/HLK           | ⚠️ per-distro CI          | ⬜ §1 cert matrix + gate        |
 | 💎  | VM boot automation       | ⚠️ internal only      | ⚠️ per-distro tests       | ✅ §2 4-class launcher registry |

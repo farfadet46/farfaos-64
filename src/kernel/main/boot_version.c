@@ -400,7 +400,7 @@ void boot_version_blackbox_transcribe(void)
     uint32_t pos = 0u;
 
     pos = append_line(buf, pos, max_sz,
-                      "Impossible OS -- Boot Protocol Fault (prior boot)");
+                      "FarfaOS 64 -- Boot Protocol Fault (prior boot)");
     pos = append_line(buf, pos, max_sz,
                       "=================================================");
     pos = append_str(buf, pos, max_sz, "Fault class: ");
@@ -664,7 +664,7 @@ uint32_t boot_loader_identity_format(const struct boot_loader_identity *id,
         return 0u;
     }
 
-    pos = append_line(buf, pos, cap, "Impossible OS -- Bootloader Build Identity");
+    pos = append_line(buf, pos, cap, "FarfaOS 64 -- Bootloader Build Identity");
     pos = append_line(buf, pos, cap, "==========================================");
 
     for (i = 0; i < sizeof id->git_sha; i++)

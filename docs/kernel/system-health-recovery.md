@@ -37,7 +37,7 @@ There is nothing to use. No boot flag, Registry key or native query exposes a sy
 
 ## How does it compare with Windows 11 and Linux?
 
-The roadmap file has no OS Comparison table, so this stays to the shape of the idea. Windows spreads the equivalent across Windows Error Reporting, the Windows Recovery Environment (automatic repair, Safe Mode, LastKnownGood) and WHEA hardware error reporting; Linux spreads it across systemd service restart policies, watchdogs and `kdump`. Neither centralizes runtime health judgment inside the kernel the way this roadmap proposes. Impossible OS has neither arrangement today: boot readiness and crash recording exist separately, and nothing correlates them into a live health state or drives a recovery decision.
+The roadmap file has no OS Comparison table, so this stays to the shape of the idea. Windows spreads the equivalent across Windows Error Reporting, the Windows Recovery Environment (automatic repair, Safe Mode, LastKnownGood) and WHEA hardware error reporting; Linux spreads it across systemd service restart policies, watchdogs and `kdump`. Neither centralizes runtime health judgment inside the kernel the way this roadmap proposes. FarfaOS 64 has neither arrangement today: boot readiness and crash recording exist separately, and nothing correlates them into a live health state or drives a recovery decision.
 
 ## See also
 

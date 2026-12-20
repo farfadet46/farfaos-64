@@ -8,7 +8,7 @@ title: "TODO-06 -- Accessibility Features"
 
 # TODO-06 -- Accessibility Features
 
-> **Goal:** Ensure Impossible OS is usable for users with visual, motor, and cognitive needs -- a requirement for any production-grade OS. The theme system, DPI layer, and animation engine are foundations; this TODO wires eight accessibility features and their unified Control Panel applet on top of them.
+> **Goal:** Ensure FarfaOS 64 is usable for users with visual, motor, and cognitive needs -- a requirement for any production-grade OS. The theme system, DPI layer, and animation engine are foundations; this TODO wires eight accessibility features and their unified Control Panel applet on top of them.
 
 > [!IMPORTANT]
 > **Already exists**: `cursor_image_t { images[CURSOR_MAX_SIZES=8] }` + `cursor_draw()` in `cursor.h` -- size struct present; no `cursor_set_size()` yet. Keyboard driver supports Shift/Ctrl/Alt modifier tracking (`keyboard.h` comment confirms). `gfx_blit()` for magnifier. `system_get_ticks()`. **Forward deps**: `theme_reload(theme_id)` + `WM_THEME_CHANGED` broadcast + `THEME_FLUENT_HIGH_CONTRAST` preset (08-graphics-ui theme system). `WM_DPI_CHANGED` + DPI scale factor broadcast (08-graphics-ui DPI). `anim_set_enabled(bool)` / `g_anim_enabled` (08-graphics-ui animation engine). `fb_get_backbuffer()` for magnifier source (framebuffer driver). **Nothing from this TODO needs a new syscall** -- all features are kernel/desktop layer. Note on color blind LUT: 3×3 color matrix applied at `fb_flush()` stage to compositor output; new function `fb_set_color_matrix()` needed in framebuffer driver.
@@ -225,7 +225,7 @@ Magnifier is developed in its own repository and proved on Windows. This section
 ## OS Comparison
 
 
-| ⭐  | Feature                   | 🪟 Win11                                           | 🐧 Linux                                                                        | 🚀 Impossible OS                                                          |
+| ⭐  | Feature                   | 🪟 Win11                                           | 🐧 Linux                                                                        | 🚀 FarfaOS 64                                                          |
 | --- | ------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | 💎  | High contrast mode        | ✅ High Contrast themes (4 presets);               | ✅ GNOME/KDE high contrast theme; GTK                                           | ⬜ §1 -- `THEME_FLUENT_HIGH_CONTRAST` preset wired via `WM_THEME_CHANGED` |
 | 💎  | Large text / DPI override | ✅ Display Settings → Scale: 100–350%;             | ✅ GNOME: text-scaling-factor; KDE: Force Font                                  | ⬜ §2 -- `dpi_set_scale()` + `WM_DPI_CHANGED` broadcast; all              |
@@ -237,7 +237,7 @@ Magnifier is developed in its own repository and proved on Windows. This section
 | ⭐  | Color blind simulation    | ✅ No built-in color blind simulation;             | ✅ GNOME: Color Filters (Deuteranopia/Protanopia/Tritanopia/Desaturation); KWin | ⬜ §7 -- (stretch) -- ; `⭐` fixed-point                                  |
 | 💎  | `ease.cpl`                | ✅ Ease of Access Center; Settings                 | ✅ GNOME Accessibility Settings; KDE Accessibility;                             | ⬜ §8 -- single-page applet with all 8                                    |
 
-> **After §1–§8:** Impossible OS meets production accessibility requirements matching Windows 11 Ease of Access. The `⭐` differentiators: the screen magnifier runs as a native compositor zoom layer (no separate DWM magnification API hook, zero extra processes); the color blind simulation is applied as a fixed-point 3×3 matrix at the `fb_flush()` output stage (transforms every pixel at the hardware boundary rather than per-widget, so it is universal and cannot be bypassed by any app).
+> **After §1–§8:** FarfaOS 64 meets production accessibility requirements matching Windows 11 Ease of Access. The `⭐` differentiators: the screen magnifier runs as a native compositor zoom layer (no separate DWM magnification API hook, zero extra processes); the color blind simulation is applied as a fixed-point 3×3 matrix at the `fb_flush()` output stage (transforms every pixel at the hardware boundary rather than per-widget, so it is universal and cannot be bypassed by any app).
 
 ## Verification
 

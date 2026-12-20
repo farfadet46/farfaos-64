@@ -192,7 +192,7 @@ Redirect all kernel log output from `C:\Impossible\System\Logs\` to `X:\Logs\`.
   - Blocker: do not land a fix until the sole-C:\ boot scenario is reproduced. Flagged by a diagnose-serial-log Codex review 2026-04-18; X:\ was mounted in the captured log so the path was never exercised, and the hazard stays latent until a BlackBox mount fails.
   - The reentrancy regression test lands with the guard, built on `00-infrastructure/TODO-03` §1 (`test_add_fault`) + §6 fault-injection hardening to force the BlackBox-absent path.
 - [ ] **Durable-write + write-success honesty retrofit for X:\ diagnostic writers.** Three writers ack success without a durability / exact-length boundary, so a failed or non-durable write is silently treated as done:
-  - `append_health_record` return is discarded (`src/kernel/main/boot_health_check.c:629`), then `mark_entry_successful_from_ctr()` writes `ImpossibleOS-MarkGood` on PASS (`boot_health_check.c:640-645`); the helper does `vfs_write()` + `vfs_close()` with no `vfs_flush()`, so a non-durable health record can still let the next boot consume MarkGood and DELETE the boot counter (irreversible boot-state). Safety-relevant, not cosmetic.
+  - `append_health_record` return is discarded (`src/kernel/main/boot_health_check.c:629`), then `mark_entry_successful_from_ctr()` writes `FarfaOS 64-MarkGood` on PASS (`boot_health_check.c:640-645`); the helper does `vfs_write()` + `vfs_close()` with no `vfs_flush()`, so a non-durable health record can still let the next boot consume MarkGood and DELETE the boot counter (irreversible boot-state). Safety-relevant, not cosmetic.
   - `audit_append_file` (`src/kernel/main/boot_audit.c`) acks NVRAM triggers after write+close alone (same gap). The sequence writer already flushes (`boot_audit.c:205`). The predicate, both writers and a test are prototyped on branch `stash/2026-06-16-blackbox-durable-seq`, which already follows Q15 B (MarkGood not gated on the record).
   - `wer_write_crash_report` (`src/kernel/wer.c:175-181`, the §13 WER producer -- XREF §13) ignores the `vfs_write`/`vfs_close` returns, has no `vfs_flush`, and logs `"Crash report: ..."` success whenever `vfs_open` succeeded, so a truncated/empty report reads as staged.
   - Work: add a shared `boot_durable_write_ok(wr, expected, flush, close)` predicate; gate each writer on exact-length `vfs_write` + `vfs_flush()` + clean `vfs_close` (boundary from `01-boot/TODO-12` §6) and log an explicit failure path instead of false success.
@@ -411,7 +411,7 @@ FAT32 has a "dirty" bit (byte 0x41 in BPB, bit 0 of the word). If the OS crashed
 
 ## 13. WER Staging Area -- Error Reports in X:\Crash\WER\
 
-Windows Error Reporting (WER) stages error reports in `C:\ProgramData\Microsoft\Windows\WER\` before upload. Impossible OS can stage structured error reports for crashed processes in `X:\Crash\WER\` -- enabling post-mortem analysis without a network connection.
+Windows Error Reporting (WER) stages error reports in `C:\ProgramData\Microsoft\Windows\WER\` before upload. FarfaOS 64 can stage structured error reports for crashed processes in `X:\Crash\WER\` -- enabling post-mortem analysis without a network connection.
 
 > [!TIP]
 > Neither Win11 WER nor Linux apport stages crash reports on a separate cross-platform-readable partition. BlackBox WER reports are FAT32-readable by any OS -- plug the disk into any machine and read the crash context.
@@ -449,7 +449,7 @@ TODO-21 (A/B dual-slot boot) defines: EFI + Slot A IXFS + Slot B IXFS. With Blac
 - [x] Default (no flag): 3-partition layout (EFI + BlackBox + IXFS)
 - [x] BlackBox 128 MiB in both layouts; IXFS slots split remaining space evenly (1 MiB aligned)
 - [x] Kernel mounts BlackBox as X:\ by GPT name -- works regardless of partition count
-- [x] GPT names: "Impossible OS A" / "Impossible OS B" in A/B mode
+- [x] GPT names: "FarfaOS 64 A" / "FarfaOS 64 B" in A/B mode
 - [x] Commit: `"tools: make-system-disk A/B layout with BlackBox partition"`
 
 **Test checkpoint:** `make-system-disk --ab` produces the A/B image; `fdisk -l` shows EFI + BlackBox + ABMeta + IXFS A + IXFS B + Recovery. Default (no `--ab`) shows EFI + BlackBox + IXFS. Kernel boots and mounts X:\ from either layout. Verify on QEMU WHPX.
@@ -541,7 +541,7 @@ A kernel crash followed by a power-off leaves nothing about it on BlackBox. Meas
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                   | 🐧 Linux                 | 🚀 Impossible OS                    |
+| ⭐  | Feature                    | 🪟 Win11                   | 🐧 Linux                 | 🚀 FarfaOS 64                    |
 | --- | -------------------------- | -------------------------- | ------------------------ | ----------------------------------- |
 | 💎  | Separate log partition     | ✅ Recovery + WinRE        | ⚠️ /var/log on root      | ✅ §1 -- 3-part GPT + X:\           |
 | 💎  | Cross-platform readable    | ✅ NTFS (with drivers)     | ✅ ext4 (with drivers)   | ✅ §1 -- FAT32 universal            |
@@ -559,7 +559,7 @@ A kernel crash followed by a power-off leaves nothing about it on BlackBox. Meas
 | ⭐  | Cross-platform WER staging | ⚠️ WER on NTFS only        | ⚠️ apport on ext4 only   | ✅ §13 -- FAT32 WER JSON reports    |
 | 💎  | A/B + diagnostic coexist   | ❌ Recovery only           | ⚠️ A/B without diag part | ✅ §14 -- 4-partition --ab layout   |
 
-> After S1-S9, Impossible OS has a dedicated diagnostic partition more organized than both Windows (scattered C:\Windows files) and Linux (everything in /var/log). FAT32 universality means any OS can read the flight recorder.
+> After S1-S9, FarfaOS 64 has a dedicated diagnostic partition more organized than both Windows (scattered C:\Windows files) and Linux (everything in /var/log). FAT32 universality means any OS can read the flight recorder.
 > S10-S12 add production-grade space management and partition health -- matching Win11 chkdsk and Linux logrotate.
 > S13 (WER staging on FAT32) is a competitive edge -- neither Win11 nor Linux stages crash reports on a universally readable partition.
 

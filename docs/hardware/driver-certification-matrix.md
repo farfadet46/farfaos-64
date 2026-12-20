@@ -65,7 +65,7 @@ Everything in this roadmap:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 certifies drivers through the Hardware Lab Kit (HLK) and WHQL signing, and collects system information with `msinfo32` and event logs. Linux has no single certification: distributions run their own hardware QA, and `sosreport` and `hw-probe` collect support data. Impossible OS plans a matrix that ties every row to the roadmap file that owns the driver, and today has only the partly built boot matrix.
+Windows 11 certifies drivers through the Hardware Lab Kit (HLK) and WHQL signing, and collects system information with `msinfo32` and event logs. Linux has no single certification: distributions run their own hardware QA, and `sosreport` and `hw-probe` collect support data. FarfaOS 64 plans a matrix that ties every row to the roadmap file that owns the driver, and today has only the partly built boot matrix.
 
 ## See also
 

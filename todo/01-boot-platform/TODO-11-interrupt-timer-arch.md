@@ -394,7 +394,7 @@ Clean up all `#ifdef HYPERV_WORKAROUND` blocks now that correct ACPI/LAPIC/IOAPI
 
 ## OS Comparison
 
-| ⭐  | Feature                      | 🪟 Win11                 | 🐧 Linux                 | 🚀 Impossible OS                  |
+| ⭐  | Feature                      | 🪟 Win11                 | 🐧 Linux                 | 🚀 FarfaOS 64                  |
 | --- | ---------------------------- | ------------------------ | ------------------------ | --------------------------------- |
 | 💎  | MADT-driven topology         | ✅ HAL MADT first        | ✅ acpi MADT first       | ✅ §1 done                        |
 | 💎  | LAPIC/IOAPIC before PIT      | ✅ HAL APIC first        | ✅ APIC before IRQ       | ✅ §2 done                        |

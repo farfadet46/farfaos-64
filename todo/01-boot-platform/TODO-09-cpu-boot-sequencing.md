@@ -77,7 +77,7 @@ title: "TODO-09 -- CPU Boot Sequencing & AP Hardening"
 | 💎  |  10   | AP bringup hardening & robustness                | §4, §6                   |  [x]   |
 | 💎  |  11   | Post-ship follow-up backfill (2026-07-31 cohort) | --                       |  [x]   |
 
-> 💎 = parity -- Windows and Linux both enforce EFER/CR4 ordering, AP parity, feature consistency, CR4 pinning, and PAT synchronization; Impossible OS must match that contract.
+> 💎 = parity -- Windows and Linux both enforce EFER/CR4 ordering, AP parity, feature consistency, CR4 pinning, and PAT synchronization; FarfaOS 64 must match that contract.
 > ⭐ = exclusive -- hypervisor pre-detection before timer HAL selection, per-activation postcode audit trail, and structured register dump are not surfaced the same way on Windows or Linux.
 
 ---
@@ -248,7 +248,7 @@ The UTS probe in `TODO-11-interrupt-timer-arch.md` §1 selects HPET vs PIT vs LA
 
 ## 6. AP Feature Consistency Validation
 
-Windows triggers bug-check `MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTED` (0x3E) when an AP's CPUID feature set is incompatible with the BSP. Linux runs `verify_cpu.S` on each AP during trampoline entry to ensure Long Mode and SSE. Impossible OS currently has no equivalent -- an AP with different capabilities could silently cause undefined behavior.
+Windows triggers bug-check `MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTED` (0x3E) when an AP's CPUID feature set is incompatible with the BSP. Linux runs `verify_cpu.S` on each AP during trampoline entry to ensure Long Mode and SSE. FarfaOS 64 currently has no equivalent -- an AP with different capabilities could silently cause undefined behavior.
 
 > [!IMPORTANT]
 > → XREF: `02-kernel-core/TODO-09-x86-64-architecture.md §9` -- CPU topology parsing; topology differences (core count, cache layout) are informational, not a failure. This section only validates *security-critical* feature mismatches. §6 publishes `per_cpu_data.core_type`; §9 consumes it for accurate hybrid P/E masks (concrete item filed there).
@@ -289,7 +289,7 @@ Windows triggers bug-check `MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTED` (0x3E) w
 
 ## 7. CR0/CR4 Safety-Bit Pinning
 
-Linux pins CR0.WP and CR4 bits (SMEP, SMAP, UMIP, FSGSBASE, CET) after boot to prevent rootkits from disabling protection by writing the control registers. Windows HAL protects equivalent bits. Impossible OS has no post-boot protection -- a kernel exploit can trivially clear CR4.SMEP and execute user pages, OR clear CR0.WP and write through `PTE.W=0` (classic rootkit primitive for patching read-only kernel text).
+Linux pins CR0.WP and CR4 bits (SMEP, SMAP, UMIP, FSGSBASE, CET) after boot to prevent rootkits from disabling protection by writing the control registers. Windows HAL protects equivalent bits. FarfaOS 64 has no post-boot protection -- a kernel exploit can trivially clear CR4.SMEP and execute user pages, OR clear CR0.WP and write through `PTE.W=0` (classic rootkit primitive for patching read-only kernel text).
 
 - [x] Shared `include/kernel/cpu_regs.h` with `CR0_*` + `CR4_*` bit defines (single source of truth); `cpu_security.c` + `cpuid.c` use it (cpuid.c's hardcoded `(1<<18)` -> `CR4_OSXSAVE`)
 - [x] Per-CPU pin masks in `per_cpu_data` (`cr0_pinned`/`cr4_pinned`), NOT a global mask: each CPU pins only the bits IT has, so a skewed AP pins fewer rather than bug-checking (design review). cr4 = live CR4 & (SMEP|SMAP|UMIP|FSGSBASE|CET|PKE) -- PKE included so a post-pin CR4.PKE clear can't silently drop PKU
@@ -357,7 +357,7 @@ Both Windows and Linux synchronize the PAT (Page Attribute Table) MSR on each AP
 
 ## 9. CPU Register State Audit Trail
 
-Neither Windows nor Linux produces a consolidated, structured, per-CPU register dump at boot. Windows logs fragments via ETW, Linux scatters pieces across dmesg. Impossible OS can provide a single authoritative audit line per CPU that documents the complete security-relevant register state -- invaluable for debugging bare-metal boot failures and for compliance auditing.
+Neither Windows nor Linux produces a consolidated, structured, per-CPU register dump at boot. Windows logs fragments via ETW, Linux scatters pieces across dmesg. FarfaOS 64 can provide a single authoritative audit line per CPU that documents the complete security-relevant register state -- invaluable for debugging bare-metal boot failures and for compliance auditing.
 
 > [!TIP]
 > **Competitive edge:** A single `[CPU%u AUDIT]` line per CPU with EFER, CR0, CR4, XCR0, PAT, IA32_MISC_ENABLE, and all security feature status in a fixed parseable format is something no other OS provides. This enables automated boot verification scripts and CI regression detection.
@@ -479,7 +479,7 @@ From the stamped section 6:
 
 ## OS Comparison
 
-| ⭐  | Feature                   | 🪟 Win11                     | 🐧 Linux                  | 🚀 Impossible OS                |
+| ⭐  | Feature                   | 🪟 Win11                     | 🐧 Linux                  | 🚀 FarfaOS 64                |
 | --- | ------------------------- | ---------------------------- | ------------------------- | ------------------------------- |
 | 💎  | EFER.NXE before NX pages  | ✅ Hal before paging         | ✅ cpu_init pre-paging    | ✅ §2 cpu_harden + log          |
 | 💎  | SMEP/SMAP BSP Phase 0     | ✅ Hal CR4 early             | ✅ setup_cr4 early        | ⚠️ §2 wired, T10 §2 gate        |

@@ -53,7 +53,7 @@ It cannot be used by programs yet. The kernel uses the existing hashes and Ed255
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has CNG with AES-NI acceleration, SChannel for TLS, the certificate store, DPAPI and key storage providers including the TPM, Authenticode signing with RSA and X.509, and EFS. Linux has the kernel crypto subsystem, OpenSSL or similar libraries, the `ca-certificates` bundle, keyrings, IMA and EVM for signed files, and fscrypt or dm-crypt for encryption. Impossible OS has hashes, curve cryptography and Ed25519 verification today, but no Windows-compatible API. The plan chooses Ed25519 for code signing because it is smaller and faster than RSA.
+Windows 11 has CNG with AES-NI acceleration, SChannel for TLS, the certificate store, DPAPI and key storage providers including the TPM, Authenticode signing with RSA and X.509, and EFS. Linux has the kernel crypto subsystem, OpenSSL or similar libraries, the `ca-certificates` bundle, keyrings, IMA and EVM for signed files, and fscrypt or dm-crypt for encryption. FarfaOS 64 has hashes, curve cryptography and Ed25519 verification today, but no Windows-compatible API. The plan chooses Ed25519 for code signing because it is smaller and faster than RSA.
 
 ## See also
 

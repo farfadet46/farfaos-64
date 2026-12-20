@@ -48,7 +48,7 @@ make test-quota                    # shorthand for the same suite
 
 ## How does it compare with Windows 11 and Linux?
 
-Impossible OS unifies what both operating systems keep split: Windows charges quota per `EPROCESS` and token `QUOTA_BLOCK` with no cross-layer rollback or receipt abstraction, and Linux spreads the same problem across `rlimit`, cgroups and `quotactl` with no shared charge API. A single sixteen-type registry, an atomic chain charge with all-or-nothing rollback, generation-tagged receipts and a refcounted ledger that lets an obligation outlive its creating task have no direct analogue in either. Pressure reporting borrows the shape of Linux PSI (`some`/`full`, avg10/60/300) while adding a per-domain honesty flag neither Windows low-memory notifications nor Linux PSI carry. Where Impossible OS still falls short of both: handle and pool quota are Windows features with no working charge point here yet.
+FarfaOS 64 unifies what both operating systems keep split: Windows charges quota per `EPROCESS` and token `QUOTA_BLOCK` with no cross-layer rollback or receipt abstraction, and Linux spreads the same problem across `rlimit`, cgroups and `quotactl` with no shared charge API. A single sixteen-type registry, an atomic chain charge with all-or-nothing rollback, generation-tagged receipts and a refcounted ledger that lets an obligation outlive its creating task have no direct analogue in either. Pressure reporting borrows the shape of Linux PSI (`some`/`full`, avg10/60/300) while adding a per-domain honesty flag neither Windows low-memory notifications nor Linux PSI carry. Where FarfaOS 64 still falls short of both: handle and pool quota are Windows features with no working charge point here yet.
 
 ## See also
 

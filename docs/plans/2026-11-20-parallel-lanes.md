@@ -56,12 +56,12 @@ Check progress at any time with `grep -A11 "Two engines, one gate set" todo/impl
 
 ### Stage 1: the run builds the lanes
 
-1. Start the run with the "Impossible OS - Start run" shortcut. It begins with the first lanes section, "Two engines, one gate set".
+1. Start the run with the "FarfaOS 64 - Start run" shortcut. It begins with the first lanes section, "Two engines, one gate set".
 2. Leave it working through §48 to §58. Start no lane yet: until §53 there is nothing to start, and until §56 nothing watches a lane.
 
 ### Stage 2: the frozen-file step (§54)
 
-3. Once §53 shows `[x]`, the run parks §54 (`scripts/run.sh` is frozen) and goes on with §55. Open the "Impossible OS (Claude)" shortcut and say: "Do the section The run knows its lanes". That session works in a separate worktree and pushes to main; the run keeps going.
+3. Once §53 shows `[x]`, the run parks §54 (`scripts/run.sh` is frozen) and goes on with §55. Open the "FarfaOS 64 (Claude)" shortcut and say: "Do the section The run knows its lanes". That session works in a separate worktree and pushes to main; the run keeps going.
 
 ### Stage 3: get ready
 
@@ -74,8 +74,8 @@ Check progress at any time with `grep -A11 "Two engines, one gate set" todo/impl
 7. With main running, open "Neon A - Start". Keep "Neon A - Watch" open beside it.
 8. Wait until Neon A has shipped one section (its push green in CI) with no toast and no fault in `bash scripts/lane.sh status`.
 9. Open "Userland - Start" and wait for one clean userland section the same way.
-10. Open "Neon B - Start". It commits nothing; its first reports appear in `~/.local/state/impossible-os/agy/done/`.
-11. When all four lanes have run clean, open the "Impossible OS (Claude)" shortcut and say: "The lanes pilot passed, close the Lanes pilot section".
+10. Open "Neon B - Start". It commits nothing; its first reports appear in `~/.local/state/farfaos-64/agy/done/`.
+11. When all four lanes have run clean, open the "FarfaOS 64 (Claude)" shortcut and say: "The lanes pilot passed, close the Lanes pilot section".
 
 ### Every day after that
 

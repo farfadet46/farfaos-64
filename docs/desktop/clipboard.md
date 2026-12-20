@@ -55,7 +55,7 @@ Text selection in controls is a prerequisite owned by the widget work in [Extend
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has one global clipboard through `SetClipboardData`, several formats per copy and the Win+V history. On Linux, X11 has separate PRIMARY and CLIPBOARD selections negotiated between programs, Wayland has equivalents, and history comes from third-party tools such as CopyQ or Parcellite. Impossible OS has no clipboard yet. The plan follows the Windows model, keeps the history in the kernel instead of a separate daemon, and decides between copy and SIGINT in one place so that Ctrl+C in a terminal behaves predictably.
+Windows 11 has one global clipboard through `SetClipboardData`, several formats per copy and the Win+V history. On Linux, X11 has separate PRIMARY and CLIPBOARD selections negotiated between programs, Wayland has equivalents, and history comes from third-party tools such as CopyQ or Parcellite. FarfaOS 64 has no clipboard yet. The plan follows the Windows model, keeps the history in the kernel instead of a separate daemon, and decides between copy and SIGINT in one place so that Ctrl+C in a terminal behaves predictably.
 
 ## See also
 

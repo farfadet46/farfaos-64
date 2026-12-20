@@ -58,7 +58,7 @@ Two limits come from the log itself. Times are milliseconds since boot, so a dat
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has Event Viewer, a management console snap-in over the Windows event logs, with filters by level and source and a manual refresh. Linux has `journalctl`, which filters by priority with `-p` and follows new entries with `-f`, but only at the command line. The Impossible OS plan offers both: a colour-coded window and a live tail over one plain JSON Lines file. It does not exist yet.
+Windows 11 has Event Viewer, a management console snap-in over the Windows event logs, with filters by level and source and a manual refresh. Linux has `journalctl`, which filters by priority with `-p` and follows new entries with `-f`, but only at the command line. The FarfaOS 64 plan offers both: a colour-coded window and a live tail over one plain JSON Lines file. It does not exist yet.
 
 ## See also
 

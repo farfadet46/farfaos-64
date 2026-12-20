@@ -190,7 +190,7 @@ Hash table keyed on `(src_ip, src_port, dst_ip, dst_port)`. Create entries on ou
 ## OS Comparison
 
 
-| ⭐  | Feature                                                         | 🪟 Win11                                     | 🐧 Linux                                           | 🚀 Impossible OS                                            |
+| ⭐  | Feature                                                         | 🪟 Win11                                     | 🐧 Linux                                           | 🚀 FarfaOS 64                                            |
 | --- | --------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
 | 💎  | TCP header + pseudo-header checksum, IP_PROTO_TCP routing       | ✅ `tcpip.sys`; full TCP/IP stack            | ✅ `net/ipv4/tcp.c`; full TCP stack                | ⬜ §1 -- 20-byte header, flags, pseudo-CRC, ipv4_handle     |
 | 💎  | TCP 11-state RFC 793 machine                                    | ✅ `tcpip.sys`; RFC 793 + RFC                | ✅ Linux TCP; RFC 793 +                            | ⬜ §2 -- 32-slot table, all 11 states,                      |
@@ -200,7 +200,7 @@ Hash table keyed on `(src_ip, src_port, dst_ip, dst_port)`. Create entries on ou
 | 💎  | Loopback `lo`                                                   | ✅ `tcpip.sys`; loopback fully optimized (no | ✅ `drivers/net/loopback.c`; `dev_loopback_xmit()` | ⬜ §6 -- detection in `ipv4_send()`, direct `ipv4_handle()` |
 | 💎  | Stateful connection tracking                                    | ✅ `tcpip.sys`; full stateful NAT +          | ✅ `nf_conntrack`; nftables / iptables backing;    | ⬜ §7 -- 256-slot open-addressing table; firewall "allow    |
 
-> **After §1–§7:** Impossible OS has a complete, standards-correct TCP stack with a multi-NIC interface abstraction and a stateful firewall backing layer -- all built in kernel space without any userspace networking daemon. Every higher-level protocol (DNS, TLS, HTTP, SSH) can be built directly on the `tcp_connect`/`tcp_send`/`tcp_recv` API from this TODO.
+> **After §1–§7:** FarfaOS 64 has a complete, standards-correct TCP stack with a multi-NIC interface abstraction and a stateful firewall backing layer -- all built in kernel space without any userspace networking daemon. Every higher-level protocol (DNS, TLS, HTTP, SSH) can be built directly on the `tcp_connect`/`tcp_send`/`tcp_recv` API from this TODO.
 
 ## Verification
 

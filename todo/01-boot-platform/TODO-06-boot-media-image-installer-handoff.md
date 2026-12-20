@@ -439,7 +439,7 @@ UKI (Unified Kernel Image, single signed PE containing kernel + cmdline + `.init
 
 ## OS Comparison
 
-| ⭐  | Feature                                | 🪟 Win11                                | 🐧 Linux                      | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                                | 🪟 Win11                                | 🐧 Linux                      | 🚀 FarfaOS 64                                                      |
 | --- | -------------------------------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------- |
 | 💎  | USB / raw disk image                   | ✅ Media Creation Tool                  | ✅ distro raw images          | ✅ §2 build-image.sh + verify                                         |
 | 💎  | ISO UEFI boot (El Torito)              | ✅ Windows ISO                          | ✅ distro hybrid ISO          | ✅ §4 build-iso.sh + boot-test                                        |
@@ -455,7 +455,7 @@ UKI (Unified Kernel Image, single signed PE containing kernel + cmdline + `.init
 | 💎  | Network-boot kernel + manifest         | ⚠️ WDS / iPXE chainload                 | ✅ PXE + HTTP boot + dracut   | ⬜ planned -- §11 + T25                                               |
 | ⭐  | Native Windows + Linux build hosts     | ✅ MSBuild / WDK / ADK only             | ✅ shell tooling only         | ✅ §12-§14 PS1 + bat parity                                           |
 
-> **After parity items:** Impossible OS will match Windows + Linux on USB/ISO/VHD/installer-detection fundamentals once §1-§6 ship. The exclusive items push beyond: a release-key-signed artifact manifest the bootloader verifies before loading the kernel (§7) goes further than SBAT/dbx alone, a single offline inspector covering raw + VHD + VHDX + VDI + ISO formats (§8) consolidates what both ecosystems split across `qemu-img` / `wimlib-imagex` / `xorriso` / `7z` / `VBoxManage`, and §12 dual-host build tooling means a developer can produce a release artifact on either Windows (no WSL) or Linux without losing byte-identical reproducibility.
+> **After parity items:** FarfaOS 64 will match Windows + Linux on USB/ISO/VHD/installer-detection fundamentals once §1-§6 ship. The exclusive items push beyond: a release-key-signed artifact manifest the bootloader verifies before loading the kernel (§7) goes further than SBAT/dbx alone, a single offline inspector covering raw + VHD + VHDX + VDI + ISO formats (§8) consolidates what both ecosystems split across `qemu-img` / `wimlib-imagex` / `xorriso` / `7z` / `VBoxManage`, and §12 dual-host build tooling means a developer can produce a release artifact on either Windows (no WSL) or Linux without losing byte-identical reproducibility.
 
 ---
 

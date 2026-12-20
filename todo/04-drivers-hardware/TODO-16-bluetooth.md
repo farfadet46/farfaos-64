@@ -47,7 +47,7 @@ title: "TODO-16 -- Bluetooth Full Stack"
 | ⭐  |   9   | §9 Bluetooth manager + pairing UI + `bluetooth.cpl`                            | §1–8 (all profiles), `hwrng` (pairing nonce) |  [ ]   |
 | 💎  |  10   | §10 `btctl` shell command                                                      | §9 (manager API)                             |  [ ]   |
 
-> §9 Bluetooth manager is `⭐` exclusive by architecture: Windows uses `bthserv` (user-space Bluetooth service) + `btpan.sys`; Linux uses `bluetoothd` (BlueZ user-space daemon). Impossible OS runs the full Bluetooth protocol stack in the kernel with no daemon -- pairing, profile negotiation, and audio routing happen inside the kernel without IPC round-trips to a user-space service.
+> §9 Bluetooth manager is `⭐` exclusive by architecture: Windows uses `bthserv` (user-space Bluetooth service) + `btpan.sys`; Linux uses `bluetoothd` (BlueZ user-space daemon). FarfaOS 64 runs the full Bluetooth protocol stack in the kernel with no daemon -- pairing, profile negotiation, and audio routing happen inside the kernel without IPC round-trips to a user-space service.
 
 ---
 
@@ -249,7 +249,7 @@ Implement `btctl` as a built-in shell command matching Linux `bluetoothctl` synt
 ## OS Comparison
 
 
-| ⭐  | Feature                                      | 🪟 Win11                                                 | 🐧 Linux                                                         | 🚀 Impossible OS                                                                |
+| ⭐  | Feature                                      | 🪟 Win11                                                 | 🐧 Linux                                                         | 🚀 FarfaOS 64                                                                |
 | --- | -------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | ⚠️  | HCI transport (USB) -- commands, events, ACL | ✅ `BTHUSB.sys`; full HCI over USB                       | ✅ `btusb.c`; full HCI; `hci_register_dev()`                     | ⬜ §1 -- `bt_hci_usb.c` not written yet (TODO-10                                |
 | 💎  | Chipset firmware loading                     | ✅ Firmware embedded in `ibtusb.sys` /                   | ✅ `btintel.c`/`btrtl.c`; firmware from `linux-firmware`; loaded | ⬜ §2 -- Intel TLV vendor opcode download,                                      |
@@ -262,7 +262,7 @@ Implement `btctl` as a built-in shell command matching Linux `bluetoothctl` synt
 | ⭐  | In-kernel BT stack (no daemon)               | ⚠️ `bthserv.exe` user-space service for pairing/profiles | ❌ BlueZ `bluetoothd` user-space daemon --                       | ⬜ §9 -- `bt_manager.c` in kernel, SSP Just-Works,                              |
 | 💎  | `btctl` CLI -- scan/pair/connect/info        | ❌ No inbox `btctl`; PowerShell `Get-PnpDevice`          | ✅ `bluetoothctl`; `btmgmt`; `hcitool`; standard diagnostic      | ⬜ §10 `btctl scan/pair/connect/devices/info`, `bluetoothctl`-compatible syntax |
 
-> **After §1–10:** Impossible OS ships a complete Bluetooth stack covering all essential modern use cases -- BT HID, A2DP headphones, BLE peripherals, and serial devices. The `⭐` architectural differentiator is §9: the entire stack, including SDP, profiles, pairing, and auto-reconnect, runs in the kernel without a `bluetoothd`-equivalent daemon. Windows runs `bthserv.exe` in user space; Linux runs all of BlueZ in user space via D-Bus. Impossible OS eliminates the IPC round-trip for every HCI event, reducing BT HID input latency and A2DP underrun frequency on loaded systems.
+> **After §1–10:** FarfaOS 64 ships a complete Bluetooth stack covering all essential modern use cases -- BT HID, A2DP headphones, BLE peripherals, and serial devices. The `⭐` architectural differentiator is §9: the entire stack, including SDP, profiles, pairing, and auto-reconnect, runs in the kernel without a `bluetoothd`-equivalent daemon. Windows runs `bthserv.exe` in user space; Linux runs all of BlueZ in user space via D-Bus. FarfaOS 64 eliminates the IPC round-trip for every HCI event, reducing BT HID input latency and A2DP underrun frequency on loaded systems.
 
 ## Verification
 

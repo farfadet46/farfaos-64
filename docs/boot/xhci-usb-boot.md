@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This is the boot-critical path that lets Impossible OS boot from a USB flash drive and read files from it, and it is the base every other USB boot roadmap builds on. It owns three things: the xHCI host controller driver that brings a USB controller online after UEFI hands over, the device enumeration sequence for whatever is plugged into a port, and the USB Mass Storage Class (MSC) Bulk-Only Transport driver that turns a USB drive into a block device the VFS can mount.
+This is the boot-critical path that lets FarfaOS 64 boot from a USB flash drive and read files from it, and it is the base every other USB boot roadmap builds on. It owns three things: the xHCI host controller driver that brings a USB controller online after UEFI hands over, the device enumeration sequence for whatever is plugged into a port, and the USB Mass Storage Class (MSC) Bulk-Only Transport driver that turns a USB drive into a block device the VFS can mount.
 
 It does not own USB keyboard and mouse input ([USB HID Boot-Protocol Keyboard and Mouse](usb-hid-boot-protocol.md)), the bootloader-to-kernel controller handover ([USB Zero-Delay Handover](usb-zero-delay-handover.md)), or the wider USB stack of hubs, EHCI and UHCI, Bluetooth and USB networking (the [USB stack roadmap](../../todo/04-drivers-hardware/TODO-10-usb-stack.md)).
 

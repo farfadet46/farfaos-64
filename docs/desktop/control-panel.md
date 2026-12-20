@@ -47,7 +47,7 @@ The toggles, sliders and drop-downs the applets need are owned by [Extended Widg
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has both the Settings app and the classic Control Panel, with `.cpl` applets, System Properties, display scaling from 100 to 500 percent, date and time, user accounts, Programs and Features and an indexed Settings search. Linux desktops use GNOME Settings or KDE System Settings, which have no applet ABI, with pages for display, date and time, users and software and a search bar. Impossible OS has no settings window yet. The plan keeps the Win32 applet interface so applets written for Windows could load, inside the Windows 11 Settings layout.
+Windows 11 has both the Settings app and the classic Control Panel, with `.cpl` applets, System Properties, display scaling from 100 to 500 percent, date and time, user accounts, Programs and Features and an indexed Settings search. Linux desktops use GNOME Settings or KDE System Settings, which have no applet ABI, with pages for display, date and time, users and software and a search bar. FarfaOS 64 has no settings window yet. The plan keeps the Win32 applet interface so applets written for Windows could load, inside the Windows 11 Settings layout.
 
 ## See also
 

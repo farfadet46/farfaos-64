@@ -85,7 +85,7 @@ The caller supplies storage of at least the input length plus one byte, which ca
 **Files:** `src/kernel/net/http.c` (new), `include/kernel/net/http.h` (extend)
 
 > [!NOTE]
-> Request format: `"GET /path HTTP/1.1\r\nHost: hostname\r\nConnection: close\r\nUser-Agent: ImpossibleOS/1.0\r\n\r\n"`. Status line parse: `"HTTP/1.1 NNN reason\r\n"` -- extract 3-digit code as integer. Header parsing: scan lines until `\r\n\r\n`; look for `Content-Length: N`, `Content-Type: ...`, `Location: url` (for redirects), `Transfer-Encoding: chunked`. Body read: if `Content-Length` known: `kern_recv()` loop until all bytes received; if chunked: delegate to `http_read_chunked()` (§3 prerequisite, call stub returning -ENOTSUP until §3 complete). Redirect: if status 301 or 302 and `Location` header present: re-parse Location URL; recurse up to 5 times; return -ELOOP if exceeded. Caller buffer must hold headers + body; if response exceeds `max_len`: truncate and return -ENOSPC (do not overflow).
+> Request format: `"GET /path HTTP/1.1\r\nHost: hostname\r\nConnection: close\r\nUser-Agent: FarfaOS 64/1.0\r\n\r\n"`. Status line parse: `"HTTP/1.1 NNN reason\r\n"` -- extract 3-digit code as integer. Header parsing: scan lines until `\r\n\r\n`; look for `Content-Length: N`, `Content-Type: ...`, `Location: url` (for redirects), `Transfer-Encoding: chunked`. Body read: if `Content-Length` known: `kern_recv()` loop until all bytes received; if chunked: delegate to `http_read_chunked()` (§3 prerequisite, call stub returning -ENOTSUP until §3 complete). Redirect: if status 301 or 302 and `Location` header present: re-parse Location URL; recurse up to 5 times; return -ELOOP if exceeded. Caller buffer must hold headers + body; if response exceeds `max_len`: truncate and return -ENOSPC (do not overflow).
 
 - [ ] `http_response_t { int status; char content_type[64]; size_t content_length; uint8_t chunked; char location[512]; }` in `http.h`
 - [ ] `http_send_request(fd, method, host, path, extra_headers, body, body_len)` → 0 or -errno: write formatted HTTP request to socket fd
@@ -211,7 +211,7 @@ Pool of 8 connections per host (`host:port` key). Reuse existing TCP (or TLS) co
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                                                             | 🐧 Linux                                                             | 🚀 Impossible OS                                               |
+| ⭐  | Feature                                        | 🪟 Win11                                                             | 🐧 Linux                                                             | 🚀 FarfaOS 64                                               |
 | --- | ---------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
 | 💎  | URL parser                                     | ✅ `wininet.dll` `InternetCrackUrl()`; heap-based                    | ✅ glibc `getaddrinfo()`; various userspace URL                      | ✅ §1 HTTP and HTTPS in caller storage, IPv6 literals, no heap |
 | 💎  | HTTP GET                                       | ✅ `winhttp.dll` `WinHttpSendRequest()`; full redirect follow        | ✅ `libcurl`/`wget`/glibc; kernel HTTP via eBPF                      | ⬜ §2 -- kernel-native `http_get()`; no userspace DLL          |
@@ -222,7 +222,7 @@ Pool of 8 connections per host (`host:port` key). Reuse existing TCP (or TLS) co
 | 💎  | HTTPS GET/POST                                 | ✅ `WinHttpSendRequest()` with TLS via SChannel;                     | ✅ `libcurl`/`wget` with OpenSSL; TLS 1.3                            | ⬜ §7 -- Mbed TLS handshake; SNI; CN/SAN                       |
 | 💎  | HTTP/1.1 keep-alive pool                       | ✅ `WinHTTP` session-level connection pooling; transparent           | ✅ `libcurl` multi-handle persistent connections; kernel             | ⬜ §8 -- kernel-native pool shared by `http_get`+`https_get`   |
 
-> **After §1–§8:** Impossible OS has a fully self-contained, kernel-native HTTP/HTTPS client with zero userspace library dependencies. The combination of `wget` + `curl` built into the base OS (`⭐`), Mbed TLS as a freestanding kernel library (`⭐`), and the in-kernel connection pool positions the networking stack to directly support a browser, package manager, and OS update service without any additional runtime libraries.
+> **After §1–§8:** FarfaOS 64 has a fully self-contained, kernel-native HTTP/HTTPS client with zero userspace library dependencies. The combination of `wget` + `curl` built into the base OS (`⭐`), Mbed TLS as a freestanding kernel library (`⭐`), and the in-kernel connection pool positions the networking stack to directly support a browser, package manager, and OS update service without any additional runtime libraries.
 
 ## Verification
 

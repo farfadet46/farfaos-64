@@ -36,7 +36,7 @@ All ten sections:
 
 ## How does it compare with Windows 11 and Linux?
 
-The roadmap's comparison table sets the target: since 5.10 Linux printk writes lock-free into one shared ring (per-CPU buffers belong to the separate tracing ring buffer), Windows ETW buffers per CPU, but neither guarantees a fatal line under every failure mode, neither has per-level lanes, and neither renders one structured record as both plain text and a binary event. Until the sections above ship, Impossible OS has none of these properties; v1 is a single ring behind a global lock with text entries, as [System Logging (klog)](system-logging.md) describes.
+The roadmap's comparison table sets the target: since 5.10 Linux printk writes lock-free into one shared ring (per-CPU buffers belong to the separate tracing ring buffer), Windows ETW buffers per CPU, but neither guarantees a fatal line under every failure mode, neither has per-level lanes, and neither renders one structured record as both plain text and a binary event. Until the sections above ship, FarfaOS 64 has none of these properties; v1 is a single ring behind a global lock with text entries, as [System Logging (klog)](system-logging.md) describes.
 
 ## See also
 

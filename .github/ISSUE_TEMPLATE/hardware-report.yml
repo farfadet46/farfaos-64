@@ -1,11 +1,11 @@
 name: 🖥️ Hardware Compatibility Report
-description: Report whether Impossible OS boots on your hardware
+description: Report whether FarfaOS 64 boots on your hardware
 labels: [hardware-compat]
 body:
   - type: markdown
     attributes:
       value: |
-        Help us build a hardware compatibility list! Report your results booting Impossible OS on real hardware.
+        Help us build a hardware compatibility list! Report your results booting FarfaOS 64 on real hardware.
 
   - type: input
     id: hardware-model
@@ -52,7 +52,7 @@ body:
     id: boot-result
     attributes:
       label: Boot Result
-      description: How far did Impossible OS get?
+      description: How far did FarfaOS 64 get?
       options:
         - "Success — desktop loaded"
         - "Partial — kernel booted but no desktop"

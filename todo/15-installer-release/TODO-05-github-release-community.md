@@ -8,7 +8,7 @@ title: "TODO-05 -- GitHub Releases & Community Launch"
 
 # TODO-05 -- GitHub Releases & Community Launch
 
-> **Goal:** Transform Impossible OS from an internal project into a public open-source
+> **Goal:** Transform FarfaOS 64 from an internal project into a public open-source
 > product -- GitHub release workflow, changelog discipline, contribution guide overhaul,
 > issue and PR template redesign, README rewrite, project website, community channels
 > (GitHub Discussions + Discord), and a public-facing roadmap with GitHub Milestones
@@ -52,7 +52,7 @@ title: "TODO-05 -- GitHub Releases & Community Launch"
 
 ## Outcome
 
-Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README with a desktop screenshot, 3-command quick start, and download links. New contributors find `CONTRIBUTING.md`, structured issue templates, and a `good-first-issue` label queue. Every stable release tags the repo, posts a GitHub Release with all signed artifacts, and announces on Discord. The public roadmap maps TODO domains to GitHub Milestones so outsiders can track progress without reading 100+ TODO files.
+Visiting `https://github.com/farfadet46/farfaos-64` shows a polished README with a desktop screenshot, 3-command quick start, and download links. New contributors find `CONTRIBUTING.md`, structured issue templates, and a `good-first-issue` label queue. Every stable release tags the repo, posts a GitHub Release with all signed artifacts, and announces on Discord. The public roadmap maps TODO domains to GitHub Milestones so outsiders can track progress without reading 100+ TODO files.
 
 ---
 
@@ -73,24 +73,24 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 
 ## 1. GitHub Release Workflow
 
-**Source:** `scripts/create-release.sh`; `.github/workflows/release.yml`
+**Source:** `scripts/create-release.sh`; `.github/workflows/farfa-release.yml`
 
 - [ ] Scope the stable-tag pre-release cleanup (`release.yml` step "Clean up old pre-releases") to versions older than the stable tag; today it deletes every listed pre-release, newer release candidates included
   - Its tag deletion is already gated on docs retention (`releases.py deletable`, lease push; `00-infrastructure/TODO-10` §29); this item is the version-order rule.
 - [x] `scripts/generate-changelog.sh` lists only `v*` release tags, and reads `git log` with `tformat` so the oldest commit of each section is no longer dropped (found by the `00-infrastructure/TODO-10` §29 changelog regression test)
-- [ ] Start from the shipped `.github/workflows/release.yml` rather than a second tag-triggered workflow
+- [ ] Start from the shipped `.github/workflows/farfa-release.yml` rather than a second tag-triggered workflow
   - It already handles `v*` CalVer tags, pre-release cleanup and `scripts/generate-changelog.sh`; `15-installer-release/TODO-03` §2 also specs `upload-release.yml` on the same tag.
 - [ ] **`scripts/create-release.sh <version> <channel>`**:
   1. Preflight: verify `release-checklist.md` PR was merged (check git log for `release: {version}` commit); verify `build/impossible-os-{version}.img.zst.sha256` exists (artifacts built + signed by `TODO-01 §5`)
-  2. Create annotated tag: `git tag -a "v{version}" -m "Impossible OS {version}"` + `git push origin "v{version}"`
+  2. Create annotated tag: `git tag -a "v{version}" -m "FarfaOS 64 {version}"` + `git push origin "v{version}"`
   3. Determine release flags: `channel=beta` → `--prerelease`; `channel=stable` → full release
-  4. `gh release create "v{version}" --title "Impossible OS {version}" --notes-file docs/changelog/{version}.md [--prerelease if beta] --draft`
+  4. `gh release create "v{version}" --title "FarfaOS 64 {version}" --notes-file docs/changelog/{version}.md [--prerelease if beta] --draft`
   5. Upload OS artifacts (delegate to `scripts/upload-release.sh {version}` from `TODO-03 §2`)
   6. Upload SDK ZIP (delegate to `scripts/release-sdk.sh` from `TODO-06 §8`, pass `--upload-only` flag)
   7. Publish draft: `gh release edit "v{version}" --draft=false`
   8. Post Discord announcement webhook (§7): `curl -X POST $DISCORD_RELEASES_WEBHOOK -d "{\"content\":\"...\"}"` with version, download URL, changelog summary
-  9. Print: `"Release v{version} ({channel}) published: https://github.com/rizonesoft/impossible-os/releases/tag/v{version}"`
-- [ ] **`.github/workflows/release.yml`**: triggered on `push` to tags matching `v*`; steps: checkout, `bash scripts/build.sh clean`, `bash scripts/sign-release.sh`, `bash scripts/create-release.sh ${{ github.ref_name }} ${{ inputs.channel }}`; requires secrets `GH_RELEASE_TOKEN`, `CODESIGN_PRIV_KEY`, `CLOUDFLARE_R2_*`, `DISCORD_RELEASES_WEBHOOK`
+  9. Print: `"Release v{version} ({channel}) published: https://github.com/farfadet46/farfaos-64/releases/tag/v{version}"`
+- [ ] **`.github/workflows/farfa-release.yml`**: triggered on `push` to tags matching `v*`; steps: checkout, `bash scripts/build.sh clean`, `bash scripts/sign-release.sh`, `bash scripts/create-release.sh ${{ github.ref_name }} ${{ inputs.channel }}`; requires secrets `GH_RELEASE_TOKEN`, `CODESIGN_PRIV_KEY`, `CLOUDFLARE_R2_*`, `DISCORD_RELEASES_WEBHOOK`
 - [ ] **SDK version synchronization**: `create-release.sh` reads `HKLM\SYSTEM\SDK\InstalledVersion` equivalent from `ImpossibleSDK/VERSION` file; asserts it matches OS version before proceeding
 
 ---
@@ -103,7 +103,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
   ```markdown
   # Changelog
 
-  All notable changes to Impossible OS are documented here.
+  All notable changes to FarfaOS 64 are documented here.
   Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
   ## [Unreleased]
@@ -119,8 +119,8 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
   ### Removed
   - Legacy `SYS_DEBUG_OLD` syscall stub (#110)
 
-  [1.0.22100]: https://github.com/rizonesoft/impossible-os/compare/v1.0.21000...v1.0.22100
-  [Unreleased]: https://github.com/rizonesoft/impossible-os/compare/v1.0.22100...HEAD
+  [1.0.22100]: https://github.com/farfadet46/farfaos-64/compare/v1.0.21000...v1.0.22100
+  [Unreleased]: https://github.com/farfadet46/farfaos-64/compare/v1.0.22100...HEAD
   ```
 - [ ] **PR requirement**: every PR must add an entry to `## [Unreleased]`; PR template (§4) checklist includes `[ ] CHANGELOG.md updated`; CI linter checks that `## [Unreleased]` section is non-empty on PRs that add/change code
 - [ ] **`scripts/gen-changelog.sh <old-tag> <new-tag>`** (specced in `D10T03 §5`; used here): `gh pr list --state merged --base main --search "merged:{old-date}..{new-date}" --json title,number,url` → group by PR label (`kernel`/`boot`/`desktop`/`drivers`/etc.) → output draft `docs/changelog/{version}.md`; maintainer reviews + promotes to `CHANGELOG.md`
@@ -155,7 +155,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 - [ ] **`.github/ISSUE_TEMPLATE/bug_report.yml`** (structured form):
   ```yaml
   name: Bug Report
-  description: Report a defect in Impossible OS
+  description: Report a defect in FarfaOS 64
   labels: ["bug", "triage"]
   body:
     - type: input
@@ -213,7 +213,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 
 - [ ] **README structure**:
   ````markdown
-  # Impossible OS
+  # FarfaOS 64
 
   > A production-quality 64-bit OS built from scratch.
   > Custom UEFI bootloader, kernel, and compositing desktop -- no Linux, no Windows.
@@ -225,7 +225,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
   ## Quick Start
 
   ```bash
-  git clone https://github.com/rizonesoft/impossible-os
+  git clone https://github.com/farfadet46/farfaos-64
   bash scripts/setup.sh        # install dependencies (Ubuntu/WSL2)
   bash scripts/build.sh run    # build + launch in QEMU
   ```
@@ -253,10 +253,10 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 
   ## License
 
-  GPL-3.0 -- Copyright © 2026 [Rizonetech (Pty) Ltd](https://rizonetech.com)
+  GPL-3.0 -- Copyright © 2026 [FarfaOS (Pty) Ltd](https://farfadet46.com)
   ````
 - [ ] **Desktop screenshot**: capture QEMU framebuffer at `1280×720` showing desktop with taskbar, wallpaper, and at least one open window; save as `docs/screenshots/desktop-v{version}.png`; script `scripts/take-screenshot.sh` (QEMU `-screenshot` option on a specific frame or `sendkey` sequence to open a window)
-- [ ] **CI status badge**: `[![CI](https://github.com/rizonesoft/impossible-os/actions/workflows/build.yml/badge.svg)](...)` -- auto-shows green/red from GHA
+- [ ] **CI status badge**: `[![CI](https://github.com/farfadet46/farfaos-64/actions/workflows/farfa-ci.yml/badge.svg)](...)` -- auto-shows green/red from GHA
 - [ ] **Tooling-command sync**: README quick start and test guidance must reuse the canonical commands from `D00 T01 §1-§7`; no stale `make test`, `run-tests.sh`, or obsolete ISO-only launcher wording
 - [ ] **Auto-update download table**: `scripts/update-readme-links.sh` -- reads `build/release-{version}.json`; replaces `{latest}` placeholders in README with current version + URLs; called by `create-release.sh` (§1)
 - [ ] **README status sync**: feature status table in README stays current; `scripts/sync-readme-status.sh` generates README table from source to avoid drift
@@ -265,7 +265,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 
 ## 6. Project Website
 
-**Source:** `docs/website/` directory; deployed to `gh-pages` branch → `impossible-os.dev`
+**Source:** `docs/website/` directory; deployed to `gh-pages` branch → `farfaos-64.dev`
 
 - [ ] **Static site structure** (`docs/website/`):
   ```
@@ -278,11 +278,11 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
   ├── css/style.css        ← Clean minimal design, dark-mode support
   └── js/main.js           ← Fetch latest version from update API for CTA button
   ```
-- [ ] **Home page content**: hero section ("A production-quality OS. Built from scratch."), animated terminal showing `bash scripts/build.sh run`, feature grid (6 highlight cards: UEFI bootloader, 64-bit kernel, compositing desktop, networking, Win32 API, native installer), latest release screenshot, download CTA button (dynamically fetches latest version from `https://impossible-os.dev/api/version?channel=stable` and shows version + download link), footer with GitHub + Discord links
+- [ ] **Home page content**: hero section ("A production-quality OS. Built from scratch."), animated terminal showing `bash scripts/build.sh run`, feature grid (6 highlight cards: UEFI bootloader, 64-bit kernel, compositing desktop, networking, Win32 API, native installer), latest release screenshot, download CTA button (dynamically fetches latest version from `https://farfaos-64.dev/api/version?channel=stable` and shows version + download link), footer with GitHub + Discord links
 - [ ] **Docs page**: links to `docs/guides/` (getting started, enterprise deployment, API reference, porting guide)
 - [ ] **Changelog page**: fetches `CHANGELOG.md` from GitHub raw URL and renders Markdown via `marked.js`
-- [ ] **Blog**: Markdown posts in `docs/website/blog/`; rendered via `marked.js`; first post: "Announcing Impossible OS v1.0" release post written by maintainer
-- [ ] **GitHub Actions deploy workflow** (`.github/workflows/website.yml`): trigger on push to `main` and on tag `v*`; copy `docs/website/` to `gh-pages` branch via `peaceiris/actions-gh-pages`; custom domain `impossible-os.dev` via `CNAME` file; Cloudflare DNS proxies the domain
+- [ ] **Blog**: Markdown posts in `docs/website/blog/`; rendered via `marked.js`; first post: "Announcing FarfaOS 64 v1.0" release post written by maintainer
+- [ ] **GitHub Actions deploy workflow** (`.github/workflows/website.yml`): trigger on push to `main` and on tag `v*`; copy `docs/website/` to `gh-pages` branch via `peaceiris/actions-gh-pages`; custom domain `farfaos-64.dev` via `CNAME` file; Cloudflare DNS proxies the domain
 
 ---
 
@@ -293,7 +293,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 - [ ] **GitHub Discussions**: enable in repo settings; configure categories:
   - `Q&A` -- how-to questions; maintainers answer; resolved threads auto-lock after 30 days
   - `Ideas` -- feature proposals; labelled `good-idea` by maintainer if accepted → converts to issue
-  - `Show and Tell` -- screenshots, videos, apps built for Impossible OS
+  - `Show and Tell` -- screenshots, videos, apps built for FarfaOS 64
   - `General` -- anything else; contribution discussions
 - [ ] **Discord server**:
   - Channels: `#announcements` (read-only), `#releases` (webhook-only), `#general`, `#kernel-dev`, `#userland`, `#hardware`, `#help`, `#good-first-issues` (bot auto-posts new `good-first-issue` GitHub issues)
@@ -301,12 +301,12 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
   - Roles: `@Contributor` (anyone with merged PR), `@Maintainer`, `@Community`
 - [ ] **Discord release webhook**: `DISCORD_RELEASES_WEBHOOK` secret; `create-release.sh §1` POSTs on each release:
   ```
-  🚀 **Impossible OS v{version}** is out!
+  🚀 **FarfaOS 64 v{version}** is out!
   {type} release -- {N} new changes
-  Download: https://github.com/rizonesoft/impossible-os/releases/tag/v{version}
-  Changelog: https://impossible-os.dev/changelog#{version}
+  Download: https://github.com/farfadet46/farfaos-64/releases/tag/v{version}
+  Changelog: https://farfaos-64.dev/changelog#{version}
   ```
-- [ ] **`CODE_OF_CONDUCT.md`** (enhance existing): adopt Contributor Covenant 2.1 verbatim; add project-specific contact: `conduct@impossible-os.dev` (GitHub-forwarded email alias); link from `CONTRIBUTING.md` and all issue templates
+- [ ] **`CODE_OF_CONDUCT.md`** (enhance existing): adopt Contributor Covenant 2.1 verbatim; add project-specific contact: `conduct@farfaos-64.dev` (GitHub-forwarded email alias); link from `CONTRIBUTING.md` and all issue templates
 - [ ] **`#good-first-issues` bot**: GitHub Action (`.github/workflows/discord-notify.yml`): on `issues` event with label `good-first-issue` added → POST to `#good-first-issues` Discord channel webhook with issue title + URL
 
 ---
@@ -340,7 +340,7 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 ## OS Comparison
 
 
-| ⭐  | Feature                                                             | 🪟 Win11                                          | 🐧 Linux                                                    | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                                                             | 🪟 Win11                                          | 🐧 Linux                                                    | 🚀 FarfaOS 64                                                      |
 | --- | ------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Automated release workflow                                          | ✅ Internal pipeline; not public                  | ✅ `make release` + distro infra;                           | ⬜ §1 -- `create-release.sh`; GHA on `v*` tag                         |
 | 💎  | Keep-a-Changelog + changelog lint in CI                             | ✅ Windows Blog; no structured changelog          | ✅ kernel.org `CHANGES`; distro changelogs                  | ⬜ §2 -- `CHANGELOG.md` Keep-a-Changelog; lint-changelog.py in CI     |
@@ -351,19 +351,19 @@ Visiting `https://github.com/rizonesoft/impossible-os` shows a polished README w
 | 💎  | Discord + GitHub Discussions community                              | ✅ Windows Insider Hub; not Discord               | ✅ Kernel mailing list; many distros                        | ⬜ §7 -- Discussions categories; Discord server +                     |
 | ⭐  | Public roadmap with auto-sync from TODO system to GitHub Milestones | ✅ Windows Roadmap on Learn.microsoft.com; no     | ✅ kernel.org merge window schedule; no                     | ⬜ §8 -- `docs/roadmap.md`; `sync-milestones.sh`; compat progress bar |
 
-Impossible OS's `⭐` advantage: the release workflow, changelog, README, and roadmap are all connected -- `create-release.sh` updates the README download table, posts to Discord, and the public roadmap shows live Win32 compat progress as a percentage bar sourced directly from CI. A new contributor can go from `git clone` to a running OS in 3 commands, and the `#good-first-issues` Discord bot means help-wanted items surface immediately to community members without polling GitHub.
+FarfaOS 64's `⭐` advantage: the release workflow, changelog, README, and roadmap are all connected -- `create-release.sh` updates the README download table, posts to Discord, and the public roadmap shows live Win32 compat progress as a percentage bar sourced directly from CI. A new contributor can go from `git clone` to a running OS in 3 commands, and the `#good-first-issues` Discord bot means help-wanted items surface immediately to community members without polling GitHub.
 
 ---
 
 ## Verification
 
-- [ ] **Release workflow**: `scripts/create-release.sh 1.0.22100 stable` (dry run with `GH_RELEASE_TOKEN` set to test PAT): annotated tag created, draft GH Release created with correct title, all artifact upload calls made, Discord webhook fires, release published; verify at `https://github.com/rizonesoft/impossible-os/releases`
+- [ ] **Release workflow**: `scripts/create-release.sh 1.0.22100 stable` (dry run with `GH_RELEASE_TOKEN` set to test PAT): annotated tag created, draft GH Release created with correct title, all artifact upload calls made, Discord webhook fires, release published; verify at `https://github.com/farfadet46/farfaos-64/releases`
 - [ ] **Changelog lint**: PR with code change + empty `## [Unreleased]` → CI fails with `CHANGELOG.md: [Unreleased] section is empty`; PR with entry in `[Unreleased]` → lint passes
 - [ ] **CONTRIBUTING.md**: fresh Ubuntu/WSL2 environment, follow `CONTRIBUTING.md` setup steps exactly → OS builds and runs in QEMU without additional intervention
 - [ ] **Issue templates**: open new issue on GitHub → two template options appear; fill bug report form → all fields validate; submit → issue created with `bug` + `triage` labels
 - [ ] **PR template**: open a PR → checklist appears with all 7 items unchecked; confirm no merge without at least CI checks passing
 - [ ] **README**: `README.md` renders on GitHub with screenshot visible, quick-start code blocks correct, download table populated; CI badge shows green; Discord invite link valid
-- [ ] **Website**: push to `main` → GHA deploys `docs/website/` to `gh-pages`; `https://impossible-os.dev` loads home page; download CTA button shows correct latest version; `https://impossible-os.dev/changelog` renders `CHANGELOG.md`
+- [ ] **Website**: push to `main` → GHA deploys `docs/website/` to `gh-pages`; `https://farfaos-64.dev` loads home page; download CTA button shows correct latest version; `https://farfaos-64.dev/changelog` renders `CHANGELOG.md`
 - [ ] **Discord announcement**: `create-release.sh` fires webhook → message appears in `#releases` within 5 s; message contains version, type, and correct download URL
 - [ ] **Milestones sync**: `scripts/sync-milestones.sh` (dry run) prints 5+ milestones with correct descriptions; `--apply` creates them on GitHub; re-run → idempotent (no duplicates)
 - [ ] **sync-issues dry run**: `scripts/sync-issues.sh` (default dry-run) prints P0/P1 items found in TODO files; `--apply` creates at most 10 issues; re-run with `--apply` → no duplicates created

@@ -77,7 +77,7 @@ title: "TODO-29 -- Kernel Debugger (KD Protocol)"
 | 💎  |  15   | KD transport roadmap + idle/BSOD coexistence            | §3, §5, T26 §2, T28 §1      |  [ ]   |
 
 > 💎 = parity work: matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work: Impossible OS is superior or first.
+> ⭐ = exclusive work: FarfaOS 64 is superior or first.
 
 ---
 
@@ -459,7 +459,7 @@ title: "TODO-29 -- Kernel Debugger (KD Protocol)"
     windbg -k com:pipe,resets=0,reconnect,port=\\.\pipe\kd
     windbg -k com:port=com1,baud=115200   (real hardware via USB-to-serial)
 
-  KD boot flag for Impossible OS:
+  KD boot flag for FarfaOS 64:
     Add 'kddebug=serial' to boot parameters in UEFI boot entry, or:
     Registry: HKLM\SYSTEM\KernelDebugger\Enabled = 1
               HKLM\SYSTEM\KernelDebugger\Port    = "COM1"
@@ -495,8 +495,8 @@ Register user-mode debug API entry points in the SSDT so debuggers can attach/de
 > [!WARNING]
 > `kd_freeze_aps()` must not resurrect deprecated broadcast Init Level De-Assert IPI sequences; follow `CLAUDE.md` AP bring-up guidance and use only supported per-CPU freeze vectors plus LAPIC rules already used for SMP stop-machine class work.
 
-- [ ] In `docs/guides/windbg-kd-setup.md` (first commit of that file), document milestone order: (1) COM1/COM2 serial + IRQ path per §1-§2, (2) QEMU `-serial pipe` / TCP-pty bridge examples from §13, (3) defer Win11-style KDNET (`windbg -k net:port=...,key=...`, host `kdnet.exe` flow) until a verified-NIC allowlist story exists for Impossible OS (-> XREF Microsoft Learn "Set up KDNET network kernel debugging automatically")
-- [ ] Extend the same guide with a short "Linux operator cross-walk" covering `kgdboc`, `kgdbwait`, SysRq-G, and kdb versus kgdb so developers know Impossible OS matches WinDbg wire format, not GDB remote (-> XREF Linux kernel.org kgdb documentation v6.12)
+- [ ] In `docs/guides/windbg-kd-setup.md` (first commit of that file), document milestone order: (1) COM1/COM2 serial + IRQ path per §1-§2, (2) QEMU `-serial pipe` / TCP-pty bridge examples from §13, (3) defer Win11-style KDNET (`windbg -k net:port=...,key=...`, host `kdnet.exe` flow) until a verified-NIC allowlist story exists for FarfaOS 64 (-> XREF Microsoft Learn "Set up KDNET network kernel debugging automatically")
+- [ ] Extend the same guide with a short "Linux operator cross-walk" covering `kgdboc`, `kgdbwait`, SysRq-G, and kdb versus kgdb so developers know FarfaOS 64 matches WinDbg wire format, not GDB remote (-> XREF Linux kernel.org kgdb documentation v6.12)
 - [ ] Mirror `TODO-26-power-management.md §16`: while `kd_breakin_requested` is set, the idle governor must not select a C-state deeper than C1 (-> XREF `TODO-26-power-management.md` §16)
   - It should also invoke `kd_poll()` before descending, so breakin bytes are not held behind a deep-state exit latency.
   - RETARGETED 2026-09-03 from TODO-26 §2, which no longer describes what this item asked for. §2 was redesigned from S1 idle to a C1 primitive that ALWAYS halts: `pm_deep_idle_allowed()` reports readiness and never gates the halt, because refusing there spins a parked AP forever. Suppressing C1 would therefore be both impossible through that API and wrong -- a plain `HLT` wakes on the COM IRQ anyway, so breakin bytes are not delayed behind it.
@@ -512,7 +512,7 @@ Register user-mode debug API entry points in the SSDT so debuggers can attach/de
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11   | 🐧 Linux        | 🚀 Impossible OS  |
+| ⭐  | Feature                  | 🪟 Win11   | 🐧 Linux        | 🚀 FarfaOS 64  |
 | --- | ------------------------ | ---------- | --------------- | ----------------- |
 | 💎  | KD serial stub           | ✅ kdcom   | ✅ KGDB serial  | ⬜ §1-§5          |
 | 💎  | WinDbg wire format       | ✅ Native  | ❌ GDB only     | ⬜ §3-§4          |

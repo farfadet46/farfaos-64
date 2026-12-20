@@ -3,7 +3,7 @@
 
 ## What is it?
 
-APFS is the filesystem of every Mac since macOS 10.13, and HFS+ (Mac OS Extended) is its predecessor, still common on older external drives and Time Machine disks. Impossible OS recognises both partition types by name but cannot read either. This roadmap adds read-only drivers for both in twelve sections, none of them started. Writing is out of scope on purpose: APFS's object-map updates are only partly reverse-engineered, and the use case is copying files off a Mac-formatted drive.
+APFS is the filesystem of every Mac since macOS 10.13, and HFS+ (Mac OS Extended) is its predecessor, still common on older external drives and Time Machine disks. FarfaOS 64 recognises both partition types by name but cannot read either. This roadmap adds read-only drivers for both in twelve sections, none of them started. Writing is out of scope on purpose: APFS's object-map updates are only partly reverse-engineered, and the use case is copying files off a Mac-formatted drive.
 
 ## How does it work?
 
@@ -58,7 +58,7 @@ Everything in the roadmap:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 reads neither APFS nor HFS+ without third-party software such as Paragon's drivers. Linux has an in-kernel `hfsplus` driver (read-only for journaled volumes by default) but no upstream APFS driver; `apfs-fuse` reads APFS in user space. Impossible OS plans native in-kernel read-only drivers for both.
+Windows 11 reads neither APFS nor HFS+ without third-party software such as Paragon's drivers. Linux has an in-kernel `hfsplus` driver (read-only for journaled volumes by default) but no upstream APFS driver; `apfs-fuse` reads APFS in user space. FarfaOS 64 plans native in-kernel read-only drivers for both.
 
 ## See also
 

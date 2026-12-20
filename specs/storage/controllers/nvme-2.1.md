@@ -28,7 +28,7 @@ submission and completion managed through paired circular queues residing in pin
 | Multi-core optimization      | None (single queue, requires locking) | Per-core queue pairs (lock-free)           |
 
 > [!IMPORTANT]
-> Impossible OS already has a working AHCI driver. The NVMe driver is a new addition that will
+> FarfaOS 64 already has a working AHCI driver. The NVMe driver is a new addition that will
 > coexist with AHCI via the existing `blkdev` abstraction layer. Both drivers implement the same
 > `block_device_t` interface, allowing the VFS to use either transparently.
 
@@ -45,7 +45,7 @@ submission and completion managed through paired circular queues residing in pin
 | 2.1     | August 2024     | Live PCIe migration, host-directed data placement, Key Per I/O, NVMe-oF boot  |
 
 > [!NOTE]
-> For Impossible OS, the initial implementation targets NVMe 1.0 core functionality (admin commands,
+> For FarfaOS 64, the initial implementation targets NVMe 1.0 core functionality (admin commands,
 > I/O read/write, PRP-based data transfer, MSI-X interrupts). Features from later versions
 > (Sanitize, ZNS, HMB) are optional enhancements tracked in the implementation priorities table.
 
@@ -661,7 +661,7 @@ level full-disk encryption. Key features relevant to OS implementation:
 > [!NOTE]
 > TCG Opal support requires implementing the TCG Storage Security Subsystem Class (SSC)
 > protocol, which communicates via NVMe Security Send (opcode `0x81`) and Security Receive
-> (opcode `0x82`) admin commands. This is a P3 feature for Impossible OS.
+> (opcode `0x82`) admin commands. This is a P3 feature for FarfaOS 64.
 
 ---
 
@@ -733,13 +733,13 @@ qemu-system-x86_64 \
     -d guest_errors
 ```
 
-### Full Impossible OS Test Command
+### Full FarfaOS 64 Test Command
 
 ```bash
 # Create a 512 MiB NVMe test disk
 qemu-img create -f raw nvme-test.img 512M
 
-# Boot Impossible OS with both AHCI (system disk) and NVMe (test disk)
+# Boot FarfaOS 64 with both AHCI (system disk) and NVMe (test disk)
 qemu-system-x86_64 \
     -machine q35 \
     -cpu qemu64 \
@@ -759,7 +759,7 @@ qemu-system-x86_64 \
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Feature                                    | NVMe Version | Notes                                         |
 | -------- | ------------------------------------------ | ------------ | --------------------------------------------- |

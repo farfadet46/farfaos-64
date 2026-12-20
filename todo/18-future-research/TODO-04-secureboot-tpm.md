@@ -153,11 +153,11 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
 - [ ] **Key generation** (host-side, run once per deployment; keys stored securely):
   ```bash
   # Generate 4096-bit RSA PK
-  openssl req -newkey rsa:4096 -nodes -keyout PK.key -new -x509 -sha256 -days 3650 -subj "/CN=Impossible OS Platform Key/" -out PK.crt
+  openssl req -newkey rsa:4096 -nodes -keyout PK.key -new -x509 -sha256 -days 3650 -subj "/CN=FarfaOS 64 Platform Key/" -out PK.crt
   # Generate KEK
-  openssl req -newkey rsa:4096 -nodes -keyout KEK.key -new -x509 -sha256 -days 3650 -subj "/CN=Impossible OS KEK/" -out KEK.crt
+  openssl req -newkey rsa:4096 -nodes -keyout KEK.key -new -x509 -sha256 -days 3650 -subj "/CN=FarfaOS 64 KEK/" -out KEK.crt
   # Generate db signing key
-  openssl req -newkey rsa:4096 -nodes -keyout db.key -new -x509 -sha256 -days 3650 -subj "/CN=Impossible OS Signing Key/" -out db.crt
+  openssl req -newkey rsa:4096 -nodes -keyout db.key -new -x509 -sha256 -days 3650 -subj "/CN=FarfaOS 64 Signing Key/" -out db.crt
   # Sign BOOTX64.EFI with db key
   sbsign --key db.key --cert db.crt --output BOOTX64.EFI.signed BOOTX64.EFI
   ```
@@ -173,7 +173,7 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
   - If verification fails and `HKLM\SYSTEM\SecureBoot\Enforce = 1`: `Print(L"[SECURITY] Kernel signature invalid"); return EFI_ABORTED`
   - If `Enforce = 0`: log warning but continue (development mode)
   - Store result in `boot_info.secure_boot_enforced` and `boot_info.kernel_sig_valid`
-- [ ] **Long-term: shim-review submission** (stretch): submit shim binary to Microsoft shim-review process; enables Impossible OS to boot on retail hardware with Secure Boot on without user enrolling keys -- reference `TODO-01` shim cross-link
+- [ ] **Long-term: shim-review submission** (stretch): submit shim binary to Microsoft shim-review process; enables FarfaOS 64 to boot on retail hardware with Secure Boot on without user enrolling keys -- reference `TODO-01` shim cross-link
 
 ---
 
@@ -181,7 +181,7 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
 
 **Design:** [`shell.md#settings-and-control-panel-frame`](../../docs/design/shell.md#settings-and-control-panel-frame), [`controls.md#cards-and-settings-rows`](../../docs/design/controls.md#cards-and-settings-rows)
 
-> Novel: full disk encryption sealed to TPM PCR policy. No prior Impossible OS FDE.
+> Novel: full disk encryption sealed to TPM PCR policy. No prior FarfaOS 64 FDE.
 > Security-critical: volume key exposure = data loss. AES-256-XTS is the NIST-standard
 > mode for disk encryption (IEEE P1619).
 
@@ -231,7 +231,7 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
   - Porting assessment: `libtpms` uses `openssl` and `stdlib` -- needs shims; alternative: use `swtpm` as a co-process (host-side) forwarding commands via socket, same as QEMU's `chardev socket` approach
   - Recommended for research phase: **co-process model** (vTPM requests forwarded from VMM to host `swtpm` via Unix socket) -- avoids porting `libtpms` into the kernel
 - [ ] **vTPM isolation**: each VM's `vtpm_t` has independent PCR state; a compromised guest cannot read another guest's sealed material; PCR values persist across VM save/restore via §4 snapshot mechanism (→ XREF `TODO-02 §3`)
-- [ ] **Use case**: guest Impossible OS instance runs FDE (§4 here); seals its volume key to guest TPM PCRs; live migration (§5 of `TODO-02`) migrates both guest RAM + `vtpm_t` PCR state → FDE unlocks on destination host without user intervention
+- [ ] **Use case**: guest FarfaOS 64 instance runs FDE (§4 here); seals its volume key to guest TPM PCRs; live migration (§5 of `TODO-02`) migrates both guest RAM + `vtpm_t` PCR state → FDE unlocks on destination host without user intervention
 
 ---
 
@@ -266,7 +266,7 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
 ## OS Comparison
 
 
-| ⭐  | Feature                                   | 🪟 Win11                                    | 🐧 Linux                                        | 🚀 Impossible OS                                                              |
+| ⭐  | Feature                                   | 🪟 Win11                                    | 🐧 Linux                                        | 🚀 FarfaOS 64                                                              |
 | --- | ----------------------------------------- | ------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | UEFI Secure Boot chain of trust           | ✅ Required for Win11; PK/KEK/db +          | ✅ shim + MOK (distro-signed); grub2            | ⬜ §3 -- PK/KEK/db hierarchy; `sbsign`; `TODO-01` shim                        |
 | 💎  | TPM 2.0 measured boot                     | ✅ Bitlocker PCR policy; Windows VSB        | ✅ IMA (Integrity Measurement Architecture) PCR | ⬜ §2 -- PCR 8–10 extended by bootloader                                      |
@@ -275,7 +275,7 @@ A `docs/architecture/secure-boot-tpm-plan.md` document defining the full securit
 | ⭐  | Hardware entropy from TPM fed into CSPRNG | ✅ Windows uses TPM RNG in                  | ✅ Linux: `hwrng` → `/dev/random`; `tpm_core`   | ⬜ §1 -- `tpm2_get_random()` → `csprng_add_entropy()` every 30                |
 | 💎  | vTPM per VM guest                         | ✅ Hyper-V vTPM (1.2 + 2.0                  | ✅ QEMU `swtpm` + `libtpms` per-VM              | ⬜ §5 -- `vtpm_t` per ImpossibleHV VM; co-process                             |
 
-Impossible OS's `⭐` advantage: the `tpm2_get_random()` → CSPRNG entropy feed runs on a background task every 30 minutes -- not just at boot -- so entropy quality improves throughout uptime even on systems where RDRAND is unavailable or distrusted. The `bitlocker.cpl` FDE UI deliberately mirrors BitLocker's UX (Enable, Suspend, Backup recovery key) so enterprise administrators already trained on Windows can manage Impossible OS encryption with zero retraining.
+FarfaOS 64's `⭐` advantage: the `tpm2_get_random()` → CSPRNG entropy feed runs on a background task every 30 minutes -- not just at boot -- so entropy quality improves throughout uptime even on systems where RDRAND is unavailable or distrusted. The `bitlocker.cpl` FDE UI deliberately mirrors BitLocker's UX (Enable, Suspend, Backup recovery key) so enterprise administrators already trained on Windows can manage FarfaOS 64 encryption with zero retraining.
 
 ---
 

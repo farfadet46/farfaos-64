@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This is the boot-critical driver that lets Impossible OS use an NVMe SSD as a block device, which matters because most laptops built since 2018 have NVMe as their only storage. It discovers NVMe controllers on PCI, brings up one Admin Queue and one I/O queue pair per controller, and registers each usable namespace with the block-device layer so partitions can be scanned and a filesystem mounted.
+This is the boot-critical driver that lets FarfaOS 64 use an NVMe SSD as a block device, which matters because most laptops built since 2018 have NVMe as their only storage. It discovers NVMe controllers on PCI, brings up one Admin Queue and one I/O queue pair per controller, and registers each usable namespace with the block-device layer so partitions can be scanned and a filesystem mounted.
 
 The driver is built into the kernel image today, rather than loaded as a separate boot-start driver the way Windows loads `stornvme.sys`; that split waits on the kernel module loader.
 
@@ -60,7 +60,7 @@ Everything below is owned by one backlog section, [Advanced NVMe parity backlog]
 
 ## How does it compare with Windows 11 and Linux?
 
-Discovery, boot-time mount, write-cache durability through Flush and the clean-shutdown handshake are at parity with `stornvme.sys` and Linux `nvme.ko`. The clearest gap is the I/O path: Windows and Linux drive NVMe with many hardware queues and MSI-X interrupts, while Impossible OS uses one polled queue pair per controller. One small edge is that the drive's Identify model and serial appear in the boot log itself. SMART health, wear and thermal state are not shown at boot here, and are tracked in the backlog above rather than claimed.
+Discovery, boot-time mount, write-cache durability through Flush and the clean-shutdown handshake are at parity with `stornvme.sys` and Linux `nvme.ko`. The clearest gap is the I/O path: Windows and Linux drive NVMe with many hardware queues and MSI-X interrupts, while FarfaOS 64 uses one polled queue pair per controller. One small edge is that the drive's Identify model and serial appear in the boot log itself. SMART health, wear and thermal state are not shown at boot here, and are tracked in the backlog above rather than claimed.
 
 ## See also
 

@@ -3,7 +3,7 @@
 
 > Owner: [Release Checklist and Documentation](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#10-release-checklist-and-documentation). Manifest schema: [boot-artifact-manifest.md](boot-artifact-manifest.md). CI matrix: [scripts/ci/boot-matrix.sh](../../scripts/ci/boot-matrix.sh).
 
-This is the **operator handbook** for every Impossible OS release artifact: how to build it, what to expect on disk, how to verify it offline, how to write it to physical media, and where to look when boot fails. Each artifact format has its own subsection with a copy-pasteable recipe; the verification flows at the end work for all formats.
+This is the **operator handbook** for every FarfaOS 64 release artifact: how to build it, what to expect on disk, how to verify it offline, how to write it to physical media, and where to look when boot fails. Each artifact format has its own subsection with a copy-pasteable recipe; the verification flows at the end work for all formats.
 
 ## Quick reference
 
@@ -184,7 +184,7 @@ The boot matrix configurations map 1:1 to release-checklist artifact-format cove
 
 **`losetup` fails on the USB-loop matrix config**: needs root (`sudo bash scripts/ci/boot-matrix.sh`). Without root the matrix SKIPs the leg cleanly; this is not a regression.
 
-**Boot reaches `Boot complete in` but never shows `C:\>`**: IXFS partition not staged or not reachable. Check `build-image.sh` ran with `mkfs-ixfs --populate sysroot` and the IXFS partition's first sector contains the IXFS magic (uint32 LE 0x49584653 at offset 0). The offline inspector reports this directly: `fs=ixfs label='Impossible OS'` for a healthy partition.
+**Boot reaches `Boot complete in` but never shows `C:\>`**: IXFS partition not staged or not reachable. Check `build-image.sh` ran with `mkfs-ixfs --populate sysroot` and the IXFS partition's first sector contains the IXFS magic (uint32 LE 0x49584653 at offset 0). The offline inspector reports this directly: `fs=ixfs label='FarfaOS 64'` for a healthy partition.
 
 **Hyper-V WHPX boot hang on Windows host**: the matrix's WHPX leg is currently an always-SKIP placeholder; manual WHPX validation goes through `qemu-system-x86_64 -accel whpx ...` directly. CLAUDE.md "Bare Metal Gotchas" lists the WHPX-specific quirks (PAT/MSR resets on CR3 reload, MSR read traps, INIT-de-assert IPI hang) that may need workarounds in your QEMU command line.
 

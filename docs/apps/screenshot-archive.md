@@ -67,7 +67,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has the Snipping Tool (Win+Shift+S, delays, annotation) and PrtSc to the clipboard, and File Explorer opens and creates ZIP files natively. On Linux, GNOME Screenshot, Spectacle or Flameshot capture and annotate, and Ark or File Roller handle archives, including `.tar.gz`. The Impossible OS plan follows the Windows shape: hotkeys, a snipping window with annotation, and ZIP handling built into the shell. It does not exist yet.
+Windows 11 has the Snipping Tool (Win+Shift+S, delays, annotation) and PrtSc to the clipboard, and File Explorer opens and creates ZIP files natively. On Linux, GNOME Screenshot, Spectacle or Flameshot capture and annotate, and Ark or File Roller handle archives, including `.tar.gz`. The FarfaOS 64 plan follows the Windows shape: hotkeys, a snipping window with annotation, and ZIP handling built into the shell. It does not exist yet.
 
 ## See also
 

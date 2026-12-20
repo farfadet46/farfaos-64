@@ -2235,10 +2235,14 @@ def check_donate_links(facts: dict, errors: list[str]) -> None:
     """Every PayPal donate link in the tree must be project.json's `donate_url`:
     templates use {{donate_url}}, and a hand-typed link (README, docs) that
     names another button fails here, so an old donation link cannot survive."""
-    want = donate_buttons(facts.get("donate_url", ""))
-    if len(want) != 1:
+    raw_donate = facts.get("donate_url", "")
+    if not raw_donate:
+        want = []  # FarfaOS 64: no donate button; any PayPal link in the tree is drift
+    elif len(donate_buttons(raw_donate)) != 1:
         errors.append("project.json: donate_url is missing or is not a PayPal donate link")
         return
+    else:
+        want = donate_buttons(raw_donate)
     where = ["--cached"] if SOURCE == "index" else ([SOURCE] if SOURCE != "worktree" else [])
     proc = subprocess.run(["git", "grep", "-nIiF", *where, "-e", "paypal.com/donate", "--", ":!src/libs"],
                           cwd=REPO, capture_output=True, text=True, timeout=GIT_TIMEOUT)
@@ -2250,7 +2254,9 @@ def check_donate_links(facts: dict, errors: list[str]) -> None:
             line = line.split(":", 1)[1]
         rel, lineno, content = line.split(":", 2)
         for button in donate_buttons(content):
-            if button != want[0]:
+            if not want:
+                errors.append(f"{rel}:{lineno}: PayPal donate link present but project.json donate_url is empty")
+            elif button != want[0]:
                 errors.append(f"{rel}:{lineno}: PayPal donate link uses button {button}, "
                               f"project.json donate_url uses {want[0]}")
 

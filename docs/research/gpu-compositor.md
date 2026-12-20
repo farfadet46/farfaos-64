@@ -53,7 +53,7 @@ The VirtIO-GPU driver itself is also planned as a loadable module in [section 4 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11's Desktop Window Manager composites on the GPU through Direct3D and flips frames without a CPU copy, with WARP as its software rasterizer. Linux compositors such as Mutter and KWin use OpenGL or Vulkan over DRM atomic mode setting and page flips, with Mesa's lavapipe as CPU Vulkan. Impossible OS composites on the CPU today; sections 2, 4 and 5 plan softpipe and lavapipe, a GPU memory and fence interface, and a VirtIO-GPU page-flip path. The planned advantage is that the CPU compositor stays as the fallback, so the GPU path is purely additive.
+Windows 11's Desktop Window Manager composites on the GPU through Direct3D and flips frames without a CPU copy, with WARP as its software rasterizer. Linux compositors such as Mutter and KWin use OpenGL or Vulkan over DRM atomic mode setting and page flips, with Mesa's lavapipe as CPU Vulkan. FarfaOS 64 composites on the CPU today; sections 2, 4 and 5 plan softpipe and lavapipe, a GPU memory and fence interface, and a VirtIO-GPU page-flip path. The planned advantage is that the CPU compositor stays as the fallback, so the GPU path is purely additive.
 
 ## See also
 

@@ -66,7 +66,7 @@ Serial shows what actually turned on: the SMEP and SMAP skip lines, and `[wx]` l
 
 ## How does it compare with Windows 11 and Linux?
 
-Both ship no-execute, SMEP and SMAP, KPTI, Spectre v2 mitigations, CET, heap and stack hardening, guard pages, KASLR and a read-only kernel image; Linux also has stackleak and KFENCE. Impossible OS matches them on the Spectre v2 core, heap cookies and redzones, stack canaries, the read-only image and a checked release build without the flavor-gated test surface, and partly on no-execute (kernel image only) and guard pages (not yet on user-process kernel stacks). SMEP, SMAP, KPTI and KASLR wait on the higher-half kernel move, and CET, kCFI, FORTIFY_SOURCE, stackleak and KFENCE are not built. Windows HVCI and VBS need a hypervisor layer this project does not have.
+Both ship no-execute, SMEP and SMAP, KPTI, Spectre v2 mitigations, CET, heap and stack hardening, guard pages, KASLR and a read-only kernel image; Linux also has stackleak and KFENCE. FarfaOS 64 matches them on the Spectre v2 core, heap cookies and redzones, stack canaries, the read-only image and a checked release build without the flavor-gated test surface, and partly on no-execute (kernel image only) and guard pages (not yet on user-process kernel stacks). SMEP, SMAP, KPTI and KASLR wait on the higher-half kernel move, and CET, kCFI, FORTIFY_SOURCE, stackleak and KFENCE are not built. Windows HVCI and VBS need a hypervisor layer this project does not have.
 
 ## See also
 

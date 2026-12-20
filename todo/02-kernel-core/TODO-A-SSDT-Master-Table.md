@@ -308,7 +308,7 @@ title: "SSDT Master Table"
 | 0x0144 | NtSetThreadExecutionState | §22 | T26 §12 | [ ]  |
 | 0x0145 | NtRequestWakeupLatency    | §22 | T26 §12 | [ ]  |
 
-**0x0150–0x015F: Audit and Tracing (Impossible OS exclusive)**
+**0x0150–0x015F: Audit and Tracing (FarfaOS 64 exclusive)**
 
 | Index  | Function                     | §   | Owner | Done |
 | ------ | ---------------------------- | --- | ----- | ---- |
@@ -622,7 +622,7 @@ title: "SSDT Master Table"
 | 0x039C | NtQueryInformationProcessEx   | §10 | T12           | [ ]  |
 | 0x039D | NtQueryInformationThreadEx    | §7  | T12           | [ ]  |
 
-**0x03C0–0x03DF: Impossible OS Exclusive Extensions**
+**0x03C0–0x03DF: FarfaOS 64 Exclusive Extensions**
 
 | Index  | Function                    | §   | Owner                  | Done |
 | ------ | --------------------------- | --- | ---------------------- | ---- |
@@ -658,7 +658,7 @@ title: "SSDT Master Table"
 | 0x03DD | NtQueryEnvironmentVariable  | §5  | T22 (per-process env)  | [x]  |
 | 0x03DE | NtSetEnvironmentVariable    | §5  | T22 (per-process env)  | [x]  |
 
-> **Total: 477 service entries** across 30 functional ranges -- full Windows 11 parity plus Impossible OS exclusive extensions. Shadow SSDT (Win32k) has a separate index space starting at 0x1000.
+> **Total: 477 service entries** across 30 functional ranges -- full Windows 11 parity plus FarfaOS 64 exclusive extensions. Shadow SSDT (Win32k) has a separate index space starting at 0x1000.
 >
 > **Implementation progress: 214/477 wired** (44.9%) -- **155 complete `[x]`** (32.5%) + **59 partial/stub `[/]`** (12.4%), 263 `[ ]`; recounted from the rows 2026-09-28 after downgrading `NtSaveKey`/`NtSaveKeyEx`/`NtRestoreKey` (their handler returns `STATUS_NOT_SUPPORTED` past the privilege check; body owned by `02-kernel-core/TODO-35` §2). The line had read 146/126/20; `[x]` labels elsewhere are unaudited until the next `/audit-ssdt`. Fully done ranges say so on their own heading (for example ETW 7/7, Time/Timer 5/5); per-range subtotals were dropped here because they had drifted from the rows. Run `/audit-ssdt` to refresh.
 

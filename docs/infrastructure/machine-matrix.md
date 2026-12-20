@@ -82,7 +82,7 @@ All QEMU launchers boot `build/system-disk.img` (GPT: EFI + BlackBox + IXFS) and
 
 ## VirtualBox
 
-Third-party hypervisor validation (GPU / framebuffer, absolute pointer, VBoxSVGA driver). Artifact: `build/system-disk.vdi` (re-derived from `system-disk.img` each run). Requires VirtualBox 7.0+ (AHCI + UEFI). Debugger: no gdb path; use `VBoxManage debugvm ImpossibleOS ...` for the VBox internal debugger.
+Third-party hypervisor validation (GPU / framebuffer, absolute pointer, VBoxSVGA driver). Artifact: `build/system-disk.vdi` (re-derived from `system-disk.img` each run). Requires VirtualBox 7.0+ (AHCI + UEFI). Debugger: no gdb path; use `VBoxManage debugvm FarfaOS 64 ...` for the VBox internal debugger.
 
 ### [`scripts/machines/run-vbox.sh`](../../scripts/machines/run-vbox.sh) -- Linux / WSL2
 

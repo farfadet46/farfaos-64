@@ -52,7 +52,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 drives webcams with `usbvideo.sys` and shares them through the Camera Frame Server, with camera privacy settings per app. Linux uses the `uvcvideo` driver under V4L2, with desktop portals mediating access. Impossible OS plans UVC with privacy enforcement in the driver and a privacy report in diagnostics, and has no camera support today.
+Windows 11 drives webcams with `usbvideo.sys` and shares them through the Camera Frame Server, with camera privacy settings per app. Linux uses the `uvcvideo` driver under V4L2, with desktop portals mediating access. FarfaOS 64 plans UVC with privacy enforcement in the driver and a privacy report in diagnostics, and has no camera support today.
 
 ## See also
 

@@ -54,7 +54,7 @@ To try the live path in QEMU, boot with `-device usb-kbd` and `-device usb-mouse
 
 ## How does it compare with Windows 11 and Linux?
 
-Interrupt endpoint setup, USB keyboard and mouse during boot, and PS/2 plus USB coexistence are at parity with the Windows `usbxhci.sys` and HID class stack and Linux `xhci-hcd` plus `usbhid`. The single `[INPUT] Sources:` summary line goes further than either: Windows shows input sources only in Device Manager and Linux in scattered dmesg lines. Hot-plug is where Impossible OS still trails both.
+Interrupt endpoint setup, USB keyboard and mouse during boot, and PS/2 plus USB coexistence are at parity with the Windows `usbxhci.sys` and HID class stack and Linux `xhci-hcd` plus `usbhid`. The single `[INPUT] Sources:` summary line goes further than either: Windows shows input sources only in Device Manager and Linux in scattered dmesg lines. Hot-plug is where FarfaOS 64 still trails both.
 
 ## See also
 

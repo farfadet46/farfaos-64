@@ -11,7 +11,7 @@ title: "TODO-17 -- Windows 11 Parity Inventory"
 > **Validated:** 2026-11-14 | validate-todo-file clean (structure / IO table / XREF / test wiring)
 > **Gap-audited:** 2026-11-14 | gap-audit + codex-gap-audit; 11 findings filed (§19 capture matrix and fixtures, boot and recovery screens, profile matrix, kept motion recordings)
 
-> **Goal:** "The same thing, in the same place" becomes measurable. A machine-readable inventory in `docs/design/inventory/` lists every visible element of the Windows 11 interface (shell surfaces, Settings pages, File Explorer, common dialogs, Control Panel, system tools, inbox utilities, shortcuts, gestures, metrics and motion) as one record per element: its name, kind, parent, order, control type, position at a fixed capture profile, and its behaviour in our own words. Every interface section in the roadmap then cites inventory ids, every record is owned by exactly one section that builds it, and a coverage report shows how much of the reference Impossible OS implements. The inventory also records where Windows 11 is inconsistent with itself and the one rule Impossible OS ships instead.
+> **Goal:** "The same thing, in the same place" becomes measurable. A machine-readable inventory in `docs/design/inventory/` lists every visible element of the Windows 11 interface (shell surfaces, Settings pages, File Explorer, common dialogs, Control Panel, system tools, inbox utilities, shortcuts, gestures, metrics and motion) as one record per element: its name, kind, parent, order, control type, position at a fixed capture profile, and its behaviour in our own words. Every interface section in the roadmap then cites inventory ids, every record is owned by exactly one section that builds it, and a coverage report shows how much of the reference FarfaOS 64 implements. The inventory also records where Windows 11 is inconsistent with itself and the one rule FarfaOS 64 ships instead.
 
 > [!IMPORTANT]
 > **Current state:** Measured 2026-11-14. No inventory, schema, capture tool or baseline exists. The design spec ([`docs/design/shell.md`](../../docs/design/shell.md), [`controls.md`](../../docs/design/controls.md), [`tokens.json`](../../docs/design/tokens.json)) describes the shell from memory and public measurements, not from a captured reference. The operator's host is Windows 11 Pro 26H2, build 26300.9818 (an Insider build), with Python 3.14 at `C:\Python314\python.exe`, reachable from WSL through interop. No reference virtual machine exists yet; its installation image is at `R:\11\win11.iso`. The sister project at `D:\Office` already runs this method for Microsoft 365 (schema, capture tool, baseline, coverage and ownership check); its design is the model, its code is not copied.
@@ -22,7 +22,7 @@ title: "TODO-17 -- Windows 11 Parity Inventory"
 > [!IMPORTANT]
 > **Capture once (owner direction, 2026-11-14).** The capture campaign of §8 to §14 takes 100 percent of the reference in one pass: every record, every baseline row, and the screenshot of every surface in every state and profile. Every later comparison (§16, §17, §18) reads those stored captures and never starts the VM. The VM is started again only to capture something the campaign missed, recorded as a capture gap, never to compare an implementation against something already captured. The VM, its checkpoint and the capture tools (§2, §3) are kept after the campaign for that purpose and are never cleaned up.
 
-> **Owner direction, 2026-11-14:** the inventory runs first in the plan and is wanted fast, so capture work is grouped: each of §8 to §14 covers one group of surfaces and is reviewed and pushed once. The Impossible OS interface is modelled 1:1 on Windows 11, leaving out anything copyrighted, and is made more consistent than the original wherever Windows 11 disagrees with itself. The inventory follows the Office inventory method, and nothing is skipped: a surface found during capture that no section below names gets a new section here, filed last.
+> **Owner direction, 2026-11-14:** the inventory runs first in the plan and is wanted fast, so capture work is grouped: each of §8 to §14 covers one group of surfaces and is reviewed and pushed once. The FarfaOS 64 interface is modelled 1:1 on Windows 11, leaving out anything copyrighted, and is made more consistent than the original wherever Windows 11 disagrees with itself. The inventory follows the Office inventory method, and nothing is skipped: a surface found during capture that no section below names gets a new section here, filed last.
 
 ## Inputs
 
@@ -47,7 +47,7 @@ title: "TODO-17 -- Windows 11 Parity Inventory"
 - `python3 scripts/inventory/inventory-report.py` writes `docs/design/inventory/COVERAGE.md`: records per surface and kind, dispositions, baseline completeness and implemented counts.
 - `python3 scripts/inventory/inventory-report.py --owners --check` names every record no roadmap section owns, and every record two sections claim.
 - `docs/design/inventory/expected.json` lists every surface, state and profile the one capture campaign must take, and `inventory-report.py --campaign --check` proves each has records and a shot.
-- `docs/design/inventory/consistency.json` lists each place Windows 11 disagrees with itself and the single rule Impossible OS ships.
+- `docs/design/inventory/consistency.json` lists each place Windows 11 disagrees with itself and the single rule FarfaOS 64 ships.
 
 ## Record Quick Reference
 
@@ -317,7 +317,7 @@ A capture proves what it saw. A baseline proves nothing was missed: an independe
 Two decisions are made per record, once, and written on it: what we do with it, and which rule it follows where the original has two. Names and places stay 1:1 with Windows 11; where Windows 11 disagrees with itself, what sits behind the name is one design of ours (operator decisions 2026-11-14).
 
 > [!TIP]
-> Windows 11 ships two context menus, two settings programs, three generations of dialogs, four title bar heights and four sign-in enrolment wizards. The ledger is where Impossible OS does better: one rule per question, written down before anything is built.
+> Windows 11 ships two context menus, two settings programs, three generations of dialogs, four title bar heights and four sign-in enrolment wizards. The ledger is where FarfaOS 64 does better: one rule per question, written down before anything is built.
 
 - [x] `disposition` is required on every non-catalogue record: `build`, `equivalent`, `replaced` or `excluded` (with a `reason`); a fresh capture is checked with `--allow-undecided`, a commit is not
   - `equivalent` covers a Microsoft cloud service, account, store or assistant, and a surface on hardware that no stand-in and no host can show (an absent row of §19)
@@ -803,7 +803,7 @@ One item is one surface: write its capture module, run it in the reference VM, h
     - Location, camera, microphone, voice activation, notifications, account info, contacts, calendar, phone calls, call history, email, tasks, messaging, radios, other devices, app diagnostics
     - Automatic file downloads, documents, downloads folder, music library, pictures, videos, file system, screenshot borders, screenshots and screen recording
   - Record the shared shape once as a template record and each capability as an instance, so the builder writes one page and a table
-  - Give telemetry, advertising id and cloud-tied pages their disposition; record what Impossible OS shows instead (a plain statement that nothing is sent)
+  - Give telemetry, advertising id and cloud-tied pages their disposition; record what FarfaOS 64 shows instead (a plain statement that nothing is sent)
   - Reconcile against the `settings` baseline for these pages
   - Done when: `check-inventory.py --surface settings` passes; every capability page listed above exists as a record that names the template record as its `parent` pattern, and no baseline row under these pages is unmatched.
 - [ ] Settings: Windows Update: writes `docs/design/inventory/settings/update.json`
@@ -814,7 +814,7 @@ One item is one surface: write its capture module, run it in the reference VM, h
     - Advanced, continued: delivery optimization and its sub-page, recovery link, restart apps, configured policies
   - The insider programme page as excluded, with the reason
   - Record the restart prompts outside Settings: the tray icon state, the toast, and the power menu's update variants, as owned by §8
-  - Map each record to the Impossible OS update service's own states under `D10 T03` and record gaps as follow-ups in §15
+  - Map each record to the FarfaOS 64 update service's own states under `D10 T03` and record gaps as follow-ups in §15
   - Reconcile against the `settings` baseline for these pages
   - Done when: `check-inventory.py --surface settings` passes; the status header has one `state` record per state listed, and `check-inventory.py --baselines` shows zero unmatched `settings` rows across §10 to §11.
 - [ ] Commit: `"inventory: settings inventory captured"` (one commit per surface file, the last one closes the section)
@@ -853,7 +853,7 @@ One item is one surface: write its capture module, run it in the reference VM, h
     - A file (document, image, archive, executable, shortcut), a folder, a drive, a removable drive, the folder background
     - A navigation pane entry, a library, a Recycle Bin item, several items at once
   - Capture the icon row at the top of the modern menu (cut, copy, rename, share, delete) and when each is present
-  - Capture the classic menu behind "Show more options" for the same triggers, and record both under one ledger entry of §6 with the merged order Impossible OS ships
+  - Capture the classic menu behind "Show more options" for the same triggers, and record both under one ledger entry of §6 with the merged order FarfaOS 64 ships
   - Capture the New menu, the Send to menu, the Open with submenu frame, and the right-drag menu (copy here, move here, create shortcuts here, cancel)
   - Record by hand the verb table: for each verb its label, access key, shortcut, default (bold) status, and the item kinds it applies to
   - Capture the "see more" menu of the command bar and its extras per folder kind
@@ -884,7 +884,7 @@ One item is one surface: write its capture module, run it in the reference VM, h
     - Button sets: OK, OK Cancel, Yes No, Yes No Cancel, Retry Cancel, Abort Retry Ignore, Cancel Try Continue
   - Capture the task dialog: main instruction, content, command links, radio buttons, the verification check box, the expander, the footer, and the progress bar
   - Capture the credential prompt, the About dialog frame, and the "program not responding" and crash report dialogs
-  - Record all dialog frames found under the dialog generations ledger entry of §6, with the one frame, margin scale and button order Impossible OS ships
+  - Record all dialog frames found under the dialog generations ledger entry of §6, with the one frame, margin scale and button order FarfaOS 64 ships
   - Done when: `check-inventory.py --surface dialogs` passes; the seven message box button sets each have a record with their order, and every dialog carries the dialog generations `inconsistency` id.
 - [x] Shared shot-store lock: `capture.held()` takes `/mnt/d/11/ref-shots.lock` with the checkout lock in all four publishers.
 - [x] Commit: one commit per surface file, the last one closes the section
@@ -1120,7 +1120,7 @@ The step that turns records into precise work: every record ends up owned by exa
 
 **Design:** n/a -- a comparison tool, it draws nothing
 
-The inventory measures the reference; this measures Impossible OS against it, so "1:1" is a number and a regression is a failing test.
+The inventory measures the reference; this measures FarfaOS 64 against it, so "1:1" is a number and a regression is a failing test.
 
 - [ ] Write `scripts/inventory/layout-check.py`: boots the image under QEMU at 1920 by 1080 and reads the automation tree through the transport of `TODO-07 §6`
   - Each element maps to an inventory record by the `inventoryId` its automation node carries (`TODO-07 §1`)
@@ -1173,7 +1173,7 @@ The layout check proves every element is in the right place. This proves the pix
 - [ ] Read the reference screenshots §3 saved during the campaign, through `shots.json`; never start the VM
   - A surface or state with no shot is a capture gap filed in `REFERENCE.md`, not a reason to capture during a comparison
   - The screenshots are Microsoft's pixels: they stay outside the repository; `check-no-ms-assets.py` of §4 refuses them
-- [ ] Write `scripts/inventory/pixel-check.py --surface <name>`: renders the same surface and state in Impossible OS under the headless compositor at the same profile and compares it with the reference screenshot
+- [ ] Write `scripts/inventory/pixel-check.py --surface <name>`: renders the same surface and state in FarfaOS 64 under the headless compositor at the same profile and compares it with the reference screenshot
 - [ ] Build the mask from the inventory: regions whose record is an icon, an image, a wallpaper area or a text run are masked; every other pixel is compared
 - [ ] Same shape, own fill: the interior of a glass surface (`docs/design/shell.md#materials`, ledger entry `glass-material`) is masked, and its rectangle, corner radius, border, text and icons are compared with the reference like any other
   - The masked fill is compared with our own render of the same material over the same backdrop, at most 2 per channel, so the glass cannot drift from `tokens.json` either
@@ -1532,7 +1532,7 @@ Section 10 (Settings Inventory: Frame, System, Devices, Network and Personalizat
 
 ## OS Comparison
 
-| ⭐  | Feature                                 | 🪟 Win11                   | 🐧 Linux             | 🚀 Impossible OS     |
+| ⭐  | Feature                                 | 🪟 Win11                   | 🐧 Linux             | 🚀 FarfaOS 64     |
 | --- | --------------------------------------- | -------------------------- | -------------------- | -------------------- |
 | 💎  | Machine-readable UI tree                | ✅ UI Automation           | ✅ AT-SPI            | ⬜ Planned in T07 §1 |
 | 💎  | Published design measurements           | ⚠️ Partial design docs     | ⚠️ GNOME HIG, prose  | ⬜ Planned in §17    |

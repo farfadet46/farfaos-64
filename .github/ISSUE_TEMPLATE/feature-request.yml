@@ -1,11 +1,11 @@
 name: ✨ Feature Request
-description: Suggest a new feature or improvement for Impossible OS
+description: Suggest a new feature or improvement for FarfaOS 64
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea for Impossible OS? We'd love to hear it! Please check the [TODO roadmap](https://github.com/rizonesoft/impossible-os/tree/main/todo) first to see if it's already planned.
+        Have an idea for FarfaOS 64? We'd love to hear it! Please check the [TODO roadmap](https://github.com/farfadet46/farfaos-64/tree/main/todo) first to see if it's already planned.
 
   - type: textarea
     id: description

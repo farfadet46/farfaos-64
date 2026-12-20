@@ -62,7 +62,7 @@ On the kernel side, `NtQueryDirectoryObject()` reports its return length as an e
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows has no inbox namespace browser: WinObj is a free Sysinternals download, and Process Explorer shows handles. Linux has no single object namespace; `/proc` and `/sys` expose parts of it, and `lsof` lists open files. The Impossible OS plan ships the browser in the box, and security descriptor details are the part neither system offers built in. It does not exist yet.
+Windows has no inbox namespace browser: WinObj is a free Sysinternals download, and Process Explorer shows handles. Linux has no single object namespace; `/proc` and `/sys` expose parts of it, and `lsof` lists open files. The FarfaOS 64 plan ships the browser in the box, and security descriptor details are the part neither system offers built in. It does not exist yet.
 
 ## See also
 

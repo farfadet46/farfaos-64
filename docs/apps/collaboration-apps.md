@@ -57,7 +57,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has no inbox VNC client, IRC client or feed reader; it ships Remote Desktop instead of VNC and includes `ping`, `tracert`, `arp` and `route`. Linux distributions offer Remmina or TigerVNC, HexChat or irssi, Liferea or Newsboat, and `x11vnc` for serving a desktop, with `ip neigh` and `ip route` for diagnostics. The Impossible OS plan puts all three clients and the diagnostic commands in the base system on its own network stack. It does not exist yet.
+Windows 11 has no inbox VNC client, IRC client or feed reader; it ships Remote Desktop instead of VNC and includes `ping`, `tracert`, `arp` and `route`. Linux distributions offer Remmina or TigerVNC, HexChat or irssi, Liferea or Newsboat, and `x11vnc` for serving a desktop, with `ip neigh` and `ip route` for diagnostics. The FarfaOS 64 plan puts all three clients and the diagnostic commands in the base system on its own network stack. It does not exist yet.
 
 ## See also
 

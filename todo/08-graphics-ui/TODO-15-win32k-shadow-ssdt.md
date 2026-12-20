@@ -70,7 +70,7 @@ title: "TODO-15 -- Win32k Shadow SSDT (NtGdi / NtUser)"
 | 💎  |  24   | USER multi-monitor and display                           | §1                                                     |  [ ]   |
 | 💎  |  25   | USER shell integration                                   | §7, §8                                                 |  [ ]   |
 | 💎  |  26   | GDI/USER DirectX and DXGI kernel integration             | §1, 04-drivers-hardware/TODO-17-gpu-display-drivers.md |  [ ]   |
-| ⭐  |  27   | Impossible OS exclusive graphics extensions              | §2, §7, §8                                             |  [ ]   |
+| ⭐  |  27   | FarfaOS 64 exclusive graphics extensions              | §2, §7, §8                                             |  [ ]   |
 | 💎  |  28   | Fonts that programs add: files, memory and private fonts | §1, D08 T02 §16                                        |  [ ]   |
 
 > 💎 = parity -- Windows GDI32/USER32 and Linux Xlib/Wayland both provide equivalent functionality.
@@ -479,11 +479,11 @@ Direct3D kernel thunks (DXGK) -- the kernel-mode interface between user-mode Dir
 
 **Test checkpoint:** `NtGdiDdDDIEnumAdapters` returns at least 1 adapter (software rasterizer). `NtGdiDdDDICreateDevice` returns valid device handle. `NtGdiDdDDIQueryAdapterInfo` returns framebuffer size.
 
-## 27. Impossible OS Exclusive Graphics Extensions
+## 27. FarfaOS 64 Exclusive Graphics Extensions
 Desktop compositor stats, Acrylic/Mica effects, virtual desktops, snap layouts, taskbar control, toast notifications, theme management, font cache, wallpaper, screen capture -- all as first-class kernel APIs.
 
 > [!IMPORTANT]
-> **These have NO Windows or Linux equivalent as kernel syscalls.** Windows exposes these through COM/UWP APIs; Linux has no unified equivalent. Impossible OS makes them zero-overhead kernel calls.
+> **These have NO Windows or Linux equivalent as kernel syscalls.** Windows exposes these through COM/UWP APIs; Linux has no unified equivalent. FarfaOS 64 makes them zero-overhead kernel calls.
 
 - [ ] Compositor: `NtGdiQueryCompositorStats` (0x1300): frame rate, dirty rect count, surface memory usage
 - [ ] Effects: `NtGdiSetAcrylicBlur` / `NtGdiSetMicaEffect` (0x1307-0x1308): per-window material effects
@@ -498,7 +498,7 @@ Desktop compositor stats, Acrylic/Mica effects, virtual desktops, snap layouts, 
 - [ ] Screen capture: `NtGdiScreenCapture` / `NtGdiWindowCapture` (0x132F-0x1330)
 - [ ] Start menu: `NtUserQueryStartMenuPins` / `NtUserSetStartMenuPin` (0x1331-0x1333)
 - [ ] Jump lists: `NtUserQueryJumpList` / `NtUserAddJumpListItem` (0x1334-0x1336)
-- [ ] Commit: `"kernel: win32k -- Impossible OS exclusive graphics extensions (0x1300–0x1336)"`
+- [ ] Commit: `"kernel: win32k -- FarfaOS 64 exclusive graphics extensions (0x1300–0x1336)"`
 
 **Test checkpoint:** `NtGdiQueryCompositorStats` returns valid frame rate. `NtGdiSetAcrylicBlur(hwnd, 20)` makes window background blurry. `NtUserCreateVirtualDesktop` creates desktop 2; `NtUserSwitchVirtualDesktop(2)` switches to it. `NtUserSendToast("Hello")` shows notification.
 
@@ -530,7 +530,7 @@ Shadow Table 1 routing and syscall contract (parallel to kernel `TODO-05`): [`TO
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11                        | 🐧 Linux                      | 🚀 Impossible OS                |
+| ⭐  | Feature                    | 🪟 Win11                        | 🐧 Linux                      | 🚀 FarfaOS 64                |
 | --- | -------------------------- | ------------------------------- | ----------------------------- | ------------------------------- |
 | 💎  | Kernel GDI dispatch        | ✅ win32k.sys NtGdiXxx          | ❌ No kernel GDI (Mesa UMD)   | ⬜ §2–§6,§13–§17 -- GDI entries |
 | 💎  | Kernel USER dispatch       | ✅ win32k.sys NtUserXxx         | ❌ No kernel USER (Wayland)   | ⬜ §7–§12,§18–§25 -- USER       |
@@ -556,7 +556,7 @@ Shadow Table 1 routing and syscall contract (parallel to kernel `TODO-05`): [`TO
 | ⭐  | Acrylic/Mica as syscall    | ❌ DWM internal only            | ❌ No equivalent              | ⬜ §27 -- NtGdiSetAcrylicBlur   |
 | ⭐  | Toast notifications kernel | ❌ COM/UWP only                 | ❌ D-Bus notify               | ⬜ §27 -- NtUserSendToast       |
 
-> **After §1–§27:** Full Windows 11 win32k.sys parity (1300 shadow SSDT entries) plus 55 Impossible OS exclusive graphics extensions. Win32 PE applications call GDI32/USER32 via shadow SSDT syscalls wrapping the compositor/gfx/font primitives directly. No translation layer.
+> **After §1–§27:** Full Windows 11 win32k.sys parity (1300 shadow SSDT entries) plus 55 FarfaOS 64 exclusive graphics extensions. Win32 PE applications call GDI32/USER32 via shadow SSDT syscalls wrapping the compositor/gfx/font primitives directly. No translation layer.
 
 ## Unit Tests
 

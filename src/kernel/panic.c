@@ -2832,7 +2832,7 @@ void panic_evidence_write_blackbox(void)
     const uint32_t cap = pages * 4096u;
     uint32_t pos = 0u;
 
-    pos = pe_put(b, pos, cap, "Impossible OS -- Previous Crash Evidence\n");
+    pos = pe_put(b, pos, cap, "FarfaOS 64 -- Previous Crash Evidence\n");
     pos = pe_put(b, pos, cap, "========================================\n");
     pos = pe_put(b, pos, cap, "stop:    0x");
     pos = pe_hex(b, pos, cap, e->bugcheck_code, 8);
@@ -3656,7 +3656,7 @@ static void panic_screen_impl(struct interrupt_frame *frame, uint64_t error_code
     }
 
     /* Title */
-    printk("    Your Impossible OS ran into a problem and needs to restart.\n");
+    printk("    Your FarfaOS 64 ran into a problem and needs to restart.\n");
     printk("    We're just collecting some error info, and then we'll restart for you.\n\n");
 
     /* Stop code */
@@ -3739,7 +3739,7 @@ static void panic_screen_impl(struct interrupt_frame *frame, uint64_t error_code
     /* === Version footer === */
     printk("\n");
     fb_set_color(PANIC_DIM_COLOR, PANIC_BG_COLOR);
-    printk("    Impossible OS v%s (build %u, %s@%s)\n",
+    printk("    FarfaOS 64 v%s (build %u, %s@%s)\n",
            (uint64_t)(uintptr_t)version_short(),
            (uint64_t)version_build_number(),
            (uint64_t)(uintptr_t)version_branch(),

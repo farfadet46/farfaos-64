@@ -47,6 +47,6 @@ uint32_t version_build_number(void)
 
 void version_print(void)
 {
-    klog(LOG_INFO, "kernel", "Impossible OS v%s (build %u, %s@%s, %s)",
+    klog(LOG_INFO, "kernel", "FarfaOS 64 v%s (build %u, %s@%s, %s)",
          ver_short, (uint64_t)VERSION_BUILD, ver_branch, ver_git, ver_time);
 }

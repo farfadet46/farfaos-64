@@ -56,8 +56,8 @@ title: "TODO-07 -- SMP Phase 2"
 | 💎  |   8   |   §4    | Work-stealing load balancer                        | §3, §6                 |  [ ]   |
 | 💎  |   9   |   §7    | CPU hotplug stub                                   | §3, §6, §4             |  [ ]   |
 
-> 💎 = parity -- Windows NT and Linux both implement per-CPU run queues, TLB shootdowns, adaptive spinning, RCU, and hotplug; Impossible OS must match.
-> ⭐ = exclusive -- the per-CPU RCU design (quiescent-state IPI with `call_rcu` deferred callbacks) goes further than Impossible OS's current scheduler-disable approach, matching Linux's `Tree RCU` sophistication.
+> 💎 = parity -- Windows NT and Linux both implement per-CPU run queues, TLB shootdowns, adaptive spinning, RCU, and hotplug; FarfaOS 64 must match.
+> ⭐ = exclusive -- the per-CPU RCU design (quiescent-state IPI with `call_rcu` deferred callbacks) goes further than FarfaOS 64's current scheduler-disable approach, matching Linux's `Tree RCU` sophistication.
 
 ---
 
@@ -247,7 +247,7 @@ During SMP bringup each AP executes CPUID and reports its feature flags to the B
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                                               | 🐧 Linux                                                | 🚀 Impossible OS                                             |
+| ⭐  | Feature                                           | 🪟 Win11                                               | 🐧 Linux                                                | 🚀 FarfaOS 64                                             |
 | --- | ------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------ |
 | 💎  | LOCK-prefix atomics + hardware memory barriers    | ✅ `InterlockedXxx`; `KeMemoryBarrier()`               | ✅ `atomic_t`; `smp_mb/rmb/wmb`; `LOCK` prefix enforced | ⬜ §1 -- full audit, `smp_mb/rmb/wmb`, CONFIG_SMP gate       |
 | 💎  | TLB shootdown IPI                                 | ✅ `KeFlushEntireTb` / per-processor IPI               | ✅ `flush_tlb_mm_range()`; IPI + `invlpg`               | ⬜ §2 -- `tlb_shootdown(mask, vaddr, len)`, atomic ack       |
@@ -259,7 +259,7 @@ During SMP bringup each AP executes CPUID and reports its feature flags to the B
 | 💎  | `READ_ONCE` / `WRITE_ONCE` racy-access discipline | ✅ `ReadNoFence` / `WriteNoFence` WDK macros           | ✅ `READ_ONCE()` / `WRITE_ONCE()` (volatile +           | ⬜ §8 -- volatile-cast macros, annotated on all              |
 | 💎  | CPU feature intersection across APs               | ✅ HAL validates AP CPUID at                           | ✅ `cpu_data[]` per-AP; `cpu_has()` uses intersection   | ⬜ §9 -- CPUID AND across APs, `XSAVE`/`FXSAVE`              |
 
-> **After §1–§9:** Impossible OS matches Windows NT and Linux in SMP correctness for all common scheduler, memory, and locking subsystems. The per-CPU RCU implementation (`call_rcu` with deferred callbacks and quiescent-state IPI) is a step beyond a basic `synchronize_rcu()` and places Impossible OS at the level of Linux's Tree RCU -- a read-side primitive Windows lacks an equivalent public API for.
+> **After §1–§9:** FarfaOS 64 matches Windows NT and Linux in SMP correctness for all common scheduler, memory, and locking subsystems. The per-CPU RCU implementation (`call_rcu` with deferred callbacks and quiescent-state IPI) is a step beyond a basic `synchronize_rcu()` and places FarfaOS 64 at the level of Linux's Tree RCU -- a read-side primitive Windows lacks an equivalent public API for.
 
 ## Verification
 

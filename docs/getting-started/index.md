@@ -1,6 +1,6 @@
 # Getting Started
 
-Setup guides and emulator configuration for running Impossible OS.
+Setup guides and emulator configuration for running FarfaOS 64.
 
 ## Documents
 
@@ -25,7 +25,7 @@ Full per-format recipes, verification flows (`bootimg inspect`), Secure Boot set
 
 ## Boot protocol
 
-Impossible OS boots **UEFI/GPT/ESP only**. Multiboot2 / GRUB / Limine / legacy BIOS / Linux x86 boot protocol / EFI stub direct boot / kexec are explicit non-goals. The Multiboot2 parser was deleted (policy committed to `unsupported`); the `BUILD_ALT_BOOT` Makefile variable is retained as a knob (default `off`) for a hypothetical future flip. Full policy contract, decision-flip criteria, and security trade-offs are in [Alternate Boot Protocol Policy](../boot/alt-boot.md).
+FarfaOS 64 boots **UEFI/GPT/ESP only**. Multiboot2 / GRUB / Limine / legacy BIOS / Linux x86 boot protocol / EFI stub direct boot / kexec are explicit non-goals. The Multiboot2 parser was deleted (policy committed to `unsupported`); the `BUILD_ALT_BOOT` Makefile variable is retained as a knob (default `off`) for a hypothetical future flip. Full policy contract, decision-flip criteria, and security trade-offs are in [Alternate Boot Protocol Policy](../boot/alt-boot.md).
 
 ## See Also
 

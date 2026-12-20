@@ -51,7 +51,7 @@ bash scripts/test.sh SUITE=storage
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 reaches PCIe configuration through ECAM, uses the HPET in its HAL, runs multi-queue NVMe through `stornvme.sys` and allocates MSI vectors centrally. Linux does the same with `pci_find_capability()`, `pci_enable_msix()` with interrupt affinity, `pciehp` and a per-CPU-queue NVMe driver. Impossible OS has an HPET clock and a working single-queue NVMe driver, but reaches only the legacy configuration space and leaves MSI to each driver.
+Windows 11 reaches PCIe configuration through ECAM, uses the HPET in its HAL, runs multi-queue NVMe through `stornvme.sys` and allocates MSI vectors centrally. Linux does the same with `pci_find_capability()`, `pci_enable_msix()` with interrupt affinity, `pciehp` and a per-CPU-queue NVMe driver. FarfaOS 64 has an HPET clock and a working single-queue NVMe driver, but reaches only the legacy configuration space and leaves MSI to each driver.
 
 ## See also
 

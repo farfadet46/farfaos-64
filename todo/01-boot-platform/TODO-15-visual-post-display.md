@@ -453,7 +453,7 @@ The list is drawn at one font pixel per screen pixel (`vpd_puts_scaled` scales n
 
 ## OS Comparison
 
-| ⭐  | Feature                 | 🪟 Win11                   | 🐧 Linux                   | 🚀 Impossible OS          |
+| ⭐  | Feature                 | 🪟 Win11                   | 🐧 Linux                   | 🚀 FarfaOS 64          |
 | --- | ----------------------- | -------------------------- | -------------------------- | ------------------------- |
 | 💎  | Boot progress visual    | ✅ Spinning dots           | ✅ Plymouth splash         | ✅ §4 §7 VPD bars timing  |
 | ⭐  | Pre-splash diagnostics  | ❌ Black screen            | ⚠️ fbcon (if compiled in)  | ✅ §3 §4 micro-font Tier1 |
@@ -465,7 +465,7 @@ The list is drawn at one font pixel per screen pixel (`vpd_puts_scaled` scales n
 | ⭐  | Boot info header        | ❌ Not shown               | ❌ Not shown               | ✅ §8 crash banner text   |
 | ⭐  | Phase-level failure     | ❌ Generic stop code       | ❌ No phase tracking       | ✅ §8 FAILED phase header |
 
-> **Parity scan:** Win11 (bootmgr + ETW) and Linux (Plymouth initramfs + `systemd-analyze` plot/blame) cover polished splash text and post-boot timelines. Impossible OS matches **Tier 1** VPD (micro-font, TSC rows, `postbars` on/off, POST16 corner, NVRAM last-code banner) via §1--§4, §6--§8, §11--§13. **Gaps:** Plymouth-style **splash status shows per-stage timing** (§9 Tier 2, deferred), **seamless Tier 1 to Tier 2 handoff** (§10, deferred), **`systemd-analyze plot`-class export** (see `TODO-14` row 9), **`test_vpd.c`**. **Edge:** pre-splash kernel VPD on raw VRAM is stronger than default Win11 black screen / generic firmware spinner; **`postbars=2` diag** (splash skipped, Tier 1 authoritative all boot) shipped in §5.
+> **Parity scan:** Win11 (bootmgr + ETW) and Linux (Plymouth initramfs + `systemd-analyze` plot/blame) cover polished splash text and post-boot timelines. FarfaOS 64 matches **Tier 1** VPD (micro-font, TSC rows, `postbars` on/off, POST16 corner, NVRAM last-code banner) via §1--§4, §6--§8, §11--§13. **Gaps:** Plymouth-style **splash status shows per-stage timing** (§9 Tier 2, deferred), **seamless Tier 1 to Tier 2 handoff** (§10, deferred), **`systemd-analyze plot`-class export** (see `TODO-14` row 9), **`test_vpd.c`**. **Edge:** pre-splash kernel VPD on raw VRAM is stronger than default Win11 black screen / generic firmware spinner; **`postbars=2` diag** (splash skipped, Tier 1 authoritative all boot) shipped in §5.
 > **After §1--§8, §11--§13:** Named stages with ms timing from early boot, NVRAM crash banner on restart, HV_BAR removed. Tier 2 splash polish is still §9--§10.
 
 ## Unit Tests

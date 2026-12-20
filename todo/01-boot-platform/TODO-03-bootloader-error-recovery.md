@@ -170,7 +170,7 @@ If `\boot\kernel.exe` is not found, search alternative paths before giving up.
 > [!NOTE]
 > **Regression risk:** LOW -- additive search paths. Default path unchanged.
 
-- [x] Try paths in order: `\boot\kernel.exe` -> `\kernel.exe` -> `\EFI\ImpossibleOS\kernel.exe`
+- [x] Try paths in order: `\boot\kernel.exe` -> `\kernel.exe` -> `\EFI\FarfaOS 64\kernel.exe`
 - [x] Log each attempt: `"[BOOT] Trying <path>..."` with path name
 - [x] On success: `"[BOOT] Kernel found at <path>"` and continue
 - [x] On all paths failing: `"[FAIL] Kernel not found. Searched: ..."` with all 3 paths. Only continues search on EFI_NOT_FOUND; device/FS errors stop immediately with specific error. Closes root_dir on failure.
@@ -182,7 +182,7 @@ If `\boot\kernel.exe` is not found, search alternative paths before giving up.
 > **Test runner:** N/A (UEFI pre-boot only -- kernel-search runs before kernel is loaded; no kernel-side test surface) | validation: `bash scripts/test-smoke.sh` + serial log on QEMU WHPX/TCG, VBox, bare metal
 
 > **Notes:**
-> - Three hardcoded kernel paths (`\boot\kernel.exe` -> `\kernel.exe` -> `\EFI\ImpossibleOS\kernel.exe`) tried in order on the boot device's SimpleFS, with LocateHandleBuffer-based all-volumes fallback when the kernel is absent from the boot device.
+> - Three hardcoded kernel paths (`\boot\kernel.exe` -> `\kernel.exe` -> `\EFI\FarfaOS 64\kernel.exe`) tried in order on the boot device's SimpleFS, with LocateHandleBuffer-based all-volumes fallback when the kernel is absent from the boot device.
 > - `LoadedImage->DeviceHandle` resolved at efi_main into `g_boot_device_handle`; degraded paths (NULL handle or no SimpleFS) defer to the explicit all-volumes search with `[WARN]` diagnostics rather than silently calling `LocateProtocol` (rebuilt 2026-05-01).
 > - Split error policy: primary boot-device loop returns the underlying status on any non-`EFI_NOT_FOUND` Open error (kernel.exe corruption is fatal); fallback all-volumes loop logs `[WARN]`, skips the candidate volume (break inner pi loop, `if (!found)` Close fb_root, continue handle loop) so a single corrupt/encrypted/removable non-boot SimpleFS cannot deny recovery boot. `FreePool(fs_handles)` runs once after the handle loop.
 > - POST16 sequence: `POST16_BL_FALLBACK` (0xB094) on entry to all-volumes search; `POST16_BL_FALLBACK_OK` (0xB095) only on success; left at 0xB094 on total failure so a POST card shows fallback-failed.
@@ -305,7 +305,7 @@ Malformed boot.conf should produce warnings, not silent misbehavior.
 
 > **Notes:**
 > - What shipped: parse_boot_conf in `src/boot/uefi/bootx64.c` -- dynamic file-size buffer (GetInfo + AllocatePool) capped at 1 MiB hard-fail; unknown-key WARN; key whitelist + config_version; range clamps to safe defaults (debug/verbose/test -> 0, splash_timeout -> 3); short-read rejection; degraded-boot-device path skips parse and returns to boot_config_defaults() rather than silently picking from an arbitrary ESP via LocateProtocol.
-> - How it integrates: invoked from efi_main() after serial_early_init(); UKI mode short-circuits to `.cmdline` PE section, split-path mode reads `\EFI\ImpossibleOS\boot.conf` from the boot device only.
+> - How it integrates: invoked from efi_main() after serial_early_init(); UKI mode short-circuits to `.cmdline` PE section, split-path mode reads `\EFI\FarfaOS 64\boot.conf` from the boot device only.
 > - Downstream effects: trust-boundary preserved -- boot.conf cannot come from a different ESP than the kernel; malformed booleans cannot silently enable privileged diagnostic surfaces (fault-injection syscall, boot-perf bypass); short reads no longer drop trailing keys.
 > - Canonical doc: this section + 2026-04-21 boot.conf incident fix + UEFI 2.10 EFI_FILE_PROTOCOL.Read contract.
 > - Scope boundary: §7 owns the parser + filesystem-resolution policy. §13 owns NVRAM error-code persistence (boot_fatal carries BOOT_ERR_CONF_INVALID on hard cap overflow).
@@ -481,14 +481,14 @@ Windows has BootStatusPolicy but error codes are opaque hex values without conte
 > **Regression risk:** LOW -- NVRAM writes are non-destructive (single variable). If NVRAM is full or read-only, write silently fails and boot continues.
 
 - [x] Define `BOOT_ERR_*` codes as `#define` constants in `efi.h` (20 codes 0x0000-0x0013 today: §1-§12 base failures plus §11 UKI/rollback and §15 ESP integrity adds; ceiling tracked by `BOOT_ERR_REGISTRY_MAX` in `bootx64.c`)
-- [x] On fatal error: `boot_fatal()` writes error code to UEFI NVRAM variable `BootError` (Impossible OS vendor GUID, non-volatile + boot-service-access + runtime-access) via `nvram_write_boot_error()` helper -- serial `[CRIT]` line emitted FIRST so a slow / wedged firmware `SetVariable` cannot block the operator's diagnostic
+- [x] On fatal error: `boot_fatal()` writes error code to UEFI NVRAM variable `BootError` (FarfaOS 64 vendor GUID, non-volatile + boot-service-access + runtime-access) via `nvram_write_boot_error()` helper -- serial `[CRIT]` line emitted FIRST so a slow / wedged firmware `SetVariable` cannot block the operator's diagnostic
 - [x] On successful boot: kernel clears `BootError` NVRAM variable in `boot_phase0()` after `uefi_vars_init()` succeeds -- clearing in the kernel (not bootloader) ensures a crash between EBS and Phase 0 preserves the error evidence
 - [x] At boot entry: `nvram_read_boot_error()` reads NVRAM -- if non-zero, logs `"[BOOT] Previous boot failed: code=0x"` + 8 hex on serial; reader validates attrs == NV|BS|RT, value <= `BOOT_ERR_REGISTRY_MAX`, and size == 4, repairing any malformed (oversized / undersized / wrong-attrs / out-of-registry) record via UEFI 2.10 7.2.1 delete-then-create so a pre-OS UEFI app cannot poison the channel
 - [x] Pass `boot_info.last_boot_error` to kernel -- field added to both bootloader struct (bootx64.c) and kernel header (boot_info.h) after `serial_baud`; kernel logs `"Previous boot failed: code=0x"` + 8 hex via klog in `boot_hw.c` (UINT32 contract uniform across serial / ConOut / klog / BSOD / QR URL)
-- [x] `boot_fatal()` includes the error code in on-screen display: 8-hex `"Error code: 0xNNNNNNNN"` line on the ConOut text fallback AND on the graphical BSOD subtitle AND in the QR-encoded recovery URL (`impossibleos.co/err/<8hex>`) -- all surfaces match the persisted UINT32
+- [x] `boot_fatal()` includes the error code in on-screen display: 8-hex `"Error code: 0xNNNNNNNN"` line on the ConOut text fallback AND on the graphical BSOD subtitle AND in the QR-encoded recovery URL (`github.com/farfadet46/farfaos-64/err/<8hex>`) -- all surfaces match the persisted UINT32
 - [x] Commit: `"review: TODO-03 §13 NVRAM persist -- serial-first ordering, BootError attr/registry repair, UINT32 width across all surfaces"` (d0a6c045)
 
-**Test checkpoint:** Delete `\boot\kernel.exe`, boot (gets error screen). Reboot normally with kernel restored. Serial shows `"Previous boot failed: code=0x00000003"`. Verify NVRAM variable is cleared on successful boot. Negative path: write a 1-byte BootError under the Impossible OS GUID with non-canonical attrs from a UEFI shell, reboot -- bootloader logs `[WARN] NVRAM: BootError untrusted ... repairing`, deletes, recreates canonical zero record; kernel-side clear path then sees a well-formed record.
+**Test checkpoint:** Delete `\boot\kernel.exe`, boot (gets error screen). Reboot normally with kernel restored. Serial shows `"Previous boot failed: code=0x00000003"`. Verify NVRAM variable is cleared on successful boot. Negative path: write a 1-byte BootError under the FarfaOS 64 GUID with non-canonical attrs from a UEFI shell, reboot -- bootloader logs `[WARN] NVRAM: BootError untrusted ... repairing`, deletes, recreates canonical zero record; kernel-side clear path then sees a well-formed record.
 
 > **Test runner:** `scripts\debug\kernel\run-boot-tests.bat` (SUITE=boot) | test_boot_info NVRAM error-code persist/clear assertions + manual reboot-after-failure fixture
 
@@ -513,14 +513,14 @@ Add a QR code to the boot failure error screen (§9) that encodes a recovery URL
 
 - [x] Implement QR code encoder in bootloader: QR Version 3 (29x29 modules), byte mode, ECL-L, Reed-Solomon EC (15 codewords), mask pattern 0 -- self-contained in `bootx64.c`, verified 0-diff against segno (spec-compliant library)
 - [x] `boot_fatal()` renders QR code in bottom-right corner of the GOP framebuffer (direct pixel write, works even during EBS retry); if ConOut unavailable but framebuffer available, renders QR-only
-- [x] QR payload: `https://impossibleos.co/err/XXXX` (4 lowercase hex digits matching the published `gh-pages/err/<code>/` static pages and the BOOT_ERR_REGISTRY_MAX domain (0x0013 currently, well under 16 bits); both QR-only and graphical BSOD paths produce the identical string via `format_recovery_url()`)
+- [x] QR payload: `https://github.com/farfadet46/farfaos-64/err/XXXX` (4 lowercase hex digits matching the published `gh-pages/err/<code>/` static pages and the BOOT_ERR_REGISTRY_MAX domain (0x0013 currently, well under 16 bits); both QR-only and graphical BSOD paths produce the identical string via `format_recovery_url()`)
 - [x] QR module size: 4px at 1280x720, 6px at 1920x1080, 8px at 2560+ -- with 4-module white quiet zone
 - [x] If GOP unavailable (gFramebuffer NULL or size 0): QR rendering silently skipped, text error screen still shows
 - [x] Standalone encoder ([TODO-14 §6 Panic QR Code](../01-boot-platform/TODO-14-boot-diagnostics.md#6-panic-qr-code-deferred----multi-version-qr-encoder-needs-segno-module-diff--phone-scan-validation-unavailable-in-the-autonomous-env-bootloader-v3-encoder-is-the-reuse-seed) not yet implemented) -- when that section lands, the kernel-side encoder can be factored from this implementation
 - [x] `error_screen_test=1` boot.conf key triggers `boot_fatal()` before kernel load for QR/BSOD testing (halts instead of rebooting so screen stays visible)
 - [x] Commit: `"boot: QR code on boot error screen -- scan for recovery instructions"` (134702ae)
 
-**Test checkpoint:** Run `scripts/debug/kernel/run-error-screen-test.bat` (sets `error_screen_test=1`). Error screen shows QR code in bottom-right. Scan with phone -- URL `https://impossibleos.co/err/0003` appears and resolves to the recovery page. Verify QR is scannable at 1280x720 and 1920x1080 resolutions.
+**Test checkpoint:** Run `scripts/debug/kernel/run-error-screen-test.bat` (sets `error_screen_test=1`). Error screen shows QR code in bottom-right. Scan with phone -- URL `https://github.com/farfadet46/farfaos-64/err/0003` appears and resolves to the recovery page. Verify QR is scannable at 1280x720 and 1920x1080 resolutions.
 
 > **Test runner:** N/A (UEFI pre-boot only -- QR encoder renders via GOP before kernel) | validation: `scripts\debug\kernel\run-error-screen-test.bat` (error_screen_test=1) + phone-scan
 
@@ -651,16 +651,16 @@ The kernel must reject invalid `mbi` before copying `struct boot_info`. Validati
 The pre-§18 error screen used UEFI text console (`ConOut`) with white-on-blue text plus a QR code rendered directly to the framebuffer. §18 adds a full pixel-rendered graphical BSOD drawn to the GOP framebuffer: solid blue fill, large sad face icon, title text, error code, description, QR code, and URL text -- all independent of Boot Services. The ConOut text path remains the fallback when the framebuffer is headless, too small, or uses a BitMask pixel format.
 
 > [!TIP]
-> **Competitive advantage:** ChromeOS and Windows both render graphical error screens, but only at the OS level -- their UEFI-stage errors are plain text or invisible. Rendering a polished graphical error screen at the UEFI bootloader stage (before the OS loads) puts Impossible OS ahead of both competitors for pre-kernel diagnostics.
+> **Competitive advantage:** ChromeOS and Windows both render graphical error screens, but only at the OS level -- their UEFI-stage errors are plain text or invisible. Rendering a polished graphical error screen at the UEFI bootloader stage (before the OS loads) puts FarfaOS 64 ahead of both competitors for pre-kernel diagnostics.
 > **Regression risk:** LOW -- the text error screen via ConOut remains as fallback when GOP is unavailable. The graphical screen is additive.
 
 - [x] `bsod_render_graphical()` fills the entire GOP framebuffer with Windows 10 BSOD blue (`fb_pack_rgb(0x20, 0x67, 0xB2)`) via `bsod_fill_rect()`, then layers icon/text/QR/URL directly with `gFramebuffer[y * gFbPitch + x] = color` pixel writes -- no ConOut, no Boot Services. Lives in [src/boot/uefi/bootx64.c](../../src/boot/uefi/bootx64.c).
 - [x] `bsod_sad_face[16]` is a 16x16 pixel-art face (UINT16 per row, MSB-left) rendered at scale 4 (64x64) via `bsod_blit_sad_face()`. Centered at (fb_w/2 - 32, 60).
-- [x] Title "Impossible OS could not start" rendered at scale 3 (24px tall) centered via `bsod_string_width()` + `bsod_blit_string()`. Uses an inline 8x8 bitmap font (`bsod_font[128][8]`) ported verbatim from `src/kernel/main/boot_halt.c` so the kernel halt screen and bootloader BSOD share the same typeface.
+- [x] Title "FarfaOS 64 could not start" rendered at scale 3 (24px tall) centered via `bsod_string_width()` + `bsod_blit_string()`. Uses an inline 8x8 bitmap font (`bsod_font[128][8]`) ported verbatim from `src/kernel/main/boot_halt.c` so the kernel halt screen and bootloader BSOD share the same typeface.
 - [x] Error code line "Error 0xXXXX: <title>" rendered at scale 2 (16px tall), left-aligned at (80, 230). Hex nibbles computed inline from `err_code` via an `hex[]` table.
 - [x] Description text rendered via `bsod_blit_wrapped()` with word-wrap at space boundaries (max 80 chars per line, up to 3 lines). Followed by static recovery hint lines at scale 1: "What to try:", "- Check boot media is inserted", "- Verify \boot\kernel.exe exists", "- Scan the QR code for recovery help", "- Press any key to reboot".
 - [x] QR code in bottom-right: §18 inlines the S14 encoder (`qr_encode_data` + `qr_reed_solomon` + `qr_place_patterns` + `qr_place_data` + `qr_apply_mask_and_format` + `qr_render_to_fb`) so the QR position can reserve vertical space (`caption_reserve = BSOD_FONT_H + 6`) below it for the URL caption. This is a deliberate departure from calling `qr_render_error_url()` (which uses the old fixed 12-pixel bottom margin suitable for the QR-only path).
-- [x] URL text "impossibleos.co/err/XXXX" rendered at scale 1 directly below the QR. Horizontal placement uses three branches: center under QR if it fits, else right-align so caption ends at `gFbWidth - side_margin`, else skip for absurdly narrow screens. Final fit guard: `url_x + url_w <= gFbWidth && url_y + BSOD_FONT_H <= gFbHeight`. Codex rounds 2 and 3 caught and fixed an unreachable-URL bug and a 1280x720 right-edge clip before this item landed.
+- [x] URL text "github.com/farfadet46/farfaos-64/err/XXXX" rendered at scale 1 directly below the QR. Horizontal placement uses three branches: center under QR if it fits, else right-align so caption ends at `gFbWidth - side_margin`, else skip for absurdly narrow screens. Final fit guard: `url_x + url_w <= gFbWidth && url_y + BSOD_FONT_H <= gFbHeight`. Codex rounds 2 and 3 caught and fixed an unreachable-URL bug and a 1280x720 right-edge clip before this item landed.
 - [x] `bsod_can_render_graphical()` predicate gates the graphical path: `gFramebuffer != NULL && gFbWidth >= 800 && gFbHeight >= 600 && gFbPixelFormat != 2` (2 = BitMask). On fail, the existing ConOut text screen from §9 is preserved unchanged. The ConOut + graphical paths are mutually additive when both work; graphical-only post-EBS because `g_ebs_in_progress` disables ConOut after a failed ExitBootServices.
 - [x] ConOut text output stays in parallel whenever `!g_ebs_in_progress`: serial capture, headless servers, and firmware console users still see the full text diagnostic. Pre-EBS path emits ConOut FIRST, then calls `bsod_render_graphical()`; post-EBS path skips ConOut (per existing invariant) and emits graphical + serial only.
 - [x] `fb_pack_rgb(r, g, b)` helper packs RGB into the correct 32-bit GOP pixel based on `gFbPixelFormat` (new global): RGBX swaps bytes one way, BGRX the other, BitMask returns 0 (fallback to black). Added alongside the pixel format detection in `init_gop()` so the graphical BSOD renders the same colors on both firmware conventions.
@@ -673,7 +673,7 @@ The pre-§18 error screen used UEFI text console (`ConOut`) with white-on-blue t
 > **Notes:**
 > - This section captures shipped implementation HISTORY for the graphical BSOD that landed in commit `4774d5be`. The 2026-04-12 stamp describes the original 8x8-bitmap-on-blue rendering; the renderer has since evolved (see below) but the user-visible feature (graphical BSOD layered on framebuffer with QR + caption + dwell) is intact.
 > - Current implementation today (post-evolution): near-black background `fb_pack_rgb(0x0A, 0x0A, 0x0A)` rendered behind antialiased Selawik font atlases (`bsod_aa_TITLE`, `bsod_aa_SUB`, `bsod_aa_BODY`) and an antialiased icon (`bsod_blit_icon_aa` consuming `resources/bsod.png`-derived alpha data). The original 8x8 bitmap font and 16x16 sad-face pixel-art were retired during the AA upgrade. `BSOD_AA_BODY_LINE_H` replaces the legacy `BSOD_FONT_H` for caption fit-guards.
-> - URL caption now uses the canonical `format_recovery_url()` helper (introduced in §14 review 2026-05-02): `https://impossibleos.co/err/<4 lowercase hex>` byte-identical to the QR payload. Same caption text both renders on screen and encodes in the QR.
+> - URL caption now uses the canonical `format_recovery_url()` helper (introduced in §14 review 2026-05-02): `https://github.com/farfadet46/farfaos-64/err/<4 lowercase hex>` byte-identical to the QR payload. Same caption text both renders on screen and encodes in the QR.
 > - `bsod_can_render_graphical()` predicate, `gFbPixelFormat` runtime detection, `fb_pack_rgb()` RGBX/BGRX/BitMask wrapper, `boot_fatal_dwell()` pre-EBS gBS->Stall + post-EBS RuntimeServices->GetTime + TSC throttle, ConIn->Reset before polling -- all those §18-era invariants still hold; the visual layer is what evolved.
 > - Canonical roadmap owner: TODO-01 boot-protocol-abi-handoff for handoff/ABI work; the BSOD renderer itself is owned in this section as implementation history.
 > - Scope boundary: §18 is implementation history. Future renderer evolution (additional languages, accessibility hints, pre-OS GUI navigation) goes in a new TODO if scoped beyond polish.
@@ -933,7 +933,7 @@ Found by the parity pass on §22. Two independent halves of one outcome: the use
   - 90 pointer slots read 0 until now, including the chainload probes and the firmware-quirk map, which have therefore never run on a real boot. They are live from this commit; neither has been observed against real foreign-OS media or real firmware.
   - `test-smoke-matrix.sh` now boots both store fixtures. Rationale: [docs/infrastructure/bare-metal-gotchas.md](../../docs/infrastructure/bare-metal-gotchas.md). The link flag that would refuse an undefined symbol at build time is filed in `overnight-runner-improvements-v22.md`, since the unattended run may not edit a Makefile.
 - [x] Review fixes: the kernel renderer is silent without runtime variable services and logs any other read failure, with its status, apart from a malformed record
-  - `STATUS_NOT_IMPLEMENTED` is treated as absent, as `boot_history_read` does; the status reaches `klog` as a 64-bit argument. Found by the kernel auditor and the confirming re-adversarial round (both medium). The remediation text now names `\EFI\ImpossibleOS\bootentries.json` as the loader opens it.
+  - `STATUS_NOT_IMPLEMENTED` is treated as absent, as `boot_history_read` does; the status reaches `klog` as a 64-bit argument. Found by the kernel auditor and the confirming re-adversarial round (both medium). The remediation text now names `\EFI\FarfaOS 64\bootentries.json` as the loader opens it.
 - [x] Review fixes: a token rendered from a stored record is sized by `BOOT_STORE_REJECT_TOKEN_LEN`, because stored positions are untrusted u32s
   - Defined in `include/boot/boot_store_reject_text.h` from `BOOT_STORE_REJECT_NAME_MAX` and two 10-digit positions.
   - `test_store_reject_token_bound` walks all 256 codes against the name cap and renders the longest name at `0xFFFFFFFF` whole; lowering the cap fails it. `bsr_put_locator` refuses a NULL or zero-capacity buffer, and `describe` refuses `UNINSPECTED` and out-of-range load statuses (both now tested).
@@ -1070,7 +1070,7 @@ Section 25's review reached IXFS, the NT file path and the PMM through the batch
 
 ## OS Comparison
 
-| ⭐  | Feature                | 🪟 Win11                                        | 🐧 Linux                                 | 🚀 Impossible OS                         |
+| ⭐  | Feature                | 🪟 Win11                                        | 🐧 Linux                                 | 🚀 FarfaOS 64                         |
 | --- | ---------------------- | ----------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
 | 💎  | ELF bounds             | ✅ PE header + SizeOfImage check                | ✅ GRUB ELF phdr bounds                  | ✅ §1 phdr+seg+overlap+32M cap           |
 | 💎  | EBS retry              | ✅ bootmgr bounded retry loop                   | ✅ efi-stub retry on map stale           | ✅ §2 N=4 bounded + map refresh          |
@@ -1127,7 +1127,7 @@ Section 25's review reached IXFS, the NT file path and the PMM through the batch
 - [x] §11: Serial log shows `"Watchdog: armed"` after efi_main entry and `"Watchdog: disarmed"` before ExitBootServices. No unexpected reboots on any platform. **Verified WHPX 2026-04-12.**
 - [x] §12: Serial log shows no `"[WARN] Memory map entry"` warnings on QEMU OVMF (clean firmware). If warnings appear on real hardware, log them for firmware bug reporting. **Verified WHPX 2026-04-12.**
 - [x] §13: After boot failure, next boot serial shows `"Previous boot failed: code=0x"`. After successful boot, NVRAM variable reads `BOOT_OK`. **Verified WHPX 2026-04-12.**
-- [ ] §14: Boot failure error screen includes QR code in bottom-right. QR scans to `https://impossibleos.co/err/XXXX` with correct error code.
+- [ ] §14: Boot failure error screen includes QR code in bottom-right. QR scans to `https://github.com/farfadet46/farfaos-64/err/XXXX` with correct error code.
 - [x] §15-§16: `boot_info` header populated by bootloader; kernel rejects tampered magic or version skew before Phase 0 copy. **Verified WHPX 2026-04-12.**
 - [ ] Commit: `"boot: bootloader error recovery complete -- zero silent failures"`
 

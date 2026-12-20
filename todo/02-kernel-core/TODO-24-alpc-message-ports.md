@@ -81,13 +81,13 @@ title: "TODO-24 -- ALPC / Message Ports"
 | ⭐  |  13   | Post-ship follow-up backfill (2026-07-31 cohort)         | --            |  [ ]   |
 
 > 💎 = parity work; matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work; Impossible OS is superior or first.
+> ⭐ = exclusive work; FarfaOS 64 is superior or first.
 
 ---
 
 ## 1. Message Header, Port Attributes & Type Codes
 
-Define the on-the-wire ALPC ABI in `include/kernel/ipc/alpc.h`. Field names follow the Windows ALPC convention (winternl.h `PORT_MESSAGE`, MSDN ALPC reference) for source-level familiarity; wire layout uses Impossible OS canonical types: 16-byte `CLIENT_ID` sourced from `kernel/ob/teb.h` (two uint64 UniqueProcess/UniqueThread), `SECURITY_IMPERSONATION_LEVEL` sourced from `kernel/security/token.h`. Not binary-compatible with Windows x64 (which has a 48-byte `PORT_MESSAGE`), but structurally shared types reuse the kernel's canonical definitions to avoid type-collision traps across translation units. Compile-time `_Static_assert` lines lock every ABI-visible sizeof and field offset.
+Define the on-the-wire ALPC ABI in `include/kernel/ipc/alpc.h`. Field names follow the Windows ALPC convention (winternl.h `PORT_MESSAGE`, MSDN ALPC reference) for source-level familiarity; wire layout uses FarfaOS 64 canonical types: 16-byte `CLIENT_ID` sourced from `kernel/ob/teb.h` (two uint64 UniqueProcess/UniqueThread), `SECURITY_IMPERSONATION_LEVEL` sourced from `kernel/security/token.h`. Not binary-compatible with Windows x64 (which has a 48-byte `PORT_MESSAGE`), but structurally shared types reuse the kernel's canonical definitions to avoid type-collision traps across translation units. Compile-time `_Static_assert` lines lock every ABI-visible sizeof and field offset.
 
 - [x] Reuse canonical `CLIENT_ID` (16 bytes, `UniqueProcess`/`UniqueThread` uint64) from `kernel/ob/teb.h`. Re-assert sizeof + field offsets in `alpc.h` so any drift in the canonical header trips here too.
 - [x] Define `PORT_MESSAGE` (40 bytes): `TotalLength`/`DataLength`/`Type`/`DataInfoOffset` (uint16 packed at offset 0..7), `ClientId` (CLIENT_ID at offset 8, 16 bytes), `MessageId` (uint64 at offset 24), `CallbackId` (uint64 at offset 32). `_Static_assert(sizeof(PORT_MESSAGE) == 40)` + per-field offset asserts.
@@ -561,7 +561,7 @@ High-throughput ports like `\Windows\ApiPort` (CSRSS) process thousands of messa
 
 - [/] Per-port message latency histogram (see callout below).
 > [!TIP]
-> Neither Windows (no built-in per-port latency tracking) nor Linux (no kernel-level IPC profiling beyond `perf`/`ftrace`) provides a first-class, always-on message latency profiler for IPC. Impossible OS embeds a lightweight histogram directly in every `ALPC_PORT`, recording send-to-reply round-trip time in microsecond buckets. Developers see per-port P50/P95/P99 latencies in `alpcmon.exe` without attaching a debugger or running an ETW trace.
+> Neither Windows (no built-in per-port latency tracking) nor Linux (no kernel-level IPC profiling beyond `perf`/`ftrace`) provides a first-class, always-on message latency profiler for IPC. FarfaOS 64 embeds a lightweight histogram directly in every `ALPC_PORT`, recording send-to-reply round-trip time in microsecond buckets. Developers see per-port P50/P95/P99 latencies in `alpcmon.exe` without attaching a debugger or running an ETW trace.
 
 > [!NOTE]
 > The histogram is designed for sub-1% steady-state overhead (per the 2026 low-overhead ring-tracer research bar): fixed-bucket atomic increments only, no per-message allocation, no lock on the record path.
@@ -623,7 +623,7 @@ From the stamped section 5:
 
 ## OS Comparison
 
-| ⭐  | Feature                      | 🪟 Win11               | 🐧 Linux                | 🚀 Impossible OS                     |
+| ⭐  | Feature                      | 🪟 Win11               | 🐧 Linux                | 🚀 FarfaOS 64                     |
 | --- | ---------------------------- | ---------------------- | ----------------------- | ------------------------------------ |
 | 💎  | Connection-oriented ports    | ✅ ALPC                | ⚠️ SOCK_SEQPACKET       | ⬜ §2-§3                             |
 | 💎  | Sync send+wait+reply         | ✅ Full                | ⚠️ No typed reply       | ✅ §4 done (datagram + sync + reply) |
@@ -652,7 +652,7 @@ From the stamped section 5:
 >
 > **Park status (2026-07-17, ceiling half cleared):** the unshipped rows above (§6, §8 gap items, §9-§12) are parked on DESIGN/ABI blockers, not on image budget. The kernel-image ceiling that previously co-blocked them retired with `02-kernel-core/TODO-33 §10` (BSS end `0x7fe000` -> `0x6c2000`, ~1272 KiB free) -- §7 SHIPPED on that headroom and is the proof. What still binds each row: the 6-word `SSDT_HANDLER` transport (§8, operator-reserved), the §6 message-attribute ABI, and the §9/§10 cascades.
 
-After §1-10, Impossible OS reaches full Windows 11 ALPC parity for hosting CSRSS, RPC local transport, COM local activation, and the Win32 subsystem server ecosystem. §11 adds message zones for high-throughput ports. Linux's closest equivalent (Unix domain sockets with `SOCK_SEQPACKET`) lacks typed reply routing, integrated impersonation, and section-based zero-copy data transfer. The live port monitor with latency profiler (§12) gives developers a real-time view of all active message ports with P50/P99 latency stats; a developer-experience exclusive that neither Windows (WinObj is read-only, ETW requires separate trace capture) nor Linux ship in their default tooling.
+After §1-10, FarfaOS 64 reaches full Windows 11 ALPC parity for hosting CSRSS, RPC local transport, COM local activation, and the Win32 subsystem server ecosystem. §11 adds message zones for high-throughput ports. Linux's closest equivalent (Unix domain sockets with `SOCK_SEQPACKET`) lacks typed reply routing, integrated impersonation, and section-based zero-copy data transfer. The live port monitor with latency profiler (§12) gives developers a real-time view of all active message ports with P50/P99 latency stats; a developer-experience exclusive that neither Windows (WinObj is read-only, ETW requires separate trace capture) nor Linux ship in their default tooling.
 
 ---
 

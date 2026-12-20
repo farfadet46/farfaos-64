@@ -333,7 +333,7 @@ Prevent a security update from being rolled back to an older, vulnerable slot. F
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                 | 🚀 Impossible OS            |
+| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                 | 🚀 FarfaOS 64            |
 | --- | ------------------------ | ------------------------- | ------------------------ | --------------------------- |
 | 💎  | Dual-slot boot           | ⚠️ Automatic Repair only  | ⚠️ systemd-boot assess   | 🟦 §1-§3 select+mount       |
 | 💎  | Boot failure counting    | ✅ 2-attempt detection    | ✅ systemd tries counter | 🟦 §4 pre-EBS tries++       |
@@ -343,7 +343,7 @@ Prevent a security update from being rolled back to an older, vulnerable slot. F
 | 💎  | Anti-rollback floor      | ⚠️ WU rollback window     | ✅ Android stored index  | 🟦 §8 design-lock (TPM-NV)  |
 | ⭐  | Slot status in boot UI   | ❌ Hidden                 | ❌ journalctl only       | ✅ VPD per-slot + rollback  |
 
-After §1-§5, Impossible OS has stronger rollback than Windows (which requires manual Automatic Repair) and matches Chrome OS/Android A/B. §6 makes slot status visible during boot.
+After §1-§5, FarfaOS 64 has stronger rollback than Windows (which requires manual Automatic Repair) and matches Chrome OS/Android A/B. §6 makes slot status visible during boot.
 
 ---
 

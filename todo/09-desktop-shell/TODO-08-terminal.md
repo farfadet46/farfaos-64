@@ -64,7 +64,7 @@ title: "TODO-08 -- Terminal Emulator"
 **Files:** `src/desktop/terminal.c` (rewrite), `include/desktop/terminal.h` (extend)
 
 > [!NOTE]
-> `[Opus]` due to: novel PMM-backed ring-buffer scrollback design (no prior Impossible OS precedent), bidirectional pipe plumbing between kernel shell process and desktop terminal rendering, Unicode codepoint-per-cell replacing byte-per-cell, and cursor/viewport state management under concurrent shell output. **Cell struct**: `typedef struct { uint32_t codepoint; uint32_t fg; uint32_t bg; uint8_t attrs; } terminal_cell_t;` -- `#define TERM_ATTR_BOLD 0x01`, `TERM_ATTR_UNDERLINE 0x02`, `TERM_ATTR_INVERSE 0x04`, `TERM_ATTR_BLINK 0x08`. **Grid size**: 200 cols × 2000 rows × 13 bytes (packed) = ~5.2 MiB → `pmm_alloc_contiguous(1300)` 4K pages. **Layout**: rows 0...(SCROLLBACK-1) where row 0 is oldest; `viewport_top` indexes into this. Visible area = `viewport_top` to `viewport_top + visible_rows`. Active cursor row = `viewport_top + cursor_row`. **Shell pipe**: `pipe_create(stdin_fds)` + `pipe_create(stdout_fds)` → `task_create_user("C:\\Impossible\\System32\\cmd.exe", ...)` with fd[0] wired to shell stdin, fd[1] to shell stdout; `terminal_poll_shell()` called each frame: `pipe_read(stdout_fds[0], buf, 256)` (non-blocking) → `terminal_put_char()` per byte. **Keyboard → shell**: WM `WM_KEYDOWN` handler → `pipe_write(stdin_fds[1], &ch, 1)`.
+> `[Opus]` due to: novel PMM-backed ring-buffer scrollback design (no prior FarfaOS 64 precedent), bidirectional pipe plumbing between kernel shell process and desktop terminal rendering, Unicode codepoint-per-cell replacing byte-per-cell, and cursor/viewport state management under concurrent shell output. **Cell struct**: `typedef struct { uint32_t codepoint; uint32_t fg; uint32_t bg; uint8_t attrs; } terminal_cell_t;` -- `#define TERM_ATTR_BOLD 0x01`, `TERM_ATTR_UNDERLINE 0x02`, `TERM_ATTR_INVERSE 0x04`, `TERM_ATTR_BLINK 0x08`. **Grid size**: 200 cols × 2000 rows × 13 bytes (packed) = ~5.2 MiB → `pmm_alloc_contiguous(1300)` 4K pages. **Layout**: rows 0...(SCROLLBACK-1) where row 0 is oldest; `viewport_top` indexes into this. Visible area = `viewport_top` to `viewport_top + visible_rows`. Active cursor row = `viewport_top + cursor_row`. **Shell pipe**: `pipe_create(stdin_fds)` + `pipe_create(stdout_fds)` → `task_create_user("C:\\Impossible\\System32\\cmd.exe", ...)` with fd[0] wired to shell stdin, fd[1] to shell stdout; `terminal_poll_shell()` called each frame: `pipe_read(stdout_fds[0], buf, 256)` (non-blocking) → `terminal_put_char()` per byte. **Keyboard → shell**: WM `WM_KEYDOWN` handler → `pipe_write(stdin_fds[1], &ch, 1)`.
 
 - [ ] `typedef struct terminal_cell { uint32_t codepoint; uint32_t fg; uint32_t bg; uint8_t attrs; } terminal_cell_t;` in `terminal.h`
 - [ ] `#define TERM_COLS_MAX 200`, `#define TERM_SCROLLBACK 2000` replacing `TERM_COLS=80`, `TERM_ROWS=20`
@@ -246,7 +246,7 @@ Bismuth is the bitmap font of Impossible Fonts: ten pixel cells and all 256 char
 ## OS Comparison
 
 
-| ⭐  | Feature           | 🪟 Win11                                             | 🐧 Linux                                                 | 🚀 Impossible OS                                                          |
+| ⭐  | Feature           | 🪟 Win11                                             | 🐧 Linux                                                 | 🚀 FarfaOS 64                                                          |
 | --- | ----------------- | ---------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ⭐  | Cell grid         | ✅ Windows Terminal: full Unicode, unlimited         | ✅ GNOME Terminal/Alacritty: full Unicode, unlimited     | ⬜ §1 -- `⭐` PMM flat-array ring buffer                                  |
 | 💎  | ANSI/VT100 parser | ✅ Windows Terminal: VT220+; Sixel; iTerm2           | ✅ libvte/Alacritty: near-complete VT220; full 256-color | ⬜ §3 -- 16-color + SGR + cursor                                          |
@@ -256,7 +256,7 @@ Bismuth is the bitmap font of Impossible Fonts: ten pixel cells and all 256 char
 | 💎  | Registry settings | ✅ Windows Terminal settings.json (font, color       | ✅ GNOME Terminal: per-profile settings in               | ⬜ §6 -- Registry `HKCU\...\Terminal\*`; hot-reload on `WM_THEME_CHANGED` |
 | ⭐  | Advanced          | ✅ Windows Terminal: tabs, panes, Acrylic,           | ✅ tmux (split panes, detach); GNOME                     | ⬜ §7 -- `⭐` Acrylic via kernel `gfx_acrylic()`                          |
 
-> **After §1–§7:** Impossible OS has a production-quality terminal emulator. The `⭐` differentiators: the cell grid is a PMM flat-array ring buffer with no heap fragmentation; Acrylic transparency runs directly through the kernel compositor (`gfx_acrylic()`) with no GPU delegation; and hyperlink detection is built into the cell renderer rather than an optional plugin.
+> **After §1–§7:** FarfaOS 64 has a production-quality terminal emulator. The `⭐` differentiators: the cell grid is a PMM flat-array ring buffer with no heap fragmentation; Acrylic transparency runs directly through the kernel compositor (`gfx_acrylic()`) with no GPU delegation; and hyperlink detection is built into the cell renderer rather than an optional plugin.
 
 ## Verification
 
@@ -270,6 +270,6 @@ Bismuth is the bitmap font of Impossible Fonts: ten pixel cells and all 256 char
 - [ ] Ctrl+Shift+V → clipboard text sent to shell stdin (appears as typed input)
 - [ ] Drag terminal window corner to resize → `visible_cols/rows` update; shell prompt reflowed; SIGWINCH delivered
 - [ ] Set `HKCU\...\Terminal\CursorStyle=1` → underline cursor; `FontSize=20` → larger font, cell size updated
-- [ ] `printf "Visit https://impossible-os.dev for info"` → URL underlined in terminal; Ctrl+click → `file_assoc_open` called
+- [ ] `printf "Visit https://farfaos-64.dev for info"` → URL underlined in terminal; Ctrl+click → `file_assoc_open` called
 - [ ] New tab (+) → second independent shell session; tab switch preserves state of both sessions
 - [ ] Commit: `"terminal: production terminal emulator -- all sections complete"`

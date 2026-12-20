@@ -1420,7 +1420,7 @@ So the original concern is still open, and it moved rather than closed. It is a 
 
 ## OS Comparison
 
-| ⭐  | Feature                        | 🪟 Win11                           | 🐧 Linux                            | 🚀 Impossible OS                                                        |
+| ⭐  | Feature                        | 🪟 Win11                           | 🐧 Linux                            | 🚀 FarfaOS 64                                                        |
 | --- | ------------------------------ | ---------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
 | 💎  | UC MMIO mapping                | ✅ MmMapIoSpace                    | ✅ ioremap_uc                       | ✅ §1 vmm_map_mmio_uc                                                   |
 | 💎  | IST stacks                     | ✅ All critical exceptions         | ✅ IST1-4 DF/NMI/MCE                | ⚠️ §2 BSP IST1-3 (AP: T09 §10)                                          |
@@ -1458,7 +1458,7 @@ So the original concern is still open, and it moved rather than closed. It is a 
 | 💎  | Early-boot stack ownership     | ✅ Loader hands the kernel a stack | ✅ `initial_stack` in the boot stub | ✅ §32 loader-allocated run, RSP switched at handoff, reserved by table |
 | ⭐  | Measured early-boot stack peak | ❌ No published high-water figure  | ❌ `CONFIG_DEBUG_STACK_USAGE` only  | ✅ §32 poison scan, 9,528 B phase 0/1 and 99,472 B cumulative           |
 
-> **After §1--§15:** Impossible OS boots on any x86-64 hardware with the same reliability as Windows and Linux. User/kernel separation with per-process PML4; SMEP/SMAP where CPU and page tables allow (see §8--§9). Graceful degradation via `BOOT_TRY` (§7). Logging on BlackBox `X:\` (§12). External CPU sequencing remains in `TODO-09-cpu-boot-sequencing.md`.
+> **After §1--§15:** FarfaOS 64 boots on any x86-64 hardware with the same reliability as Windows and Linux. User/kernel separation with per-process PML4; SMEP/SMAP where CPU and page tables allow (see §8--§9). Graceful degradation via `BOOT_TRY` (§7). Logging on BlackBox `X:\` (§12). External CPU sequencing remains in `TODO-09-cpu-boot-sequencing.md`.
 >
 > **After §16--§32:** the machine also reports honestly when it fails. A panic reaches serial with a bounded, owner-tracked UART (§16, §20, §26, §29--§30), survives a fault taken while handling a fault (§18, §22, §30), tells a survived fault apart from a terminal one (§23), and leaves a checksummed record that survives a reset (§24, §28). Every stack the kernel executes on early is now kernel-owned and guarded: the ring-3 entry stack (§31) and the Phase 0/1 execution stack (§32), the latter allocated by the loader, reserved through the boot table, measured by poison scan, and refused at Phase 0 if it lands anywhere the kernel keeps fixed structures. Remaining known gaps carry their own owners: AP IST stacks (`TODO-09 §10`), the VFS-free dump freeze (§18), and migrating PID 0 off the boot stack (`02-kernel-core/TODO-10`).
 

@@ -8,7 +8,7 @@ title: "TODO-07 -- Device Manager & Driver Diagnostics"
 
 # TODO-07 -- Device Manager & Driver Diagnostics
 
-> **Goal:** Build the live Device Manager GUI and associated diagnostics APIs that give Impossible OS a native hardware-visibility advantage over both Windows (static tree, no live counters) and Linux (CLI-only via `lspci`/`lsusb`) -- covering a PCI device registry, embedded PCI ID database, live interrupt counters, driver health reporting, `/sys/devices` and `/sys/interrupts` VFS files, a composited Device Manager window with auto-refreshing rates, the `SetupDi` Win32 device enumeration API, USB tree integration, `lspci`/`lsusb` shell commands, and driver hot-unload/reload.
+> **Goal:** Build the live Device Manager GUI and associated diagnostics APIs that give FarfaOS 64 a native hardware-visibility advantage over both Windows (static tree, no live counters) and Linux (CLI-only via `lspci`/`lsusb`) -- covering a PCI device registry, embedded PCI ID database, live interrupt counters, driver health reporting, `/sys/devices` and `/sys/interrupts` VFS files, a composited Device Manager window with auto-refreshing rates, the `SetupDi` Win32 device enumeration API, USB tree integration, `lspci`/`lsusb` shell commands, and driver hot-unload/reload.
 
 > [!IMPORTANT]
 > **Partial foundation exists:** `src/kernel/drivers/pci.c` implements `pci_scan()` and `pci_find_device(vendor, device)` but does **not** maintain a persistent device registry -- it scans on demand and returns a value, not a pointer to stored state. This TODO builds a permanent `pci_device_db[]` populated once at scan time and queried by all later infrastructure. The existing `pci_find_device()` should be kept for backward-compatibility but reimplemented to search the new registry.
@@ -47,7 +47,7 @@ title: "TODO-07 -- Device Manager & Driver Diagnostics"
 | 💎  |   9   | §9 `SetupDiGetClassDevs` / `SetupDiEnumDeviceInfo` Win32 API                   | §1 (PCI registry), §4 (health/driver name)  |  [ ]   |
 | 💎  |  10   | §10 Driver unload/reload -- context menu → `module_unload`, `driver_probe_all` | §7 (GUI), TODO-05 module system             |  [ ]   |
 
-> §7 Device Manager with live interrupt-rate auto-refresh is `⭐` exclusive: Windows Device Manager is a static MMC snap-in with no live counters; Linux has no built-in GUI Device Manager (only `lspci`/`lsusb` CLI + third-party tools like `hardinfo`). Impossible OS ships a first-class native Device Manager with live IRQ rates and driver health badges in the base OS.
+> §7 Device Manager with live interrupt-rate auto-refresh is `⭐` exclusive: Windows Device Manager is a static MMC snap-in with no live counters; Linux has no built-in GUI Device Manager (only `lspci`/`lsusb` CLI + third-party tools like `hardinfo`). FarfaOS 64 ships a first-class native Device Manager with live IRQ rates and driver health badges in the base OS.
 
 ---
 
@@ -141,7 +141,7 @@ Implement `lspci` and `lsusb` as built-in shell commands outputting Linux-compat
 - [ ] `lspci -k`: include `Kernel driver in use: driver_name` and `Kernel modules: driver_name` lines per device (Linux `lspci -k` format)
 - [ ] `lsusb`: iterate `usb_device_list`; output: `Bus BBB Device DDD: ID VVVV:PPPP MANUFACTURER PRODUCT`; hub ports shown with correct Bus/Device numbering; `-t` flag shows tree topology
 - [ ] Register both commands in `src/shell/shell.c` command dispatch table
-- [ ] `lspci --version` → `lspci 1.0 -- Impossible OS`; `lsusb --version` → same
+- [ ] `lspci --version` → `lspci 1.0 -- FarfaOS 64`; `lsusb --version` → same
 - [ ] Commit: `"shell: lspci + lsusb -- PCI device registry + USB topology, Linux-compatible format"`
 
 ## 7. Device Manager GUI
@@ -223,7 +223,7 @@ Expose "Unload Driver" and "Reload Driver" actions in the Device Manager context
 ## OS Comparison
 
 
-| ⭐  | Feature                                                   | 🪟 Win11                                                                    | 🐧 Linux                                                          | 🚀 Impossible OS                                                                |
+| ⭐  | Feature                                                   | 🪟 Win11                                                                    | 🐧 Linux                                                          | 🚀 FarfaOS 64                                                                |
 | --- | --------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | 💎  | PCI device registry                                       | ✅ PnP manager device tree; `HKLM\SYSTEM\CurrentControlSet\Enum\PCI\`       | ✅ `struct pci_dev` in driver model;                              | ⬜ §1 -- `pci_device_db[]`, `pci_bind_driver()`, `pci_enumerate_devices()`      |
 | 💎  | Embedded PCI ID name database                             | ✅ `pci.ids` via Windows Update; `SetupAPI`                                 | ✅ `pci.ids` file; `libpci` or kernel                             | ⬜ §2 -- 2000-entry binary-search C array, `gen_pci_ids.py`                     |
@@ -236,7 +236,7 @@ Expose "Unload Driver" and "Reload Driver" actions in the Device Manager context
 | 💎  | `SetupDiGetClassDevs` / `SetupDiEnumDeviceInfo` Win32 API | ✅ Full `SetupAPI.dll` -- `GetClassDevs`, `EnumDeviceInfo`,                 | ✅ `libudev` equivalent; `udev_enumerate_*` API                   | ⬜ §9 -- `HDEVINFO`, `SP_DEVINFO_DATA`, `DEVPKEY_Device_*` property keys        |
 | 💎  | Driver hot-unload / reload from UI                        | ✅ Device Manager → Disable/Enable; driver                                  | ✅ `modprobe -r` / `modprobe`; `udevadm                           | ⬜ §10 -- context menu → `module_unload` +                                      |
 
-> **After §1–10:** Impossible OS ships a Device Manager that Windows 11 and Linux cannot match out-of-the-box. The live IRQ-rate auto-refresh (§7, `⭐`) turns Device Manager from a static hardware list into a real-time diagnostic tool -- useful for identifying IRQ storms, misbehaving drivers, and latency bottlenecks without needing `perf` or Perfmon. Linux users rely on CLI tools and optional third-party GUIs; Windows users get a static snap-in. Impossible OS integrates driver health, live counters, USB topology, and hot-unload in a single native window.
+> **After §1–10:** FarfaOS 64 ships a Device Manager that Windows 11 and Linux cannot match out-of-the-box. The live IRQ-rate auto-refresh (§7, `⭐`) turns Device Manager from a static hardware list into a real-time diagnostic tool -- useful for identifying IRQ storms, misbehaving drivers, and latency bottlenecks without needing `perf` or Perfmon. Linux users rely on CLI tools and optional third-party GUIs; Windows users get a static snap-in. FarfaOS 64 integrates driver health, live counters, USB topology, and hot-unload in a single native window.
 
 ## Verification
 

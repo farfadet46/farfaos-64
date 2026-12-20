@@ -1,5 +1,5 @@
 # ============================================================================
-# codex-config-policy.toml -- Impossible OS expected Codex CLI defaults.
+# codex-config-policy.toml -- FarfaOS 64 expected Codex CLI defaults.
 #
 # Single source of truth for what the user's `~/.codex/config.toml` SHOULD
 # carry at the top level, audited by `scripts/audit-ai-system.sh` Check 7

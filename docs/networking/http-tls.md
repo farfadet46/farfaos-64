@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap builds the web client layer: a URL parser, HTTP GET and POST, `wget` and `curl` commands, TLS through Mbed TLS, a store of trusted root certificates, HTTPS, and a pool of reusable connections. It is the foundation for the web browser, the email client, update downloads and anything else that talks to a server on the internet. Only the URL parser runs in Impossible OS today. The Mbed TLS source is already in the tree but is not compiled, and HTTP needs the TCP connections and sockets that earlier roadmaps have not built yet. The URL parser is in the kernel; the other seven sections are unstarted.
+This roadmap builds the web client layer: a URL parser, HTTP GET and POST, `wget` and `curl` commands, TLS through Mbed TLS, a store of trusted root certificates, HTTPS, and a pool of reusable connections. It is the foundation for the web browser, the email client, update downloads and anything else that talks to a server on the internet. Only the URL parser runs in FarfaOS 64 today. The Mbed TLS source is already in the tree but is not compiled, and HTTP needs the TCP connections and sockets that earlier roadmaps have not built yet. The URL parser is in the kernel; the other seven sections are unstarted.
 
 ## How does it work?
 
@@ -85,7 +85,7 @@ For the rest, the closest check today is confirming the library is vendored: the
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships WinHTTP and WinINet, TLS in `schannel.dll`, the Windows Certificate Store and, since Windows 10, `curl.exe`. Linux distributions use libcurl and wget over OpenSSL or GnuTLS, with root certificates under `/etc/ssl/certs` and optional in-kernel TLS offload. Impossible OS plans a kernel-resident HTTP and TLS client on a mature vendored TLS library, so the browser, mail client and updater share one audited TLS path rather than each bringing its own.
+Windows 11 ships WinHTTP and WinINet, TLS in `schannel.dll`, the Windows Certificate Store and, since Windows 10, `curl.exe`. Linux distributions use libcurl and wget over OpenSSL or GnuTLS, with root certificates under `/etc/ssl/certs` and optional in-kernel TLS offload. FarfaOS 64 plans a kernel-resident HTTP and TLS client on a mature vendored TLS library, so the browser, mail client and updater share one audited TLS path rather than each bringing its own.
 
 ## See also
 

@@ -546,7 +546,7 @@ Benefits:
 4. If bit 1 set: re-read device configuration
 
 > [!WARNING]
-> Legacy INTx uses shared interrupt lines and requires masking/unmasking via the PIC or IOAPIC. This is the simplest path but has the worst performance. Per `rules.md`, Impossible OS routes all hardware interrupts via LAPIC/IOAPIC -- legacy PIC masking must not be used.
+> Legacy INTx uses shared interrupt lines and requires masking/unmasking via the PIC or IOAPIC. This is the simplest path but has the worst performance. Per `rules.md`, FarfaOS 64 routes all hardware interrupts via LAPIC/IOAPIC -- legacy PIC masking must not be used.
 
 ### MSI-X (Recommended)
 
@@ -564,7 +564,7 @@ For simple implementations, skip interrupts entirely:
 2. Insert a brief I/O delay (`inb $0x80`) between polls
 3. Set a timeout (e.g., 5 seconds) to avoid infinite hangs
 
-This is the approach used by the current Impossible OS driver. It works but blocks the CPU during I/O.
+This is the approach used by the current FarfaOS 64 driver. It works but blocks the CPU during I/O.
 
 ---
 
@@ -644,7 +644,7 @@ qemu-system-x86_64 \
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 Based on the gap analysis of the current `virtio_blk.c` driver:
 

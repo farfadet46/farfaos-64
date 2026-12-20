@@ -108,7 +108,7 @@ title: "TODO-06 -- Firmware Loader & Device Blob Policy"
 
 ## OS Comparison
 
-| Priority  | Feature                    | Windows                | Linux                   | Impossible OS |
+| Priority  | Feature                    | Windows                | Linux                   | FarfaOS 64 |
 | --------- | -------------------------- | ---------------------- | ----------------------- | ------------- |
 | Parity    | Firmware API               | WDF/PNP package        | request_firmware        | TODO-06       |
 | Parity    | License metadata           | driver package catalog | linux-firmware licenses | TODO-06 §8    |

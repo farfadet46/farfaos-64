@@ -179,7 +179,7 @@ If the boot device's kernel is missing or corrupt, try other devices in priority
 > **CLAUDE.md:** QEMU WHPX emulated NVMe can be flaky; run SATA+NVMe fallback scenarios on **QEMU TCG**, VirtualBox, or bare metal so failures are not misread as bootloader bugs.
 
 - [x] Enumerate all `SIMPLE_FILE_SYSTEM_PROTOCOL` handles using `LocateHandleBuffer()` -- `bootx64.c` load_kernel §5 block, after boot device path search fails
-- [x] For each handle: check if `\boot\kernel.exe` (or `\kernel.exe`, `\EFI\ImpossibleOS\kernel.exe`) exists via Open+Close -- reuses the existing 3-path search per handle
+- [x] For each handle: check if `\boot\kernel.exe` (or `\kernel.exe`, `\EFI\FarfaOS 64\kernel.exe`) exists via Open+Close -- reuses the existing 3-path search per handle
 - [x] Priority order: boot device first (tried before fallback), then firmware enumeration order -- SATA/NVMe/USB ordering is firmware-dependent; boot device is always tried first via `g_boot_device_handle`, skipped in fallback loop
 - [x] If kernel found on non-boot device: `"[WARN] Kernel found on non-boot device at \boot\kernel.exe"` -- logs which path matched
 - [x] If no device has kernel: returns `EFI_NOT_FOUND` which triggers `boot_fatal()` error screen in efi_main (→ XREF `TODO-03 §2`)
@@ -274,7 +274,7 @@ Determine whether the boot device is removable (USB stick, external drive) or fi
 
 ## 9. Boot Device Registry Population
 
-Populate `HKLM\SYSTEM\Boot\Device\` Registry keys with boot device information so user-mode applications and diagnostics tools can query how the system booted. Windows populates `HKLM\SYSTEM\CurrentControlSet\Enum\` with boot device details; Linux exposes boot device info via `/sys/firmware/efi/`. This gives Impossible OS a central, queryable boot provenance record.
+Populate `HKLM\SYSTEM\Boot\Device\` Registry keys with boot device information so user-mode applications and diagnostics tools can query how the system booted. Windows populates `HKLM\SYSTEM\CurrentControlSet\Enum\` with boot device details; Linux exposes boot device info via `/sys/firmware/efi/`. This gives FarfaOS 64 a central, queryable boot provenance record.
 
 - [x] After `registry_init()` completes in Phase 2: `boot_device_populate_registry()` called from `registry_populate_defaults()` in `registry.c:1720` (not boot_hw.c -- Registry unavailable in Phase 0)
 - [x] Write `HKLM\SYSTEM\Boot\Device\Type` (REG_DWORD): via `RegSetDword(hKey, "Type", ...)` in `boot_hw.c`
@@ -331,7 +331,7 @@ Log the full boot device enumeration to serial for debugging. This is the compre
 Read basic health indicators from the boot device before loading the kernel. Neither Windows nor Linux performs a proactive disk health check at the bootloader stage -- both rely on post-boot kernel-mode SMART monitoring. An early warning at boot time gives the user a chance to back up before a failing disk causes data loss.
 
 > [!TIP]
-> **Competitive advantage:** A pre-kernel boot device health check is unique. Windows relies on `storport.sys` SMART polling after boot; Linux relies on `smartd` in user space. Neither warns at boot time. Impossible OS can show `"[WARN] Boot disk reports errors -- back up your data"` before the kernel even loads, giving the user maximum lead time to react.
+> **Competitive advantage:** A pre-kernel boot device health check is unique. Windows relies on `storport.sys` SMART polling after boot; Linux relies on `smartd` in user space. Neither warns at boot time. FarfaOS 64 can show `"[WARN] Boot disk reports errors -- back up your data"` before the kernel even loads, giving the user maximum lead time to react.
 
 - [x] Query `EFI_BLOCK_IO_PROTOCOL.Media` on boot device: check `MediaPresent`, `ReadOnly`, `LogicalPartition` -- `bootx64.c` §11 block after §8 removable detection
 - [x] Read `BlockSize` and `LastBlock`: compute capacity as `(LastBlock+1)*BlockSize / 1MiB`; log `"[BOOT] Boot disk: NNN MiB (SATA)"` -- BlockSize==0 guarded
@@ -442,7 +442,7 @@ Firmware boot entry **`Boot####`** variables hold an **`EFI_LOAD_OPTION`**: attr
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11                      | 🐧 Linux                  | 🚀 Impossible OS               |
+| ⭐  | Feature                     | 🪟 Win11                      | 🐧 Linux                  | 🚀 FarfaOS 64               |
 | --- | --------------------------- | ----------------------------- | ------------------------- | ------------------------------ |
 | 💎  | Boot device identification  | ✅ BCD + device path          | ✅ GRUB search command    | ✅ §1-§2 done                  |
 | 💎  | Multi-device fallback       | ⚠️ BCD recovery only          | ⚠️ GRUB menu only         | ✅ §5 cross-volume kernel scan |
@@ -458,7 +458,7 @@ Firmware boot entry **`Boot####`** variables hold an **`EFI_LOAD_OPTION`**: attr
 | ⭐  | Full device enumeration log | ❌ Hidden in Event Log        | ❌ Not logged             | ✅ §10 done                    |
 | ⭐  | Pre-boot disk health check  | ❌ Post-boot SMART only       | ❌ Post-boot smartd only  | ✅ §11 done                    |
 
-> **After parity items:** Impossible OS matches Windows and Linux on all boot device discovery fundamentals: device identification via LoadedImage, UEFI boot variable reading, partition GUID validation, removable media detection, and Registry population. The exclusive items push beyond: comprehensive serial logging of the full device enumeration (neither competitor exposes this), and a pre-boot disk health check at the UEFI stage that gives users early warning of failing hardware before the kernel even loads.
+> **After parity items:** FarfaOS 64 matches Windows and Linux on all boot device discovery fundamentals: device identification via LoadedImage, UEFI boot variable reading, partition GUID validation, removable media detection, and Registry population. The exclusive items push beyond: comprehensive serial logging of the full device enumeration (neither competitor exposes this), and a pre-boot disk health check at the UEFI stage that gives users early warning of failing hardware before the kernel even loads.
 
 ---
 

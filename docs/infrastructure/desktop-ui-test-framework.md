@@ -57,7 +57,7 @@ make test-visual                   # compare live captures against tests/referen
 make update-ui-refs                # re-seed the references from a live boot, then review and commit
 ```
 
-The repository does not yet commit reference images (`tests/references/` holds only its README), so `make test-visual` reports each scenario as ungated and still exits 0 until reviewed references are seeded and committed. A comparison prints `Visual match: <pct>% identical (threshold: <T>%)` on success and exits 5 with `Visual MISMATCH` on failure. In CI, [`visual-regression.yml`](../../.github/workflows/visual-regression.yml) runs the suite and uploads the diff images when it fails. Live suite counts for [`test_desktop.c`](../../src/kernel/test/test_desktop.c) are on the [Kernel Test Coverage](../test-coverage/coverage.md) page.
+The repository does not yet commit reference images (`tests/references/` holds only its README), so `make test-visual` reports each scenario as ungated and still exits 0 until reviewed references are seeded and committed. A comparison prints `Visual match: <pct>% identical (threshold: <T>%)` on success and exits 5 with `Visual MISMATCH` on failure. In CI, `visual-regression.yml` runs the suite and uploads the diff images when it fails. Live suite counts for [`test_desktop.c`](../../src/kernel/test/test_desktop.c) are on the [Kernel Test Coverage](../test-coverage/coverage.md) page.
 
 ## What is not implemented yet?
 

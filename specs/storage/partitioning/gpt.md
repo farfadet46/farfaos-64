@@ -371,4 +371,4 @@ By adhering rigidly to these complex mathematical, cryptographic, and architectu
 | 1-MiB Alignment         | 2048 sectors (512b) / 256 sectors (4Kn)        | Modern partition alignment                   |
 | ESP GUID                | `C12A7328-F81F-11D2-BA4B-00A0C93EC93B`         | EFI System Partition type                    |
 | Basic Data GUID         | `EBD0A0A2-B9E5-4433-87C0-68B6B72699C7`         | Microsoft Basic Data partition type          |
-| IXFS GUID               | (to be assigned)                               | Impossible OS native filesystem              |
+| IXFS GUID               | (to be assigned)                               | FarfaOS 64 native filesystem              |

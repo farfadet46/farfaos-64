@@ -324,7 +324,7 @@ Reserve a physical memory region at boot so the ring buffer survives a kernel pa
 
 ## 9. Per-Entry Context Metadata
 
-Add CPU number, process ID, and thread ID to every klog entry. Windows ETW includes `ProcessId`, `ThreadId`, `ProcessorNumber` on every event. Linux journald stores `_PID`, `_UID`, `_COMM`, `_SYSTEMD_UNIT`. Impossible OS's `klog_entry_t` currently has only `level`, `subsystem`, `timestamp`, `message` -- no process/CPU context. This metadata is essential for diagnosing SMP races and multi-process issues.
+Add CPU number, process ID, and thread ID to every klog entry. Windows ETW includes `ProcessId`, `ThreadId`, `ProcessorNumber` on every event. Linux journald stores `_PID`, `_UID`, `_COMM`, `_SYSTEMD_UNIT`. FarfaOS 64's `klog_entry_t` currently has only `level`, `subsystem`, `timestamp`, `message` -- no process/CPU context. This metadata is essential for diagnosing SMP races and multi-process issues.
 
 > [!WARNING]
 > **High-risk:** Changes `klog_entry_t` struct layout -- affects `klog.c`, `klog_disk.c`, `test_klog.c`, and any code reading the ring buffer. If this breaks, revert the struct change and the `klog()` population code. Test incrementally: extend struct first, verify build, then add population logic.
@@ -357,10 +357,10 @@ Add CPU number, process ID, and thread ID to every klog entry. Windows ETW inclu
 
 ## 10. Log Integrity Verification
 
-HMAC-chain `events.jsonl` entries so tampering is mathematically detectable. Linux journald has optional Forward Secure Sealing (FSS) but it's rarely enabled and uses a binary format unreadable by standard tools. Windows Event Log has no built-in cryptographic integrity. Impossible OS can be the first OS with kernel-level tamper-evident structured logging in a human-readable format.
+HMAC-chain `events.jsonl` entries so tampering is mathematically detectable. Linux journald has optional Forward Secure Sealing (FSS) but it's rarely enabled and uses a binary format unreadable by standard tools. Windows Event Log has no built-in cryptographic integrity. FarfaOS 64 can be the first OS with kernel-level tamper-evident structured logging in a human-readable format.
 
 > [!TIP]
-> Neither Win11 nor Linux provides out-of-the-box tamper-evident text-format logging. Win11 Event Log is binary XML with no cryptographic sealing. Linux journald's FSS is optional, complex to set up, and uses a binary journal format. Impossible OS's HMAC-chained JSON Lines is human-readable AND cryptographically verifiable -- readable by `jq`, verifiable by `klog_verify_chain()`.
+> Neither Win11 nor Linux provides out-of-the-box tamper-evident text-format logging. Win11 Event Log is binary XML with no cryptographic sealing. Linux journald's FSS is optional, complex to set up, and uses a binary journal format. FarfaOS 64's HMAC-chained JSON Lines is human-readable AND cryptographically verifiable -- readable by `jq`, verifiable by `klog_verify_chain()`.
 
 > [!IMPORTANT]
 > **Unblocked (2026-06-20):** Requires `crypto_blake2b_keyed()` (keyed MAC, like `seed_file.c`) and `csprng_fill()` + `csprng_crypto_ok()` (key generation) from TODO-03 §5 (Monocypher + kernel CSPRNG), now shipped (`src/libs/monocypher/` + `src/kernel/csprng.c`). CRC32 in `gpt.c`/`ixfs_core.c` is NOT cryptographically secure and must not be used for integrity sealing -- use the keyed `crypto_blake2b_keyed` MAC.
@@ -433,7 +433,7 @@ Deepen ETW to match Win11's diagnostic surface: per-event call-stack capture (us
 
 ## 13. Rotated-Log Compression
 
-The OS Comparison row "Rotated log compress" is listed as planned (LZ4) but no section owns the wiring. Linux logrotate gzip-compresses rotated logs and journald LZ4-compresses its journal; Win11 does not compress rotated logs. Impossible OS has none yet. Compress rotated `.N` files so long-running systems keep more history in the same disk budget. (→ XREF: TODO-03 §3 LZ4 block compression primitive.)
+The OS Comparison row "Rotated log compress" is listed as planned (LZ4) but no section owns the wiring. Linux logrotate gzip-compresses rotated logs and journald LZ4-compresses its journal; Win11 does not compress rotated logs. FarfaOS 64 has none yet. Compress rotated `.N` files so long-running systems keep more history in the same disk budget. (→ XREF: TODO-03 §3 LZ4 block compression primitive.)
 
 - [x] `klog_compress_archive()` (klog_disk.c): LZ4-compresses the staged log behind a 20-byte `klog_lz4_hdr_t`, atomic `.1.lz4.tmp`->`.1.lz4`; any failure falls back to plain `.1`. Pure half factored as `klog_compress_buffer()` (→ XREF: TODO-03 §3)
 - [x] LZ4 in/out buffers via `pmm_alloc_contiguous()` (TODO-03 memory rule, sized from `lz4_compress_bound`); staged size validated `>0 && <= LZ4_BLOCK_INPUT_MAX` before the uint32 narrow (no silent truncation)
@@ -619,7 +619,7 @@ A caller can ask klog what the current sequence is (`klog_get_seq`), how much of
 
 ## OS Comparison
 
-| ⭐  | Feature                | 🪟 Win11           | 🐧 Linux             | 🚀 Impossible OS           |
+| ⭐  | Feature                | 🪟 Win11           | 🐧 Linux             | 🚀 FarfaOS 64           |
 | --- | ---------------------- | ------------------ | -------------------- | -------------------------- |
 | 💎  | Unified kernel log     | ✅ Event Log       | ✅ journald/syslog   | ✅ klog ring buffer        |
 | 💎  | Log levels             | ✅ 5 levels        | ✅ 8 POSIX levels    | ✅ 5 levels                |
@@ -646,7 +646,7 @@ A caller can ask klog what the current sequence is (`klog_get_seq`), how much of
 | ⭐  | Tamper-evident log     | ❌ No integrity    | ⚠️ FSS optional      | ⬜ §10 -- HMAC-chain       |
 | 💎  | Rotated log compress   | ❌ Not built-in    | ✅ logrotate gzip    | ✅ §13 -- LZ4, atomic+CRC  |
 
-> After §1-§9, Impossible OS matches or exceeds Windows and Linux on all core logging features.
+> After §1-§9, FarfaOS 64 matches or exceeds Windows and Linux on all core logging features.
 > §6 (JSON Lines), per-boot files, and serial timestamps are exclusive edges. §7 wires 7 ETW syscalls. §9 closes the per-entry context parity gap.
 > §10 (HMAC-chain) is a unique competitive advantage -- no other OS ships tamper-evident text-format logging out of the box.
 

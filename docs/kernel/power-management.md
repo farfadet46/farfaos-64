@@ -49,7 +49,7 @@ The serial boot log reports what firmware advertised (`Sleep states: S1=... S3=.
 
 ## How does it compare with Windows 11 and Linux?
 
-For the pieces that ship, Impossible OS follows the shape of both operating systems: ACPI S-state and PM1 discovery, fixed-event SCI dispatch, PCI PM capability and D-state transitions, and S0ix firmware advertisement parallel Windows `ACPI.sys` and the Linux ACPI and PCI PM cores. The stop-the-world rendezvous matches the role of Windows `KeIpiGenericCall` and Linux `stop_machine()`, built ahead of the sleep code that will consume it. Everywhere else the roadmap's own comparison table records the gap: Windows and Linux both suspend to RAM, hibernate to disk, scale CPU frequency and idle depth, and offer a user-facing power-plan surface, none of which Impossible OS can do yet.
+For the pieces that ship, FarfaOS 64 follows the shape of both operating systems: ACPI S-state and PM1 discovery, fixed-event SCI dispatch, PCI PM capability and D-state transitions, and S0ix firmware advertisement parallel Windows `ACPI.sys` and the Linux ACPI and PCI PM cores. The stop-the-world rendezvous matches the role of Windows `KeIpiGenericCall` and Linux `stop_machine()`, built ahead of the sleep code that will consume it. Everywhere else the roadmap's own comparison table records the gap: Windows and Linux both suspend to RAM, hibernate to disk, scale CPU frequency and idle depth, and offer a user-facing power-plan surface, none of which FarfaOS 64 can do yet.
 
 ## See also
 

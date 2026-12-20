@@ -3,11 +3,11 @@
 
 ## What is it?
 
-This roadmap plans how developers get and use the Impossible OS SDK: a `make sdk` ZIP with a SHA-256 checksum, API documentation generated from the headers, seven code samples, a sampling profiler, a small unit test framework (`itest.h`), debugger improvements, an `ixui-new` project template and a release pipeline that tags and publishes SDK versions. None of the nine sections has shipped. The SDK itself is a separate project, [Impossible SDK](https://github.com/rizonesoft/ImpossibleSDK); paths here that start with `ImpossibleSDK/` are in that repository.
+This roadmap plans how developers get and use the FarfaOS 64 SDK: a `make sdk` ZIP with a SHA-256 checksum, API documentation generated from the headers, seven code samples, a sampling profiler, a small unit test framework (`itest.h`), debugger improvements, an `ixui-new` project template and a release pipeline that tags and publishes SDK versions. None of the nine sections has shipped. The SDK itself is a separate project, Impossible SDK; paths here that start with `ImpossibleSDK/` are in that repository.
 
 ## How does it work?
 
-**Today.** This repository ships no application SDK. Its old `sdk/` folder (one header of file API declarations, one example, a hand-written reference and an empty library folder) was removed on 2026-11-23 in favour of Impossible SDK, which is developed separately and has no public release yet. Impossible SDK programs run on Windows today and not yet on Impossible OS. The host tools that shared the folder moved to [`tools/`](../host-tools/host-tools-build.md).
+**Today.** This repository ships no application SDK. Its old `sdk/` folder (one header of file API declarations, one example, a hand-written reference and an empty library folder) was removed on 2026-11-23 in favour of Impossible SDK, which is developed separately and has no public release yet. Impossible SDK programs run on Windows today and not yet on FarfaOS 64. The host tools that shared the folder moved to [`tools/`](../host-tools/host-tools-build.md).
 
 None of the roadmap's scripts or tools exist: no `make sdk`, `make docs` or `make sdk-upload` target, no `scripts/sdk-package.sh`, `release-sdk.sh` or `bump-version.sh`, and no `tools/gendoc.c`.
 
@@ -65,7 +65,7 @@ There is nothing to install yet. To build a program for the OS today, follow the
 
 ## How does it compare with Windows 11 and Linux?
 
-The Windows SDK is a multi-gigabyte installer or a WinGet package, with reference documentation on Microsoft Learn, profiling through ETW and VTune and debugging in WinDbg. Linux distributions install toolchains with `apt install build-essential` or its equivalent, document APIs with man pages and Doxygen, and profile with `perf`. The Impossible OS plan is a single small ZIP with its checksum, a reference generated from the same headers it ships, and a built-in profiler and test framework.
+The Windows SDK is a multi-gigabyte installer or a WinGet package, with reference documentation on Microsoft Learn, profiling through ETW and VTune and debugging in WinDbg. Linux distributions install toolchains with `apt install build-essential` or its equivalent, document APIs with man pages and Doxygen, and profile with `perf`. The FarfaOS 64 plan is a single small ZIP with its checksum, a reference generated from the same headers it ships, and a built-in profiler and test framework.
 
 ## See also
 

@@ -1,6 +1,6 @@
 # Release and Installation
 
-Everything between a green build and a user running Impossible OS: the release artifacts and how to write them to media, unattended installation, the update server, release QA and certification, and the public release and community process. The artifact pages document tooling that ships today; the roadmap pages say plainly what is still planned and link the section that owns each gap.
+Everything between a green build and a user running FarfaOS 64: the release artifacts and how to write them to media, unattended installation, the update server, release QA and certification, and the public release and community process. The artifact pages document tooling that ships today; the roadmap pages say plainly what is still planned and link the section that owns each gap.
 
 ## Release Artifacts
 

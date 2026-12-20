@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,src/boot/uefi/bootx64.c,src/kernel/main/boot_hw.c,tools/boot-info-manifest reviewed=2026-12-09 -->
 # Boot Protocol Reference
 
-> Canonical reference for the Impossible OS bootloader to kernel
+> Canonical reference for the FarfaOS 64 bootloader to kernel
 > handoff ABI. Pairs with:
 >
 > - [`boot-info-fields.md`](boot-info-fields.md): per-field ownership matrix (which subsystem reads each field, which consumer validates it).
@@ -95,8 +95,8 @@ The mirror in `src/boot/uefi/boot_info_mirror.h` uses UEFI typedefs (`UINT8`, `U
   [Phase 1/2/3 hardware bring-up + subsystem init]
       │
       └── late Phase 3 in `src/kernel/main/boot_desktop.c`:
-            hw_dump_write_file()              --> X:\Diag\hwdump.txt
-            boot_reserved_blackbox_dump()     --> X:\Diag\boot-reserved.json
+            hw_dump_write_file()             --> X:\Diag\hwdump.txt
+            boot_reserved_blackbox_dump()    --> X:\Diag\boot-reserved.json
             boot_version_blackbox_transcribe() --> X:\Diag\boot-proto-fault.txt
                                                      (only if a PRIOR caller
                                                       with uefi_runtime
@@ -132,7 +132,7 @@ The UKI signed-payload copies (`boot_info.uki_*_addr` / `_size`, v14) are pinned
 
 ## 4. Minimum Supported Handoff
 
-A third-party bootloader that wants to invoke Impossible OS must populate the fields below at `0x10000` BEFORE jumping to the kernel ELF entry point. Anything not in these tables can be left zero (the kernel's validators accept zero as "absent" and reject only structurally-invalid values), with one important exception below: the capability classification in `caps_present` / `caps_degraded` is a Phase 0 hard requirement for v7+ handoffs because `boot_caps_validate` halts on any known capability bit left unclassified.
+A third-party bootloader that wants to invoke FarfaOS 64 must populate the fields below at `0x10000` BEFORE jumping to the kernel ELF entry point. Anything not in these tables can be left zero (the kernel's validators accept zero as "absent" and reject only structurally-invalid values), with one important exception below: the capability classification in `caps_present` / `caps_degraded` is a Phase 0 hard requirement for v7+ handoffs because `boot_caps_validate` halts on any known capability bit left unclassified.
 
 ### Required (kernel halts via Phase 0 validator if wrong)
 
@@ -151,7 +151,7 @@ A third-party bootloader that wants to invoke Impossible OS must populate the fi
 
 ### Required for full UEFI parity (degrades cleanly if absent)
 
-These fields are required by a native UEFI loader that wants every Impossible OS feature (GOP splash, desktop, `GetVariable`/`SetVariable` for POST-codes and anti-rollback NVRAM, etc.). A non-UEFI adapter may zero any of them; the kernel degrades each one separately with a klog warning instead of halting.
+These fields are required by a native UEFI loader that wants every FarfaOS 64 feature (GOP splash, desktop, `GetVariable`/`SetVariable` for POST-codes and anti-rollback NVRAM, etc.). A non-UEFI adapter may zero any of them; the kernel degrades each one separately with a klog warning instead of halting.
 
 | Field | Type | Purpose | Degraded behavior when zeroed |
 |---|---|---|---|

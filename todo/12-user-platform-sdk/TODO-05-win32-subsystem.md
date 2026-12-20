@@ -80,7 +80,7 @@ Every GUI process has a per-thread MSG ring buffer (1000 entries). `GetMessage` 
 ## 1. Win32 Subsystem Architecture + Message Queue
 
 > Novel CSRSS-style architecture: per-thread ring-buffer MSG queue bridging user-mode
-> Win32 calls and the kernel WM event loop. No prior Impossible OS per-thread message
+> Win32 calls and the kernel WM event loop. No prior FarfaOS 64 per-thread message
 > queue exists (only the WM's internal event list).
 
 **Source:** `src/user/csrss/csrss.c` (initially kernel-mode subsystem thread; user-mode
@@ -214,7 +214,7 @@ process in future iteration)
 ## 4. Win32 Painting Model (HDC + Dirty Rect)
 
 > Novel: maps Win32 HDC to compositor `gfx_surface_t`; integrates dirty-rect tracking
-> with the WM compositor update cycle. No prior Impossible OS HDC model exists.
+> with the WM compositor update cycle. No prior FarfaOS 64 HDC model exists.
 
 **Source:** `src/user/csrss/paint.c`; extends GDI object table in `08-graphics-ui/TODO-14 §2`
 
@@ -387,7 +387,7 @@ process in future iteration)
 ## OS Comparison
 
 
-| ⭐  | Feature                                       | 🪟 Win11                                                          | 🐧 Linux                                        | 🚀 Impossible OS                                                                |
+| ⭐  | Feature                                       | 🪟 Win11                                                          | 🐧 Linux                                        | 🚀 FarfaOS 64                                                                |
 | --- | --------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
 | 💎  | Per-thread MSG ring-buffer queue              | ✅ Win32k.sys per-thread queue; `NtUserGetMessage` blocking       | ❌ No equivalent (event loops are               | ⬜ §1 -- `msg_queue_t` ring (1000 entries); `SYS_WAIT_MESSAGE`                  |
 | 💎  | Window class registry                         | ✅ Win32k system + app classes;                                   | ❌ No concept (toolkit-specific)                | ⬜ §2 -- 256 global + 64 per-process                                            |
@@ -399,7 +399,7 @@ process in future iteration)
 | 💎  | `ChooseColor`/`ChooseFont` common dialogs     | ✅ `comdlg32.dll`                                                 | ✅ GTK `GtkColorChooserDialog`/`GtkFontChooser` | ⬜ §8 -- thin Win32 struct adapter over                                         |
 | 💎  | Win11 visual opt-in (`dwmapi` / `uxtheme`)    | ✅ `DwmSetWindowAttribute`, `SetWindowTheme`, `ImmersiveColorSet` | ❌ No equivalent (toolkit CSS)                  | ⬜ §9 -- same `CTRL_*` renderer; Microsoft Registry keys; ordinal exports       |
 
-Impossible OS CSRSS delivers a **native kernel-backed Win32 message loop** -- not a user-space emulation layer. The MSG ring buffer is allocated and managed in kernel memory; `SYS_WAIT_MESSAGE` uses the real scheduler (`sched_sleep`/`sched_wake`) so a thread waiting for messages consumes zero CPU. The HDC→`gfx_surface_t` mapping means GDI calls translate directly to the same `gfx_*` primitives used by the compositor -- no format conversion overhead.
+FarfaOS 64 CSRSS delivers a **native kernel-backed Win32 message loop** -- not a user-space emulation layer. The MSG ring buffer is allocated and managed in kernel memory; `SYS_WAIT_MESSAGE` uses the real scheduler (`sched_sleep`/`sched_wake`) so a thread waiting for messages consumes zero CPU. The HDC→`gfx_surface_t` mapping means GDI calls translate directly to the same `gfx_*` primitives used by the compositor -- no format conversion overhead.
 
 ---
 

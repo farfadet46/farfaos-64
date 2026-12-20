@@ -56,7 +56,7 @@ Boot normally to see the splash (`bash scripts/build.sh run`), or hold F8 in the
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 shows the boot logo with a spinning dots animation and reaches Safe Mode and recovery through the Advanced Startup options (F8 is off by default on modern hardware). Linux distributions draw the splash with Plymouth and offer recovery entries in GRUB or `systemd`'s `rescue.target`, with no built-in Last Known Good. Impossible OS draws its splash in the kernel with an embedded logo and takes F8 from the UEFI boot menu; the roadmap adds a progress bar and a recovery menu.
+Windows 11 shows the boot logo with a spinning dots animation and reaches Safe Mode and recovery through the Advanced Startup options (F8 is off by default on modern hardware). Linux distributions draw the splash with Plymouth and offer recovery entries in GRUB or `systemd`'s `rescue.target`, with no built-in Last Known Good. FarfaOS 64 draws its splash in the kernel with an embedded logo and takes F8 from the UEFI boot menu; the roadmap adds a progress bar and a recovery menu.
 
 ## See also
 

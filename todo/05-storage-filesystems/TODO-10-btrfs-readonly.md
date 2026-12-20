@@ -50,7 +50,7 @@ title: "TODO-10 -- Btrfs Read-Only Driver"
 | ⭐  |   9   | §9 Symlinks + xattrs -- inline EXTENT_DATA target, `XATTR_ITEM` read                  | §7 (symlink uses inline extent), §6 (xattr key uses inode num) |  [ ]   |
 | ⭐  |  10   | §10 VFS registration + probe + read-only mount + subvol listing                       | §1–§9 all complete                                             |  [ ]   |
 
-> All rows are `⭐` exclusive -- neither Windows 11 nor macOS can natively read Btrfs. Among non-Linux systems, Impossible OS will be one of very few OS kernels capable of reading Btrfs volumes from NAS devices and Linux workstations.
+> All rows are `⭐` exclusive -- neither Windows 11 nor macOS can natively read Btrfs. Among non-Linux systems, FarfaOS 64 will be one of very few OS kernels capable of reading Btrfs volumes from NAS devices and Linux workstations.
 
 ---
 
@@ -228,7 +228,7 @@ Register Btrfs with `vfs_probe()`. Mount unconditionally read-only. Show subvolu
 ## OS Comparison
 
 
-| ⭐  | Feature                                              | 🪟 Win11             | 🐧 Linux                                                            | 🚀 Impossible OS                                          |
+| ⭐  | Feature                                              | 🪟 Win11             | 🐧 Linux                                                            | 🚀 FarfaOS 64                                          |
 | --- | ---------------------------------------------------- | -------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
 | ⭐  | Btrfs superblock + CRC32C verify + backup superblock | ❌ No native support | ✅ `btrfs.ko`; CRC32C hardware-accelerated; 3 backup                | ⬜ §1 -- hardware CRC32C via SSE4.2; 3-level              |
 | ⭐  | B-tree node format + per-node CRC verify             | ❌ No native support | ✅ `btrfs.ko`; per-node CRC verified on                             | ⬜ §2 -- `btrfs_key_compare`, binary search, per-node CRC |
@@ -241,7 +241,7 @@ Register Btrfs with `vfs_probe()`. Mount unconditionally read-only. Show subvolu
 | ⭐  | Symlinks + xattrs                                    | ❌ No native support | ✅ `btrfs.ko`; xattr namespace support; inline                      | ⬜ §9 -- inline EXTENT_DATA symlink; XATTR_ITEM hash      |
 | ⭐  | Read-only VFS mount                                  | ❌ No native support | ❌ Linux Btrfs is always R/W                                        | ⬜ §10 -- `VFS_READONLY` flag; all 6 write                |
 
-> **After §1–§10:** Impossible OS joins Linux as one of only two mainstream OS kernels capable of reading Btrfs volumes -- surpassing Windows 11, macOS, FreeBSD, and every other non-Linux OS. The unconditional read-only mount with clean write-protection errors (rather than silently corrupting the volume by attempting a write) is safer than a naive partial-write implementation. The self-contained zlib, LZO, and Zstd decompressors mean no external library dependencies in kernel space.
+> **After §1–§10:** FarfaOS 64 joins Linux as one of only two mainstream OS kernels capable of reading Btrfs volumes -- surpassing Windows 11, macOS, FreeBSD, and every other non-Linux OS. The unconditional read-only mount with clean write-protection errors (rather than silently corrupting the volume by attempting a write) is safer than a naive partial-write implementation. The self-contained zlib, LZO, and Zstd decompressors mean no external library dependencies in kernel space.
 
 ## Verification
 

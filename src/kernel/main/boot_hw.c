@@ -248,7 +248,7 @@ void boot_phase0(uint64_t magic, uint64_t mbi)
     }
 
     klog(LOG_DEBUG, "", "========================================================================");
-    klog(LOG_DEBUG, "", "  Impossible OS -- Boot Log");
+    klog(LOG_DEBUG, "", "  FarfaOS 64 -- Boot Log");
     klog(LOG_DEBUG, "", "========================================================================");
 
     version_print();

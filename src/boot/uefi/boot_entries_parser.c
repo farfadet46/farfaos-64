@@ -1653,9 +1653,9 @@ void boot_entries_synthesize_fallback(int uki_mode, boot_entry_envelope_t *out)
         for (i = 0; id[i] && i < sizeof(out->id) - 1u; i++) out->id[i] = id[i];
         out->id[i] = '\0';
     }
-    /* title = "Impossible OS (fallback)" */
+    /* title = "FarfaOS 64 (fallback)" */
     {
-        const char *t = "Impossible OS (fallback)";
+        const char *t = "FarfaOS 64 (fallback)";
         u32 i;
         for (i = 0; t[i] && i < sizeof(out->title) - 1u; i++) out->title[i] = t[i];
         out->title[i] = '\0';

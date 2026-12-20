@@ -55,7 +55,7 @@ bash scripts/test.sh SUITE=boot
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 exposes sensors through the Sensor Class Extension and thermal data through ACPI and WMI. Linux has three families: `hwmon` for temperatures, fans and voltages, `iio` for accelerometers and light sensors, and `input` for switches such as the lid. Impossible OS plans one class for all of them, plus a BlackBox record of environmental events, and reads no sensors today.
+Windows 11 exposes sensors through the Sensor Class Extension and thermal data through ACPI and WMI. Linux has three families: `hwmon` for temperatures, fans and voltages, `iio` for accelerometers and light sensors, and `input` for switches such as the lid. FarfaOS 64 plans one class for all of them, plus a BlackBox record of environmental events, and reads no sensors today.
 
 ## See also
 

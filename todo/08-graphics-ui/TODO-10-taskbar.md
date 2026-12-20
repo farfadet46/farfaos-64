@@ -227,7 +227,7 @@ Right-click pinned or window button → jump list popup above context menu showi
 
 **Design:** [`shell.md#taskbar`](../../docs/design/shell.md#taskbar)
 
-The taskbar is always `THEME_SIZE_TASKBAR_HEIGHT` (48) tall and docked to the bottom (`docs/design/shell.md#taskbar`); Windows 11 has no top/left/right positions or size presets, and neither does Impossible OS. Customization covers what Windows 11 offers: alignment of the centre group (Centre, the default, or Left), auto-hide (§7), which of search / Task view show, and the pin manager. `DPI_SCALE()` applied to all sizing. Settings "Personalization > Taskbar" page.
+The taskbar is always `THEME_SIZE_TASKBAR_HEIGHT` (48) tall and docked to the bottom (`docs/design/shell.md#taskbar`); Windows 11 has no top/left/right positions or size presets, and neither does FarfaOS 64. Customization covers what Windows 11 offers: alignment of the centre group (Centre, the default, or Left), auto-hide (§7), which of search / Task view show, and the pin manager. `DPI_SCALE()` applied to all sizing. Settings "Personalization > Taskbar" page.
 
 **Files:** `src/desktop/taskbar_config.c` (new), `include/desktop/taskbar.h` (extend)
 
@@ -267,7 +267,7 @@ Every display gets its own taskbar, as in Windows 11 (filed when the parity inve
 ## OS Comparison
 
 
-| ⭐  | Feature             | 🪟 Win11                                                                | 🐧 Linux                                                | 🚀 Impossible OS                                            |
+| ⭐  | Feature             | 🪟 Win11                                                                | 🐧 Linux                                                | 🚀 FarfaOS 64                                            |
 | --- | ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
 | 💎  | Window list         | ✅ Centred icon buttons, running indicator pills,                       | ✅ GNOME dash-to-panel, KDE task manager;               | ⬜ §1 -- `taskbar_entry_t` 64-slot array; indicator pill    |
 | 💎  | Button context menu | ✅ Right-click taskbar button → window                                  | ✅ KDE right-click task; GNOME extension;               | ⬜ §2 -- uses `context_menu_show()` (TODO-09 §1); virtual   |
@@ -278,7 +278,7 @@ Every display gets its own taskbar, as in Windows 11 (filed when the parity inve
 | 💎  | Auto-hide           | ✅ Taskbar settings → Auto-hide; DWM                                    | ✅ GNOME auto-hide dock; KDE auto-hide                  | ⬜ §7 -- `gfx_tween_t` via `anim_mgr`; motion tokens        |
 | 💎  | Customization       | ✅ Alignment left/centre; bottom only (Win11)                           | ✅ GNOME extension position; KDE panel                  | ⬜ §8 -- alignment, visibility, pins; fixed 48 px bottom    |
 
-> **After §1–§8:** Impossible OS taskbar matches the Windows 11 taskbar (`docs/design/shell.md#taskbar`): centred icon buttons with running pills, fixed 48 px bottom dock, left/centre alignment, plus software Aero Peek (via `gfx_blit_alpha` per-window alpha pass) without any GPU dependency. Jump list integration with the `SYS_JUMPLIST_NOTIFY` syscall gives user-mode apps a clean path to register recent files from day one.
+> **After §1–§8:** FarfaOS 64 taskbar matches the Windows 11 taskbar (`docs/design/shell.md#taskbar`): centred icon buttons with running pills, fixed 48 px bottom dock, left/centre alignment, plus software Aero Peek (via `gfx_blit_alpha` per-window alpha pass) without any GPU dependency. Jump list integration with the `SYS_JUMPLIST_NOTIFY` syscall gives user-mode apps a clean path to register recent files from day one.
 
 ## Verification
 
@@ -293,5 +293,5 @@ Every display gets its own taskbar, as in Windows 11 (filed when the parity inve
 - [ ] Right-click pinned cmd.exe → jump list popup appears above context menu with recent entries (after `SYS_JUMPLIST_NOTIFY` calls from cmd.exe)
 - [ ] Enable auto-hide via Settings → taskbar slides off bottom; move mouse to bottom 4 px → slides back; 500 ms idle → slides away again
 - [ ] Set alignment to "Left" → the app group moves to 12 px from the left edge; Start stays first; back to "Centre" restores
-- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `impossibleos.co/design/?shot` render (dark and light) passes the perceptual diff of `00-infrastructure/TODO-05 §9` at default threshold
+- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `github.com/farfadet46/farfaos-64/design/?shot` render (dark and light) passes the perceptual diff of `00-infrastructure/TODO-05 §9` at default threshold
 - [ ] Commit: `"taskbar: full feature set -- window list, peek, pins, jump lists, auto-hide, customization"`

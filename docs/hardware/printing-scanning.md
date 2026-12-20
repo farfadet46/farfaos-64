@@ -54,7 +54,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 uses `usbprint.sys` under the print spooler and WIA drivers for scanners, and supports driverless IPP printers through its IPP class driver. Linux uses `usblp` or, more often today, `ipp-usb` feeding CUPS, with SANE backends for scanners. Impossible OS plans the same kernel boundary, with protocol work in user mode, and has no printing or scanning today.
+Windows 11 uses `usbprint.sys` under the print spooler and WIA drivers for scanners, and supports driverless IPP printers through its IPP class driver. Linux uses `usblp` or, more often today, `ipp-usb` feeding CUPS, with SANE backends for scanners. FarfaOS 64 plans the same kernel boundary, with protocol work in user mode, and has no printing or scanning today.
 
 ## See also
 

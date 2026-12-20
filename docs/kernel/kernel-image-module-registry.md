@@ -54,7 +54,7 @@ bash scripts/test.sh SUITE=exec     # kimage tests run under TEST_CAT_EXEC
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows maintains `PsLoadedModuleList` with `KLDR`-style address ranges, `DbgHelp`/PDB symbol resolution, `RtlLookupFunctionEntry` unwind lookup, `PsSetLoadImageNotifyRoutine` callbacks, and `MmUnloadedDrivers` history. Linux covers the same ground with `/proc/modules`, `__module_address`, `kallsyms`, the kernel's ORC unwinder, and a module notifier chain, but has no unloaded-module history. Impossible OS's roadmap targets a single format-agnostic registry spanning PE, ELF, and EIF, which neither Windows (PE only) nor Linux (ELF only) has, plus a bounded tombstone ring matching Windows's `MmUnloadedDrivers` (a Linux gap) and a unified provenance/code-integrity record neither system keeps as one object. None of that exists in the tree today: the only code present is the record shape it will all be built on.
+Windows maintains `PsLoadedModuleList` with `KLDR`-style address ranges, `DbgHelp`/PDB symbol resolution, `RtlLookupFunctionEntry` unwind lookup, `PsSetLoadImageNotifyRoutine` callbacks, and `MmUnloadedDrivers` history. Linux covers the same ground with `/proc/modules`, `__module_address`, `kallsyms`, the kernel's ORC unwinder, and a module notifier chain, but has no unloaded-module history. FarfaOS 64's roadmap targets a single format-agnostic registry spanning PE, ELF, and EIF, which neither Windows (PE only) nor Linux (ELF only) has, plus a bounded tombstone ring matching Windows's `MmUnloadedDrivers` (a Linux gap) and a unified provenance/code-integrity record neither system keeps as one object. None of that exists in the tree today: the only code present is the record shape it will all be built on.
 
 ## See also
 

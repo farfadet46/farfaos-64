@@ -53,7 +53,7 @@ bash scripts/test.sh SUITE=boot
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 Hotpatch applies closed, limited patches to a running kernel without preserving user processes across a kernel replacement. Linux 6.16 added Kexec HandOver (KHO), which preserves memory across a kexec, and the Live Update Orchestrator (LUO) built on it arrived in a later release to carry subsystem state for virtual machine hosts. Impossible OS has the validated handoff contract that such a runtime needs, and every row of the roadmap's comparison table (live replacement, process preservation, subsystem continuation) is still planned.
+Windows 11 Hotpatch applies closed, limited patches to a running kernel without preserving user processes across a kernel replacement. Linux 6.16 added Kexec HandOver (KHO), which preserves memory across a kexec, and the Live Update Orchestrator (LUO) built on it arrived in a later release to carry subsystem state for virtual machine hosts. FarfaOS 64 has the validated handoff contract that such a runtime needs, and every row of the roadmap's comparison table (live replacement, process preservation, subsystem continuation) is still planned.
 
 ## See also
 

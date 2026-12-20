@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Impossible OS gets many of its programs from their own repositories: games, tools, media programs, and the interface and libraries of [Impossible SDK](https://github.com/rizonesoft/ImpossibleSDK). They are written and proved on Windows first and imported here as source, each at a pinned commit. None has been imported yet.
+FarfaOS 64 gets many of its programs from their own repositories: games, tools, media programs, and the interface and libraries of Impossible SDK. They are written and proved on Windows first and imported here as source, each at a pinned commit. None has been imported yet.
 
 ## How does it work?
 
@@ -44,7 +44,7 @@ flowchart LR
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships inbox apps and updates them through the Store; Linux distributions package programs from many projects. Impossible OS imports the source of its own programs, so that one source runs on Windows and here.
+Windows 11 ships inbox apps and updates them through the Store; Linux distributions package programs from many projects. FarfaOS 64 imports the source of its own programs, so that one source runs on Windows and here.
 
 ## See also
 

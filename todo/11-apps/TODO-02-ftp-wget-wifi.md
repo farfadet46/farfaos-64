@@ -89,7 +89,7 @@ Built in FTP, where the items of this section are kept in `docs/os-roadmap`. The
 What is this OS's own work stays here:
 
 - [ ] **`ftp <host>`** built-in shell command:
-  - Connect with `ftp_connect(host, "anonymous", "user@impossible-os.local")` initially; `login` subcommand prompts username/password
+  - Connect with `ftp_connect(host, "anonymous", "user@farfaos-64.local")` initially; `login` subcommand prompts username/password
   - Interactive loop: print `ftp> ` prompt; read line; dispatch subcommands:
     - `ls [path]` → `ftp_list()` → print listing (parse `LIST` output: `drwxr-xr-x ... filename`)
     - `cd <dir>` → `ftp_cwd()`; update `session.cwd`
@@ -192,7 +192,7 @@ FTP is developed in its own repository and proved on Windows. This section bring
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                           | 🐧 Linux                   | 🚀 Impossible OS                        |
+| ⭐  | Feature                                        | 🪟 Win11                           | 🐧 Linux                   | 🚀 FarfaOS 64                        |
 | --- | ---------------------------------------------- | ---------------------------------- | -------------------------- | --------------------------------------- |
 | 💎  | FTP client                                     | ✅ `ftp.exe` built-in              | ✅ `ftp`/`lftp`            | ⬜ `ftp` shell command + PASV/RETR/STOR |
 | 💎  | `wget` file downloader                         | ❌ Not built-in (requires install) | ✅ Built-in                | ⬜ built-in with `-O/-q/-c/-r` flags    |
@@ -204,7 +204,7 @@ FTP is developed in its own repository and proved on Windows. This section bring
 | ⭐  | Progress bar shared across `ftp`/`wget`/`curl` | ❌ Inconsistent per tool           | ❌ Inconsistent per tool   | ⬜ `progress_bar_print()` shared helper |
 | ⭐  | FTP GUI file manager with native IxUI          | ❌ Requires FileZilla              | ❌ Requires FileZilla/gFTP | ⬜ `ftpgui.exe` built in                |
 
-**Impossible OS advantage:** `wget` and `curl` ship out-of-the-box on first boot -- no installation needed. A consistent `progress_bar_print()` helper gives every download tool the same KB/s + ETA display. The FTP GUI is a native IxUI dual-pane app with no third-party dependency.
+**FarfaOS 64 advantage:** `wget` and `curl` ship out-of-the-box on first boot -- no installation needed. A consistent `progress_bar_print()` helper gives every download tool the same KB/s + ETA display. The FTP GUI is a native IxUI dual-pane app with no third-party dependency.
 
 ---
 

@@ -47,7 +47,7 @@ bash scripts/test.sh SUITE=x86
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 and Linux both ship KASLR, SMEP, SMAP, NX on all data, KPTI (KVA Shadow on Windows) and CET shadow stacks, and Linux randomises every process by default while Windows opts in per image. Impossible OS enforces NX and a read-only kernel image and has the SMAP-ready copy helpers, but every other row of the roadmap's comparison table is still open. The two planned differences are ASLR that is mandatory for every process rather than opt-in, and a single boot-time security summary that neither Windows nor Linux provides.
+Windows 11 and Linux both ship KASLR, SMEP, SMAP, NX on all data, KPTI (KVA Shadow on Windows) and CET shadow stacks, and Linux randomises every process by default while Windows opts in per image. FarfaOS 64 enforces NX and a read-only kernel image and has the SMAP-ready copy helpers, but every other row of the roadmap's comparison table is still open. The two planned differences are ASLR that is mandatory for every process rather than opt-in, and a single boot-time security summary that neither Windows nor Linux provides.
 
 ## See also
 

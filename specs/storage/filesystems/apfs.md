@@ -776,7 +776,7 @@ mkfs.apfs apfs-test.img
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Component                              | Description                                       |
 | -------- | -------------------------------------- | ------------------------------------------------- |
@@ -801,7 +801,7 @@ mkfs.apfs apfs-test.img
 | 🔵 P4    | Directory statistics                   | Fast directory sizing via `j_dir_stats_val_t`       |
 
 > [!NOTE]
-> Impossible OS currently has no APFS implementation. The recommended approach is to implement
+> FarfaOS 64 currently has no APFS implementation. The recommended approach is to implement
 > read-only support first (P0 + P1), then add write support (P3) once the read path is stable.
 > Encryption can be deferred indefinitely for non-macOS use cases.
 

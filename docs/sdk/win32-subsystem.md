@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap plans the Win32 subsystem server, the Impossible OS counterpart of Windows `csrss.exe` and the window-manager half of `win32k`: per-thread message queues, a window class registry, window procedure dispatch with `DefWindowProc()`, the device-context painting model, accelerators, subclassing, cross-process messages, common dialogs and the Windows 11 visual opt-in calls such as `DwmSetWindowAttribute()`. It is the architecture that the planned `user32` and `gdi32` stubs delegate to. None of its nine sections has shipped.
+This roadmap plans the Win32 subsystem server, the FarfaOS 64 counterpart of Windows `csrss.exe` and the window-manager half of `win32k`: per-thread message queues, a window class registry, window procedure dispatch with `DefWindowProc()`, the device-context painting model, accelerators, subclassing, cross-process messages, common dialogs and the Windows 11 visual opt-in calls such as `DwmSetWindowAttribute()`. It is the architecture that the planned `user32` and `gdi32` stubs delegate to. None of its nine sections has shipped.
 
 ## How does it work?
 
@@ -72,7 +72,7 @@ Several roadmaps meet here, and this file states that it does not re-specify the
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows keeps message queues, window classes and device contexts in `win32k.sys`, with `csrss.exe` handling console and process bookkeeping, and exposes Windows 11 styling through `DwmSetWindowAttribute()`. Linux has no single equivalent: X11 delivers expose events and Wayland delivers damage, and toolkits such as GTK and Qt supply classes and dispatch. Impossible OS plans the Windows programming model on top of its own compositor, so a Win32 program's `WM_PAINT` draws into the same surfaces native windows use and picks up the same theme.
+Windows keeps message queues, window classes and device contexts in `win32k.sys`, with `csrss.exe` handling console and process bookkeeping, and exposes Windows 11 styling through `DwmSetWindowAttribute()`. Linux has no single equivalent: X11 delivers expose events and Wayland delivers damage, and toolkits such as GTK and Qt supply classes and dispatch. FarfaOS 64 plans the Windows programming model on top of its own compositor, so a Win32 program's `WM_PAINT` draws into the same surfaces native windows use and picks up the same theme.
 
 ## See also
 

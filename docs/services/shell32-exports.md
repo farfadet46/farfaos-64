@@ -43,7 +43,7 @@ Before adding a shell32 export, find its row and give it a real owner. Two rows 
 
 ## How does it compare with Windows 11 and Linux?
 
-On Windows 11, `shell32` provides the `SH*` path and folder APIs, `ShellExecute`, icon extraction and the shell's icon index maps, and Explorer is built on it. Linux desktops use XDG user directories, `.desktop` files and `xdg-open` for the same jobs, and Wine reimplements `shell32` for Windows programs. The Impossible OS plan keeps one owned row per export, with `ShellExecute` routed to its own file association engine.
+On Windows 11, `shell32` provides the `SH*` path and folder APIs, `ShellExecute`, icon extraction and the shell's icon index maps, and Explorer is built on it. Linux desktops use XDG user directories, `.desktop` files and `xdg-open` for the same jobs, and Wine reimplements `shell32` for Windows programs. The FarfaOS 64 plan keeps one owned row per export, with `ShellExecute` routed to its own file association engine.
 
 ## See also
 

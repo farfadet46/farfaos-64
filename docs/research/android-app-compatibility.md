@@ -3,15 +3,15 @@
 
 ## What is it?
 
-This research spike asks how Impossible OS could run Android apps (APK and AAB packages) without giving up its Win32-native design. Its working answer is to run a complete Android system as a guest in a virtual machine, as Windows Subsystem for Android and ChromeOS's ARCVM did, rather than porting Android's runtime into Win32. Nothing is built, and nothing can be until the hypervisor, GPU and ARM research underneath it progresses. There is no way to run an `.apk` on Impossible OS today.
+This research spike asks how FarfaOS 64 could run Android apps (APK and AAB packages) without giving up its Win32-native design. Its working answer is to run a complete Android system as a guest in a virtual machine, as Windows Subsystem for Android and ChromeOS's ARCVM did, rather than porting Android's runtime into Win32. Nothing is built, and nothing can be until the hypervisor, GPU and ARM research underneath it progresses. There is no way to run an `.apk` on FarfaOS 64 today.
 
 ## How does it work?
 
 **Today.** None of Android's kernel interfaces exist: there is no Binder driver, no ashmem, no Zygote and nothing that reads Dalvik bytecode. The nearest shipped pieces are general-purpose:
 
-- The kernel loads ELF programs with `elf_load()` in [`src/kernel/elf.c`](../../src/kernel/elf.c) (declared in [`include/kernel/elf.h`](../../include/kernel/elf.h)), but those programs call Impossible OS's own system calls; the Linux system call layer is still a plan, described in [Linux Compatibility Layer](../services/linux-compat.md).
-- The VirtIO drivers in [`src/kernel/drivers/virtio/`](../../src/kernel/drivers/virtio/) are guest-side, for Impossible OS running inside a VM. An Android guest would need the host side.
-- [`src/kernel/cpuid_platform.c`](../../src/kernel/cpuid_platform.c) detects which hypervisor Impossible OS runs under, but the kernel cannot yet host a guest of its own.
+- The kernel loads ELF programs with `elf_load()` in [`src/kernel/elf.c`](../../src/kernel/elf.c) (declared in [`include/kernel/elf.h`](../../include/kernel/elf.h)), but those programs call FarfaOS 64's own system calls; the Linux system call layer is still a plan, described in [Linux Compatibility Layer](../services/linux-compat.md).
+- The VirtIO drivers in [`src/kernel/drivers/virtio/`](../../src/kernel/drivers/virtio/) are guest-side, for FarfaOS 64 running inside a VM. An Android guest would need the host side.
+- [`src/kernel/cpuid_platform.c`](../../src/kernel/cpuid_platform.c) detects which hypervisor FarfaOS 64 runs under, but the kernel cannot yet host a guest of its own.
 
 **Planned.** Eight research sections produce a plan document and, optionally, QEMU-only prototype notes:
 
@@ -26,7 +26,7 @@ This research spike asks how Impossible OS could run Android apps (APK and AAB p
 
 ```mermaid
 flowchart TB
-    subgraph Host[Impossible OS host]
+    subgraph Host[FarfaOS 64 host]
         HV[ImpossibleHV, research] --> VD[host-side VirtIO: gpu, net, disk, input]
         C[desktop compositor] <-- frames and input --> VD
     end
@@ -61,7 +61,7 @@ Its prerequisites are themselves research: [the hypervisor](hypervisor.md) for O
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ran Android apps through Windows Subsystem for Android, a Hyper-V guest with the Amazon Appstore, until Microsoft deprecated it in 2025; emulators remain. Linux runs Android userspace in containers with Waydroid and Anbox-class tools, while ChromeOS moved from containers to ARCVM virtual machines for isolation. Neither offers certified Google Play outside Google's own devices. Impossible OS has no Android path; the spike recommends the VM route with a clear security boundary and no commitment to Google Mobile Services (sections 2 and 7).
+Windows 11 ran Android apps through Windows Subsystem for Android, a Hyper-V guest with the Amazon Appstore, until Microsoft deprecated it in 2025; emulators remain. Linux runs Android userspace in containers with Waydroid and Anbox-class tools, while ChromeOS moved from containers to ARCVM virtual machines for isolation. Neither offers certified Google Play outside Google's own devices. FarfaOS 64 has no Android path; the spike recommends the VM route with a clear security boundary and no commitment to Google Mobile Services (sections 2 and 7).
 
 ## See also
 

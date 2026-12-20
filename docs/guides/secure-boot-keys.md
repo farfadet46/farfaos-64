@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md sources=scripts/sign-efi.sh,scripts/secure-boot/build-shim.sh,scripts/test-secureboot-smoke.sh,src/boot/uefi/sbat.csv,src/boot/uefi/sbat.asm,include/boot/uki_cmdline_check.h,scripts/uki-pack.sh,include/boot/uki_payload_limits.h reviewed=2026-11-08 -->
 # Secure Boot Key Management
 
-This guide covers the Impossible OS MOK (Machine Owner Key) pair used to sign
+This guide covers the FarfaOS 64 MOK (Machine Owner Key) pair used to sign
 `BOOTX64.EFI` and the shim chain-load path for hardware Secure Boot compatibility.
 
 ---
@@ -86,7 +86,7 @@ unpinned. Both are described in the box above.
 # Generate RSA-2048 key + self-signed X.509 certificate (10-year validity)
 openssl req -new -x509 -newkey rsa:2048 -keyout keys/MOK.key \
   -out keys/MOK.cer -days 3650 -nodes \
-  -subj "/CN=Impossible OS Secure Boot Key/"
+  -subj "/CN=FarfaOS 64 Secure Boot Key/"
 
 # Convert to DER for UEFI enrollment tools
 openssl x509 -in keys/MOK.cer -out keys/MOK.der -outform DER
@@ -287,7 +287,7 @@ inventory, support diagnostics):
 
 ## Unified Kernel Image (UKI)
 
-Impossible OS produces two installable artifacts in parallel: the
+FarfaOS 64 produces two installable artifacts in parallel: the
 classic split path (`BOOTX64.EFI` + `\\kernel.exe` + `\\boot.conf`)
 and a Unified Kernel Image (`BOOTX64.UKI.efi`) per the
 [UAPI Group UKI specification](https://uapi-group.org/specifications/specs/unified_kernel_image/).
@@ -301,7 +301,7 @@ single signature.
 
 Deterministic ordering: `.osrel` -> `.cmdline` -> `.linux` -> `.initrd` -> `.recovery` -> `.modules`. Order is load-bearing for PCR measurement reproducibility (the measured-boot log consumes the section list in this order; reordering breaks attestation comparisons). Only the first three are mandatory; the last three are conditional on payload files existing in `build/uki-payloads/`.
 
-The `.sbat` revocation-metadata section is NOT in this list: it is embedded into the `BOOTX64.EFI` stub at link time. `src/boot/uefi/sbat.asm` `incbin`s `src/boot/uefi/sbat.csv` into a `.sbat` ELF section, `uefi.lds` places it, and the ELF->PE objcopy carries it with `-j .sbat`; the UKI inherits the section from the stub. Link-time embedding is the only reliable path: post-hoc `objcopy --add-section` on the PE drops the content (GNU ELF->PE), corrupts the PE optional header so firmware rejects the image (GNU PE->PE), or produces a 0-byte section (llvm-objcopy). A build-time gate in `scripts/build.sh` validates `sbat.csv` structurally (exact header, one `impossibleos` row, every row 6 fields, positive generation) and byte-compares the embedded `.sbat` in both `BOOTX64.EFI` and `BOOTX64.UKI.efi` against the source, hard-failing on any mismatch. Bump the generation per the SBAT Bump checklist above.
+The `.sbat` revocation-metadata section is NOT in this list: it is embedded into the `BOOTX64.EFI` stub at link time. `src/boot/uefi/sbat.asm` `incbin`s `src/boot/uefi/sbat.csv` into a `.sbat` ELF section, `uefi.lds` places it, and the ELF->PE objcopy carries it with `-j .sbat`; the UKI inherits the section from the stub. Link-time embedding is the only reliable path: post-hoc `objcopy --add-section` on the PE drops the content (GNU ELF->PE), corrupts the PE optional header so firmware rejects the image (GNU PE->PE), or produces a 0-byte section (llvm-objcopy). A build-time gate in `scripts/build.sh` validates `sbat.csv` structurally (exact header, one `farfaos-64` row, every row 6 fields, positive generation) and byte-compares the embedded `.sbat` in both `BOOTX64.EFI` and `BOOTX64.UKI.efi` against the source, hard-failing on any mismatch. Bump the generation per the SBAT Bump checklist above.
 
 | PE Section  | Source                                   | Purpose                                                       |
 |-------------|------------------------------------------|---------------------------------------------------------------|

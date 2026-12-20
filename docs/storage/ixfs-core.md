@@ -3,7 +3,7 @@
 
 ## What is it?
 
-IXFS is Impossible OS's own filesystem and the one `C:` runs on. It uses 4 KiB blocks, extents, a write-ahead journal, CRC32C checksums on data blocks and a copy-on-write block path (snapshots themselves are switched off until blocks carry an ownership model). This roadmap first verifies each of those subsystems, then grows the inode from 128 to 256 bytes (format version 3) so IXFS can carry what Windows programs expect from NTFS: alternate data streams, security descriptors, hard links, symbolic links, extended attributes and object IDs. None of its eleven sections is complete; the shipped format is version 2.
+IXFS is FarfaOS 64's own filesystem and the one `C:` runs on. It uses 4 KiB blocks, extents, a write-ahead journal, CRC32C checksums on data blocks and a copy-on-write block path (snapshots themselves are switched off until blocks carry an ownership model). This roadmap first verifies each of those subsystems, then grows the inode from 128 to 256 bytes (format version 3) so IXFS can carry what Windows programs expect from NTFS: alternate data streams, security descriptors, hard links, symbolic links, extended attributes and object IDs. None of its eleven sections is complete; the shipped format is version 2.
 
 ## How does it work?
 

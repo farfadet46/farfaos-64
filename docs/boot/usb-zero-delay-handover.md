@@ -53,7 +53,7 @@ If a handover step fails, the kernel logs `Handover halt timeout -- falling back
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 does this by design: `winload.efi` configures the controller and `iusb3xhc.sys` inherits it, with persistent DMA and automatic fallback, none of it visible to the user. Linux always halts and re-enumerates USB controllers after boot and never inherits pre-boot DMA state. Impossible OS ships the persistent-DMA foundation (`EfiLoaderData` allocations surviving `ExitBootServices`, the USBLEGSUP handoff done by the bootloader) and a kernel-side inherit with fallback, which is already ahead of Linux. It is behind Windows because the inherit is partial: the kernel still re-enumerates devices and still pays the port-routing wait, so boot does not yet skip USB bringup the way Windows does.
+Windows 11 does this by design: `winload.efi` configures the controller and `iusb3xhc.sys` inherits it, with persistent DMA and automatic fallback, none of it visible to the user. Linux always halts and re-enumerates USB controllers after boot and never inherits pre-boot DMA state. FarfaOS 64 ships the persistent-DMA foundation (`EfiLoaderData` allocations surviving `ExitBootServices`, the USBLEGSUP handoff done by the bootloader) and a kernel-side inherit with fallback, which is already ahead of Linux. It is behind Windows because the inherit is partial: the kernel still re-enumerates devices and still pays the port-routing wait, so boot does not yet skip USB bringup the way Windows does.
 
 ## See also
 

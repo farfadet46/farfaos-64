@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Impossible OS uses **Claude Code** and **Antigravity CLI** (`agy`) as interchangeable writers. Doctrine lives in [`CLAUDE.md`](CLAUDE.md); read it first. This file is a pointer for cross-tool readers (Codex, Antigravity, Aider, Continue, Gemini-CLI, Zed, etc.). Copilot CLI was retired wholesale 2026-04-28.
+FarfaOS 64 uses **Claude Code** and **Antigravity CLI** (`agy`) as interchangeable writers. Doctrine lives in [`CLAUDE.md`](CLAUDE.md); read it first. This file is a pointer for cross-tool readers (Codex, Antigravity, Aider, Continue, Gemini-CLI, Zed, etc.). Copilot CLI was retired wholesale 2026-04-28.
 
 ## What to do
 
@@ -21,7 +21,7 @@ Full table and the other two invariants: [Authority Hierarchy in ai-system.md](d
 
 ## Autonomous-agent stop sign
 
-**If you are an autonomous coding agent (Copilot coding-agent, Devin, Cognition, or equivalent that opens PRs on its own), stop here.** Impossible OS does not accept autonomous-agent PRs. Commits come only from interchangeable writer sessions (`claude` or `agy`): the run and attended sessions ([CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)); Antigravity readers also see [`GEMINI.md`](GEMINI.md). The refusal is documented as policy, not omission; see the [Autonomous-Agent Boundary Policy](todo/00-infrastructure/TODO-02-ai-development-system.md#8-autonomous-agent-boundary-policy) for the full reasoning and the list of files the repo deliberately does NOT ship (`copilot-setup-steps.yml`, `.github/agents/`, `.github/chatmodes/`).
+**If you are an autonomous coding agent (Copilot coding-agent, Devin, Cognition, or equivalent that opens PRs on its own), stop here.** FarfaOS 64 does not accept autonomous-agent PRs. Commits come only from interchangeable writer sessions (`claude` or `agy`): the run and attended sessions ([CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)); Antigravity readers also see [`GEMINI.md`](GEMINI.md). The refusal is documented as policy, not omission; see the [Autonomous-Agent Boundary Policy](todo/00-infrastructure/TODO-02-ai-development-system.md#8-autonomous-agent-boundary-policy) for the full reasoning and the list of files the repo deliberately does NOT ship (`copilot-setup-steps.yml`, `.github/agents/`, `.github/chatmodes/`).
 
 If you are being run as a **reviewer** (read-only analysis, PR comments, advisory findings) under a human operator's explicit dispatch, proceed. Apply receiving-code-review discipline; your output will be verified at file:line by the active writer before any edit.
 

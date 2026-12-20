@@ -66,9 +66,9 @@ On a normal boot, serial shows `[PHASE0]` through `[PHASE3]` progress lines in d
 
 ## How does it compare with Windows 11 and Linux?
 
-Impossible OS matches Windows and Linux on the phase model itself: an interrupts-off first phase, dependency-ordered init, halt on critical failure, a degraded continuation path, a boot serial log, boot-config gating, and self-tests kept out of release boots. Windows uses NTSTATUS-style results and Linux uses `initcall` levels; `boot_result_t` is the same idea but is not yet returned by every Phase 2 init, so that row is partial parity.
+FarfaOS 64 matches Windows and Linux on the phase model itself: an interrupts-off first phase, dependency-ordered init, halt on critical failure, a degraded continuation path, a boot serial log, boot-config gating, and self-tests kept out of release boots. Windows uses NTSTATUS-style results and Linux uses `initcall` levels; `boot_result_t` is the same idea but is not yet returned by every Phase 2 init, so that row is partial parity.
 
-Four things are Impossible OS only: a graphical in-kernel recovery screen (Windows boots a separate WinRE, Linux drops to a text shell), POST codes persisted to UEFI NVRAM, a public subsystem-readiness oracle, and boot-performance regression detection across reboots (both others need manual ETW or bootchart analysis).
+Four things are FarfaOS 64 only: a graphical in-kernel recovery screen (Windows boots a separate WinRE, Linux drops to a text shell), POST codes persisted to UEFI NVRAM, a public subsystem-readiness oracle, and boot-performance regression detection across reboots (both others need manual ETW or bootchart analysis).
 
 ## See also
 

@@ -64,7 +64,7 @@ bash scripts/test-smoke-matrix.sh
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 and Linux both have TLB shootdown, per-CPU run queues with load balancing, adaptive mutex spinning, CPU hotplug and `READ_ONCE`-style accessors, and Linux has Tree RCU where Windows has no public RCU. Impossible OS boots every CPU, keeps an honest online set and can stop the machine safely, but runs ordinary threads on the boot CPU only and cannot yet invalidate another CPU's TLB. The roadmap's addition beyond Windows is a per-CPU RCU with deferred callbacks.
+Windows 11 and Linux both have TLB shootdown, per-CPU run queues with load balancing, adaptive mutex spinning, CPU hotplug and `READ_ONCE`-style accessors, and Linux has Tree RCU where Windows has no public RCU. FarfaOS 64 boots every CPU, keeps an honest online set and can stop the machine safely, but runs ordinary threads on the boot CPU only and cannot yet invalidate another CPU's TLB. The roadmap's addition beyond Windows is a per-CPU RCU with deferred callbacks.
 
 ## See also
 

@@ -13,7 +13,7 @@ from this table. This doc is the human-facing companion.
 
 A PCR digest is an aggregate of every event extended into it, so a single
 "owner" per PCR cannot tell *which* event on a shared bank changed. PCR 11 in
-particular carries two distinct events (UKI kernel-boot and the Impossible OS
+particular carries two distinct events (UKI kernel-boot and the FarfaOS 64
 kernel-ABI manifest). The table therefore allows multiple ordered entries per
 PCR; replay and baseline diagnostics classify from the ordered event list so a
 manifest-only change is attributed to the **kernel-ABI layer**, not reported as a
@@ -34,7 +34,7 @@ generic PCR-11 / baseline mismatch.
 | 11 | bootloader | UKI kernel-boot | UKI kernel-boot (ordering 0) | | x | x | x |
 | 11 | bootloader | kernel-ABI | `IMPOSSIBLE_OS_KERNEL_ABI_MANIFEST` (ordering 1) | | x | x | x |
 
-PCR 8-10 and 12-23 carry no Impossible OS allocation today (PCR 8-9 are Linux
+PCR 8-10 and 12-23 carry no FarfaOS 64 allocation today (PCR 8-9 are Linux
 boot-aggregate conventions; 17-22 are DRTM; the OS-data range 12-15 is reserved
 for future runtime measurements).
 
@@ -44,7 +44,7 @@ for future runtime measurements).
   Boot policy, which is stable across kernel updates under the same keys.
   BitLocker's PCR7+PCR11 default re-seals on *any* PCR-11 change, so a kernel
   rebuild (which moves the kernel-ABI manifest and UKI measurements) would brick
-  unseal. Impossible OS keeps **PCR 11 out of the seal default** (opt-in for
+  unseal. FarfaOS 64 keeps **PCR 11 out of the seal default** (opt-in for
   callers that explicitly want kernel-image binding). This is enforced by a
   negative unit test (`PCR 11 excluded from the seal default`).
 - **Quote + Baseline = PCR 0-7 + PCR 11.** Attestation and the enrolled baseline

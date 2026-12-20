@@ -55,17 +55,17 @@ This domain tracks the tooling and workflow work that supports the whole project
   no-`--model`/no-`--effort` Codex invocation policy; convert advisory hooks into hard gates
   for `receiving-code-review`, the section-commit pipeline, and `review-todo-section` step-8
   four-dispatch policy; audit and dedupe the hook system; reconcile the superpowers plugin
-  catalog with Impossible OS doctrine; cross-tool drift detection. XREFs: TODO-02 §3/§4 (Hook
+  catalog with FarfaOS 64 doctrine; cross-tool drift detection. XREFs: TODO-02 §3/§4 (Hook
   Routing Matrix + External-Reviewer Contract -- mechanism owner; TODO-02 owns doctrine),
   TODO-06 §8 (todo-graph MCP consumer), TODO-07 §1 (lsp-bridge MCP consumer).
-- [TODO-09 Repository Transfer to rizonetech](./TODO-09-repository-transfer-rizonetech.md) -
-  Transfer `rizonesoft/impossible-os` to `rizonesoft/impossible-os` without avoidable GitHub
+- TODO-09 Repository Transfer to farfadet46 -
+  Transfer `farfadet46/farfaos-64` to `farfadet46/farfaos-64` without avoidable GitHub
   Pages, custom-domain, workflow, release-link, or policy disruption; preserve a documented
   move-back path for the later public-visibility transition.
   Make the development driver interchangeable between Claude Code and Codex while Codex remains
   the required reviewer, using a shared lease, evidence ledger, obligation resolver, stamp writer,
   and cross-driver gates to preserve flow and avoid duplicate work.
-- [TODO-10 Documentation Site and Documentation Corpus](./TODO-10-documentation-site.md) - The generated docs site at impossibleos.co/docs, project facts from `project.json`, the coverage gate and drift check (Check 30), the docs page contract, and documentation for every roadmap file.
+- [TODO-10 Documentation Site and Documentation Corpus](./TODO-10-documentation-site.md) - The generated docs site at github.com/farfadet46/farfaos-64/docs, project facts from `project.json`, the coverage gate and drift check (Check 30), the docs page contract, and documentation for every roadmap file.
 
 - [TODO-14 Worker Hosts](./TODO-14-worker-hosts.md) - bosun-srv and conclave-srv as lane hosts (zram, provisioning, a remote runner and remote lanes), the Azure Windows 11 reference VM for lane 8, the move itself, and the integrator's trial and rollout.
 ## Completed / Doc-converted

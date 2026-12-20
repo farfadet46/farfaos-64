@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/00-infrastructure/TODO-02-ai-development-system.md sources=.claude/agents,.claude/hooks/MANIFEST.md,scripts/codex-dispatch.sh,scripts/audit-ai-system.sh reviewed=2026-12-04 -->
 # AI Development System -- Ownership Map
 
-> Canonical reference for who-owns-what across the Impossible OS AI surface. `CLAUDE.md` links here from its "Skills" section; [`docs/infrastructure/index.md`](index.md) lists this doc so it is discoverable from the Infrastructure landing page. Roadmap ownership lives in the [AI Development System roadmap](../../todo/00-infrastructure/TODO-02-ai-development-system.md).
+> Canonical reference for who-owns-what across the FarfaOS 64 AI surface. `CLAUDE.md` links here from its "Skills" section; [`docs/infrastructure/index.md`](index.md) lists this doc so it is discoverable from the Infrastructure landing page. Roadmap ownership lives in the [AI Development System roadmap](../../todo/00-infrastructure/TODO-02-ai-development-system.md).
 
 ## Authority Hierarchy (read this first)
 
@@ -421,7 +421,7 @@ These paths exist in the repo for other reasons. Their presence does NOT imply a
 
 ### GitHub-side enablement note (regression pack cannot detect)
 
-Copilot cloud-agent can be enabled at the **repository or organization level in the GitHub UI** (Settings -> Copilot -> Access policies, or equivalent). That enablement is NOT a file in the repo; the regression suite cannot detect it. Enforcement is procedural: the project owner (`rizonesoft/impossible-os` org admin) keeps cloud-agent access policies set to "disabled for this repo" and audits the Settings pane whenever the org-wide Copilot configuration changes. A cloud-agent-authored PR appearing on the repo despite this policy is a process bug, not a repo bug; close the PR with a citation to this section and re-check the Settings pane.
+Copilot cloud-agent can be enabled at the **repository or organization level in the GitHub UI** (Settings -> Copilot -> Access policies, or equivalent). That enablement is NOT a file in the repo; the regression suite cannot detect it. Enforcement is procedural: the project owner (`farfadet46/farfaos-64` org admin) keeps cloud-agent access policies set to "disabled for this repo" and audits the Settings pane whenever the org-wide Copilot configuration changes. A cloud-agent-authored PR appearing on the repo despite this policy is a process bug, not a repo bug; close the PR with a citation to this section and re-check the Settings pane.
 
 ### MCP-server corollary
 
@@ -431,7 +431,7 @@ Read-only MCP servers (filesystem read, git read, GitHub read, docs search, Micr
 
 ### Stance-change condition
 
-If Impossible OS ever opts in to autonomous-agent support, adoption ships as a **new top-level TODO** with:
+If FarfaOS 64 ever opts in to autonomous-agent support, adoption ships as a **new top-level TODO** with:
 
 - Its own review pipeline (equivalent to `/implement-todo-section` steps 13-18 running inside the autonomous-agent sandbox before a PR is opened).
 - A `.github/workflows/copilot-setup-steps.yml` (or equivalent) that wires the agent to the domain code-quality gates and mandatory Codex dispatches.

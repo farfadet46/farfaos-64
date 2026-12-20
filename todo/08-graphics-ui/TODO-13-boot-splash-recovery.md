@@ -107,7 +107,7 @@ The splash uses the canonical logo mark (`resources/brand/logo.svg`, spec in `do
 **Files:** `include/kernel/boot_splash.h` (extend), `src/kernel/main/boot_interrupts.c`, `boot_storage.c`, `boot_desktop.c`, `boot_init.c` (extend; these already hold the 38 `boot_splash_status()` call sites, `boot_hw.c` holds none)
 
 > [!NOTE]
-> Milestone table: `PMM=10 "Initializing memory..."`, `ACPI=20 "Reading hardware tables..."`, `DRIVERS=35 "Loading drivers..."`, `FS=50 "Mounting filesystems..."`, `NETWORK=60 "Starting network..."`, `REGISTRY=70 "Loading configuration..."`, `DESKTOP=85 "Starting desktop..."`, `DONE=100 "Welcome to Impossible OS"`. Each milestone call also triggers `klog(LOG_INFO, "boot", "[%u%%] %s", pct, msg)` so serial output mirrors the splash. `boot_splash_tick()` advances the arc ring animation one frame between milestones so the spinner keeps rotating during blocking init.
+> Milestone table: `PMM=10 "Initializing memory..."`, `ACPI=20 "Reading hardware tables..."`, `DRIVERS=35 "Loading drivers..."`, `FS=50 "Mounting filesystems..."`, `NETWORK=60 "Starting network..."`, `REGISTRY=70 "Loading configuration..."`, `DESKTOP=85 "Starting desktop..."`, `DONE=100 "Welcome to FarfaOS 64"`. Each milestone call also triggers `klog(LOG_INFO, "boot", "[%u%%] %s", pct, msg)` so serial output mirrors the splash. `boot_splash_tick()` advances the arc ring animation one frame between milestones so the spinner keeps rotating during blocking init.
 
 - [ ] `#define BOOT_MILESTONE_PMM 0` through `BOOT_MILESTONE_DONE 7` enum values in `boot_splash.h`
 - [ ] `static const uint8_t BOOT_MILESTONE_PCT[8] = {10, 20, 35, 50, 60, 70, 85, 100}` and `static const char* BOOT_MILESTONE_MSG[8] = {...}` in `boot_splash.c`
@@ -131,7 +131,7 @@ Poll PS/2 keyboard data port (0x60) for 2 seconds during early boot. F8 key dete
 - [ ] Make safe mode skip what it names: gate the desktop, network, third-party modules and services on `kernel_safe_mode_allows()`; today only `ci_policy.c` reads it
 - [ ] Extend the existing boot mode (`config.boot_mode` + `safe_mode_t` in `include/kernel/config.h`) with Recovery and Last Known Good values; no separate `g_boot_mode`
 - [ ] `void boot_f8_poll(void)` in `src/kernel/boot_f8.c`: 10-iteration loop; each: scan PS/2 status+data ports; if F8 scan code `0x42` detected: call `boot_f8_show_menu()`; if no F8 in 2 s: keep the bootloader's `boot_mode` (never reset it); return
-- [ ] `void boot_f8_show_menu(void)` -- clear framebuffer to `0xFF1A1A28`; `boot_font_render()` header "Impossible OS Recovery" and 7 numbered options; poll `1`–`7` or arrows + Enter; set the boot mode
+- [ ] `void boot_f8_show_menu(void)` -- clear framebuffer to `0xFF1A1A28`; `boot_font_render()` header "FarfaOS 64 Recovery" and 7 numbered options; poll `1`–`7` or arrows + Enter; set the boot mode
   - Options: Normal, Safe Mode, Recovery Shell, Last Known Good, System Restore, Factory Reset, Startup Repair
 - [ ] Number key scancodes for early polling: `0x02`..`0x08` = 1..7
 - [ ] `boot_f8_apply_mode()`: check the boot mode; if `LAST_KNOWN_GOOD`: `vfs_copy("C:\\HKLM.backup", "C:\\HKLM")` before registry_init; if `RECOVERY`: skip to recovery shell after minimal init; `SAFE` needs nothing extra (gates above)
@@ -165,7 +165,7 @@ Poll PS/2 keyboard data port (0x60) for 2 seconds during early boot. F8 key dete
 ## OS Comparison
 
 
-| ⭐  | Feature                      | 🪟 Win11                                           | 🐧 Linux                                                                      | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                      | 🪟 Win11                                           | 🐧 Linux                                                                      | 🚀 FarfaOS 64                                                      |
 | --- | ---------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Graphical boot splash        | ✅ `winload.exe` boot animation; progress spinner; | ✅ Plymouth daemon; themed spinner; distro                                    | ⬜ §1 -- arc ring spinner + `boot_splash_progress(pct)`               |
 | ⭐  | Build pipeline               | ✅ Logo baked into `winload.exe` binary            | ✅ Plymouth compiles SVG/PNG into initrd                                      | ⬜ §3 -- canonical logo via the `os_logo.h` pipeline, same pattern as |
@@ -176,7 +176,7 @@ Poll PS/2 keyboard data port (0x60) for 2 seconds during early boot. F8 key dete
 | 💎  | Crash loop protection        | ✅ `WinRE` automatic repair after 2                | ✅ systemd `FailureAction`/`StartLimitAction=reboot-force`, `MaxStartBurst=3` | ⬜ §6 -- `HKLM\SYSTEM\Recovery\ConsecutiveCrashes ≥ 3` → halt         |
 | 💎  | BSOD auto-restart validation | ✅ Internal Microsoft validation suites; WER       | ✅ `kdump` test; `crash` utility; kernel                                      | ⬜ §7 -- 6-test QEMU plan documented in                               |
 
-> **After §1–§7:** Impossible OS has a production-quality boot experience: a kernel-native splash with a logo build pipeline identical to the BSOD icon pipeline (`bsod_icon.h`), a zero-filesystem-I/O splash that shows the logo from a compiled-in C array, a raw PS/2 F8 menu that works before any driver is initialized, and a Registry-backed crash loop counter that prevents infinite reboot loops. The `⭐` logo build pipeline advantage is that it requires zero changes to the boot sequence -- the logo is a C array included at compile time, just like Windows bakes its logo into `winload.exe`, but implementable in a single 30-line Python script.
+> **After §1–§7:** FarfaOS 64 has a production-quality boot experience: a kernel-native splash with a logo build pipeline identical to the BSOD icon pipeline (`bsod_icon.h`), a zero-filesystem-I/O splash that shows the logo from a compiled-in C array, a raw PS/2 F8 menu that works before any driver is initialized, and a Registry-backed crash loop counter that prevents infinite reboot loops. The `⭐` logo build pipeline advantage is that it requires zero changes to the boot sequence -- the logo is a C array included at compile time, just like Windows bakes its logo into `winload.exe`, but implementable in a single 30-line Python script.
 
 ## Verification
 

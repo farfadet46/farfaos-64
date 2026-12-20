@@ -8,7 +8,7 @@ title: "TODO-A -- user32.dll Export Master Table"
 
 # TODO-A -- user32.dll Export Master Table
 
-> **Goal:** Single authoritative checklist of **user32.dll** exports (and grouped stubs) for Impossible OS Win32 compatibility. Implementation narrative stays in `TODO-08-win32-api-surface.md` Section 10 and kernel-side stubs in `../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md`. **NtUser** shadow SSDT indices live only in `../08-graphics-ui/TODO-A-Win32k-Shadow-SSDT-Master-Table.md`; this file links Win32 **names** to owners, not syscall numbers.
+> **Goal:** Single authoritative checklist of **user32.dll** exports (and grouped stubs) for FarfaOS 64 Win32 compatibility. Implementation narrative stays in `TODO-08-win32-api-surface.md` Section 10 and kernel-side stubs in `../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md`. **NtUser** shadow SSDT indices live only in `../08-graphics-ui/TODO-A-Win32k-Shadow-SSDT-Master-Table.md`; this file links Win32 **names** to owners, not syscall numbers.
 
 > [!IMPORTANT]
 > **Tiers:** Tier 1 and Tier 2 are **implementation sequencing** slices (compat matrix Tier 6 to 7 gates first). **Completeness** is the union of Tier 1, Tier 2, and the **Tier 3 roster** (every other named export from the scaffold below) plus the **ordinal-only** account in the methodology section. **Done column:** `[x]` only when the export is callable from a PE and matches documented behavior; `[/]` partial; `[ ]` missing. **Owner `NO_OWNING_TODO`:** no leaf TODO assigns this symbol yet (open a subsection in `TODO-08` or `../08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md` before implementing). **Owner `T14`** is that `08-graphics-ui` TODO-14 (formerly numbered TODO-11).
@@ -1186,7 +1186,7 @@ Microsoft does not publish one MSDN page per `user32.dll` export. For **coverage
 
 ## OS Comparison
 
-| ⭐  | Feature                   | 🪟 Win11               | 🐧 Linux                     | 🚀 Impossible OS                               |
+| ⭐  | Feature                   | 🪟 Win11               | 🐧 Linux                     | 🚀 FarfaOS 64                               |
 | --- | ------------------------- | ---------------------- | ---------------------------- | ---------------------------------------------- |
 | ⭐  | user32.dll export roadmap | Implicit in SDK + MSDN | N/A (Win32-specific surface) | Explicit rows: Owner, Done, Notes in this file |
 

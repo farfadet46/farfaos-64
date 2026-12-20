@@ -48,7 +48,7 @@ Paint cannot be launched yet. Of the image calls it will use, `image_load()` and
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 Paint is a GDI-backed editor with 20 swatches, layers, limited undo and BMP, JPEG, GIF, PNG and TIFF formats. On Linux the usual equivalents are GIMP, Pinta and KolourPaint, with 50 or more undo levels and many formats. The Impossible OS plan is smaller: BMP and PNG only, 32 undo snapshots and a flood fill whose stack lives in page-allocated memory so a large fill cannot exhaust the kernel heap. It does not exist yet.
+Windows 11 Paint is a GDI-backed editor with 20 swatches, layers, limited undo and BMP, JPEG, GIF, PNG and TIFF formats. On Linux the usual equivalents are GIMP, Pinta and KolourPaint, with 50 or more undo levels and many formats. The FarfaOS 64 plan is smaller: BMP and PNG only, 32 undo snapshots and a flood fill whose stack lives in page-allocated memory so a large fill cannot exhaust the kernel heap. It does not exist yet.
 
 ## See also
 

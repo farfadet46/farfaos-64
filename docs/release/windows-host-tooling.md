@@ -174,7 +174,7 @@ Fail-closed shape:
   touching the device -- there is no "skip verification, just write"
   path.
 - **Fail-closed post-write sha256 verification** of `EFI\BOOT\BOOTX64.EFI`,
-  `boot\kernel.exe`, and `EFI\ImpossibleOS\boot.conf`. Any missing
+  `boot\kernel.exe`, and `EFI\FarfaOS 64\boot.conf`. Any missing
   file or hash mismatch -> exit 1. The `Done!` banner prints only
   after every check passes.
 
@@ -284,7 +284,7 @@ bat-alignment check and `scripts/lint.sh`).
 ### UNC path support (`\\wsl.localhost\...`)
 
 A common Windows-host workflow is to navigate to the repo via the
-WSL UNC mount (`\\wsl.localhost\Ubuntu\home\<user>\impossible-os`) and
+WSL UNC mount (`\\wsl.localhost\Ubuntu\home\<user>\farfaos-64`) and
 double-click a bat directly. CMD.EXE does NOT support UNC paths as a
 working directory and silently falls back to `C:\Windows`, which
 breaks every relative path the bat assumes. The release-layer bats
@@ -297,7 +297,7 @@ can return provider-prefixed PSPath strings that downstream
 
 Effect: launching `run-all-release-tests.bat` from
 `\\wsl.localhost\...\scripts\debug\release\` works exactly as it would
-from a real local clone (e.g. `C:\impossible-os\scripts\debug\release\`).
+from a real local clone (e.g. `C:\farfaos-64\scripts\debug\release\`).
 Other layer aggregates that don't yet have the `pushd` prefix may still
 require the user to first map the UNC path to a drive letter manually
 or clone the repo to a local path; that's tracked under the layer's

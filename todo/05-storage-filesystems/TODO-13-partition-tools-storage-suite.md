@@ -179,7 +179,7 @@ Deleted file recovery: IXFS (scan inode table for `i_links == 0`), FAT32 (scan `
 **Files:** `src/shell/cmd_recover.c` (new), `src/desktop/dlg_recover.c` (new)
 
 > [!NOTE]
-> This is `[Opus]` because data carving is a novel feature with no prior Impossible OS precedent -- it requires scanning raw block data for file header signatures without filesystem metadata, maintaining a state machine for each file type, handling fragmented files (best-effort), and avoiding false positives from partial overwrites. IXFS recovery: walk the inode table; for each inode where `i_links == 0` and extent chain is still intact (blocks not yet reallocated): reconstruct the file. FAT32 recovery: scan directory entries for `0xE5` first byte; reconstruct the filename (first char lost); follow the FAT chain from the stored start cluster (may be partially overwritten). Data carving: read all unallocated sectors; scan for: JPEG (`FF D8 FF`), PNG (`89 50 4E 47`), PDF (`25 50 44 46`), ZIP (`50 4B 03 04`); carve until end-of-file marker or max size.
+> This is `[Opus]` because data carving is a novel feature with no prior FarfaOS 64 precedent -- it requires scanning raw block data for file header signatures without filesystem metadata, maintaining a state machine for each file type, handling fragmented files (best-effort), and avoiding false positives from partial overwrites. IXFS recovery: walk the inode table; for each inode where `i_links == 0` and extent chain is still intact (blocks not yet reallocated): reconstruct the file. FAT32 recovery: scan directory entries for `0xE5` first byte; reconstruct the filename (first char lost); follow the FAT chain from the stored start cluster (may be partially overwritten). Data carving: read all unallocated sectors; scan for: JPEG (`FF D8 FF`), PNG (`89 50 4E 47`), PDF (`25 50 44 46`), ZIP (`50 4B 03 04`); carve until end-of-file marker or max size.
 
 - [ ] `recover_scan_ixfs(vol, &results, progress_cb)`: walk inode table; `i_links == 0`: check extent chain validity; compute recovery confidence (100% if extents intact, 0% if blocks reallocated)
 - [ ] `recover_scan_fat32(vol, &results, progress_cb)`: walk all directory sectors for `0xE5` entries; recover name (first char → `?`); follow FAT chain; confidence = % of chain blocks not yet reallocated
@@ -255,7 +255,7 @@ CRUD wrapper over the IXFS snapshot API. CLI: `snapshot create|list|restore|dele
 ## OS Comparison
 
 
-| ⭐  | Feature                                                     | 🪟 Win11                                                      | 🐧 Linux                                               | 🚀 Impossible OS                                                          |
+| ⭐  | Feature                                                     | 🪟 Win11                                                      | 🐧 Linux                                               | 🚀 FarfaOS 64                                                          |
 | --- | ----------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
 | 💎  | GPT partition write                                         | ✅ `diskpart.exe`; kernel-level GPT write via                 | ✅ `fdisk`/`gdisk`/`parted`; GPT write via kernel      | ⬜ §1 -- `gpt_partition_create/delete/resize` + atomic backup-first write |
 | 💎  | MBR partition write -- CHS saturation, active flag          | ✅ `diskpart.exe`; `IOCTL_DISK_SET_DRIVE_LAYOUT_EX`           | ✅ `fdisk`; direct MBR sector write                    | ⬜ §2 -- saturated CHS for large disks                                    |
@@ -268,7 +268,7 @@ CRUD wrapper over the IXFS snapshot API. CLI: `snapshot create|list|restore|dele
 | ⭐  | `diskuse` squarified treemap                                | ❌ No built-in treemap; `WinDirStat` /                        | ❌ `du` CLI only; `baobab` is                          | ⬜ §9 -- first-class in-kernel recursive walker; squarified               |
 | ⭐  | Snapshot manager GUI                                        | ✅ VSS Shadow Copies GUI (Previous                            | ✅ Btrfs snapshots via `snapper`; no                   | ⬜ §10 -- IXFS-native; timeline GUI; file-level diff                      |
 
-> **After §1–§10:** Impossible OS delivers a storage management suite that exceeds Windows 11 in three areas: (1) built-in deleted file recovery without third-party tools (§7); (2) a first-class in-kernel disk usage treemap GUI (§9); (3) a snapshot manager with file-level diff visibility integrated directly into the FS layer (§10). The `diskpart`/`chkdsk`/`defrag`/`sfc` commands achieve full parity with Windows 11 equivalents in a unified native implementation.
+> **After §1–§10:** FarfaOS 64 delivers a storage management suite that exceeds Windows 11 in three areas: (1) built-in deleted file recovery without third-party tools (§7); (2) a first-class in-kernel disk usage treemap GUI (§9); (3) a snapshot manager with file-level diff visibility integrated directly into the FS layer (§10). The `diskpart`/`chkdsk`/`defrag`/`sfc` commands achieve full parity with Windows 11 equivalents in a unified native implementation.
 
 ## Verification
 

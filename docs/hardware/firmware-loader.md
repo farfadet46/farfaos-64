@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Many devices, most Wi-Fi and Bluetooth chips and some GPUs, need a binary firmware file loaded into them before they work. A firmware loader is the kernel service that finds the right file, checks it, hands the driver a stable copy and records which version is running. Impossible OS has no such loader yet: no driver requests a firmware file today, and none of the roadmap's ten sections has started.
+Many devices, most Wi-Fi and Bluetooth chips and some GPUs, need a binary firmware file loaded into them before they work. A firmware loader is the kernel service that finds the right file, checks it, hands the driver a stable copy and records which version is running. FarfaOS 64 has no such loader yet: no driver requests a firmware file today, and none of the roadmap's ten sections has started.
 
 ## How does it work?
 
@@ -53,7 +53,7 @@ All ten sections are open:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships device firmware inside signed driver packages, keeps licence terms in the package catalog and reports load failures in Event Viewer. Linux drivers call `request_firmware()` against the `linux-firmware` tree, which carries a licence file per vendor, and report failures in `dmesg`. Impossible OS has neither yet. The roadmap follows Linux's request model with Windows-style signed metadata, and adds a single licence report plus firmware failures in the BlackBox crash record.
+Windows 11 ships device firmware inside signed driver packages, keeps licence terms in the package catalog and reports load failures in Event Viewer. Linux drivers call `request_firmware()` against the `linux-firmware` tree, which carries a licence file per vendor, and report failures in `dmesg`. FarfaOS 64 has neither yet. The roadmap follows Linux's request model with Windows-style signed metadata, and adds a single licence report plus firmware failures in the BlackBox crash record.
 
 ## See also
 

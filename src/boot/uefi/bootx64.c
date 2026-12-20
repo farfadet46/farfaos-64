@@ -2716,7 +2716,7 @@ static void boot_fatal_render_screen(UINT32 err_code, const char *title,
          * family rather than two unrelated failures. reserve_qr = 1: this
          * path DOES paint a QR immediately below. */
         truncated = bsod_render_compact(0x00, 0x33, 0x99, 1,
-                            "Impossible OS could not start",
+                            "FarfaOS 64 could not start",
                             code_line,
                             detail ? detail : "No further detail is available.",
                             action);
@@ -2901,7 +2901,7 @@ static __attribute__((noreturn)) void boot_fatal(UINT32 err_code,
         if (con->ClearScreen)
             con->ClearScreen(con);
 
-        efi_print(u"\r\n  Impossible OS -- Boot Error\r\n\r\n");
+        efi_print(u"\r\n  FarfaOS 64 -- Boot Error\r\n\r\n");
 
         /* Error code line -- 8 hex digits (UINT32 width matches the
          * boot_fatal/nvram/boot_info contract). */
@@ -6917,7 +6917,7 @@ static void boot_menu_conout_list(const boot_entries_parse_result_t *parse,
                                   const boot_policy_decision_t *decision, int sb_active)
 {
     unsigned int visible = cand_count < BOOT_MENU_MAX_VISIBLE ? cand_count : BOOT_MENU_MAX_VISIBLE;
-    gST->ConOut->OutputString(gST->ConOut, u"\r\n=== Impossible OS Boot Menu ===\r\n");
+    gST->ConOut->OutputString(gST->ConOut, u"\r\n=== FarfaOS 64 Boot Menu ===\r\n");
     for (unsigned int i = 0; i < visible; i++) {
         const boot_entry_envelope_t *e = &parse->entries[cand_idx[i]];
         char ind[40];
@@ -6989,7 +6989,7 @@ static void boot_menu_render(const boot_entries_parse_result_t *parse,
             UINT32 ty = boot_menu_text_py(bsod_aa_TITLE, BSOD_AA_TITLE_ASCENT, BOOT_MENU_TITLE_Y,
                                           BOOT_MENU_LIST_Y0 - BOOT_MENU_TITLE_Y);
             if (ty != 0u)
-                bsod_aa_string(BOOT_MENU_COL_X, ty, "Impossible OS Boot Menu",
+                bsod_aa_string(BOOT_MENU_COL_X, ty, "FarfaOS 64 Boot Menu",
                                bsod_aa_TITLE, bsod_aa_TITLE_data, BSOD_AA_TITLE_ASCENT,
                                0xE0, 0xE0, 0xE0, 0x0A, 0x0A, 0x0A);
         }
@@ -9943,7 +9943,7 @@ static __attribute__((noreturn)) void bpp_render_and_reset(
         /* The first console operation carries the heading and the cause
          * together, with no clear before it: if the console then stalls,
          * the watchdog's reset comes after the cause is on screen. */
-        static const char head[] = "\r\n  Impossible OS -- Boot Protocol Mismatch: ";
+        static const char head[] = "\r\n  FarfaOS 64 -- Boot Protocol Mismatch: ";
         CHAR16 first[sizeof head + sizeof why];
         UINTN i = 0, j = 0;
 
@@ -10124,7 +10124,7 @@ static __attribute__((noreturn)) void bpp_render_rollback_and_halt(
     if (!g_ebs_in_progress && gST && gST->ConOut) {
         efi_clear_screen();
         efi_print(u"\r\n");
-        efi_print(u"  Impossible OS -- Anti-Rollback Refusal\r\n");
+        efi_print(u"  FarfaOS 64 -- Anti-Rollback Refusal\r\n");
         efi_print(u"\r\n");
         efi_print(u"  Security-version downgrade refused:\r\n");
         efi_print(u"    image    = ");

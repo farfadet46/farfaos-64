@@ -99,7 +99,7 @@ title: "TODO-25 -- Driver Hardware Certification Matrix"
 
 ## OS Comparison
 
-| Priority  | Feature                | Windows           | Linux              | Impossible OS |
+| Priority  | Feature                | Windows           | Linux              | FarfaOS 64 |
 | --------- | ---------------------- | ----------------- | ------------------ | ------------- |
 | Parity    | Hardware certification | HLK/WHQL          | distro hardware QA | TODO-25       |
 | Parity    | Support bundle         | msinfo/Event logs | sosreport/hw-probe | TODO-25 §9    |

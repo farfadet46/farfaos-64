@@ -62,7 +62,7 @@ The compositor starts on its own when the desktop boots (`bash scripts/build.sh 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11's Desktop Window Manager and Wayland compositors such as Mutter and KWin all track damage per surface, synchronise to vertical blank and compose on the GPU, so a blinking cursor repaints a few pixels. Impossible OS composes on the CPU, repaints the full screen whenever anything changes, and has no VSync; what it already has is per-frame lateness accounting exposed as a readable counter file.
+Windows 11's Desktop Window Manager and Wayland compositors such as Mutter and KWin all track damage per surface, synchronise to vertical blank and compose on the GPU, so a blinking cursor repaints a few pixels. FarfaOS 64 composes on the CPU, repaints the full screen whenever anything changes, and has no VSync; what it already has is per-frame lateness accounting exposed as a readable counter file.
 
 ## See also
 

@@ -48,7 +48,7 @@ title: "TODO-04 -- Security Hardware & DMA Safety"
 | ⭐  |   7   | §7 Boot-time kernel integrity check -- SHA-256 + TPM PCR_Extend        | §6 (TPM command driver)                                             |  [ ]   |
 | ⭐  |   8   | §8 Intel CET shadow stacks -- `CR4.CET`, `MSR_IA32_U_CET`, syscall SSP | §4 (CR4 baseline set), §6 (entropy for canary)                      |  [ ]   |
 
-> §7 kernel integrity check and §8 CET are `⭐` exclusive: Windows 11 requires VBS + HVCI for kernel integrity; Linux requires CONFIG_CFI_CLANG or CONFIG_SHADOW_CALL_STACK. Impossible OS implements both as first-class features in the base kernel -- no hypervisor required for integrity measurement, no compiler plugin required for CET.
+> §7 kernel integrity check and §8 CET are `⭐` exclusive: Windows 11 requires VBS + HVCI for kernel integrity; Linux requires CONFIG_CFI_CLANG or CONFIG_SHADOW_CALL_STACK. FarfaOS 64 implements both as first-class features in the base kernel -- no hypervisor required for integrity measurement, no compiler plugin required for CET.
 
 ---
 
@@ -174,16 +174,16 @@ At boot, compute SHA-256 of the kernel `.text` and `.rodata` sections. Extend TP
 - [ ] Implement `sha256_init(ctx)`, `sha256_update(ctx, data, len)`, `sha256_final(ctx, digest[32])` in `src/kernel/sha256.c` (new) -- FIPS 180-4 compliant; no stdlib
 - [ ] `kernel_measure()`: find `.text` section start+size from linker-exported symbols (`__text_start`, `__text_end`, `__rodata_start`, `__rodata_end`); compute SHA-256 over the two sections; 64-byte concatenated hash
 - [ ] `tpm2_pcr_extend(10, sha256_digest)` -- extend PCR[10] with the measurement; PCR[10] is the conventional "IMA" PCR; log the extended value
-- [ ] Baseline comparison: `tpm2_pcr_read(10, TPM_ALG_SHA256, &current_pcr)` after extending; compare against a "golden" PCR stored in UEFI variable `ImpossibleOS-KernelPCR` (if present from previous boot)
+- [ ] Baseline comparison: `tpm2_pcr_read(10, TPM_ALG_SHA256, &current_pcr)` after extending; compare against a "golden" PCR stored in UEFI variable `FarfaOS 64-KernelPCR` (if present from previous boot)
 - [ ] On mismatch: `LOG_CRIT("[INTEGRITY] Kernel PCR[10] mismatch -- expected %s got %s")`; set `boot_flags.integrity_violation = 1`; do **not** halt (allow boot to complete but flag the violation for audit)
-- [ ] First boot (no baseline): write current PCR value to `ImpossibleOS-KernelPCR` UEFI variable via Runtime Services; log `[INTEGRITY] Baseline stored`
+- [ ] First boot (no baseline): write current PCR value to `FarfaOS 64-KernelPCR` UEFI variable via Runtime Services; log `[INTEGRITY] Baseline stored`
 - [ ] Export `kernel_integrity_ok()` → returns `!boot_flags.integrity_violation`; security-sensitive paths (module loader, `secboot_is_enabled()`) call this
 - [ ] Boot log: `[INTEGRITY] Kernel SHA-256: %s PCR[10] extended`
 - [ ] Publish the computed kernel digest for the baseline to consume, not only for the PCR extend. -> XREF: [`01-boot-platform/TODO-13 §19`](../01-boot-platform/TODO-13-tpm-measured-boot-attestation.md) (item: "Consume the kernel-image digest").
   - Retargeted 2026-08-17: TODO-13 §16 was split, and the consuming side moved to §19 (versioned baseline growth), which is where the grown struct can hold this digest.
   - §16 is the consumer and deliberately does NOT recompute the hash; this section stays the sole producer of the kernel image digest.
   - `src/kernel/crypto/sha256.c` already ships a freestanding FIPS 180-4 implementation, so the `src/kernel/sha256.c` item above is partly satisfied -- check before writing a second one.
-- [ ] Reconcile the `ImpossibleOS-KernelPCR` UEFI-variable golden record against the TPM-NV baseline store, or state why they stay separate. -> XREF: [`01-boot-platform/TODO-13 §14`](../01-boot-platform/TODO-13-tpm-measured-boot-attestation.md).
+- [ ] Reconcile the `FarfaOS 64-KernelPCR` UEFI-variable golden record against the TPM-NV baseline store, or state why they stay separate. -> XREF: [`01-boot-platform/TODO-13 §14`](../01-boot-platform/TODO-13-tpm-measured-boot-attestation.md).
   - §14 closed a UEFI-var to TPM-NV migration item as not applicable to ITS baseline, and explicitly did not close this one. Two golden records with different trust properties is a decision, not a default.
 - [ ] Commit: `"kernel: integrity -- SHA-256 kernel measure, TPM PCR[10] extend, baseline compare"`
 
@@ -211,7 +211,7 @@ Enable Intel Control-flow Enforcement Technology for user mode. Set `CR4.CET` an
 ## OS Comparison
 
 
-| ⭐  | Feature                                                   | 🪟 Win11                                                    | 🐧 Linux                                                       | 🚀 Impossible OS                                                              |
+| ⭐  | Feature                                                   | 🪟 Win11                                                    | 🐧 Linux                                                       | 🚀 FarfaOS 64                                                              |
 | --- | --------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | 💎  | Hardware RNG (`RDRAND`/`RDSEED`) + CSPRNG fallback        | ✅ `BCryptGenRandom`; CNG uses RDRAND; SP800-90A            | ✅ `arch_get_random_{long,seed}`; ChaCha20 DRNG in kernel      | ⬜ §2 -- `hwrng_read()`, 10× retry, ChaCha20 fallback,                        |
 | 💎  | IOMMU/VT-d DMA isolation -- default-deny policy           | ✅ VBS + IOMMU; Kernel DMA                                  | ✅ `intel_iommu=on`; 4-level page tables; default-deny         | ⬜ §4 -- DMAR/IVRS parse, 4-level IOMMU PT,                                   |
@@ -222,7 +222,7 @@ Enable Intel Control-flow Enforcement Technology for user mode. Set `CR4.CET` an
 | 💎  | SMEP + SMAP on all CPUs                                   | ✅ Enabled by Windows HAL on                                | ✅ `native_write_cr4`; enabled on all CPUs                     | ⬜ §1 -- `CR4` bit 20+21 on BSP                                               |
 | ⭐  | Kernel integrity via TPM PCR extend + baseline comparison | ✅ VBS/HVCI + Measured Boot; PCR                            | ✅ IMA (`ima_measure_file`); PCR[10] extend; `ima-policy`      | ⬜ §7 -- SHA-256 `.text`/`.rodata`, PCR[10] extend, UEFI                      |
 
-> **After §1–8:** Impossible OS matches or exceeds Windows 11 and Linux on all hardware security primitives. Two features stand out as `⭐` exclusive: **CET** (§8) works without VBS -- Windows requires Virtualization Based Security for kernel-mode CET, Impossible OS enables it natively in the base kernel; **kernel integrity** (§7) extends TPM PCR[10] directly from the kernel without a hypervisor measurement layer, matching Linux IMA but integrating the baseline comparison into the boot flow with a UEFI variable golden record rather than a separate `ima-policy` daemon.
+> **After §1–8:** FarfaOS 64 matches or exceeds Windows 11 and Linux on all hardware security primitives. Two features stand out as `⭐` exclusive: **CET** (§8) works without VBS -- Windows requires Virtualization Based Security for kernel-mode CET, FarfaOS 64 enables it natively in the base kernel; **kernel integrity** (§7) extends TPM PCR[10] directly from the kernel without a hypervisor measurement layer, matching Linux IMA but integrating the baseline comparison into the boot flow with a UEFI variable golden record rather than a separate `ima-policy` daemon.
 
 ## Verification
 

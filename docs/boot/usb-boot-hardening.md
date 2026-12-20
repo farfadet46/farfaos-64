@@ -73,7 +73,7 @@ There is nothing to invoke by hand: all of this runs on every boot that touches 
 
 ## How does it compare with Windows 11 and Linux?
 
-On xHCI hardware this is at parity with Windows `usbstor.sys` and Linux `usb-storage`: SCSI sense retry, event-driven readiness, stall and halt recovery, and bounded transfer timeouts. It goes further with a single `=== USB Boot Report ===` block (Windows spreads the same facts across Event Log entries, Linux across dmesg lines). It falls short on pre-xHCI hardware, where Windows and Linux have full EHCI/UHCI stacks and Impossible OS only detects the controller and skips it.
+On xHCI hardware this is at parity with Windows `usbstor.sys` and Linux `usb-storage`: SCSI sense retry, event-driven readiness, stall and halt recovery, and bounded transfer timeouts. It goes further with a single `=== USB Boot Report ===` block (Windows spreads the same facts across Event Log entries, Linux across dmesg lines). It falls short on pre-xHCI hardware, where Windows and Linux have full EHCI/UHCI stacks and FarfaOS 64 only detects the controller and skips it.
 
 ## See also
 

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The input system turns key presses and mouse movement from any source into characters and pointer events. Impossible OS has a PS/2 keyboard with a fixed US layout, a three-button PS/2 mouse, and shared keyboard and mouse state that USB, VirtIO and VirtualBox input also feed. This roadmap adds keyboard layouts with Unicode output and dead keys, scroll wheels and extra mouse buttons, acceleration, raw input and accessibility options. None of its eleven sections is complete.
+The input system turns key presses and mouse movement from any source into characters and pointer events. FarfaOS 64 has a PS/2 keyboard with a fixed US layout, a three-button PS/2 mouse, and shared keyboard and mouse state that USB, VirtIO and VirtualBox input also feed. This roadmap adds keyboard layouts with Unicode output and dead keys, scroll wheels and extra mouse buttons, acceleration, raw input and accessibility options. None of its eleven sections is complete.
 
 ## How does it work?
 
@@ -55,7 +55,7 @@ bash scripts/test.sh SUITE=storage
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 drives PS/2 through `i8042prt.sys`, translates keys with layout files and `ToUnicodeEx`, delivers wheel and raw input as `WM_MOUSEWHEEL` and `WM_INPUT`, and has Win+Space switching and Sticky Keys. Linux uses `psmouse`, `evdev` with exclusive grab, `libinput` acceleration and `xkb` layouts with dead keys. Impossible OS has working PS/2 and merged multi-source input, but only a US layout and a three-button mouse. The roadmap's design difference is Unicode code points from the driver layer up.
+Windows 11 drives PS/2 through `i8042prt.sys`, translates keys with layout files and `ToUnicodeEx`, delivers wheel and raw input as `WM_MOUSEWHEEL` and `WM_INPUT`, and has Win+Space switching and Sticky Keys. Linux uses `psmouse`, `evdev` with exclusive grab, `libinput` acceleration and `xkb` layouts with dead keys. FarfaOS 64 has working PS/2 and merged multi-source input, but only a US layout and a three-button mouse. The roadmap's design difference is Unicode code points from the driver layer up.
 
 ## See also
 

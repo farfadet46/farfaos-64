@@ -8,7 +8,7 @@ title: "TODO-04 -- Email Client"
 
 # TODO-04 -- Email Client
 
-> **Goal:** Build `mail.exe` -- a production-quality email client for Impossible OS with SMTP,
+> **Goal:** Build `mail.exe` -- a production-quality email client for FarfaOS 64 with SMTP,
 > POP3, IMAP, a three-panel IxUI GUI, CNG-encrypted credential storage, a contacts book,
 > scheduled auto-check with toast + tray notifications, and a keyword-based spam/junk filter.
 
@@ -200,7 +200,7 @@ Mail is developed in its own repository and proved on Windows. This section brin
 ## OS Comparison
 
 
-| ⭐  | Feature                                        | 🪟 Win11                              | 🐧 Linux                        | 🚀 Impossible OS                                               |
+| ⭐  | Feature                                        | 🪟 Win11                              | 🐧 Linux                        | 🚀 FarfaOS 64                                               |
 | --- | ---------------------------------------------- | ------------------------------------- | ------------------------------- | -------------------------------------------------------------- |
 | 💎  | SMTP + STARTTLS                                | ✅ Outlook / New Outlook              | ✅ Thunderbird / Evolution      | ⬜ §1 -- EHLO + STARTTLS + AUTH                                |
 | 💎  | POP3 over TLS                                  | ✅ Outlook                            | ✅ Thunderbird                  | ⬜ §2 -- USER/PASS/STAT/LIST/RETR/DELE                         |
@@ -212,7 +212,7 @@ Mail is developed in its own repository and proved on Windows. This section brin
 | 💎  | Contacts book with To-field autocomplete       | ✅ Outlook + People app               | ✅ Thunderbird address book     | ⬜ §8 -- CSV store, `contact_lookup()`, dropdown               |
 | ⭐  | Built-in spam filter with trainable thresholds | ✅ Outlook (server-side, Junk filter) | ⚠️ SpamAssassin plugin needed   | ⬜ §9 -- keyword score + whitelist/blacklist, `[Mark           |
 
-Impossible OS encrypts credentials natively in the Registry using the same CNG key store as the rest of the OS (no separate credential manager needed), and ships a built-in trainable spam filter with zero plugin dependencies -- parity with Windows Credential Manager + Outlook Junk Filter from day one.
+FarfaOS 64 encrypts credentials natively in the Registry using the same CNG key store as the rest of the OS (no separate credential manager needed), and ships a built-in trainable spam filter with zero plugin dependencies -- parity with Windows Credential Manager + Outlook Junk Filter from day one.
 
 ---
 

@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/15-installer-release/TODO-03-update-server.md sources=scripts/generate-changelog.sh,.github/workflows/release.yml,.github/workflows/pages.yml,project.json,gh-pages/CNAME,scripts/site/verify_live.py reviewed=2026-09-30T12:40 order=5 -->
+<!-- docs: covers=todo/15-installer-release/TODO-03-update-server.md sources=scripts/generate-changelog.sh,.github/workflows/farfa-release.yml,project.json,scripts/site/verify_live.py reviewed=2026-09-30T12:40 order=5 -->
 # Update Server Infrastructure
 
 ## What is it?
@@ -9,8 +9,8 @@ This roadmap plans the server side of updates: a JSON version manifest per relea
 
 **Today.** Two pieces of release plumbing exist, neither of which is an update server:
 
-- **GitHub releases.** [`release.yml`](../../.github/workflows/release.yml) runs when a `v*` tag is pushed: it builds the images, regenerates the changelog with [`generate-changelog.sh`](../../scripts/generate-changelog.sh), publishes a GitHub release, and on a stable tag deletes every listed pre-release and its tag, whatever its version, keeping the tags from after the docs site whose docs are not frozen yet.
-- **The website.** [`pages.yml`](../../.github/workflows/pages.yml) builds and deploys the site on every push to `main`, and [`verify_live.py`](../../scripts/site/verify_live.py) checks the live copy byte for byte. Each release tag also freezes that release's documentation and publishes it at `docs/<version>/` beside `main` ([Documentation Site](../infrastructure/documentation-site.md#how-do-release-docs-stay-published-after-later-deploys)). The site's address comes from [`project.json`](../../project.json) and [`CNAME`](../../gh-pages/CNAME): <!-- project:site_url -->https://impossibleos.co<!-- /project -->.
+- **GitHub releases.** [`release.yml`](../../.github/workflows/farfa-release.yml) runs when a `v*` tag is pushed: it builds the images, regenerates the changelog with [`generate-changelog.sh`](../../scripts/generate-changelog.sh), publishes a GitHub release, and on a stable tag deletes every listed pre-release and its tag, whatever its version, keeping the tags from after the docs site whose docs are not frozen yet.
+- **The website.** `pages.yml` builds and deploys the site on every push to `main`, and [`verify_live.py`](../../scripts/site/verify_live.py) checks the live copy byte for byte. Each release tag also freezes that release's documentation and publishes it at `docs/<version>/` beside `main` ([Documentation Site](../infrastructure/documentation-site.md#how-do-release-docs-stay-published-after-later-deploys)). The site's address comes from [`project.json`](../../project.json) and `CNAME`: <!-- project:site_url -->https://github.com/farfadet46/farfaos-64<!-- /project -->.
 
 There is no version manifest, CDN upload, promotion script, package index, telemetry endpoint or status page, and no update client in the OS polls for one.
 
@@ -70,11 +70,11 @@ The on-OS client (`update_check()`, download, apply and the IPKG installer) belo
 - [Telemetry Pipeline](../../todo/15-installer-release/TODO-03-update-server.md#7-telemetry-pipeline)
 - [Status Page](../../todo/15-installer-release/TODO-03-update-server.md#8-status-page)
 
-The roadmap still names `impossible-os.dev` subdomains, a separate `impossible-os-updates` repository's `gh-pages` branch and SemVer-style versions such as `1.0.22100`. The live site is the address above, deployed by workflow rather than from a branch, and releases use the CalVer `vYY.M.D` tags described in [GitHub Repository Setup](../infrastructure/github-setup.md); both need settling before section 1 is built.
+The roadmap still names `farfaos-64.dev` subdomains, a separate `impossible-os-updates` repository's `gh-pages` branch and SemVer-style versions such as `1.0.22100`. The live site is the address above, deployed by workflow rather than from a branch, and releases use the CalVer `vYY.M.D` tags described in [GitHub Repository Setup](../infrastructure/github-setup.md); both need settling before section 1 is built.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows Update serves updates through rings and Windows Update for Business, with express deltas and the Microsoft Store and winget for apps. Linux distributions publish APT or DNF repositories, promote packages from unstable to testing to stable, and support deltas through tools such as rpm-ostree. The Impossible OS plan is deliberately small: static manifests on the project website, packages submitted as pull requests and tested in QEMU, and a promotion script with an explicit sign-off step.
+Windows Update serves updates through rings and Windows Update for Business, with express deltas and the Microsoft Store and winget for apps. Linux distributions publish APT or DNF repositories, promote packages from unstable to testing to stable, and support deltas through tools such as rpm-ostree. The FarfaOS 64 plan is deliberately small: static manifests on the project website, packages submitted as pull requests and tested in QEMU, and a promotion script with an explicit sign-off step.
 
 ## See also
 

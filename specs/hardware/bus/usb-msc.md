@@ -928,7 +928,7 @@ device_del hotusb
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Component                              | Description                              |
 | -------- | -------------------------------------- | ---------------------------------------- |
@@ -955,7 +955,7 @@ device_del hotusb
 
 ### Current Codebase State
 
-No USB or xHCI code exists in the Impossible OS codebase. The implementation will build on:
+No USB or xHCI code exists in the FarfaOS 64 codebase. The implementation will build on:
 - **PCI subsystem** (`src/kernel/drivers/pci.c`) -- for xHCI controller discovery
 - **PMM** (`src/kernel/mm/pmm.c`) -- for DMA-safe physically contiguous allocation
 - **VMM** (`src/kernel/mm/vmm.c`) -- for uncacheable MMIO page mapping

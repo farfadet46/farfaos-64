@@ -136,7 +136,7 @@ Paint is developed in its own repository and proved on Windows. This section bri
 ## OS Comparison
 
 
-| ⭐  | Feature           | 🪟 Win11                                            | 🐧 Linux                                                  | 🚀 Impossible OS                                         |
+| ⭐  | Feature           | 🪟 Win11                                            | 🐧 Linux                                                  | 🚀 FarfaOS 64                                         |
 | --- | ----------------- | --------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------- |
 | 💎  | Canvas & viewport | ✅ MS Paint: GDI-backed canvas; scroll;             | ✅ GIMP, Pinta, KolourPaint; Cairo/GDK backed;            | ⬜ §1 -- `⭐` PMM `gfx_surface_t` canvas (no             |
 | 💎  | Drawing tools     | ✅ MS Paint: all standard tools;                    | ✅ Pinta / KolourPaint: full standard                     | ⬜ §2 -- BFS flood fill via PMM                          |
@@ -147,7 +147,7 @@ Paint is developed in its own repository and proved on Windows. This section bri
 | 💎  | Selection         | ✅ MS Paint: rect/free-form select; copy/paste;     | ✅ Pinta: rect/freehand/magic wand; clipboard integration | ⬜ §6 -- (stretch) -- ; `CLIP_IMAGE` format              |
 | 💎  | Zoom              | ✅ MS Paint Win11: 100–800% zoom;                   | ✅ GIMP: unlimited zoom; Image→Scale Image;               | ⬜ §7 -- (stretch) -- ; nearest-neighbour zoom           |
 
-> **After §1–§7:** Impossible OS Paint matches MS Paint feature-for-feature with two hardware advantages: the canvas lives in `pmm_alloc_contiguous()` memory (direct GPU DMA path, no heap fragmentation) and the BFS flood fill uses a PMM-allocated traversal stack (deterministic latency even on 4K canvases, unlike heap-queue implementations that can stall on large areas).
+> **After §1–§7:** FarfaOS 64 Paint matches MS Paint feature-for-feature with two hardware advantages: the canvas lives in `pmm_alloc_contiguous()` memory (direct GPU DMA path, no heap fragmentation) and the BFS flood fill uses a PMM-allocated traversal stack (deterministic latency even on 4K canvases, unlike heap-queue implementations that can stall on large areas).
 
 ## Verification
 

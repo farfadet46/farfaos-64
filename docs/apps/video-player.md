@@ -65,7 +65,7 @@ The audio-only media player (transport controls, ID3 tags, a music playlist) is 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 plays video in the Media Player and Films and TV apps through Media Foundation, with some codecs such as HEVC sold as add-ons. Linux users install VLC or mpv, which bundle FFmpeg's decoders. The Impossible OS plan starts much smaller, with MPEG-1 only through one small single-header decoder, and grows formats one vetted library at a time. It does not exist yet.
+Windows 11 plays video in the Media Player and Films and TV apps through Media Foundation, with some codecs such as HEVC sold as add-ons. Linux users install VLC or mpv, which bundle FFmpeg's decoders. The FarfaOS 64 plan starts much smaller, with MPEG-1 only through one small single-header decoder, and grows formats one vetted library at a time. It does not exist yet.
 
 ## See also
 

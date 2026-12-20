@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap finishes the everyday networking tools around the core stack: DHCP lease renewal, an NTP client that keeps the clock right, network statistics with a taskbar status icon, a fuller `ifconfig` and `ping`, `traceroute`, `netstat`, a `/sys/net` summary file, and `ws2_32.dll` so Windows programs can use Winsock. Today Impossible OS has a basic `ifconfig` and a send-only `ping`, and the kernel side of clock discipline already exists, but none of the nine sections has started.
+This roadmap finishes the everyday networking tools around the core stack: DHCP lease renewal, an NTP client that keeps the clock right, network statistics with a taskbar status icon, a fuller `ifconfig` and `ping`, `traceroute`, `netstat`, a `/sys/net` summary file, and `ws2_32.dll` so Windows programs can use Winsock. Today FarfaOS 64 has a basic `ifconfig` and a send-only `ping`, and the kernel side of clock discipline already exists, but none of the nine sections has started.
 
 ## How does it work?
 
@@ -62,7 +62,7 @@ Run `ifconfig` to see the address DHCP assigned. Run `ping 10.0.2.2` under QEMU 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 renews leases in the DHCP Client service, syncs time with `w32time`, and has `ipconfig`, `ping`, `tracert`, `netstat`, `GetAdaptersInfo` and a full Winsock. Linux uses a DHCP client daemon, `chronyd` or `systemd-timesyncd`, `ip`, `ping`, `traceroute` and `ss`, with statistics spread across `/proc/net`. Impossible OS plans the same tools, an in-kernel NTP client instead of a service, and a single `/sys/net` file in place of many `/proc/net` entries.
+Windows 11 renews leases in the DHCP Client service, syncs time with `w32time`, and has `ipconfig`, `ping`, `tracert`, `netstat`, `GetAdaptersInfo` and a full Winsock. Linux uses a DHCP client daemon, `chronyd` or `systemd-timesyncd`, `ip`, `ping`, `traceroute` and `ss`, with statistics spread across `/proc/net`. FarfaOS 64 plans the same tools, an in-kernel NTP client instead of a service, and a single `/sys/net` file in place of many `/proc/net` entries.
 
 ## See also
 

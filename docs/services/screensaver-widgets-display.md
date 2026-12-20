@@ -49,7 +49,7 @@ Boot and look for the `GOP` line in the serial log, in the form `<width>x<height
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 still ships classic screensavers, has a web-based Widgets panel rather than desktop widgets, and supports full multi-monitor layouts and per-monitor DPI. Linux desktops use xscreensaver or the GNOME and KDE lockers, KDE plasmoids for widgets and `xrandr` or Wayland output management. The Impossible OS plan draws widgets as a compositor layer with no process per widget, and reads the display modes straight from the firmware list the bootloader already hands over.
+Windows 11 still ships classic screensavers, has a web-based Widgets panel rather than desktop widgets, and supports full multi-monitor layouts and per-monitor DPI. Linux desktops use xscreensaver or the GNOME and KDE lockers, KDE plasmoids for widgets and `xrandr` or Wayland output management. The FarfaOS 64 plan draws widgets as a compositor layer with no process per widget, and reads the display modes straight from the firmware list the bootloader already hands over.
 
 ## See also
 

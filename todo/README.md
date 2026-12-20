@@ -1,6 +1,6 @@
 # TODO system: format
 
-The `todo/` tree is the live roadmap for Impossible OS. Markdown is canonical. `build/todo-cache.json` is a derived, ignored projection, and [`implementation-plan.md`](./implementation-plan.md) is the one committed derived file: its rows are written by `python3 scripts/todo-plan.py --sync` and never by hand.
+The `todo/` tree is the live roadmap for FarfaOS 64. Markdown is canonical. `build/todo-cache.json` is a derived, ignored projection, and [`implementation-plan.md`](./implementation-plan.md) is the one committed derived file: its rows are written by `python3 scripts/todo-plan.py --sync` and never by hand.
 
 One rule governs the rest: a section must be implementable by a session that starts with no conversation context.
 

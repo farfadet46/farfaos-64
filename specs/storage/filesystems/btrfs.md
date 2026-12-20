@@ -449,7 +449,7 @@ When a user application executes a `write()` system call, the OS must **not** im
 
 ---
 
-## 10. Strategic Implementation Roadmap for Impossible OS
+## 10. Strategic Implementation Roadmap for FarfaOS 64
 
 ### Phase 1: Minimal Read-Only Architecture
 

@@ -49,7 +49,7 @@ Boot the desktop and use the Control Gallery window: click the buttons and drag 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 (Win32 common controls and WinUI 3) and GTK both ship check boxes, radio buttons, progress bars, list boxes, combo boxes and context menus as built-in controls, all keyboard-operable. Impossible OS has four basic controls operated by mouse; the rest are planned, drawn to the [controls design spec](../design/controls.md).
+Windows 11 (Win32 common controls and WinUI 3) and GTK both ship check boxes, radio buttons, progress bars, list boxes, combo boxes and context menus as built-in controls, all keyboard-operable. FarfaOS 64 has four basic controls operated by mouse; the rest are planned, drawn to the [controls design spec](../design/controls.md).
 
 ## See also
 

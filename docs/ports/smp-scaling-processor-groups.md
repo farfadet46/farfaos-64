@@ -63,7 +63,7 @@ Three limits the roadmap did not name are filed in section 1: the 32-bit online 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows supports more than 64 processors through processor groups, `GROUP_AFFINITY` and the `DpcEx` APIs. Linux uses a `cpumask_t` sized at build time (up to 8192 CPUs) and `cpu_set_t` for affinity, and has no DPC model. Impossible OS follows the Windows model in sections 1 to 5 and today stops at 16 CPUs.
+Windows supports more than 64 processors through processor groups, `GROUP_AFFINITY` and the `DpcEx` APIs. Linux uses a `cpumask_t` sized at build time (up to 8192 CPUs) and `cpu_set_t` for affinity, and has no DPC model. FarfaOS 64 follows the Windows model in sections 1 to 5 and today stops at 16 CPUs.
 
 ## See also
 

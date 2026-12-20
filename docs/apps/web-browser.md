@@ -62,7 +62,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships Edge, built on Blink and V8, with WebView2 for other apps. Linux distributions ship Firefox (Gecko and SpiderMonkey) or Chromium (Blink and V8). Both are full engines with decades of work behind them. The Impossible OS plan is deliberately smaller: a browser built entirely on the OS's own HTTP, TLS, font and Registry code, starting as a text browser and adding HTML layout, with CSS and JavaScript as stretch goals. It does not exist yet.
+Windows 11 ships Edge, built on Blink and V8, with WebView2 for other apps. Linux distributions ship Firefox (Gecko and SpiderMonkey) or Chromium (Blink and V8). Both are full engines with decades of work behind them. The FarfaOS 64 plan is deliberately smaller: a browser built entirely on the OS's own HTTP, TLS, font and Registry code, starting as a text browser and adding HTML layout, with CSS and JavaScript as stretch goals. It does not exist yet.
 
 ## See also
 

@@ -9,8 +9,8 @@ The inventory is the Windows 11 interface written down as data: every surface, p
 - `<surface>/<file>.json`: the records of one surface, such as `taskbar/bar.json`. Each line is one record with an `id` (`win11.<surface>.<path>`), a `kind`, a `label`, its `order` under its `parent`, where the fact came from (`source`) and the build it was read from (`capturedFrom`).
 - `<surface>/<file>.<profile>.json`: the same elements measured under another capture profile, such as `taskbar/bar.fhd-150.json`. Each line names an existing record by `id` and gives at least one of its `bounds`, `measure` or `textMetrics` at that profile, so a layout rule can be derived from several scale points without repeating the record.
 - `<baseline>/baseline.json`: an independent list of what should be there, read from the reference machine itself, against which the captured records are counted (see "How is completeness proved?").
-- `names.json`: the Microsoft trade mark names Impossible OS replaces, each with our name and the reason.
-- `consistency.json`: the consistency ledger, one entry for each place Windows 11 disagrees with itself and the single rule Impossible OS ships (see "How are decisions recorded?").
+- `names.json`: the Microsoft trade mark names FarfaOS 64 replaces, each with our name and the reason.
+- `consistency.json`: the consistency ledger, one entry for each place Windows 11 disagrees with itself and the single rule FarfaOS 64 ships (see "How are decisions recorded?").
 
 ## What does a record measure?
 
@@ -38,13 +38,13 @@ Two decisions are written on a record by hand, once. A record whose kind is not 
 | `replaced` | Captured in full and not built: one design of ours takes its place. | `inconsistency`; and `mergedInto` on a page, dialog tab or setting |
 | `excluded` | Left out. | `reason` |
 
-`inconsistency` names an entry of `consistency.json`. An entry has an `id`, a `kind` (`look`: how a thing is drawn; `flow`: the steps behind an entry point; `home`: where a thing lives), the `question`, the `variants` (the ids of the captured records that disagree), the `rule` Impossible OS follows and the `reason`. A `flow` or `home` entry also has `design`, the heading of a page under `docs/design/` that describes ours, written `shell.md#sign-in-method-enrolment`. The entries are seeded before capture with no variants; the capture of each surface fills them.
+`inconsistency` names an entry of `consistency.json`. An entry has an `id`, a `kind` (`look`: how a thing is drawn; `flow`: the steps behind an entry point; `home`: where a thing lives), the `question`, the `variants` (the ids of the captured records that disagree), the `rule` FarfaOS 64 follows and the `reason`. A `flow` or `home` entry also has `design`, the heading of a page under `docs/design/` that describes ours, written `shell.md#sign-in-method-enrolment`. The entries are seeded before capture with no variants; the capture of each surface fills them.
 
 Matching Windows 11 is the default, so replacing is bound to evidence and loses nothing:
 
 - **Two captured variants.** A `replaced` record's entry names at least two existing records, and the record is one of them or sits under one. An entry with fewer cannot be cited.
 - **A setting goes to a setting.** A replaced setting's `mergedInto` names a setting, and a replaced page's or dialog tab's names a page; the target is built. Many settings cannot be merged into one page.
-- **A setting only the replaced home has is still built.** It keeps `build` and names the page or group it lives under in Impossible OS in `placedUnder`; what sits under it needs no place of its own. A built record under a replaced home with no place is refused.
+- **A setting only the replaced home has is still built.** It keeps `build` and names the page or group it lives under in FarfaOS 64 in `placedUnder`; what sits under it needs no place of its own. A built record under a replaced home with no place is refused.
 - **A target is followed to its end.** A merge target or a place that is replaced or excluded, sits under such a record, names a record that does not exist, or leads back to itself holds nothing, and is refused on the record that names it.
 - **A home entry maps what has no link.** `placement` on a `home` entry maps a record of the replaced home (a Control Panel category) to the built page that takes its settings with no page of their own. It is filled when the replaced home is captured, and each side must be a record.
 - **Entry points stay.** The name, place and order of what opens a replaced flow are `build` records.
@@ -119,7 +119,7 @@ Microsoft's own material. The inventory records facts about the interface; the w
 - **A `behaviour` is ours.** It is written in our own words from using the control, never copied from Windows, and the capture tool never fills it: it is one of the hand-written fields a re-capture carries across.
 - **Screenshots stay off the repository.** The capture keeps them on the operator's machine (`D:\11\ref-shots`) and commits only their names, sizes and hashes.
 - **No Microsoft file is committed.** `scripts/inventory/check-no-ms-assets.py` refuses an image, sound, font or cursor file whose SHA-256 and size match a file of the reference machine. The list it checks, `scripts/inventory/ms-hashes.txt`, holds only hashes and sizes: `make-ms-hashes.ps1` makes it once per reference build from `C:\Windows`, the Program Files folders, `C:\ProgramData` and every inbox app package, so the check runs in CI with no VM. The file types are listed once, in `asset-types.txt`, which the hashing script reads too. `scripts/lint.sh` Check 40 runs it over every tracked file, and over the staged contents under the commit gate.
-- **Trade mark names are replaced.** A record keeps the reference name, because the label is a fact; Impossible OS ships the name `names.json` gives for it (`Microsoft Store` is `Store`, `OneDrive` is `Cloud Files`). A new trade mark name found during capture gets an entry before any surface of ours uses it.
+- **Trade mark names are replaced.** A record keeps the reference name, because the label is a fact; FarfaOS 64 ships the name `names.json` gives for it (`Microsoft Store` is `Store`, `OneDrive` is `Cloud Files`). A new trade mark name found during capture gets an entry before any surface of ours uses it.
 
 The check catches a copied file, a copied link and a copied sentence long enough to be prose. It cannot tell whether a short `behaviour` was copied, so that part rests on the rule.
 

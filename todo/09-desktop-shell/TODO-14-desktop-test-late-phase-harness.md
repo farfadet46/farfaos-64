@@ -78,7 +78,7 @@ Consumers of `§1`: when a late-phase test asserts-fails, write a forensic bundl
 **Platforms:** QEMU WHPX, QEMU TCG (TCG preferred for CI reproducibility).
 
 > [!NOTE]
-> GHA artifact upload step already exists in `.github/workflows/build.yml` ("Upload desktop test-artifacts on failure", shipped in `TODO-05 §15`). This section populates the directory the step picks up; no CI-side work is needed.
+> GHA artifact upload step already exists in `.github/workflows/farfa-ci.yml` ("Upload desktop test-artifacts on failure", shipped in `TODO-05 §15`). This section populates the directory the step picks up; no CI-side work is needed.
 
 ## 3. Committed JSONL Input Traces
 
@@ -197,7 +197,7 @@ TODO-05 §10 shipped the kernel-side counters + `wm_get_frame_stats()` reader. T
 
 ## OS Comparison
 
-| ⭐  | Feature                            | 🪟 Win11                                | 🐧 Linux                        | 🚀 Impossible OS                         |
+| ⭐  | Feature                            | 🪟 Win11                                | 🐧 Linux                        | 🚀 FarfaOS 64                         |
 | --- | ---------------------------------- | --------------------------------------- | ------------------------------- | ---------------------------------------- |
 | ⭐  | Late-phase kernel test hook        | ❌ Internal WTT only                    | ⚠️ KUnit late init only         | ⚠️ §1 planned                            |
 | ⭐  | Crash artifact bundle on test fail | ⚠️ ad hoc per team                      | ⚠️ ad hoc per team              | ⚠️ §2 planned (CI upload wired today)    |

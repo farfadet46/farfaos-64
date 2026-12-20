@@ -234,7 +234,7 @@ What is this OS's own work stays here:
 **Files:** `src/apps/control/applets/msinfo32.c` (new)
 
 > [!NOTE]
-> Three tabs via `CTRL_TABSTRIP`. **System Summary**: OS Name "Impossible OS 1.0", Version "1.0", Build date, CPU (`cpuid_get()->brand`), Cores (`acpi_get_cpu_count()`), MHz (stub from `cpuid_get()->max_freq` if available), Total RAM (`pmm_get_total_frames() * 4 / 1024` MiB), Available RAM (`pmm_get_free_frames() * 4 / 1024`), BIOS (UEFI firmware info from `uefi_get_variable()`), Uptime (`uptime()` seconds). **Components**: reuse `pci_get_all_devices()` from `09-desktop-shell/TODO-12-utilities.md` §8; display as flat list: PCI addr, vendor/device IDs, class code, driver name. **Software Env**: loaded drivers = scan `HKLM\SYSTEM\Drivers\*`; Running processes = `sched_get_task_list()` count + names; Startup programs = scan `HKLM\SYSTEM\Boot\Run\*` + Startup folder `.lnk` count. **Export**: "Export…" button → `dialog_file_save("System Info*.txt")` → write all three tabs as plain text sections.
+> Three tabs via `CTRL_TABSTRIP`. **System Summary**: OS Name "FarfaOS 64 1.0", Version "1.0", Build date, CPU (`cpuid_get()->brand`), Cores (`acpi_get_cpu_count()`), MHz (stub from `cpuid_get()->max_freq` if available), Total RAM (`pmm_get_total_frames() * 4 / 1024` MiB), Available RAM (`pmm_get_free_frames() * 4 / 1024`), BIOS (UEFI firmware info from `uefi_get_variable()`), Uptime (`uptime()` seconds). **Components**: reuse `pci_get_all_devices()` from `09-desktop-shell/TODO-12-utilities.md` §8; display as flat list: PCI addr, vendor/device IDs, class code, driver name. **Software Env**: loaded drivers = scan `HKLM\SYSTEM\Drivers\*`; Running processes = `sched_get_task_list()` count + names; Startup programs = scan `HKLM\SYSTEM\Boot\Run\*` + Startup folder `.lnk` count. **Export**: "Export…" button → `dialog_file_save("System Info*.txt")` → write all three tabs as plain text sections.
 
 - [ ] `src/apps/control/applets/msinfo32.c` -- `CPlApplet_t` registered in control panel
 - [ ] `CTRL_TABSTRIP` 3 tabs; tab switch renders appropriate content
@@ -332,7 +332,7 @@ Color Picker is developed in its own repository and proved on Windows. This sect
 ## OS Comparison
 
 
-| ⭐  | Feature                                           | 🪟 Win11                                       | 🐧 Linux                            | 🚀 Impossible OS                                                  |
+| ⭐  | Feature                                           | 🪟 Win11                                       | 🐧 Linux                            | 🚀 FarfaOS 64                                                  |
 | --- | ------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
 | 💎  | Calendar with recurring events + ICS export       | ✅ Outlook/Calendar (RRULE, ICS import/export) | ✅ GNOME Calendar / KOrganizer      | ⬜ §1 -- daily/weekly/monthly/yearly RRULE, RFC 5545 ICS          |
 | 💎  | Sticky Notes with always-on-top restore           | ✅ Sticky Notes (syncs OneDrive)               | ✅ KNotes / GNOME Notes             | ⬜ §2 -- colored WM_FLAG_ALWAYS_ON_TOP windows, Registry persist, |
@@ -342,7 +342,7 @@ Color Picker is developed in its own repository and proved on Windows. This sect
 | ⭐  | Font viewer with Unicode coverage tags            | ✅ `fontview.exe` (no coverage)                | ✅ GNOME Font Viewer                | ⬜ §10 viewer, §6 coverage and licence                            |
 | 💎  | Shared Help→About dialog across all apps          | ✅ Each app has own About                      | ✅ gtk_about_dialog() shared widget | ⬜ §7 -- `ui_dialog_about()` single impl called by                |
 
-Impossible OS ships the Color Picker as an **inbox OS feature** (Win+Shift+C hotkey baked into the global hotkey table) -- unlike Windows where it requires PowerToys installation. The loupe reads directly from the compositor's back-buffer rather than going through a screen-capture round-trip. The font viewer's Unicode coverage display (OS/2 `ulUnicodeRange` bits decoded into named block pills) gives users richer font introspection than either platform provides by default.
+FarfaOS 64 ships the Color Picker as an **inbox OS feature** (Win+Shift+C hotkey baked into the global hotkey table) -- unlike Windows where it requires PowerToys installation. The loupe reads directly from the compositor's back-buffer rather than going through a screen-capture round-trip. The font viewer's Unicode coverage display (OS/2 `ulUnicodeRange` bits decoded into named block pills) gives users richer font introspection than either platform provides by default.
 
 ---
 

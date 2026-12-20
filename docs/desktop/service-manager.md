@@ -3,7 +3,7 @@
 
 ## What is it?
 
-A service manager starts background programs at boot, watches them, restarts the ones that crash and lets an administrator start, stop and query them. This roadmap plans one for Impossible OS: a service table defined in the Registry, restart with backoff, a `sc` command, built-in daemons for the network, time, Registry flushing and the search index, a notification queue for the shell, autostart programs, the basic Win32 system information calls and a single default user account. Nothing in it has shipped. There is no service manager, no daemon and no `sc` command.
+A service manager starts background programs at boot, watches them, restarts the ones that crash and lets an administrator start, stop and query them. This roadmap plans one for FarfaOS 64: a service table defined in the Registry, restart with backoff, a `sc` command, built-in daemons for the network, time, Registry flushing and the search index, a notification queue for the shell, autostart programs, the basic Win32 system information calls and a single default user account. Nothing in it has shipped. There is no service manager, no daemon and no `sc` command.
 
 ## How does it work?
 
@@ -55,7 +55,7 @@ It cannot be used yet. `ps` and `kill` in the shell are the only process control
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has the Service Control Manager with restart policies, critical services that stop the machine when they fail, dozens of system services, Run and RunOnce keys, the Startup folder and full user accounts. Linux distributions use systemd (or OpenRC or runit) with `Restart=on-failure` and start limits, XDG autostart and `/etc/passwd` accounts. Impossible OS has neither yet. The plan keeps the service table and monitor inside the kernel with no separate manager process, and keeps the Windows Registry layout for services and autostart.
+Windows 11 has the Service Control Manager with restart policies, critical services that stop the machine when they fail, dozens of system services, Run and RunOnce keys, the Startup folder and full user accounts. Linux distributions use systemd (or OpenRC or runit) with `Restart=on-failure` and start limits, XDG autostart and `/etc/passwd` accounts. FarfaOS 64 has neither yet. The plan keeps the service table and monitor inside the kernel with no separate manager process, and keeps the Windows Registry layout for services and autostart.
 
 ## See also
 

@@ -91,8 +91,8 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
 | `fs-crud`        | Create, write 4 KiB, read back, verify hash, delete × 100 files                  |
 | `registry-rw`    | Write 50 registry keys; read back; delete; verify absent                         |
 | `network-dhcp`   | DHCP lease acquired within 10 s (requires QEMU user-mode networking)             |
-| `network-dns`    | Resolve `impossible-os.dev` via DNS (QEMU user-mode NAT)                         |
-| `network-http`   | `http_get("https://impossible-os.dev/api/version?channel=dev", ...)` returns 200 |
+| `network-dns`    | Resolve `farfaos-64.dev` via DNS (QEMU user-mode NAT)                         |
+| `network-http`   | `http_get("https://farfaos-64.dev/api/version?channel=dev", ...)` returns 200 |
 | `compositor-fps` | Render 100 compositor frames; measure via PIT tick delta; assert ≥ 60 FPS        |
 | `process-spawn`  | Spawn + exit 50 processes via `task_create`; verify all exit cleanly             |
 | `syscall-smoke`  | Call each syscall with valid args; none panic (smoke check, not coverage)        |
@@ -129,12 +129,12 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
 
 - [ ] **VM setup**:
   ```powershell
-  New-VM -Name "ImpossibleOS-Cert" -Generation 2 -MemoryStartupBytes 2GB
-  Set-VMFirmware -VMName "ImpossibleOS-Cert" -EnableSecureBoot Off
-  New-VHD -Path "ImpossibleOS-Cert.vhdx" -SizeBytes 40GB -Dynamic
-  Add-VMHardDiskDrive -VMName "ImpossibleOS-Cert" -Path "ImpossibleOS-Cert.vhdx"
-  Add-VMDvdDrive -VMName "ImpossibleOS-Cert" -Path "impossible-os-{ver}.iso"
-  Set-VMProcessor -VMName "ImpossibleOS-Cert" -Count 2
+  New-VM -Name "FarfaOS 64-Cert" -Generation 2 -MemoryStartupBytes 2GB
+  Set-VMFirmware -VMName "FarfaOS 64-Cert" -EnableSecureBoot Off
+  New-VHD -Path "FarfaOS 64-Cert.vhdx" -SizeBytes 40GB -Dynamic
+  Add-VMHardDiskDrive -VMName "FarfaOS 64-Cert" -Path "FarfaOS 64-Cert.vhdx"
+  Add-VMDvdDrive -VMName "FarfaOS 64-Cert" -Path "impossible-os-{ver}.iso"
+  Set-VMProcessor -VMName "FarfaOS 64-Cert" -Count 2
   ```
 - [ ] **Unattended install**: attach `ci-answer.ini` (from `TODO-02 §7`); `Start-VM`; `Wait-VM -State Off -Timeout 600` (install completes + reboots)
 - [ ] **Post-install boot from VHDX**: remove ISO DVD; `Start-VM`; wait for desktop serial `[READY]`
@@ -159,20 +159,20 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
 
 - [ ] **VM setup** (via `VBoxManage`):
   ```bash
-  VBoxManage createvm --name "ImpossibleOS-Cert" --ostype "Other_64" --register
-  VBoxManage modifyvm "ImpossibleOS-Cert" --memory 2048 --cpus 2 --firmware efi
-  VBoxManage modifyvm "ImpossibleOS-Cert" --nic1 bridged --bridgeadapter1 eth0
-  VBoxManage createhd --filename "ImpossibleOS-Cert.vdi" --size 40960
-  VBoxManage storagectl "ImpossibleOS-Cert" --name "SATA" --add sata
-  VBoxManage storageattach "ImpossibleOS-Cert" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "ImpossibleOS-Cert.vdi"
-  VBoxManage storageattach "ImpossibleOS-Cert" --storagectl "SATA" --port 1 --device 0 --type dvddrive --medium "impossible-os-{ver}.iso"
+  VBoxManage createvm --name "FarfaOS 64-Cert" --ostype "Other_64" --register
+  VBoxManage modifyvm "FarfaOS 64-Cert" --memory 2048 --cpus 2 --firmware efi
+  VBoxManage modifyvm "FarfaOS 64-Cert" --nic1 bridged --bridgeadapter1 eth0
+  VBoxManage createhd --filename "FarfaOS 64-Cert.vdi" --size 40960
+  VBoxManage storagectl "FarfaOS 64-Cert" --name "SATA" --add sata
+  VBoxManage storageattach "FarfaOS 64-Cert" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "FarfaOS 64-Cert.vdi"
+  VBoxManage storageattach "FarfaOS 64-Cert" --storagectl "SATA" --port 1 --device 0 --type dvddrive --medium "impossible-os-{ver}.iso"
   ```
 - [ ] **Unattended install + first-boot validation**: same flow as Hyper-V (§3) using `ci-answer.ini`
 - [ ] **Required certification tests** (all must PASS):
   1. All `scripts/run-tests.sh` regression tests pass on VirtualBox instance
   2. VirtualBox guest detection: `HKLM\HARDWARE\VM\HypervisorVendor == "VBoxVBoxVBox"` or `"VBVBVBVBVBVB"`
   3. **VirtualBox Guest Additions detection** (→ XREF `04-drivers-hardware` guest additions): if guest additions driver loaded, confirm shared clipboard + shared folder mount visible at `Z:\`
-  4. Shared clipboard: copy text in host OS → paste in Impossible OS terminal (via clipboard protocol); verify text matches
+  4. Shared clipboard: copy text in host OS → paste in FarfaOS 64 terminal (via clipboard protocol); verify text matches
   5. Keyboard input: all keys register correctly (some VirtualBox USB HID emulation quirks)
   6. ACPI shutdown from VirtualBox Manager: VM powers off cleanly
 - [ ] **Known-issues document**: `docs/guides/virtualbox-known-issues.md`
@@ -326,7 +326,7 @@ Two public testers of the published image (2026-12-08) ran it under KVM at 7 vCP
 - [ ] Typed-command leg: boot to the desktop, open the terminal, type `dir` and `echo demo-ok` through `scripts/qemu-input.sh` sendkey; assert the output on serial and in a screenshot.
 - [ ] Machine matrix: run the leg on KVM at 7 vCPUs and 16 GiB, TCG at 2 vCPUs, `-vga qxl` and `-vga virtio`; a leg that fails on one configuration fails the gate.
 - [ ] No placeholder controls: every visible menu entry, control and window button (minimize, maximize, close) acts, or is hidden in a release build; a scripted click pass over the shell's menus asserts it.
-- [ ] Wire the gate into `.github/workflows/release.yml` so a demo image cannot publish without it.
+- [ ] Wire the gate into `.github/workflows/farfa-release.yml` so a demo image cannot publish without it.
 - [ ] Commit: "qa: demo image functional gate, typed input and no placeholder controls"
 
 ---
@@ -334,7 +334,7 @@ Two public testers of the published image (2026-12-08) ran it under KVM at 7 vCP
 ## OS Comparison
 
 
-| ⭐  | Feature                                         | 🪟 Win11                                     | 🐧 Linux                                              | 🚀 Impossible OS                                                   |
+| ⭐  | Feature                                         | 🪟 Win11                                     | 🐧 Linux                                              | 🚀 FarfaOS 64                                                   |
 | --- | ----------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
 | 💎  | Automated regression tests in CI                | ✅ Internal Windows Test Lab (WTL);          | ✅ `kselftest`, LTP, KUnit; open public               | ⬜ §1 -- `run-tests.sh` 11-test matrix; `TEST PASS/FAIL`           |
 | 💎  | Hyper-V certification run                       | ✅ Internal HCK/HLK; WinHEC compliance       | ✅ `kvm_unit_tests`; virt-io CI                       | ⬜ §3 -- `hyperv-test.ps1`; Gen2 VM; 8 required                    |
@@ -345,7 +345,7 @@ Two public testers of the published image (2026-12-08) ran it under KVM at 7 vCP
 | 💎  | Pre-release crash analytics + KASAN QA soak     | ✅ WER crash analysis; internal crash        | ✅ `kdump` + crash triage; KASAN                      | ⬜ §8 -- KASAN=1 + sentinel pages QA                               |
 | ⭐  | Scripted first-use gate on the shipped image    | ✅ Internal OOBE and shell automation        | ✅ openQA typed-input tests (openSUSE, Fedora)        | ⬜ §9 -- typed command + click pass on 4 machine configs           |
 
-Impossible OS's `⭐` advantage: the benchmark JSON (`build/benchmark-{version}.json`) is committed to the repo and published with every release, giving the community verifiable, reproducible performance data -- something neither Windows nor Linux provides publicly in a machine-readable per-release format. The release checklist is enforced as a PR template so no stable release can be tagged without every item signed off, combining automated CI gates with human sign-off in a single auditable record.
+FarfaOS 64's `⭐` advantage: the benchmark JSON (`build/benchmark-{version}.json`) is committed to the repo and published with every release, giving the community verifiable, reproducible performance data -- something neither Windows nor Linux provides publicly in a machine-readable per-release format. The release checklist is enforced as a PR template so no stable release can be tagged without every item signed off, combining automated CI gates with human sign-off in a single auditable record.
 
 ---
 

@@ -11,7 +11,7 @@ title: "TODO-02 -- NTFS Read/Write Driver"
 > **Goal:** Complete the three remaining NTFS write pillars -- B+ tree directory mutation, full data write/truncate path, and volume formatter -- plus wire dirty-volume recovery into mount, implement `$Secure` security descriptors, and add an end-to-end format/crash/replay test. This delivers full read/write access to any Windows-formatted external drive.
 
 > [!IMPORTANT]
-> **Purpose:** NTFS is used to access **external Windows drives** -- USB drives, secondary HDD/SSD formatted by Windows, dual-boot Windows partitions. The Impossible OS system drive `C:\` remains IXFS permanently. §1–13 (BPB, MFT, attributes, data runs, B+ tree read, VFS registration, LZNT1, MFT cache, write foundations, file CRUD, `$LogFile` journal) are **done**. This TODO delivers only the remaining items. Verify `ntfs_vfs.c` wires §1, §2, and §5 (dirty recovery) into the mount/unmount paths before marking any section complete.
+> **Purpose:** NTFS is used to access **external Windows drives** -- USB drives, secondary HDD/SSD formatted by Windows, dual-boot Windows partitions. The FarfaOS 64 system drive `C:\` remains IXFS permanently. §1–13 (BPB, MFT, attributes, data runs, B+ tree read, VFS registration, LZNT1, MFT cache, write foundations, file CRUD, `$LogFile` journal) are **done**. This TODO delivers only the remaining items. Verify `ntfs_vfs.c` wires §1, §2, and §5 (dirty recovery) into the mount/unmount paths before marking any section complete.
 > **First-class (2026-12-18, `todo/answers.md` Q164):** NTFS read/write is a first-class file system for Windows disks, not a compatibility extra; IXFS stays the system disk.
 
 ## Inputs
@@ -189,7 +189,7 @@ Filed from round 3 of the `02-kernel-core/TODO-12-native-api-ssdt.md` section 35
 ## OS Comparison
 
 
-| ⭐  | Feature                                                             | 🪟 Win11                                                           | 🐧 Linux                                            | 🚀 Impossible OS                                                         |
+| ⭐  | Feature                                                             | 🪟 Win11                                                           | 🐧 Linux                                            | 🚀 FarfaOS 64                                                         |
 | --- | ------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | 💎  | NTFS B+ tree insert/delete with split/merge + `$LogFile` journaling | ✅ `NTFS.sys`; full B+ tree mutation;                              | ✅ `ntfs3.ko`; B+ tree insert/delete; journal;      | ⚠️ §1 -- Partial -- cores exist; audits                                  |
 | 💎  | NTFS data write                                                     | ✅ `NTFS.sys`; full write path; `NtWriteFile`/`NtSetEndOfFile`     | ✅ `ntfs3.ko`; `file_write_iter()`; cluster alloc + | ⚠️ §2 -- Partial -- `ntfs_write_data()`/`ntfs_truncate()` exist; wires   |
@@ -198,7 +198,7 @@ Filed from round 3 of the `02-kernel-core/TODO-12-native-api-ssdt.md` section 35
 | 💎  | Dirty volume auto-recovery                                          | ✅ `NTFS.sys`; chkdsk-on-dirty or replay at                        | ✅ `ntfs3.ko`; dirty flag check in                  | ⚠️ §5 -- Partial -- `ntfs_recovery_replay()` exists; wires               |
 | 💎  | End-to-end format + crash + replay regression test                  | ✅ Internal Windows test suites (not                               | ✅ `ntfsck` (`ntfsprogs`); `ntfs3` upstream LTP     | ⬜ §6 -- in-kernel `ntfs_test_format_and_rw()` + `ntfs_fsck()` automated |
 
-> **After §1–6:** Impossible OS NTFS reaches full read/write parity with `ntfs3.ko` on Linux. External Windows drives -- USB sticks, SSDs, dual-boot partitions -- mount cleanly, survive dirty disconnects via journal replay, and receive correctly stamped security descriptors on new files. This is a correctness goal; the differentiator is that the entire stack runs in-kernel with no FUSE indirection, matching Windows' own `NTFS.sys` architecture rather than Linux's user-space `ntfs-3g` fallback.
+> **After §1–6:** FarfaOS 64 NTFS reaches full read/write parity with `ntfs3.ko` on Linux. External Windows drives -- USB sticks, SSDs, dual-boot partitions -- mount cleanly, survive dirty disconnects via journal replay, and receive correctly stamped security descriptors on new files. This is a correctness goal; the differentiator is that the entire stack runs in-kernel with no FUSE indirection, matching Windows' own `NTFS.sys` architecture rather than Linux's user-space `ntfs-3g` fallback.
 
 ## Verification
 

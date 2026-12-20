@@ -8,7 +8,7 @@ title: "TODO-02 -- AArch64 Kernel Port"
 
 # TODO-02 -- AArch64 Kernel Port
 
-> **Goal:** Port the Impossible OS kernel to ARM64 (AArch64). Boot via UEFI AA64, bring up GICv3 interrupt controller, generic timer, PSCI SMP, TTBR page tables, SVC syscall entry, and NEON/SVE context save/restore. When complete, the same kernel source tree builds for both x86-64 and AArch64, boots on QEMU virt machine, and runs the test suite.
+> **Goal:** Port the FarfaOS 64 kernel to ARM64 (AArch64). Boot via UEFI AA64, bring up GICv3 interrupt controller, generic timer, PSCI SMP, TTBR page tables, SVC syscall entry, and NEON/SVE context save/restore. When complete, the same kernel source tree builds for both x86-64 and AArch64, boots on QEMU virt machine, and runs the test suite.
 
 > [!IMPORTANT]
 > Depends on TODO-01 (arch abstraction layer). The HAL interfaces must exist before implementing ARM64 equivalents.
@@ -172,7 +172,7 @@ Save/restore SIMD state on context switch.
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11               | 🐧 Linux                    | 🚀 Impossible OS               |
+| ⭐  | Feature                     | 🪟 Win11               | 🐧 Linux                    | 🚀 FarfaOS 64               |
 | --- | --------------------------- | ---------------------- | --------------------------- | ------------------------------ |
 | 💎  | ARM64 kernel port           | ✅ Windows on ARM      | ✅ arch/arm64/              | ⬜ §1-§8 -- full AArch64 port  |
 | 💎  | GICv3 support               | ✅ HAL abstraction     | ✅ irqchip/gic-v3           | ⬜ §3 -- GICv3 driver          |

@@ -583,7 +583,7 @@ The image has never booted from a USB disk in an automated run: §6 and `TODO-17
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11                              | 🐧 Linux                     | 🚀 Impossible OS                   |
+| ⭐  | Feature                       | 🪟 Win11                              | 🐧 Linux                     | 🚀 FarfaOS 64                   |
 | --- | ----------------------------- | ------------------------------------- | ---------------------------- | ---------------------------------- |
 | 💎  | SCSI error retry              | ✅ usbstor.sys retries                | ✅ usb-storage retries       | ✅ §1-§3 sense retry + residue     |
 | 💎  | Device readiness poll         | ✅ usbstor TUR wait                   | ✅ sd spin-up poll           | ✅ §2 TUR poll, 2s budget          |

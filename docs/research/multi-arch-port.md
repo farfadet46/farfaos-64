@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This is a research spike that scopes what porting Impossible OS to 64-bit ARM (AArch64) and RISC-V (RV64GC) would cost before anyone commits to it. It audits every x86-64-specific construct, prototypes a throwaway AArch64 kernel, compares calling conventions and produces an effort estimate. None of the research has been done. The implementation plan it would feed already exists as the [architecture ports](../ports/index.md) roadmaps.
+This is a research spike that scopes what porting FarfaOS 64 to 64-bit ARM (AArch64) and RISC-V (RV64GC) would cost before anyone commits to it. It audits every x86-64-specific construct, prototypes a throwaway AArch64 kernel, compares calling conventions and produces an effort estimate. None of the research has been done. The implementation plan it would feed already exists as the [architecture ports](../ports/index.md) roadmaps.
 
 ## How does it work?
 
@@ -59,7 +59,7 @@ The spike and the active ports roadmaps disagree on layout. This file proposes `
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships natively on ARM64 and has announced RISC-V work; Linux supports ARM64 as a first-tier architecture and RISC-V in mainline, keeps per-architecture documentation under `Documentation/arch/`, and builds every architecture in CI. Impossible OS has none of these yet (sections 2 to 7). The spike's argument for doing it early is that the x86 code is still concentrated in a known set of files, which gets harder to say every month the tree grows.
+Windows 11 ships natively on ARM64 and has announced RISC-V work; Linux supports ARM64 as a first-tier architecture and RISC-V in mainline, keeps per-architecture documentation under `Documentation/arch/`, and builds every architecture in CI. FarfaOS 64 has none of these yet (sections 2 to 7). The spike's argument for doing it early is that the x86 code is still concentrated in a known set of files, which gets harder to say every month the tree grows.
 
 ## See also
 

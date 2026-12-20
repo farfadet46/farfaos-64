@@ -750,7 +750,7 @@ A 2-CPU `SUITE=exec` run halted at the FIRST user-mode binary with `[CRIT] sched
 
 ## OS Comparison
 
-| ⭐  | Feature                     | 🪟 Win11                  | 🐧 Linux                 | 🚀 Impossible OS                |
+| ⭐  | Feature                     | 🪟 Win11                  | 🐧 Linux                 | 🚀 FarfaOS 64                |
 | --- | --------------------------- | ------------------------- | ------------------------ | ------------------------------- |
 | 💎  | Per-process env block       | ✅ PEB at gs:[0x60]       | ❌ argv/envp on stack    | ✅ §2+§5 PEB allocated          |
 | 💎  | Per-thread block (TEB)      | ✅ TEB at gs:[0x30]       | ⚠️ glibc pthread TLS     | ⚠️ §1+§6 task-level (-> §15)    |
@@ -770,7 +770,7 @@ A 2-CPU `SUITE=exec` run halted at the FIRST user-mode binary with `[CRIT] sched
 | 💎  | Real user threads (ring 3)  | ✅ NtCreateThread ring 3  | ✅ clone() ring 3        | ✅ §14 uthread_create done      |
 | 💎  | Per-thread TEB / GS swap    | ✅ Per-thread TEB         | ✅ Per-thread FS_BASE    | ✅ §15 per-thread TEB+MSR       |
 
-> **Current parity:** Impossible OS matches Windows NT on the core user-mode ABI contract for PEB/TEB, TLS, and user threads, with one remaining `KUSER_SHARED_DATA` policy-publication gap in §11. `NtCurrentTeb()`, `GetLastError()`, TLS slots, and PEB->ProcessParameters all work at correct GS offsets -- ntdll and Win32 DLLs initialise without patching.
+> **Current parity:** FarfaOS 64 matches Windows NT on the core user-mode ABI contract for PEB/TEB, TLS, and user threads, with one remaining `KUSER_SHARED_DATA` policy-publication gap in §11. `NtCurrentTeb()`, `GetLastError()`, TLS slots, and PEB->ProcessParameters all work at correct GS offsets -- ntdll and Win32 DLLs initialise without patching.
 > **§10** goes beyond both Windows and Linux by making PEB and TEB first-class named objects in the Ob namespace.
 > **§14 + §15** close the remaining gap for multi-threaded user processes: §14 splits `thread_create` so secondary threads run in ring 3, §15 layers per-thread TEBs on that foundation.
 

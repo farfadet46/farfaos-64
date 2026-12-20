@@ -66,7 +66,7 @@ Open the terminal and type `help` to see the commands. `ps` lists running tasks;
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships Task Manager, Device Manager, a Calculator with scientific and programmer modes, Photos, the Snipping Tool, ZIP support in File Explorer, Calendar and `msinfo32`, and its command prompt and PowerShell have the full set of file commands. Linux desktops have GNOME System Monitor or `htop`, `lspci` and `lshw`, GNOME Calculator, Eye of GNOME, Flameshot, File Roller or Ark, GNOME Calendar and `inxi`, and shells with full redirection and pipes. Impossible OS has a small shell today. The plan's differences are a screenshot overlay drawn directly by the in-kernel compositor and CPU use taken from the scheduler's own counters.
+Windows 11 ships Task Manager, Device Manager, a Calculator with scientific and programmer modes, Photos, the Snipping Tool, ZIP support in File Explorer, Calendar and `msinfo32`, and its command prompt and PowerShell have the full set of file commands. Linux desktops have GNOME System Monitor or `htop`, `lspci` and `lshw`, GNOME Calculator, Eye of GNOME, Flameshot, File Roller or Ark, GNOME Calendar and `inxi`, and shells with full redirection and pipes. FarfaOS 64 has a small shell today. The plan's differences are a screenshot overlay drawn directly by the in-kernel compositor and CPU use taken from the scheduler's own counters.
 
 ## See also
 

@@ -56,7 +56,7 @@ After boot, `type X:\Diag\boot-health.json` and `type X:\Perf\boot-trend.json` s
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 records boot timing in ETW traces that are analysed afterwards, and Linux offers `systemd-analyze` for the same after-the-fact view, including `critical-chain` for dependencies. Neither raises a budget alarm during boot, writes a single health file, or warns when boot is trending slower, which Impossible OS does. It is behind Windows on loading shell assets after the desktop appears, and behind Linux on critical-path attribution.
+Windows 11 records boot timing in ETW traces that are analysed afterwards, and Linux offers `systemd-analyze` for the same after-the-fact view, including `critical-chain` for dependencies. Neither raises a budget alarm during boot, writes a single health file, or warns when boot is trending slower, which FarfaOS 64 does. It is behind Windows on loading shell assets after the desktop appears, and behind Linux on critical-path attribution.
 
 ## See also
 

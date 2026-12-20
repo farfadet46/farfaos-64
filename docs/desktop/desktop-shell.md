@@ -48,7 +48,7 @@ Boot the desktop (`bash scripts/build.sh run`), click Start, and choose Terminal
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 launches desktop icons, has a desktop context menu, minimizes and restores from taskbar buttons, and offers Shut down, Restart and Sleep from Start. GNOME launches from Activities and its dash and has the same power choices. Impossible OS draws a working taskbar and a Windows 7 style Start menu that can launch two items and power off; the Windows 11 layout in the [Start menu design](../design/shell.md#start-menu) replaces it.
+Windows 11 launches desktop icons, has a desktop context menu, minimizes and restores from taskbar buttons, and offers Shut down, Restart and Sleep from Start. GNOME launches from Activities and its dash and has the same power choices. FarfaOS 64 draws a working taskbar and a Windows 7 style Start menu that can launch two items and power off; the Windows 11 layout in the [Start menu design](../design/shell.md#start-menu) replaces it.
 
 ## See also
 

@@ -851,7 +851,7 @@ static void uia_init_root_in(ui_node_t *pool, uint32_t *out_count)
     root->actions = UI_ACTION_NONE;
     root->tab_index = -1;
     uia_str_copy(root->name, "Desktop", UI_ACCESS_NAME_MAX);
-    uia_str_copy(root->description, "Impossible OS Desktop", UI_ACCESS_DESC_MAX);
+    uia_str_copy(root->description, "FarfaOS 64 Desktop", UI_ACCESS_DESC_MAX);
     root->inventory_id[0] = '\0';
     root->owner_kind = UI_OWNER_ROOT;
     root->window_handle = -1;

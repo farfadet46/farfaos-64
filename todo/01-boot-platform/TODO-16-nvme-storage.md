@@ -18,7 +18,7 @@ title: "TODO-16 -- NVMe Storage Driver (Boot-Critical)"
 > This TODO extracts the **boot-critical** NVMe driver from `04-drivers-hardware/TODO-08-core-driver-enhancements.md §5`. Advanced NVMe features (multiple I/O queues, interrupt coalescing, namespace management, power states) remain in TODO-08. After this TODO, NVMe drives are accessible as block devices.
 
 > [!NOTE]
-> **Architecture: built-in now, bootloader-loaded later.** Windows loads `stornvme.sys` as a boot-start driver from the EFI partition via `winload.efi` -- it's not part of `ntoskrnl.exe`. For now, the NVMe driver is built into the kernel binary to get bare metal working. When the kernel module loader exists (`04-drivers-hardware/TODO-05-kernel-module-system.md`), refactor into a separate `.sys` driver file loaded by `bootx64.efi` from `\EFI\ImpossibleOS\drivers\` before kernel entry.
+> **Architecture: built-in now, bootloader-loaded later.** Windows loads `stornvme.sys` as a boot-start driver from the EFI partition via `winload.efi` -- it's not part of `ntoskrnl.exe`. For now, the NVMe driver is built into the kernel binary to get bare metal working. When the kernel module loader exists (`04-drivers-hardware/TODO-05-kernel-module-system.md`), refactor into a separate `.sys` driver file loaded by `bootx64.efi` from `\EFI\FarfaOS 64\drivers\` before kernel entry.
 
 ## Inputs
 
@@ -253,7 +253,7 @@ Boot-disk data-integrity gaps found in gap audit: the driver acknowledges durabl
 
 ## OS Comparison
 
-| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                  | 🚀 Impossible OS               |
+| ⭐  | Feature                  | 🪟 Win11                  | 🐧 Linux                  | 🚀 FarfaOS 64               |
 | --- | ------------------------ | ------------------------- | ------------------------- | ------------------------------ |
 | 💎  | NVMe discovery           | ✅ stornvme.sys           | ✅ nvme.ko                | ✅ §1 BAR UC MMIO map          |
 | 💎  | NVMe I/O path            | ✅ Multi queue MSI IRQ    | ✅ Multi queue MSI IRQ    | ✅ §3 one poll queue pair      |

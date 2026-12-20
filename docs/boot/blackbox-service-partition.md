@@ -52,7 +52,7 @@ A successful mount logs `BlackBox partition mounted as X:\`. A volume left dirty
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 keeps a separate recovery partition, but its logs and crash dumps live on the system volume under `C:\Windows`. Linux keeps `/var/log` and `/var/crash` on the root filesystem. Impossible OS gives logs, crash reports, boot timelines and diagnostics their own partition, found by GPT name and readable on any host, with log aging and a quota comparable to Windows' CBS log cap and Linux's logrotate, and a dirty-bit check at mount comparable to `chkdsk` and `fsck.fat`. Per-boot log folders and a boot timeline file have no built-in equivalent on either system.
+Windows 11 keeps a separate recovery partition, but its logs and crash dumps live on the system volume under `C:\Windows`. Linux keeps `/var/log` and `/var/crash` on the root filesystem. FarfaOS 64 gives logs, crash reports, boot timelines and diagnostics their own partition, found by GPT name and readable on any host, with log aging and a quota comparable to Windows' CBS log cap and Linux's logrotate, and a dirty-bit check at mount comparable to `chkdsk` and `fsck.fat`. Per-boot log folders and a boot timeline file have no built-in equivalent on either system.
 
 ## See also
 

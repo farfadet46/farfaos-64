@@ -54,7 +54,7 @@ A second roadmap, [Notepad in the applications domain](../../todo/11-apps/TODO-0
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 Notepad has unlimited undo, a full File menu, an inline find bar and Ctrl+scroll zoom, but no syntax colouring. gedit and Kate use piece-table buffers, unlimited undo and syntax colouring through GtkSourceView or KSyntaxHighlighting. Impossible OS has no editor yet. The plan keeps the editor small (a gap buffer and a 200-step undo ring) and adds syntax colouring for C, assembly and Markdown, which Windows Notepad lacks.
+Windows 11 Notepad has unlimited undo, a full File menu, an inline find bar and Ctrl+scroll zoom, but no syntax colouring. gedit and Kate use piece-table buffers, unlimited undo and syntax colouring through GtkSourceView or KSyntaxHighlighting. FarfaOS 64 has no editor yet. The plan keeps the editor small (a gap buffer and a 200-step undo ring) and adds syntax colouring for C, assembly and Markdown, which Windows Notepad lacks.
 
 ## See also
 

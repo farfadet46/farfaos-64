@@ -7,7 +7,7 @@ The AArch64 port is the plan to build and boot the same kernel source on 64-bit 
 
 ## How does it work?
 
-**Today.** Impossible OS runs on x86-64 only. The loader [`src/boot/uefi/bootx64.c`](../../src/boot/uefi/bootx64.c) builds as `BOOTX64.EFI`, the kernel compiles with `--target=x86_64-elf` in the [`Makefile`](../../Makefile), and the QEMU launcher [`scripts/machines/run-qemu.ps1`](../../scripts/machines/run-qemu.ps1) starts an x86-64 machine. The kernel's image format, ELF, is already architecture-neutral, so the port does not need a new kernel format.
+**Today.** FarfaOS 64 runs on x86-64 only. The loader [`src/boot/uefi/bootx64.c`](../../src/boot/uefi/bootx64.c) builds as `BOOTX64.EFI`, the kernel compiles with `--target=x86_64-elf` in the [`Makefile`](../../Makefile), and the QEMU launcher [`scripts/machines/run-qemu.ps1`](../../scripts/machines/run-qemu.ps1) starts an x86-64 machine. The kernel's image format, ELF, is already architecture-neutral, so the port does not need a new kernel format.
 
 **Planned.** Each x86-64 mechanism gets an ARM counterpart behind the HAL:
 
@@ -61,7 +61,7 @@ The roadmap assumes an ARM system describes itself the way this kernel's x86 pat
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows on ARM and Linux's `arch/arm64/` both ship GICv3 and PSCI support today; Impossible OS plans both (sections 3 and 6). The planned differences are in section 9 and 10: MTE on in production rather than as Linux's opt-in hardware KASAN (Windows does not use MTE), PAC in the kernel as Linux has done since 5.7 (Windows uses it in user mode only), and one test suite that runs unchanged on both architectures, where Windows and Linux keep per-architecture test infrastructure.
+Windows on ARM and Linux's `arch/arm64/` both ship GICv3 and PSCI support today; FarfaOS 64 plans both (sections 3 and 6). The planned differences are in section 9 and 10: MTE on in production rather than as Linux's opt-in hardware KASAN (Windows does not use MTE), PAC in the kernel as Linux has done since 5.7 (Windows uses it in user mode only), and one test suite that runs unchanged on both architectures, where Windows and Linux keep per-architecture test infrastructure.
 
 ## See also
 

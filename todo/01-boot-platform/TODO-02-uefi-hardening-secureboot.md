@@ -376,7 +376,7 @@ UEFI firmware SetVariable can take 10-100ms+ for flash erase/write cycles. The c
 
 ## 11. Unified Signed Boot Artifact (UKI-style)
 
-systemd-boot ships a Unified Kernel Image (UKI) format: a single signed UEFI PE that bundles the EFI stub, kernel, optional initrd, kernel cmdline, and other resources. Tampering with any component invalidates the whole signature. UEFI firmware can invoke the UKI directly (useful in Confidential Computing) OR a boot loader can chain into it. Impossible OS currently signs `BOOTX64.EFI` and ships `kernel.exe` + `boot.conf` as separate artifacts; a Secure Boot signature on `BOOTX64.EFI` does NOT cover the kernel or the config. A UKI-style unified artifact closes that gap.
+systemd-boot ships a Unified Kernel Image (UKI) format: a single signed UEFI PE that bundles the EFI stub, kernel, optional initrd, kernel cmdline, and other resources. Tampering with any component invalidates the whole signature. UEFI firmware can invoke the UKI directly (useful in Confidential Computing) OR a boot loader can chain into it. FarfaOS 64 currently signs `BOOTX64.EFI` and ships `kernel.exe` + `boot.conf` as separate artifacts; a Secure Boot signature on `BOOTX64.EFI` does NOT cover the kernel or the config. A UKI-style unified artifact closes that gap.
 
 > [!NOTE]
 > The handoff-ABI side (how `boot_info` carries the UKI-origin flag, how the kernel verifies it was invoked through the unified path vs legacy split) is owned by [`01-boot-platform/TODO-01 §8`](TODO-01-boot-protocol-abi-handoff.md#8-boot-protocol-documentation-and-schema-changelog) (Boot Protocol Documentation and Schema Changelog). This section owns the signing + packaging + build-pipeline side.
@@ -411,10 +411,10 @@ systemd-boot ships a Unified Kernel Image (UKI) format: a single signed UEFI PE 
 
 ## 12. MS UEFI CA 2023 Transition + 2011 Retirement Tracking
 
-Microsoft began rotating UEFI signing certificates in 2024-2025: the original `Microsoft Corporation UEFI CA 2011` (the cert that signs every shim Microsoft has shipped) is scheduled to expire June 2026, and a replacement `Microsoft Corporation UEFI CA 2023` is being enrolled into firmware DBs via Windows Update. Devices booting a shim still signed only by 2011 CA will start failing on machines whose firmware's KEK/db has rotated to 2023-only. Any Impossible OS install that ships through 2026+ MUST track this transition and re-sign shim against the 2023 CA before the 2011 cert expires. This section is doctrine + ops; the actual signing happens in §6's pipeline.
+Microsoft began rotating UEFI signing certificates in 2024-2025: the original `Microsoft Corporation UEFI CA 2011` (the cert that signs every shim Microsoft has shipped) is scheduled to expire June 2026, and a replacement `Microsoft Corporation UEFI CA 2023` is being enrolled into firmware DBs via Windows Update. Devices booting a shim still signed only by 2011 CA will start failing on machines whose firmware's KEK/db has rotated to 2023-only. Any FarfaOS 64 install that ships through 2026+ MUST track this transition and re-sign shim against the 2023 CA before the 2011 cert expires. This section is doctrine + ops; the actual signing happens in §6's pipeline.
 
 > [!IMPORTANT]
-> **2026 ship-blocker if ignored.** Without 2023-CA-signed shim, machines that received the firmware DB rotation through Windows Update will refuse to boot Impossible OS. The transition window is firm.
+> **2026 ship-blocker if ignored.** Without 2023-CA-signed shim, machines that received the firmware DB rotation through Windows Update will refuse to boot FarfaOS 64. The transition window is firm.
 
 - [x] "MS UEFI CA Lifecycle" section in [`docs/guides/secure-boot-keys.md`](../../docs/guides/secure-boot-keys.md) covering: 2011 CA expiry date (June 2026), 2023 CA enrollment timeline, how to verify which CA your shim is signed against (`sbverify --list shim/shimx64.efi`), how to re-sign + redistribute when MS publishes the 2023-signed shim binary.
 - [x] [`scripts/sign-efi.sh`](../../scripts/sign-efi.sh) post-sign block emits `[shim] signed-by: Microsoft Corporation UEFI CA YYYY` AND graduated deprecation policy (pre-2026-05-01 silent / 2026-05-01..2026-06-30 WARN / post-2026-06-30 FAIL exit 1) -- check fires BEFORE the mv that promotes signed binary so failure leaves original unchanged (Codex M1 fix). Update [`scripts/sign-efi.sh`](../../scripts/sign-efi.sh) to log which MS UEFI CA the bundled `shim/shimx64.efi` is signed by (parse `sbverify --list` output, emit `[shim] signed-by: Microsoft Corporation UEFI CA <year>`). Fail loudly if signed-by year is in the deprecated set.
@@ -448,7 +448,7 @@ Microsoft began rotating UEFI signing certificates in 2024-2025: the original `M
 
 ## 13. EFI System Partition Integrity Check
 
-The bootloader currently trusts that UEFI launched it from a valid ESP and proceeds to load `kernel.exe` + `boot.conf` without re-verifying. On a corrupted or tampered ESP, the bootloader silently loads whatever bytes it finds. Win11 BootMgr does basic ESP sanity (FAT32 + correct partition GUID); Linux's `efibootmgr` exposes the ESP UUID. Impossible OS should add a small pre-load sanity gate that catches obvious corruption / wrong-partition cases before kernel launch.
+The bootloader currently trusts that UEFI launched it from a valid ESP and proceeds to load `kernel.exe` + `boot.conf` without re-verifying. On a corrupted or tampered ESP, the bootloader silently loads whatever bytes it finds. Win11 BootMgr does basic ESP sanity (FAT32 + correct partition GUID); Linux's `efibootmgr` exposes the ESP UUID. FarfaOS 64 should add a small pre-load sanity gate that catches obvious corruption / wrong-partition cases before kernel launch.
 
 - [x] [`src/boot/uefi/bootx64.c`](../../src/boot/uefi/bootx64.c): `esp_integrity_check()` runs after the BlockIO probe and before `parse_boot_conf`. `esp_check_gpt_type_guid()` finds the parent (whole-disk) BlockIO handle via device-path truncation + `LocateDevicePath`, reads the GPT header at LBA 1, validates signature + header_size + size_of_partition_entry + num_partition_entries + partition_entry_lba range + partition_number range + table-byte overflow BEFORE alloc/read/index (Codex design review F2 hostile-field treatment), reads the single LBA containing our entry, and `boot_fatal(BOOT_ERR_ESP_TYPE_GUID, ...)`s on type-GUID mismatch. Type GUID `C12A7328-F81F-11D2-BA4B-00A0C93EC93B` per UEFI 2.10 Appendix A.2.
 - [x] `esp_check_fat_bpb()` reads LBA 0 of the partition (existing BlockIO from boot_device probe), validates 0x55AA boot signature, then matches `BS_FilSysType` at offset 0x52 ("FAT32   ") OR offset 0x36 ("FAT16   ") with partition size < 16 MiB toleration (single WARN line). `boot_fatal(BOOT_ERR_ESP_BPB, ...)` on unrecognized BPB or non-tiny FAT16. Sets `esp_filesystem_type` (0=unknown, 1=FAT16, 2=FAT32).
@@ -616,22 +616,22 @@ Promoted from §11 deferred [H] (gap-audit 2026-05-01). The Unified Kernel Image
 
 Promoted from gap-audit 2026-06-13 (Codex parity-floor finding). The Impossible bootloader (`BOOTX64.EFI`) and the Unified Kernel Image (`BOOTX64.UKI.efi`) embed no `.sbat` PE section, so neither artifact is SBAT-revocable: a vulnerable build can only be revoked by coarse dbx hash/cert revocation, not the fine-grained SBAT generation mechanism shim and systemd UKIs use. A SBAT-enforcing shim (§6) compares the loaded image's `.sbat` section against the `SbatLevel` UEFI variable; an image with no `.sbat` is a chain-of-trust gap that a stricter shim can refuse outright. §9 owns the SBAT bump *process* doc; this section owns the actual embedded section in the artifacts. **Files:** `src/boot/uefi/sbat.csv` + `src/boot/uefi/sbat.asm` (new), `src/boot/uefi/Makefile` + `uefi.lds` (link-time `.sbat` embed via `-j .sbat`), root `Makefile` (exclude sbat.asm from the kernel ASM glob), `scripts/build.sh` (build-time content gate), `docs/guides/secure-boot-keys.md` (layout + bump cross-ref).
 
-- [x] Create `src/boot/uefi/sbat.csv`: the upstream `sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md` header row plus an `impossibleos,1,Impossible OS,impossible-os,1,https://impossibleos.co/` component row (generation 1).
+- [x] Create `src/boot/uefi/sbat.csv`: the upstream `sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md` header row plus an `farfaos-64,1,FarfaOS 64,farfaos-64,1,https://github.com/farfadet46/farfaos-64/` component row (generation 1).
 - [x] Embed `.sbat` in `BOOTX64.EFI` at link time: `src/boot/uefi/sbat.asm` `incbin`s `sbat.csv` into a `.sbat` section (placed by `uefi.lds`, carried by the ELF->PE `-j .sbat`). Post-hoc objcopy was unviable (content drop / PE corruption / 0 bytes).
 - [x] `.sbat` in `BOOTX64.UKI.efi`: the UKI is built from the `BOOTX64.EFI` stub, so it inherits the stub's `.sbat` (no separate add -- re-adding would duplicate the section).
-- [x] Pin `.sbat` in the `docs/guides/secure-boot-keys.md` UKI section layout + cross-reference the SBAT-bump checklist (a CVE bump increments the `impossibleos` generation in `sbat.csv`).
+- [x] Pin `.sbat` in the `docs/guides/secure-boot-keys.md` UKI section layout + cross-reference the SBAT-bump checklist (a CVE bump increments the `farfaos-64` generation in `sbat.csv`).
 - [x] Build-time **content**-validating gate in `scripts/build.sh`: validates `sbat.csv` structure then byte-`cmp`s both artifacts' embedded `.sbat` against the source, hard-failing on any mismatch.
 - [x] Commit: `"boot: embed .sbat revocation metadata in BOOTX64.EFI + UKI -- SBAT-revocable boot artifacts"` **Verified 2026-07-31:** done as `900ade7c` "boot: SBAT revocation metadata in boot artifacts" (message drifted from the plan; work + review shipped)
 
 > [!NOTE]
 > **No kernel test surface.** A `boot_info` `sbat_generation` field + kernel unit test was dropped (Codex design review 2026-06-13): the kernel cannot enforce shim SBAT revocation after ExitBootServices, and `boot_info` version/size is exact-match fatal, so a test-only ABI field adds a synchronized-reflash failure mode for zero runtime benefit. Verification is the build-time PE content gate above (validates the final artifacts before signing).
 
-**Test checkpoint:** `bash scripts/build.sh` produces `BOOTX64.EFI` and `BOOTX64.UKI.efi` each carrying a `.sbat` section whose bytes equal `src/boot/uefi/sbat.csv`; the build log shows `[sbat] OK: ... (impossibleos gen 1)`. The gate validates the source CSV structurally (exact shim header + one `impossibleos,<positive-gen>` row, 6 fields) then byte-`cmp`s each artifact's `.sbat` (dumped via `objcopy -O binary --only-section=.sbat`) against the source; the build aborts (`=== BUILD FAILED ===`) on any missing/empty/stale section. A SBAT-enforcing shim with `SbatLevel` at or below generation 1 loads the image, above it refuses. Test on: QEMU WHPX, QEMU TCG (OVMF + shim), bare metal (UEFI 2.7+).
+**Test checkpoint:** `bash scripts/build.sh` produces `BOOTX64.EFI` and `BOOTX64.UKI.efi` each carrying a `.sbat` section whose bytes equal `src/boot/uefi/sbat.csv`; the build log shows `[sbat] OK: ... (farfaos-64 gen 1)`. The gate validates the source CSV structurally (exact shim header + one `farfaos-64,<positive-gen>` row, 6 fields) then byte-`cmp`s each artifact's `.sbat` (dumped via `objcopy -O binary --only-section=.sbat`) against the source; the build aborts (`=== BUILD FAILED ===`) on any missing/empty/stale section. A SBAT-enforcing shim with `SbatLevel` at or below generation 1 loads the image, above it refuses. Test on: QEMU WHPX, QEMU TCG (OVMF + shim), bare metal (UEFI 2.7+).
 
 > **Test runner:** `scripts\debug\kernel\run-boot-tests.bat` (SUITE=boot) + `scripts\debug\kernel\run-secureboot.bat`
 
 > **Notes:**
-> - **What shipped:** `src/boot/uefi/sbat.csv` (shim SBAT CSV, `impossibleos` gen 1) embedded as a `.sbat` PE section in both `BOOTX64.EFI` and `BOOTX64.UKI.efi`, making the artifacts SBAT-revocable (parity with shim/systemd).
+> - **What shipped:** `src/boot/uefi/sbat.csv` (shim SBAT CSV, `farfaos-64` gen 1) embedded as a `.sbat` PE section in both `BOOTX64.EFI` and `BOOTX64.UKI.efi`, making the artifacts SBAT-revocable (parity with shim/systemd).
 > - **How it integrates:** `src/boot/uefi/sbat.asm` `incbin`s the CSV into a `.sbat` ELF section (placed by `uefi.lds`, carried by the ELF->PE `-j .sbat`); the UKI inherits it from the stub; a `scripts/build.sh` gate validates `sbat.csv` + byte-`cmp`s both artifacts, hard-failing on drift.
 > - **Downstream:** the §9 SBAT-bump checklist drives generation increments; a SBAT-enforcing shim can now revoke a vulnerable build by `SbatLevel` instead of coarse dbx.
 > - **Canonical doc:** `docs/guides/secure-boot-keys.md` (UKI section layout + SBAT Bump checklist).
@@ -733,7 +733,7 @@ From the stamped section 12 -- "Make shim absence fail-loud after the 2026-07-01
   - No GPT-designated ESP is a refusal, not a fallback to the sidecar: an offset we cannot authenticate is not a verified chain.
 - [x] The trust inputs (disk image, both shim binaries, the signed loader) are digested before extraction and re-checked after, so a rebuild mid-verification cannot be mistaken for a verified state
   - `mdir`, three `mcopy` spawns and their `cmp`s all read live paths. Post-ship Codex adversarial 2026-08-13 (medium); a developer-workflow race today rather than an attack, since the smoke is a build-time check.
-- [/] `.github/workflows/release.yml` uploads `system-disk.img` without ever running the secureboot smoke, so nothing checks the coverage of what it publishes -- BLOCKED on the re-pin below
+- [/] `.github/workflows/farfa-release.yml` uploads `system-disk.img` without ever running the secureboot smoke, so nothing checks the coverage of what it publishes -- BLOCKED on the re-pin below
   - A `REQUIRE_SHIM=1` release gate would fail every release while `shim/` is deliberately empty, so it can only land together with a pinned shim.
   - Found by this section's Codex design review 2026-08-13 (high). The release notes make no Secure Boot claim, so nothing published is currently false; the gap is that the workflow cannot tell the difference.
 - [x] `release.yml` no longer scrapes `EFI_OFFSET` from the Makefile: `scripts/check-release-image-binding.sh` binds both kernel copies at offsets read from the GPT and cross-checked against the image sidecar
@@ -766,7 +766,7 @@ From the stamped section 12 -- "Make shim absence fail-loud after the 2026-07-01
 
 ## OS Comparison
 
-| ⭐  | Feature                | 🪟 Win11                           | 🐧 Linux                               | 🚀 Impossible OS                                              |
+| ⭐  | Feature                | 🪟 Win11                           | 🐧 Linux                               | 🚀 FarfaOS 64                                              |
 | --- | ---------------------- | ---------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
 | 💎  | UEFI runtime post-EBS  | ✅ Full RT via hal.dll             | ✅ efi_call wrapper                    | ✅ §1 SVAM + 6 RT services                                    |
 | 💎  | UEFI variables         | ✅ NtQuery/SetSystemEnvValue       | ✅ efivarfs mount                      | ✅ §2 get/set/enum + SSDT wired                               |
@@ -795,7 +795,7 @@ From the stamped section 12 -- "Make shim absence fail-loud after the 2026-07-01
 
 > Wire into `test_runner_init()` via `test_register_uefi_boot()`. Tests must follow CLAUDE.md kernel test rules (no `boot_progress`, `panic`, live `serial_init`, etc.).
 
-- [x] Create `src/kernel/test/test_uefi_boot.c` with 9 suites: RT available, var_get SecureBoot, var_u32 roundtrip (Impossible OS vendor GUID), framebuffer width/height, HiDPI consistency, SMBIOS UUID, Secure Boot state consistency, registry BIOS vendor, SecureBoot DB mirror (DbEntries/DbxEntries match secureboot_get_db_info)
+- [x] Create `src/kernel/test/test_uefi_boot.c` with 9 suites: RT available, var_get SecureBoot, var_u32 roundtrip (FarfaOS 64 vendor GUID), framebuffer width/height, HiDPI consistency, SMBIOS UUID, Secure Boot state consistency, registry BIOS vendor, SecureBoot DB mirror (DbEntries/DbxEntries match secureboot_get_db_info)
 - [x] Register in `test_runner_init()`: `test_register_uefi_boot()` under Boot category
 - [x] Commit: `"test: add uefi_boot test suite"` (07ce1ac3)
 - [ ] Add §12 test: registry `HKLM\SYSTEM\SecureBoot\ShimCA` is a non-zero DWORD matching the build-host's recorded shim CA generation.

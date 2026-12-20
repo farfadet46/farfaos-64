@@ -3,7 +3,7 @@
 
 ## What is it?
 
-exFAT is the filesystem on most USB drives larger than 32 GB and on every SDXC card, because the SD Association requires it there and Windows formats large removable drives with it by default. Impossible OS has no exFAT driver yet: an exFAT partition is not recognised and does not get a drive letter. This roadmap writes a clean-room read-write driver from Microsoft's published specification, in twelve sections, none of them started.
+exFAT is the filesystem on most USB drives larger than 32 GB and on every SDXC card, because the SD Association requires it there and Windows formats large removable drives with it by default. FarfaOS 64 has no exFAT driver yet: an exFAT partition is not recognised and does not get a drive letter. This roadmap writes a clean-room read-write driver from Microsoft's published specification, in twelve sections, none of them started.
 
 ## How does it work?
 
@@ -53,7 +53,7 @@ The probe chain the driver plugs into is itself unbuilt ([Filesystem Probe Chain
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has read-write exFAT in `exfat.sys` and formats with `format /fs:exfat`; Linux has had an in-kernel read-write `exfat` driver since 5.7, with `exfatprogs` for format and repair. Both mount exFAT media automatically. Impossible OS cannot read exFAT at all yet; the roadmap's aim is spec conformance, not new features.
+Windows 11 has read-write exFAT in `exfat.sys` and formats with `format /fs:exfat`; Linux has had an in-kernel read-write `exfat` driver since 5.7, with `exfatprogs` for format and repair. Both mount exFAT media automatically. FarfaOS 64 cannot read exFAT at all yet; the roadmap's aim is spec conformance, not new features.
 
 ## See also
 

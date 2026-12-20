@@ -55,7 +55,7 @@ bash scripts/test.sh SUITE=exec
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 loads PE `.sys` drivers against `ntoskrnl` and `HAL.dll` exports, binds them through WDM driver objects and starts them from the Services registry. Linux loads ELF `.ko` files with `insmod` and `modprobe`, resolves them against `EXPORT_SYMBOL`, binds them through `struct bus_type` and loads them early from the initrd. Impossible OS has neither yet. The roadmap takes Linux's module mechanics and Windows's registry-driven start, and keeps the hardware abstraction inside the kernel rather than in a separate binary.
+Windows 11 loads PE `.sys` drivers against `ntoskrnl` and `HAL.dll` exports, binds them through WDM driver objects and starts them from the Services registry. Linux loads ELF `.ko` files with `insmod` and `modprobe`, resolves them against `EXPORT_SYMBOL`, binds them through `struct bus_type` and loads them early from the initrd. FarfaOS 64 has neither yet. The roadmap takes Linux's module mechanics and Windows's registry-driven start, and keeps the hardware abstraction inside the kernel rather than in a separate binary.
 
 ## See also
 

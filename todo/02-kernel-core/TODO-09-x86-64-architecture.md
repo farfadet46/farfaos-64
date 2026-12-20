@@ -89,7 +89,7 @@ title: "TODO-09 -- x86-64 Architecture Enhancements"
 | 💎  |  20   | Post-ship follow-up backfill (2026-07-31 cohort)       | --         |  [ ]   |
 
 > 💎 = parity work: matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work: Impossible OS is superior or first.
+> ⭐ = exclusive work: FarfaOS 64 is superior or first.
 
 ---
 
@@ -618,7 +618,7 @@ From the stamped section 9:
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11                    | 🐧 Linux                   | 🚀 Impossible OS   |
+| ⭐  | Feature               | 🪟 Win11                    | 🐧 Linux                   | 🚀 FarfaOS 64   |
 | --- | --------------------- | --------------------------- | -------------------------- | ------------------ |
 | 💎  | CPUID feature gates   | ✅ KeQueryFeature API       | ✅ cpu_has() x86/cpu       | ✅ cpuid_init      |
 | 💎  | AMD ext CPUID         | ✅ HAL ext leaves 8000xxxx  | ✅ amd.c + topo ext        | ✅ §1              |

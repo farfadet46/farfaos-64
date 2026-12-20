@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Remote syslog forwarding sends the kernel log to a log server on the network, so a fleet of machines, or one headless machine without a serial cable, can be monitored from one place. This roadmap formats each kernel log entry as an RFC 5424 syslog message and sends it over UDP port 514 when the Registry names a server. With no server configured it does nothing and costs nothing. Impossible OS has no syslog code today; the log goes to serial, the screen, an in-memory ring and disk. All three sections are unstarted.
+Remote syslog forwarding sends the kernel log to a log server on the network, so a fleet of machines, or one headless machine without a serial cable, can be monitored from one place. This roadmap formats each kernel log entry as an RFC 5424 syslog message and sends it over UDP port 514 when the Registry names a server. With no server configured it does nothing and costs nothing. FarfaOS 64 has no syslog code today; the log goes to serial, the screen, an in-memory ring and disk. All three sections are unstarted.
 
 ## How does it work?
 
@@ -48,7 +48,7 @@ It cannot be used yet. When it ships, the setup will be: set `SyslogServer` to t
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has no built-in syslog sender; it forwards its own event format with Windows Event Forwarding, and syslog needs a third-party agent. Linux sends syslog natively through rsyslog or syslog-ng, configured in a file; the systemd journal's own remote transport uses a different format. Impossible OS plans a small in-kernel sender switched on by one Registry value, so kernel messages reach a collector without any service running.
+Windows 11 has no built-in syslog sender; it forwards its own event format with Windows Event Forwarding, and syslog needs a third-party agent. Linux sends syslog natively through rsyslog or syslog-ng, configured in a file; the systemd journal's own remote transport uses a different format. FarfaOS 64 plans a small in-kernel sender switched on by one Registry value, so kernel messages reach a collector without any service running.
 
 ## See also
 

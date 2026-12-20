@@ -47,7 +47,7 @@ title: "TODO-11 -- Input System Enhancement"
 | 💎  |  10   | §10 Layout switching -- Win+Space, tray indicator                | §7 (layouts exist), shell tray         |  [ ]   |
 | 💎  |  11   | §11 Sticky keys + typematic rate                                 | §6 (modifier key events)               |  [ ]   |
 
-> All eleven rows are 💎 parity: Windows 11 and Linux both support Intellimouse, raw input, Unicode keyboard, layout switching, and accessibility features. Closing these gaps brings the Impossible OS input stack to desktop-OS standard.
+> All eleven rows are 💎 parity: Windows 11 and Linux both support Intellimouse, raw input, Unicode keyboard, layout switching, and accessibility features. Closing these gaps brings the FarfaOS 64 input stack to desktop-OS standard.
 
 ---
 
@@ -223,7 +223,7 @@ Sticky Keys activates after 5 rapid consecutive Shift presses (< 500 ms each); m
 ## OS Comparison
 
 
-| ⭐  | Feature                                     | 🪟 Win11                                                 | 🐧 Linux                                                  | 🚀 Impossible OS                                                   |
+| ⭐  | Feature                                     | 🪟 Win11                                                 | 🐧 Linux                                                  | 🚀 FarfaOS 64                                                   |
 | --- | ------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
 | 💎  | Intellimouse scroll wheel                   | ✅ `mouhid.sys`; `WM_MOUSEWHEEL`                         | ✅ `psmouse`; `INPUT_EV_REL` `REL_WHEEL`                  | ⬜ §6 -- magic init, 4-byte parser, `WM_SCROLL`                    |
 | 💎  | Explorer 5-button (ID 4) side/extra buttons | ✅ `mouhid.sys`; `WM_XBUTTONDOWN`; `XBUTTON1`/`XBUTTON2` | ✅ `psmouse` Explorer; `BTN_SIDE`/`BTN_EXTRA`             | ⬜ §7 -- second magic sequence, `MOUSE_BTN_SIDE`/`EXTRA`           |
@@ -237,7 +237,7 @@ Sticky Keys activates after 5 rapid consecutive Shift presses (< 500 ms each); m
 | 💎  | Layout switching -- hotkey + tray indicator | ✅ Win+Space / Win+Shift+Space; language bar             | ✅ `setxkbmap`; GNOME/KDE layout indicator in             | ⬜ §10 -- Win+Space cycle, three-letter taskbar layout button      |
 | 💎  | Sticky keys + typematic rate / delay        | ✅ Accessibility Settings → Sticky Keys;                 | ✅ `xkb` `StickyKeys`; `typematic_rate` via `setkeycodes` | ⬜ §11 -- 5-tap Shift, latch modifier, PS/2                        |
 
-> **After §1–11:** Impossible OS matches Windows 11 and Linux on the complete desktop input stack. No exclusive differentiators are claimed here -- correctness and parity are the goal. The notable design decision: the keyboard outputs Unicode codepoints natively (not scan codes or VK codes) from the driver layer up, matching how modern compositors expect to receive text input and eliminating the legacy ASCII transformation layer that Windows and Linux carry for backward compatibility.
+> **After §1–11:** FarfaOS 64 matches Windows 11 and Linux on the complete desktop input stack. No exclusive differentiators are claimed here -- correctness and parity are the goal. The notable design decision: the keyboard outputs Unicode codepoints natively (not scan codes or VK codes) from the driver layer up, matching how modern compositors expect to receive text input and eliminating the legacy ASCII transformation layer that Windows and Linux carry for backward compatibility.
 
 ## Verification
 

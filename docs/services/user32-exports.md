@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The user32 master table is the single checklist of every `user32.dll` export Impossible OS has to provide for Windows programs that make windows, pump messages and draw controls. Each row names an export, its category, the roadmap that owns it, whether it is done, and notes. It holds 1,114 rows and none is done: there is no `user32.dll` today. The table plans names and owners only; the NtUser system call numbers behind them live in the [Win32k Shadow SSDT Master Table](../graphics/win32k-shadow-master-table.md).
+The user32 master table is the single checklist of every `user32.dll` export FarfaOS 64 has to provide for Windows programs that make windows, pump messages and draw controls. Each row names an export, its category, the roadmap that owns it, whether it is done, and notes. It holds 1,114 rows and none is done: there is no `user32.dll` today. The table plans names and owners only; the NtUser system call numbers behind them live in the [Win32k Shadow SSDT Master Table](../graphics/win32k-shadow-master-table.md).
 
 ## How does it work?
 
@@ -45,7 +45,7 @@ Every row. The tiers are worked through their owners:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 documents `user32` through the SDK headers and Microsoft Learn, with no single list of exports; the export directory of the DLL is the only complete inventory. Linux has no `user32`; Wine reimplements it for Windows programs, and its spec file is the scaffold here. Impossible OS keeps an explicit, owned row for every export so progress can be counted.
+Windows 11 documents `user32` through the SDK headers and Microsoft Learn, with no single list of exports; the export directory of the DLL is the only complete inventory. Linux has no `user32`; Wine reimplements it for Windows programs, and its spec file is the scaffold here. FarfaOS 64 keeps an explicit, owned row for every export so progress can be counted.
 
 ## See also
 

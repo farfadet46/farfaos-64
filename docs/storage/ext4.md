@@ -3,7 +3,7 @@
 
 ## What is it?
 
-ext4 is the default filesystem of Ubuntu, Debian and most other Linux distributions (Fedora Workstation has used Btrfs since Fedora 33), so it is what a dual-boot machine's Linux partition and many external Linux disks use. Impossible OS recognises an ext2, ext3 or ext4 partition by its magic number but has no driver, so it never mounts one. This roadmap writes a read-write driver from scratch in twelve sections, none of them started.
+ext4 is the default filesystem of Ubuntu, Debian and most other Linux distributions (Fedora Workstation has used Btrfs since Fedora 33), so it is what a dual-boot machine's Linux partition and many external Linux disks use. FarfaOS 64 recognises an ext2, ext3 or ext4 partition by its magic number but has no driver, so it never mounts one. This roadmap writes a read-write driver from scratch in twelve sections, none of them started.
 
 ## Why is it written from scratch?
 
@@ -52,7 +52,7 @@ Everything in the roadmap:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has no native ext4 driver; its Linux subsystem (WSL 2) can mount an ext4 disk inside the Linux VM with `wsl --mount`. Linux has read-write ext4 in the kernel with `e2fsprogs` for format and repair. Impossible OS recognises ext4 and plans a native in-kernel read-write driver, which Windows does not have.
+Windows 11 has no native ext4 driver; its Linux subsystem (WSL 2) can mount an ext4 disk inside the Linux VM with `wsl --mount`. Linux has read-write ext4 in the kernel with `e2fsprogs` for format and repair. FarfaOS 64 recognises ext4 and plans a native in-kernel read-write driver, which Windows does not have.
 
 ## See also
 

@@ -43,7 +43,7 @@ Only the command-line `sysinfo.exe` runs today:
 C:\> sysinfo firmware-updates
 ```
 
-It prints the firmware advisor's table and ends with the line that Impossible OS does not write firmware. None of the graphical apps exist yet.
+It prints the firmware advisor's table and ends with the line that FarfaOS 64 does not write firmware. None of the graphical apps exist yet.
 
 ## Which roadmap owns what?
 
@@ -64,7 +64,7 @@ Nothing in this roadmap has started:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 ships Outlook's calendar with recurring events and `.ics`, Sticky Notes, `msinfo32`, the On-Screen Keyboard (Win+Ctrl+O) and a basic font list in Settings; the screen colour picker needs PowerToys. Linux desktops offer GNOME Calendar or KOrganizer, KNotes, `inxi`, Onboard, gpick and Font Manager. The Impossible OS plan puts the colour picker in the base system and shows more about a font's Unicode coverage than either. It does not exist yet.
+Windows 11 ships Outlook's calendar with recurring events and `.ics`, Sticky Notes, `msinfo32`, the On-Screen Keyboard (Win+Ctrl+O) and a basic font list in Settings; the screen colour picker needs PowerToys. Linux desktops offer GNOME Calendar or KOrganizer, KNotes, `inxi`, Onboard, gpick and Font Manager. The FarfaOS 64 plan puts the colour picker in the base system and shows more about a font's Unicode coverage than either. It does not exist yet.
 
 ## See also
 

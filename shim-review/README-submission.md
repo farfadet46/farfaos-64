@@ -5,8 +5,8 @@ This is the shim-review submission for **Impossible OS**, a custom x86-64 operat
 system built entirely from scratch (custom UEFI bootloader, 64-bit kernel, graphical
 desktop -- no Linux, no GRUB).
 
-- **Bootloader repo:** https://github.com/rizonesoft/impossible-os-bootloader
-- **Shim fork:** https://github.com/rizonesoft/impossible-os-shim
+- **Bootloader repo:** `impossible-os-bootloader` (depot amont)
+- **Shim fork:** `impossible-os-shim` (depot amont)
 
 ## Submission Checklist
 
@@ -44,8 +44,8 @@ N/A -- first submission, no prior verified contacts.
 **Name:** Rizonesoft  
 **Contact:** Derick Payne \<derick@rizonetech.com\>  
 **Project:** Impossible OS  
-**Bootloader:** https://github.com/rizonesoft/impossible-os-bootloader  
-**Shim source:** https://github.com/rizonesoft/impossible-os-shim
+**Bootloader:** `impossible-os-bootloader` (depot amont)  
+**Shim source:** `impossible-os-shim` (depot amont)
 
 ## What is this used for?
 

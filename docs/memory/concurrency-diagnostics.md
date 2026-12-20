@@ -45,7 +45,7 @@ bash scripts/test.sh SUITE=mm
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has stack guards, Driver Verifier special pool and deadlock detection, a watchdog bugcheck and KASAN in test builds; Linux has `CONFIG_SLUB_DEBUG`, lockdep, the lockup detector, KCSAN, KASAN and `/proc/meminfo`. Linux also guards kernel stacks in production through `CONFIG_VMAP_STACK`. Impossible OS has stack guards on most kernel stacks and always-on heap redzones, which Linux enables only with SLUB debugging, but none of the validators or sanitisers. The two planned additions neither ships are a framebuffer graph of a deadlock cycle and a unified `/sys/mem`.
+Windows 11 has stack guards, Driver Verifier special pool and deadlock detection, a watchdog bugcheck and KASAN in test builds; Linux has `CONFIG_SLUB_DEBUG`, lockdep, the lockup detector, KCSAN, KASAN and `/proc/meminfo`. Linux also guards kernel stacks in production through `CONFIG_VMAP_STACK`. FarfaOS 64 has stack guards on most kernel stacks and always-on heap redzones, which Linux enables only with SLUB debugging, but none of the validators or sanitisers. The two planned additions neither ships are a framebuffer graph of a deadlock cycle and a unified `/sys/mem`.
 
 ## See also
 

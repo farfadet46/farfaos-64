@@ -1,7 +1,7 @@
 # =====================================================================
 # docs/infrastructure/codex-mcp.config.toml
 #
-# Canonical Codex CLI MCP server contract for impossible-os.
+# Canonical Codex CLI MCP server contract for farfaos-64.
 #
 # This file is the REPO-OWNED source of truth for the two MCP server
 # blocks Codex CLI is expected to expose: `todo-graph` and `lsp-bridge`.

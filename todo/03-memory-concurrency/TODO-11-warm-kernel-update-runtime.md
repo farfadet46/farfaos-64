@@ -126,13 +126,13 @@ Syscall interface (`nt_live_update`) with an SSDT entry that user-space privileg
 
 ## OS Comparison
 
-| ⭐  | Feature                      | 🪟 Win11                   | 🐧 Linux                    | 🚀 Impossible OS                |
+| ⭐  | Feature                      | 🪟 Win11                   | 🐧 Linux                    | 🚀 FarfaOS 64                |
 | --- | ---------------------------- | -------------------------- | --------------------------- | ------------------------------- |
 | 💎  | Live kernel replacement      | ⚠️ Hot Patch (closed)      | ✅ KHO (6.16) + LUO (later) | ⬜ runtime machinery (ABI done) |
 | 💎  | User-process preservation    | ⚠️ Hot Patch scope limited | ✅ KHO preserves VMs        | ⬜ §1 folio preservation        |
 | 💎  | Subsystem-state continuation | ❌                         | ✅ LUO continuation         | ⬜ §2 quiesce callback registry |
 
-> Impossible OS starts with the ABI contract already in place (TODO-01 §14); this TODO builds the runtime that uses it.
+> FarfaOS 64 starts with the ABI contract already in place (TODO-01 §14); this TODO builds the runtime that uses it.
 
 ## Unit Tests
 

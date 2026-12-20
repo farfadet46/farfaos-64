@@ -48,7 +48,7 @@ Boot the desktop (`bash scripts/build.sh run`) and drag the Command Prompt or Co
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 and GNOME both minimize, maximize, restore and edge-resize every window, and both switch windows with Alt+Tab. Windows 11 adds a six-zone Snap Layouts flyout; GNOME offers half-screen tiling by dragging to an edge. Impossible OS today moves, raises, focuses and closes windows, and nothing more. The planned design follows Windows 11, including snap layouts.
+Windows 11 and GNOME both minimize, maximize, restore and edge-resize every window, and both switch windows with Alt+Tab. Windows 11 adds a six-zone Snap Layouts flyout; GNOME offers half-screen tiling by dragging to an edge. FarfaOS 64 today moves, raises, focuses and closes windows, and nothing more. The planned design follows Windows 11, including snap layouts.
 
 ## See also
 

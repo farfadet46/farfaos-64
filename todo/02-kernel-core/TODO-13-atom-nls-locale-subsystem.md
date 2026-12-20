@@ -356,7 +356,7 @@ title: "TODO-13 -- Atom, NLS & Locale Subsystem"
 
 ## OS Comparison
 
-| ⭐  | Feature                        | 🪟 Win11                                          | 🐧 Linux                         | 🚀 Impossible OS                                                                |
+| ⭐  | Feature                        | 🪟 Win11                                          | 🐧 Linux                         | 🚀 FarfaOS 64                                                                |
 | --- | ------------------------------ | ------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
 | 💎  | Global + local atom tables     | ✅ Global/Local `AddAtom`                         | ⚠️ no direct equivalent          | 🔄 global NLS-folded + bounded (§3); local user-mode (ntdll, see §3)            |
 | 💎  | Unicode case-fold authority    | ✅ `RtlUpcaseUnicodeString` NLS                   | ✅ ICU / glibc `towupper`        | 🔄 invariant ASCII+Latin-1 fold + Rtl compare (§2/§4); full-BMP §10-deferred    |
@@ -371,7 +371,7 @@ title: "TODO-13 -- Atom, NLS & Locale Subsystem"
 | ⭐  | MUI UI-language fallback chain | ✅ `SetThreadPreferredUILanguages`                | ✅ gettext `LANGUAGE` list       | ✅ `nls_locale_ui_fallback` ordered chain (§6)                                  |
 | 💎  | NLS/MUI native query syscalls  | ✅ `NtQuerySystemInformation` / `GetNLSVersionEx` | ⚠️ `/proc` + `localedef`         | 🔄 SystemNlsInformation + MUI trio (§8); section-ptr deferred                   |
 
-Win11 provides the deepest NLS surface (per-locale `.nls` tables, linguistic collation, normalization) but couples case-insensitivity into the kernel object manager. Linux pushes locale to userspace (ICU/glibc) and keeps the VFS bytewise. Impossible OS centralizes one kernel case-fold authority (§2) that OB, registry, and environment all consume (§9), keeps culture-aware collation in user-mode (§7), and refuses silent normalization of object names.
+Win11 provides the deepest NLS surface (per-locale `.nls` tables, linguistic collation, normalization) but couples case-insensitivity into the kernel object manager. Linux pushes locale to userspace (ICU/glibc) and keeps the VFS bytewise. FarfaOS 64 centralizes one kernel case-fold authority (§2) that OB, registry, and environment all consume (§9), keeps culture-aware collation in user-mode (§7), and refuses silent normalization of object names.
 
 ---
 

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The Linux compatibility layer will let statically linked Linux x86-64 programs such as busybox and musl builds run unmodified on Impossible OS, in the kernel and without a virtual machine: "WSL in reverse". It needs a Linux system call table, path translation from `/home` and `/tmp` to Windows paths, a per-process integer file descriptor table, and signals. None of its eleven sections has shipped. The kernel already loads ELF programs and builds a Linux-style start-up stack for them, but those programs use Impossible OS's own system calls, not Linux's.
+The Linux compatibility layer will let statically linked Linux x86-64 programs such as busybox and musl builds run unmodified on FarfaOS 64, in the kernel and without a virtual machine: "WSL in reverse". It needs a Linux system call table, path translation from `/home` and `/tmp` to Windows paths, a per-process integer file descriptor table, and signals. None of its eleven sections has shipped. The kernel already loads ELF programs and builds a Linux-style start-up stack for them, but those programs use FarfaOS 64's own system calls, not Linux's.
 
 ## How does it work?
 
@@ -11,7 +11,7 @@ The Linux compatibility layer will let statically linked Linux x86-64 programs s
 
 - **ELF loading.** `elf_load()` validates an ELF64 x86-64 image and maps its `PT_LOAD` segments ([`elf.h`](../../include/kernel/elf.h), [`elf.c`](../../src/kernel/elf.c)). It is one of three formats `exec_init()` registers, beside EIF and PE, and the loader is picked by magic bytes; the registry is sealed at the end of `exec_init()`, so a new loader cannot be added at run time ([`exec.c`](../../src/kernel/exec.c)).
 - **SYSV start-up stack.** Every exec already gets a Linux x86-64 style initial stack: `argc`, `argv`, an empty `envp` and an auxiliary vector with `AT_PHDR`, `AT_PHENT`, `AT_PHNUM`, `AT_PAGESZ`, `AT_ENTRY`, user and group IDs of 0, 16 random bytes for `AT_RANDOM` and CPU feature bits in `AT_HWCAP` ([`task.c`](../../src/kernel/sched/task.c)). The roadmap's section 2 is therefore partly done, in the generic exec path rather than a compat module.
-- **System calls.** `INT 0x80` is wired (`VECTOR_LINUX_SYSCALL` in [`vectors.h`](../../include/kernel/vectors.h)), but it dispatches Impossible OS's own numbering: `SYS_WRITE` is 1, `SYS_READ` is 2 and `SYS_EXIT` is 3 ([`syscall.h`](../../include/kernel/sched/syscall.h)), where Linux has `read` 0 and `write` 1. So "Linux-style" today means only the vector. The `SYSCALL` instruction goes somewhere else again: it dispatches into the NT service table (SSDT) and stores a Win32 error in the thread's TEB on failure ([`syscall_fast.c`](../../src/kernel/sched/syscall_fast.c)).
+- **System calls.** `INT 0x80` is wired (`VECTOR_LINUX_SYSCALL` in [`vectors.h`](../../include/kernel/vectors.h)), but it dispatches FarfaOS 64's own numbering: `SYS_WRITE` is 1, `SYS_READ` is 2 and `SYS_EXIT` is 3 ([`syscall.h`](../../include/kernel/sched/syscall.h)), where Linux has `read` 0 and `write` 1. So "Linux-style" today means only the vector. The `SYSCALL` instruction goes somewhere else again: it dispatches into the NT service table (SSDT) and stores a Win32 error in the thread's TEB on failure ([`syscall_fast.c`](../../src/kernel/sched/syscall_fast.c)).
 - **Signals.** `signal_send()`, `signal_send_group()` and `signal_ctrl_c()` queue a signal, and `SYS_SIGNAL` (34) registers a handler ([`signal.h`](../../include/kernel/ipc/signal.h)). Nothing calls `signal_check()` yet, so a pending signal is never delivered, and there are no Linux `rt_sigaction`, `sigreturn` or user-mode signal frames.
 
 **Planned design.**
@@ -21,7 +21,7 @@ flowchart LR
     A[Static Linux ELF] --> B[elf_linux_load: set is_linux_elf]
     B --> C[SYSCALL entry]
     C -->|is_linux_elf| D[linux_syscall_dispatch: RDI RSI RDX R10 R8 R9]
-    C -->|native| E[Impossible OS syscalls]
+    C -->|native| E[FarfaOS 64 syscalls]
     D --> F[translate to native services, return -errno]
 ```
 
@@ -58,7 +58,7 @@ Nothing Linux-specific can run yet: a real Linux binary would issue Linux system
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 runs Linux programs through WSL 2, a real Linux kernel in a lightweight virtual machine with its own disk image; the original WSL 1 translated system calls in the kernel much as this plan does. Linux runs its own binaries natively. The Impossible OS plan is WSL 1 in shape: static ELF binaries share the scheduler, memory manager and file system with Win32 programs, with no hypervisor and no separate disk. Dynamic linking is left to a later stretch.
+Windows 11 runs Linux programs through WSL 2, a real Linux kernel in a lightweight virtual machine with its own disk image; the original WSL 1 translated system calls in the kernel much as this plan does. Linux runs its own binaries natively. The FarfaOS 64 plan is WSL 1 in shape: static ELF binaries share the scheduler, memory manager and file system with Win32 programs, with no hypervisor and no separate disk. Dynamic linking is left to a later stretch.
 
 ## See also
 

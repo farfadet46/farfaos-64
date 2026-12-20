@@ -56,7 +56,7 @@ Filter misses go into `boot_policy_decision_t.rejected[]` as `(id, reason)` pair
 
 ## 4. Counter persistence (BLS-style filename state)
 
-`tries_left` and `tries_done` per entry are stored as one zero-byte file each under `\EFI\ImpossibleOS\counters\`. Filename grammar:
+`tries_left` and `tries_done` per entry are stored as one zero-byte file each under `\EFI\FarfaOS 64\counters\`. Filename grammar:
 
 ```
 <entry-id>+<L>-<D>

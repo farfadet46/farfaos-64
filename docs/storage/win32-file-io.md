@@ -53,7 +53,7 @@ Call the NT functions from a native program; the `NTSTATUS` result is the only d
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 sends file requests to filesystems as IRPs, with a Fast I/O path that skips the IRP for cached reads, writes, queries and locks, and adds MDLs, overlapped I/O, completion ports, `fltmgr.sys` filters and `ReadDirectoryChangesW`. Linux has no IRPs: its VFS calls each filesystem's `file_operations`, with `io_uring` for asynchronous I/O and `inotify` for notifications. Impossible OS is closer to Linux inside (NT calls straight onto the VFS, all synchronous) while presenting NT-shaped calls to programs.
+Windows 11 sends file requests to filesystems as IRPs, with a Fast I/O path that skips the IRP for cached reads, writes, queries and locks, and adds MDLs, overlapped I/O, completion ports, `fltmgr.sys` filters and `ReadDirectoryChangesW`. Linux has no IRPs: its VFS calls each filesystem's `file_operations`, with `io_uring` for asynchronous I/O and `inotify` for notifications. FarfaOS 64 is closer to Linux inside (NT calls straight onto the VFS, all synchronous) while presenting NT-shaped calls to programs.
 
 ## See also
 

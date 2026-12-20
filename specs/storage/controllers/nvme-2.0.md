@@ -969,7 +969,7 @@ qemu-img create -f raw ns2.img 256M
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Feature                                     | Notes                                     |
 | -------- | ------------------------------------------- | ----------------------------------------- |

@@ -8,7 +8,7 @@ title: "TODO-03 -- System Updates & IPKG Package Manager"
 
 # TODO-03 -- System Updates & IPKG Package Manager
 
-> **Goal:** Make Impossible OS self-maintaining -- deliver the update check/download/verify/apply pipeline and the IPKG package format with installer, uninstaller, and `appwiz.cpl` list. After this TODO the OS can update itself and users can install third-party apps without manual file copying.
+> **Goal:** Make FarfaOS 64 self-maintaining -- deliver the update check/download/verify/apply pipeline and the IPKG package format with installer, uninstaller, and `appwiz.cpl` list. After this TODO the OS can update itself and users can install third-party apps without manual file copying.
 
 > [!IMPORTANT]
 > **Already exists**: `zip_open/extract/list/add_file()` from TODO-04-recycle-zip-scheduler (forward dep). `cng_sha256(data, len, out)` from TODO-07-cng-crypto (forward dep). `http_get(url, buf, size)` + HTTPS from `07-networking/TODO-03` (forward dep). `registry_set/get/delete()` + `HKLM\SOFTWARE\*`, `HKLM\SYSTEM\Version`. `shortcut_create()` from TODO-02-file-associations (forward dep). `file_assoc_set()` from TODO-02 (forward dep). `notify_send()` from TODO-09. `privilege_request()` UAC from TODO-06-security-accounts (install requires admin elevation). `CTRL_LISTVIEW`, `CTRL_PROGRESSBAR`, `dialog_confirm()` from TODO-05 controls. **Missing**: entire update pipeline, IPKG format, installer/uninstaller wizards. **No new syscalls needed** -- all I/O goes through existing VFS + network + ZIP + crypto APIs.
@@ -62,12 +62,12 @@ title: "TODO-03 -- System Updates & IPKG Package Manager"
 
 ## 1. Update Check API
 
-`struct update_info` (version[32], url[256], sha256_hash[65], size, type HOTFIX/MINOR/MAJOR, description[256]). `update_check(info)` HTTP GET to `https://impossible-os.dev/api/version`, parse INI/JSON response, compare with `HKLM\SYSTEM\Version`. Returns `UPDATE_AVAILABLE / UPDATE_CURRENT / UPDATE_ERROR`.
+`struct update_info` (version[32], url[256], sha256_hash[65], size, type HOTFIX/MINOR/MAJOR, description[256]). `update_check(info)` HTTP GET to `https://farfaos-64.dev/api/version`, parse INI/JSON response, compare with `HKLM\SYSTEM\Version`. Returns `UPDATE_AVAILABLE / UPDATE_CURRENT / UPDATE_ERROR`.
 
 **Files:** `src/kernel/update.c` (new), `include/kernel/update.h` (new)
 
 > [!NOTE]
-> `HKLM\SYSTEM\Version` stores current version as string `"1.0.0"` (set at build time in kernel init). `update_check(struct update_info *out)`: `http_get("https://impossible-os.dev/api/version", buf, 1024, &len)` → parse response: expected INI format `[Version]\nLatest=1.0.1\nURL=https://...\nSHA256=abc...\nSize=102400\nType=HOTFIX\nDesc=...`. Compare: `strcmp(latest_ver, current_ver)` -- if equal: `UPDATE_CURRENT`; else: fill `out` → `UPDATE_AVAILABLE`. On HTTP error or parse fail: `klog_warn("update_check: %s", err)` → `UPDATE_ERROR`. Version string comparison: split on `.`; compare major/minor/patch as integers. Timeout: `http_get_timeout = 10 s` to avoid boot hang if network is down. Cache last result in `HKLM\SYSTEM\Update\LastCheck` (timestamp) + `LastResult` (0/1/2).
+> `HKLM\SYSTEM\Version` stores current version as string `"1.0.0"` (set at build time in kernel init). `update_check(struct update_info *out)`: `http_get("https://farfaos-64.dev/api/version", buf, 1024, &len)` → parse response: expected INI format `[Version]\nLatest=1.0.1\nURL=https://...\nSHA256=abc...\nSize=102400\nType=HOTFIX\nDesc=...`. Compare: `strcmp(latest_ver, current_ver)` -- if equal: `UPDATE_CURRENT`; else: fill `out` → `UPDATE_AVAILABLE`. On HTTP error or parse fail: `klog_warn("update_check: %s", err)` → `UPDATE_ERROR`. Version string comparison: split on `.`; compare major/minor/patch as integers. Timeout: `http_get_timeout = 10 s` to avoid boot hang if network is down. Cache last result in `HKLM\SYSTEM\Update\LastCheck` (timestamp) + `LastResult` (0/1/2).
 
 - [ ] Reconcile update client ownership with `15-installer-release/TODO-03-update-server.md` (item: "Reconcile client-side changes")
   - That file's §1, §4 and §6 change `update_check()` to JSON and add `ipkg` repository commands and delta apply to this file's client.
@@ -300,7 +300,7 @@ Found while planning §10: each slot is a whole `C:`, and no section says what h
 ## OS Comparison
 
 
-| ⭐  | Feature                                             | 🪟 Win11                                         | 🐧 Linux                                             | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                                             | 🪟 Win11                                         | 🐧 Linux                                             | 🚀 FarfaOS 64                                                      |
 | --- | --------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Update check                                        | ✅ Windows Update: HTTPS WSUS/WU endpoint;       | ✅ `apt check`; `dnf check-update`; `pacman          | ⬜ §1 -- `http_get()` INI endpoint; Registry version                  |
 | 💎  | Update download + SHA-256 verification before apply | ✅ Windows Update: SHA-256 + code-signed         | ✅ `apt/dnf`: GPG-signed package files +             | ⬜ §2 -- `cng_sha256()` + `crypto_verify32()` constant-time compare   |
@@ -311,7 +311,7 @@ Found while planning §10: each slot is a whole `C:`, and no section says what h
 | 💎  | Programs & Features (`appwiz.cpl`)                  | ✅ Settings → Apps: list +                       | ✅ GNOME Software; Pamac; Muon; `dpkg                | ⬜ §8 -- `CTRL_LISTVIEW` from `HKLM\SOFTWARE\*`; search filter        |
 | ⭐  | `ipkg_create` host build tool                       | ✅ WiX Toolset / NSIS /                          | ✅ `dpkg-deb`, `rpmbuild`, `makepkg`: complex spec   | ⬜ §9 -- `⭐` single `gcc`-compiled tool; 6                           |
 
-> **After §1–§9:** Impossible OS has a complete self-update + app ecosystem. The `⭐` advantages: IPKG uses human-readable INI manifests inside a plain ZIP (trivially inspectable with any archive tool, unlike MSI's COM database or `.deb`'s binary control); the update pipeline requires an explicit restore point before every file replacement (rollback is always possible); and `ipkg_create` is a single-source host tool vs the hundreds-of-lines spec files required by `rpmbuild` or WiX.
+> **After §1–§9:** FarfaOS 64 has a complete self-update + app ecosystem. The `⭐` advantages: IPKG uses human-readable INI manifests inside a plain ZIP (trivially inspectable with any archive tool, unlike MSI's COM database or `.deb`'s binary control); the update pipeline requires an explicit restore point before every file replacement (rollback is always possible); and `ipkg_create` is a single-source host tool vs the hundreds-of-lines spec files required by `rpmbuild` or WiX.
 
 ## Verification
 

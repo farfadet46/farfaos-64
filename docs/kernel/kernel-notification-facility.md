@@ -66,7 +66,7 @@ A kernel producer creates or opens a state under one of the four built-in catego
 
 Windows implements this as WNF: named states, lifetime classes, a change stamp, and `Nt*WnfStateData` syscalls, mostly undocumented outside kernel debugging. Linux has no unified equivalent; netlink and inotify each solve a narrower slice (network/device events and filesystem changes respectively) with no shared naming or sequence-number contract.
 
-Impossible OS matches WNF's core publish/subscribe shape: named states with lifetime classes, an atomic64 change stamp, conditional (CAS) publish, and typed payloads, all working today from kernel code. It is behind Windows on the two things a real deployment needs: waitable user-mode subscriptions and per-state access control, both blocked on prerequisites owned elsewhere ([IRQL, DPCs and APCs](irql-dpc.md) for the wait primitive, and the Security Reference Monitor for access checks). The live diagnostics counters exposed through `SystemNotificationInformation` go beyond both Windows (debugger-only) and Linux (no equivalent).
+FarfaOS 64 matches WNF's core publish/subscribe shape: named states with lifetime classes, an atomic64 change stamp, conditional (CAS) publish, and typed payloads, all working today from kernel code. It is behind Windows on the two things a real deployment needs: waitable user-mode subscriptions and per-state access control, both blocked on prerequisites owned elsewhere ([IRQL, DPCs and APCs](irql-dpc.md) for the wait primitive, and the Security Reference Monitor for access checks). The live diagnostics counters exposed through `SystemNotificationInformation` go beyond both Windows (debugger-only) and Linux (no equivalent).
 
 ## See also
 

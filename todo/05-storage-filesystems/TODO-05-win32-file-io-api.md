@@ -62,7 +62,7 @@ title: "TODO-05 -- Win32 File I/O API & IRP Layer"
 | 💎  |  13   | §13 `GetDiskFreeSpaceEx` / `GetVolumeInformation` -- VFS query + Win32 surface            | TODO-03 §4 (Registry volume entries exist)                     |  [ ]   |
 | 💎  |  14   | §14 `DeviceIoControl` + FSCTL dispatch + oplock ioctls + volume lock                     | §3 + §4 (handle table), TODO-04 §14 (vfs_request_oplock)        |  [ ]   |
 
-> §11 (internal migration) is `⭐` exclusive in scope: Windows was built Win32-first and never needed a migration pass; Linux never migrates anything to Win32. Impossible OS performs a clean architectural cut -- kernel-internal code uses `vfs_*` (fast, no handle overhead), while everything visible to user-mode programs uses `CreateFile`/`ReadFile`/`WriteFile` (full Win32 semantics). This gives user-mode programs an unmodified Win32 file API while keeping the kernel core free of handle-table overhead for internal operations.
+> §11 (internal migration) is `⭐` exclusive in scope: Windows was built Win32-first and never needed a migration pass; Linux never migrates anything to Win32. FarfaOS 64 performs a clean architectural cut -- kernel-internal code uses `vfs_*` (fast, no handle overhead), while everything visible to user-mode programs uses `CreateFile`/`ReadFile`/`WriteFile` (full Win32 semantics). This gives user-mode programs an unmodified Win32 file API while keeping the kernel core free of handle-table overhead for internal operations.
 
 ---
 
@@ -332,7 +332,7 @@ Win32 `DeviceIoControl(hDev, dwIoControlCode, ...)` is the single entry point fo
 ## OS Comparison
 
 
-| ⭐  | Feature                                                                | 🪟 Win11                                                                       | 🐧 Linux                                                      | 🚀 Impossible OS                                                                |
+| ⭐  | Feature                                                                | 🪟 Win11                                                                       | 🐧 Linux                                                      | 🚀 FarfaOS 64                                                                |
 | --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | 💎  | IRP engine                                                             | ✅ `ntoskrnl.exe`; full IRP + stack                                            | ❌ VFS `file_operations` vtable; no IRP                       | ⬜ §1 -- `IoAllocateIrp/Complete/CallDriver`, 7 major functions, VFS            |
 | 💎  | MDL -- safe user↔kernel buffer mapping                                 | ✅ `ntoskrnl.exe`; full MDL with physical                                      | ❌ `copy_to/from_user()`; no MDL                              | ⬜ §2 -- `MmCreateMdl/ProbeAndLock/GetSystemAddressForMdl`                      |
@@ -348,7 +348,7 @@ Win32 `DeviceIoControl(hDev, dwIoControlCode, ...)` is the single entry point fo
 | 💎  | File change notifications                                              | ✅ `ReadDirectoryChangesW`; `IRPStack` `IRP_MJ_DIRECTORY_CONTROL`              | ❌ `inotify`; different model (`IN_CREATE`/`IN_DELETE`/etc.)  | ⬜ §12 -- `vfs_notify_change()` hooked into VFS mutations,                      |
 | 💎  | `GetDiskFreeSpaceEx` / `GetVolumeInformation`                          | ✅ Full Win32; backed by filesystem                                            | ❌ `statvfs()` POSIX                                          | ⬜ §13 -- VFS free-space query, cluster geometry,                               |
 
-> **After §1–13:** Impossible OS presents an unmodified Win32 file I/O surface to user-mode programs: a binary compiled against `kernel32.dll` `CreateFile`/`ReadFile`/`WriteFile` will work without modification. The `⭐` architectural insight is the clean layering in §11: kernel-internal code (klog, registry, mmap) retains lightweight `vfs_*` calls with zero handle overhead, while every user-visible API path uses the full IRP+MDL+handle Win32 model. This mirrors Windows' own layered architecture -- `ntoskrnl` internal paths bypass the object manager for performance, while all user-mode-facing paths go through `FILE_OBJECT` + `HANDLE`.
+> **After §1–13:** FarfaOS 64 presents an unmodified Win32 file I/O surface to user-mode programs: a binary compiled against `kernel32.dll` `CreateFile`/`ReadFile`/`WriteFile` will work without modification. The `⭐` architectural insight is the clean layering in §11: kernel-internal code (klog, registry, mmap) retains lightweight `vfs_*` calls with zero handle overhead, while every user-visible API path uses the full IRP+MDL+handle Win32 model. This mirrors Windows' own layered architecture -- `ntoskrnl` internal paths bypass the object manager for performance, while all user-mode-facing paths go through `FILE_OBJECT` + `HANDLE`.
 
 ## Verification
 

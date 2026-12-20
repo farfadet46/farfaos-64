@@ -62,7 +62,7 @@ auto-fsck: repair completed; volume now clean
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11's `fastfat` validates strictly, writes long names, checks share modes per file and offers every oplock level; `chkdsk` repairs. Linux's `vfat` writes long names and timestamps, uses POSIX locks and leases, and `fsck.fat` repairs. Impossible OS matches the FAT32 on-disk behaviour, names in every script included, and adds automatic repair at mount, but its share-mode and oplock support is not yet reachable from user programs.
+Windows 11's `fastfat` validates strictly, writes long names, checks share modes per file and offers every oplock level; `chkdsk` repairs. Linux's `vfat` writes long names and timestamps, uses POSIX locks and leases, and `fsck.fat` repairs. FarfaOS 64 matches the FAT32 on-disk behaviour, names in every script included, and adds automatic repair at mount, but its share-mode and oplock support is not yet reachable from user programs.
 
 ## See also
 

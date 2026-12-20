@@ -278,7 +278,7 @@ title: "TODO-16 -- Kernel Notification Facility"
 
 ## OS Comparison
 
-| ⭐  | Feature                            | 🪟 Win11            | 🐧 Linux            | 🚀 Impossible OS                                                       |
+| ⭐  | Feature                            | 🪟 Win11            | 🐧 Linux            | 🚀 FarfaOS 64                                                       |
 | --- | ---------------------------------- | ------------------- | ------------------- | ---------------------------------------------------------------------- |
 | 💎  | Kernel state-change notify         | ✅ WNF              | ⚠️ netlink/inotify  | ✅ §1-§2: publish/subscribe + poll                                     |
 | 💎  | State object + lifetime/scope/type | ✅ WNF lifetimes    | ⚠️ no unified model | ✅ §1: NotificationState Ob type + \Notifications + 4 lifetime classes |

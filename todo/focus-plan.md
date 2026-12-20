@@ -230,7 +230,7 @@ The engines on the SDK. Sections moved to the SDK (Q123) show as such here.
 
 ## 7. The desktop in the picture
 
-The Start menu, taskbar, desktop icons and File Explorer of the [interactive mockup](https://impossibleos.co/design/), as specified in [the shell specification](../docs/design/shell.md) (operator, 2026-12-10).
+The Start menu, taskbar, desktop icons and File Explorer of the [interactive mockup](https://github.com/farfadet46/farfaos-64/tree/main/docs/design/), as specified in [the shell specification](../docs/design/shell.md) (operator, 2026-12-10).
 
 | Done | Section       | Deliverable                                | Needs | Items |
 | :--: | ------------- | ------------------------------------------ | ----- | ----: |

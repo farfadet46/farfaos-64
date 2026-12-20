@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap is the developer-facing view of the third-party code compiled into Impossible OS: the freestanding string and maths library, miniz, Monocypher and the kernel random generator, cJSON, a Mbed TLS subset and the STB image and font headers. Most of what it lists has already shipped under the kernel libraries roadmap, [Kernel Embedded Libraries](../kernel/kernel-libraries.md), with different file names from the ones this file uses. What is still missing is a ZIP writer, a TLS client, one home for the STB headers and a host-side library test script.
+This roadmap is the developer-facing view of the third-party code compiled into FarfaOS 64: the freestanding string and maths library, miniz, Monocypher and the kernel random generator, cJSON, a Mbed TLS subset and the STB image and font headers. Most of what it lists has already shipped under the kernel libraries roadmap, [Kernel Embedded Libraries](../kernel/kernel-libraries.md), with different file names from the ones this file uses. What is still missing is a ZIP writer, a TLS client, one home for the STB headers and a host-side library test script.
 
 ## How does it work?
 
@@ -65,7 +65,7 @@ The kernel libraries roadmap, `02-kernel-core/TODO-03`, owns this ground. It shi
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows builds its kernel against the MSVC runtime and ships deflate through LZNT1 and Cabinet.dll, random numbers through `BCryptGenRandom` and TLS through Schannel. Linux keeps its own `lib/string.c`, an in-tree zlib and `get_random_bytes()`, and leaves TLS to user space. Impossible OS takes the permissive upstreams directly (miniz, Monocypher, cJSON, Mbed TLS, STB) and exposes randomness through one native call. Unlike either, it has a JSON parser in the kernel for configuration and health reports.
+Windows builds its kernel against the MSVC runtime and ships deflate through LZNT1 and Cabinet.dll, random numbers through `BCryptGenRandom` and TLS through Schannel. Linux keeps its own `lib/string.c`, an in-tree zlib and `get_random_bytes()`, and leaves TLS to user space. FarfaOS 64 takes the permissive upstreams directly (miniz, Monocypher, cJSON, Mbed TLS, STB) and exposes randomness through one native call. Unlike either, it has a JSON parser in the kernel for configuration and health reports.
 
 ## See also
 

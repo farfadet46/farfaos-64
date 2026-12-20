@@ -57,7 +57,7 @@ bash scripts/test.sh SUITE=abi
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has named pipes, mailslots, completion ports, named sync objects, LPC and ALPC; Linux has byte-stream FIFOs, no mailslots, and `epoll` and `io_uring` in place of completion ports. Impossible OS has ALPC, anonymous pipes, a small completion port pool and named sync objects, with every row of the roadmap's table still open. The planned addition beyond both is `ImpossibleRing`, a submission ring in the style of `io_uring` that works for every handle type.
+Windows 11 has named pipes, mailslots, completion ports, named sync objects, LPC and ALPC; Linux has byte-stream FIFOs, no mailslots, and `epoll` and `io_uring` in place of completion ports. FarfaOS 64 has ALPC, anonymous pipes, a small completion port pool and named sync objects, with every row of the roadmap's table still open. The planned addition beyond both is `ImpossibleRing`, a submission ring in the style of `io_uring` that works for every handle type.
 
 ## See also
 

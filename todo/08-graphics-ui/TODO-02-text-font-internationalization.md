@@ -39,7 +39,7 @@ title: "TODO-02 -- Text, Font, and Internationalization Foundation"
 - Missing glyphs, emoji, and mixed-script text resolve through explicit fallback chains with predictable metrics.
 - Paragraph layout, shaping, bidi, hit-testing, caret movement, and selection metrics become reusable services rather than app-specific math.
 - Text input controls, terminal, Notepad, and Win32 `DrawText` consume one text foundation.
-- Impossible OS text rendering becomes ready for international and accessibility-heavy workloads instead of remaining ASCII-first.
+- FarfaOS 64 text rendering becomes ready for international and accessibility-heavy workloads instead of remaining ASCII-first.
 
 ## Implementation Order
 
@@ -65,7 +65,7 @@ title: "TODO-02 -- Text, Font, and Internationalization Foundation"
 | 💎  |  18   | §18 A new pack leaves the user's fonts and choices alone                                               | §17                            |  [ ]   |
 
 > 💎 = parity work -- matches the text stacks used by Windows 11 and Linux desktops.
-> ⭐ = exclusive work -- Impossible OS gets a cleaner and more predictable text engine.
+> ⭐ = exclusive work -- FarfaOS 64 gets a cleaner and more predictable text engine.
 
 ---
 
@@ -158,7 +158,7 @@ Make the text stack the only legitimate owner for system font enumeration and te
 Make text rendering more predictable than both old GDI and many Linux toolkit hot paths by caching shaped runs and minimizing runtime floating-point churn.
 
 > [!TIP]
-> Windows and Linux both provide strong text stacks, but their hot paths still depend heavily on framework-specific caches. Impossible OS can be cleaner by making shaped-run reuse and no-FPU steady-state drawing an explicit contract.
+> Windows and Linux both provide strong text stacks, but their hot paths still depend heavily on framework-specific caches. FarfaOS 64 can be cleaner by making shaped-run reuse and no-FPU steady-state drawing an explicit contract.
 
 - [ ] Add persistent run-cache entries keyed by `(font stack, size, dpi, text hash, layout flags)` so repeated chrome and shell strings reuse shaping work
 - [ ] Extend atlas management so steady-state shell drawing uses cached run metrics and glyph spans without new FPU work on every frame
@@ -201,7 +201,7 @@ Verdict on the vendor-first evaluation above: vendor. Windows 11 text quality co
 
 **Design:** n/a -- no visual change
 
-§1 keeps the catalog, its lookup calls and the stored default stacks; this section fills them. The catalog learns what is installed from the registry, and first boot fills the registry from the `manifest.json` of Impossible Fonts (→ XREF `08-graphics-ui/TODO-01` §21, §22). The requests are Heliograph 1797363053056270-adde98 (import), 1797363359256166-b69033 (management) and 1797364674807114-1ad2f5 (growth), and the design is [the font system](https://github.com/rizonesoft/ImpossibleFonts/blob/main/docs/specs/2026-12-15-font-system-design.md).
+§1 keeps the catalog, its lookup calls and the stored default stacks; this section fills them. The catalog learns what is installed from the registry, and first boot fills the registry from the `manifest.json` of Impossible Fonts (→ XREF `08-graphics-ui/TODO-01` §21, §22). The requests are Heliograph 1797363053056270-adde98 (import), 1797363359256166-b69033 (management) and 1797364674807114-1ad2f5 (growth), and the design is the font system.
 
 - [ ] First boot writes one value per face to `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Fonts`, the pack's substitutes to `FontSubstitutes`, and the default for each job
   - Test: every face and substitute of the manifest has its value after first boot, and a second boot writes nothing
@@ -407,7 +407,7 @@ A later pack adds, renames or retires families. The slot it arrives in is the up
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                 | 🚀 Impossible OS     |
+| ⭐  | Feature                           | 🪟 Win11                | 🐧 Linux                 | 🚀 FarfaOS 64     |
 | --- | --------------------------------- | ----------------------- | ------------------------ | -------------------- |
 | 💎  | Font catalog + enumeration        | ✅ DirectWrite catalog  | ✅ Fontconfig + toolkit  | ⬜ Planned - §1      |
 | 💎  | Fallback + emoji/color fonts      | ✅ DirectWrite fallback | ✅ HarfBuzz/Pango stacks | ⬜ Planned - §2      |
@@ -419,7 +419,7 @@ A later pack adds, renames or retires families. The slot it arrives in is the up
 | 💎  | Install, remove, hide, restore    | ✅ Fonts folder         | ⚠️ Varies by desktop     | ⬜ Planned - §14-§17 |
 | 💎  | User fonts outside the kernel     | ✅ `fontdrvhost.exe`    | ✅ User space            | ⬜ Planned - §13     |
 
-After §1-§5, Impossible OS reaches parity with the text and font capabilities expected from modern Windows and Linux desktop stacks. After §6, it adds a more explicit and deterministic text-cache contract that should keep shell and Win32 redraw paths cleaner and cheaper.
+After §1-§5, FarfaOS 64 reaches parity with the text and font capabilities expected from modern Windows and Linux desktop stacks. After §6, it adds a more explicit and deterministic text-cache contract that should keep shell and Win32 redraw paths cleaner and cheaper.
 
 ## Unit Tests
 

@@ -132,7 +132,7 @@ Operator decision 2026-11-20, design in [the parallel lanes plan](../../docs/pla
 A lane reserves its directories only while it is live; when it is off, main takes its sections.
 
 - [x] `.conclave/lanes.toml` names each lane's engine, model, worktree, directories, output (commits or reports) and resource limits
-- [x] A live lane writes `~/.local/state/impossible-os/lanes/<lane>.json` (pid, heartbeat time, current task)
+- [x] A live lane writes `~/.local/state/farfaos-64/lanes/<lane>.json` (pid, heartbeat time, current task)
 - [x] `.githooks/pre-commit` refuses a commit touching another live lane's directories; generated files are exempt
   - An extra lane commits only inside its own paths and only while its own record is fresh; a damaged record reserves its paths against main and grants the lane nothing
   - A reports-only lane is refused before the empty-index exit, generated files included; a revert or cherry-pick is checked in `prepare-commit-msg`, which runs where pre-commit does not
@@ -329,8 +329,8 @@ The Claude runner (`scripts/run.sh`; Opus 5.5 at medium by the session model, ne
   - Replaced while the scripted integrator is live, and kept as the fallback: [§20](#20-the-scripted-integrators-shadow-cycle), [§24](#24-the-scripted-integrator-lands-live-batches) and [§21](#21-the-runner-hands-integration-to-the-integrator).
   - A worker whose findings repeat in code its own last fix added gets a redesign request through `lane_bus` instead of a merge.
   - Lock, liveness, signal, deadline, kernel and boot sections stay with the runner; bounded sections go to workers.
-- [/] Desktop shortcuts match the operator's desktop: `run-desktop.sh` creates "Impossible OS Claude campaign", keeps Watch and Stop, and removes an old "Start run"
-  - `lane-desktop.sh` creates no Orchestrator shortcut and keeps the three "Impossible OS Lane N Gemini campaign" shortcuts; `test_run_desktop_icons.py` and the lane-desktop check follow.
+- [/] Desktop shortcuts match the operator's desktop: `run-desktop.sh` creates "FarfaOS 64 Claude campaign", keeps Watch and Stop, and removes an old "Start run"
+  - `lane-desktop.sh` creates no Orchestrator shortcut and keeps the three "FarfaOS 64 Lane N Gemini campaign" shortcuts; `test_run_desktop_icons.py` and the lane-desktop check follow.
 - [x] Doc sync: CLAUDE.md "Two engines, one gate set", `parallel-lanes.md` and `GEMINI.md` describe the runner as Orchestrator with optional agy workers
   - todo/answers.md gets the evidence (agy's section 14 waves 1 to 5 against Claude's rounds) and the reversal cost (`[lane.main] engine = "agy"`, re-run `lane-desktop.sh install`).
 
@@ -2341,7 +2341,7 @@ Temporary: they exist for the focus plan and are removed when its independent ph
   - 12: phase 3 desktop (`06-desktop-foundation/TODO-03`, `08-graphics-ui/TODO-08`, `09-desktop-shell/TODO-08`, `15-installer-release/TODO-04`)
     - Since 2026-12-13 (Q149) also phase 7, the desktop in the picture, through its eight files (`08-graphics-ui/TODO-04`, `TODO-09` to `TODO-12`, `06-desktop-foundation/TODO-06`, `09-desktop-shell/TODO-09`); lane 14 takes phase 6 after phases 4 and 5
   - 13: phase 8 (`03-memory-concurrency/TODO-01`, `TODO-03`, `TODO-04`, `TODO-05`)
-- [x] Desktop shortcuts "Impossible OS Lane 11..13" (`lane-desktop.sh install`) with number badges (`campaign-icon.py number`) and the Neon runner mark
+- [x] Desktop shortcuts "FarfaOS 64 Lane 11..13" (`lane-desktop.sh install`) with number badges (`campaign-icon.py number`) and the Neon runner mark
 - [x] Removal is one command: `lane.sh retire lane-11..lane-14` stops them, removes clean worktrees and merged branches, shortcuts and map entries
   - Refused while main has the lane's work unsettled; a dirty or detached worktree or a branch main lacks is kept and reported, and the lane stays retiring (no start, claim or setup) until a later retire
 - [x] Regression: each lane claims a row in its pin, refuses a ready row outside it and waits; retire removes a clean lane and keeps an unlanded one (`test_four_lanes.py`, `test_lane_lifecycle.py`)
@@ -2561,7 +2561,7 @@ Lane 14 ran as a standalone Codex session (`scripts/lane14/lane14.sh`, now retir
 - [x] Lane 14's map entry, a temporary lane pinned to phase 4 (`08-graphics-ui/TODO-01`, `TODO-03`, `TODO-04`, `TODO-07`, `09-desktop-shell/TODO-02`)
   - Phase 5, the SDK import, edits orchestrator-only files and stays with main until section 46 (`todo/answers.md` Q147)
 - [x] Lane 14 runs Codex as its writer under the lane lifecycle (start, stop, idle, recovery, steer): `lanes.py` engine `codex`, recorded at start, idle by its own pane, no Alt+M; a start refuses while the standalone session runs
-- [x] Shortcut "Impossible OS Lane 14" with its number badge and the Codex runner mark (`lane-desktop.sh` reads the engine); `scripts/lane14/` and its prompt retire into the lane system
+- [x] Shortcut "FarfaOS 64 Lane 14" with its number badge and the Codex runner mark (`lane-desktop.sh` reads the engine); `scripts/lane14/` and its prompt retire into the lane system
 - [x] Regression: lane 14 starts, claims a pinned row, hands off and lands through main
 - [x] Lane 5 joins the same way: moved to section 45 (its engine as one line of the map needs a model per engine and claims after its pile)
 - [x] Commit: `"lanes: lane 14 writes with Codex in the lane system"`

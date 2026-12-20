@@ -404,7 +404,7 @@ One-time lazy-init primitive (`RTL_RUN_ONCE`) so drivers stop inventing unsafe a
 
 ## OS Comparison
 
-| ⭐  | Feature                   | 🪟 Win11                            | 🐧 Linux             | 🚀 Impossible OS                    |
+| ⭐  | Feature                   | 🪟 Win11                            | 🐧 Linux             | 🚀 FarfaOS 64                    |
 | --- | ------------------------- | ----------------------------------- | -------------------- | ----------------------------------- |
 | 💎  | Interlocked SLIST         | ✅ SLIST_HEADER                     | ✅ llist_head        | ✅ §2 cmpxchg16b DCAS               |
 | 💎  | Rundown protection        | ✅ EX_RUNDOWN_REF                   | ⚠️ percpu-ref/RCU    | ✅ §3 atomic + poll-drain           |

@@ -1,10 +1,10 @@
 # Privacy
 
-This page says what impossibleos.co collects when you visit it, and who collects it. The site itself has no accounts, no forms and no advertising. It measures visits with Google Analytics, and everything else below comes from the services it is hosted on or loads.
+This page says what github.com/farfadet46/farfaos-64 collects when you visit it, and who collects it. The site itself has no accounts, no forms and no advertising. It measures visits with Google Analytics, and everything else below comes from the services it is hosted on or loads.
 
 ## Who runs this site?
 
-Impossible OS is published by Rizonetech (Pty) Ltd. Questions about this page go to the [project's issue tracker](https://github.com/rizonesoft/impossible-os/issues).
+FarfaOS 64 is published by FarfaOS (Pty) Ltd. Questions about this page go to the [project's issue tracker](https://github.com/farfadet46/farfaos-64/issues).
 
 ## Which services see my visit?
 

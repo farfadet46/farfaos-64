@@ -74,7 +74,7 @@ title: "TODO-07 -- IRQL Model & DPCs"
 | 💎  |  20   | A thread never starts or resumes at another's IRQL     | §8          |  [x]   |
 
 > 💎 = parity -- core IRQL, DPC, and APC behavior expected from Windows NT and mirrored by Linux's hardirq/softirq/signal split.
-> ⭐ = exclusive -- Impossible OS adds explicit diagnostics and fairness controls as first-class kernel guarantees.
+> ⭐ = exclusive -- FarfaOS 64 adds explicit diagnostics and fairness controls as first-class kernel guarantees.
 
 ---
 
@@ -269,7 +269,7 @@ Threaded DPCs run at `PASSIVE_LEVEL` in a kernel worker thread, allowing operati
 - [x] Commit: `"kernel: sched -- add threaded DPC support at PASSIVE_LEVEL"`
 
 > [!TIP]
-> Threaded DPCs are Win11's answer to Linux's threaded IRQs (`request_threaded_irq`). Both solve the same problem: long-running interrupt work that needs to sleep or page. Impossible OS supports both models -- threaded DPC for Win32 driver compat, threaded IRQ semantics via workqueue for Linux compat.
+> Threaded DPCs are Win11's answer to Linux's threaded IRQs (`request_threaded_irq`). Both solve the same problem: long-running interrupt work that needs to sleep or page. FarfaOS 64 supports both models -- threaded DPC for Win32 driver compat, threaded IRQ semantics via workqueue for Linux compat.
 
 **Test checkpoint:** `KeInitializeThreadedDpc` + `KeInsertQueueDpc` → callback fires with `KeGetCurrentIrql() == PASSIVE_LEVEL`. Threaded DPC can acquire a mutex without deadlock. Regular DPC queued during threaded DPC execution preempts it. Serial: `"dpc: threaded DPC thread started on CPU N"` during init.
 
@@ -714,7 +714,7 @@ Found during the TODO-26 §2 review (2026-09-04, adversarial + consistency legs 
 
 ## OS Comparison
 
-| ⭐  | Feature                        | 🪟 Win11                     | 🐧 Linux                      | 🚀 Impossible OS               |
+| ⭐  | Feature                        | 🪟 Win11                     | 🐧 Linux                      | 🚀 FarfaOS 64               |
 | --- | ------------------------------ | ---------------------------- | ----------------------------- | ------------------------------ |
 | 💎  | IRQL / preemption levels       | ✅ KIRQL (PASSIVE→HIGH)      | ✅ preempt/softirq/hardirq    | ✅ §1-§3 done                  |
 | 💎  | DPC bottom-half queue          | ✅ KDPC at DISPATCH_LEVEL    | ✅ softirq/tasklet/NAPI       | ✅ §4-§6                       |
@@ -740,7 +740,7 @@ Found during the TODO-26 §2 review (2026-09-04, adversarial + consistency legs 
 | ⭐  | DPC/APC fairness watchdog      | ⚠️ Internal heuristics       | ⚠️ Subsystem-specific         | ✅ §14 budget + 0x133 + APC    |
 | ⭐  | DPC queue-state introspection  | ⚠️ `!dpcs` (debugger only)   | ⚠️ /proc/softirqs counters    | ✅ §19 locked depth + contents |
 
-> **After §1-§8:** Impossible OS reaches parity on the core IRQL contract and DPC architecture: IRQL transitions, per-CPU DPC queues, auto-drain, targeting, importance, and baseline threaded DPC support all exist.
+> **After §1-§8:** FarfaOS 64 reaches parity on the core IRQL contract and DPC architecture: IRQL transitions, per-CPU DPC queues, auto-drain, targeting, importance, and baseline threaded DPC support all exist.
 > **§9-§10** close the remaining timer-DPC and driver-migration gaps so drivers stop treating workqueue as a DPC substitute.
 > **§11-§12** add the APC subsystem -- the per-thread deferred work mechanism required by async I/O completion, `NtQueueApcThread`, alertable waits, and thread cleanup.
 > **§13-§14** turn correctness and fairness into explicit kernel contracts instead of hidden implementation behavior.

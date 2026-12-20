@@ -354,7 +354,7 @@ This section ships the native rlimit STORAGE + a locked, privilege-aware accesso
 
 ## 11. Per-Process Mitigation Policy
 
-Win11 provides `SetProcessMitigationPolicy` to control per-process security features: DEP enforcement mode, mandatory ASLR, CFG strictness, child process creation restrictions, image load restrictions. Linux uses `prctl` with `PR_SET_NO_NEW_PRIVS`, `PR_SET_SECCOMP`, etc. Impossible OS needs a unified per-process mitigation flags field that coordinates with the security features implemented in other TODOs.
+Win11 provides `SetProcessMitigationPolicy` to control per-process security features: DEP enforcement mode, mandatory ASLR, CFG strictness, child process creation restrictions, image load restrictions. Linux uses `prctl` with `PR_SET_NO_NEW_PRIVS`, `PR_SET_SECCOMP`, etc. FarfaOS 64 needs a unified per-process mitigation flags field that coordinates with the security features implemented in other TODOs.
 
 > [!NOTE]
 > → XREF: `TODO-10-kernel-security-hardening.md §1` (NX/DEP), `TODO-17-binary-system.md §15` (ASLR), `TODO-17 §12` (CFG), `TODO-12-native-api-ssdt.md §25` (syscall filtering). This section defines the per-process flags and API surface; enforcement is authoritative in those TODOs. This is a deliberate SUBSET of Win11's ~21 `PROCESS_MITIGATION_*` policies -- the high-value ones with an enforcement owner in-tree; CET (IBT/SHSTK) enforcement → `TODO-10-kernel-security-hardening.md §10`, dynamic-code and image-signature policy → `TODO-19-code-integrity-trust-policy.md`.
@@ -391,7 +391,7 @@ Win11 provides `SetProcessMitigationPolicy` to control per-process security feat
 ## 12. Pledge/Unveil-Style Process Restriction
 
 > [!TIP]
-> Neither Windows nor Linux provides a simple, auditable process restriction API. Windows has `SetProcessMitigationPolicy` (limited to security flags) and restricted tokens (complex). Linux has seccomp-bpf (requires writing BPF programs) and Landlock (filesystem only). OpenBSD's `pledge()` and `unveil()` are widely admired for their simplicity: a single syscall restricts what a process can do, irreversibly. Impossible OS provides both, unified with the capability model.
+> Neither Windows nor Linux provides a simple, auditable process restriction API. Windows has `SetProcessMitigationPolicy` (limited to security flags) and restricted tokens (complex). Linux has seccomp-bpf (requires writing BPF programs) and Landlock (filesystem only). OpenBSD's `pledge()` and `unveil()` are widely admired for their simplicity: a single syscall restricts what a process can do, irreversibly. FarfaOS 64 provides both, unified with the capability model.
 
 - [x] `NtPledge(UNICODE_STRING *promises)` (SSDT `0x03DB`): tighten-only category pledge via `pledge_apply` CAS intersect -- a second pledge only narrows, never widens (design fix: an OR mask would expand privilege).
 - [x] `uint64_t pledge_mask` in `struct task`: bit 63 `PLEDGE_PLEDGED` sentinel + bits 0-8 allowed categories; zeroed on slot reuse, inherited across fork/create.
@@ -468,7 +468,7 @@ Register Job Object management syscalls in the SSDT for process-group resource c
 
 ## 14. Process Exit Cleanup
 
-Central cleanup point for all per-process resources when a process terminates. Windows calls this from `PspExitProcess()` -- it walks every subsystem that holds per-process state and releases it. Without this, resources leak on process exit. Impossible OS splits the walk across the DEAD transition (`task_death_teardown`, shared by every death path) and the off-CPU reap barrier (`task_cleanup`): resources reclaimable immediately go at death; stacks/CR3/page tables wait for the reap where the task is proven off-CPU.
+Central cleanup point for all per-process resources when a process terminates. Windows calls this from `PspExitProcess()` -- it walks every subsystem that holds per-process state and releases it. Without this, resources leak on process exit. FarfaOS 64 splits the walk across the DEAD transition (`task_death_teardown`, shared by every death path) and the off-CPU reap barrier (`task_cleanup`): resources reclaimable immediately go at death; stacks/CR3/page tables wait for the reap where the task is proven off-CPU.
 
 - [/] Per-process resource release via `task_death_teardown(struct task *)`, a shared DEAD-transition helper wired into all four death paths; reap-barrier memory (stacks/CR3/PML4) stays in `task_cleanup`:
   - [x] Release timer-resolution requests held by this PID -- `timer_resolution_release_process()` bulk-clears the pid's slots and re-arbitrates (-> XREF: `TODO-08-time-filetime-management.md §8` `KeSetTimerResolution`, which accepted process-exit reaping to here)
@@ -514,7 +514,7 @@ Central cleanup point for all per-process resources when a process terminates. W
 Exit cleanup (§14) frees resources but does not define WHEN exit status is observable, WHO reaps an orphan, or how competing waits serialize. `task_waitpid` today accepts one exact child PID, blocks unconditionally, and immediately reaps (`task.c`), so it cannot support `waitpid(-1)`, `WNOHANG`/`WUNTRACED`/`WCONTINUED`, `waitid`, `wait4` child usage, or subreaper adoption. This is the child-lifecycle contract §14 depends on.
 
 - [/] Process create and exit notifications: nothing under `src/` produces them
-  - BLOCKED: the only named consumer is image notifications, which wait on `todo/answers.md` Q5. -> XREF: `02-kernel-core/TODO-18` §7 (item: "Define the Impossible OS ordered sequence")
+  - BLOCKED: the only named consumer is image notifications, which wait on `todo/answers.md` Q5. -> XREF: `02-kernel-core/TODO-18` §7 (item: "Define the FarfaOS 64 ordered sequence")
 - [/] Add a `TASK_ZOMBIE` state (distinct from the transient `TASK_DEAD` mark): on exit, transition RUNNING -> ZOMBIE retaining `exit_status` + accumulated child rusage; `task_cleanup` (REAPED) frees the struct only via a reaper.
   - BLOCKED: `03-memory-concurrency/TODO-06` §13 stable PID, `todo/answers.md` Q2.
 - [/] `sys_wait4(pid, status, options, rusage)`: any-child (-1) and exact-pid selectors, `WNOHANG`; atomic single-reaper CAS on the zombie (one waiter reaps, a lost race returns `ECHILD`). Process-group selector + `WUNTRACED`/`WCONTINUED` -> §18.
@@ -706,7 +706,7 @@ A fourth defect of the same class was filed here 2026-07-27 and split out to §2
 
 A live task was observed executing against a REAPED task's PML4 whose frames had been recycled, panicking with `USER_ACCESS_VIOLATION`: free side `vmm_destroy_user_pml4` (`src/kernel/mm/vmm.c:1209`), reap side (`src/kernel/sched/task.c:3479`). Split out of §19 on 2026-07-28 -- same reap-versus-exec lifetime class, but a distinct decision and a distinct repro, so it is owned separately rather than bundled with §19's transactional work.
 
-**Status correction (2026-07-28, measured).** The filing claimed this was "the sole cause of the currently-red `Build Impossible OS` job". That is false. The red run (`051df5e0`) failed on **Run tooling regression pack** -- `build_offload_sections` + `build_offload_type_specific` -- which `eb2af727` fixed by repairing the `_repo_root()` doubled-path bug that had silently disabled the gate; `build.yml` is green at `103a2db8` and after. **The repro no longer reproduces**: three consecutive `CI_PARITY=1 bash scripts/test.sh SUITE=quota QUIET=1` runs on `/usr/bin/qemu-system-x86_64` 8.2.2 with forced TCG -- the exact environment named below -- pass 3342 kernel + 16 user-mode tests with zero `USER_ACCESS_VIOLATION`. Three green runs of a timing-sensitive race are NOT a fix, and no commit claims to have addressed the lifetime question, so the section stays open on the invariant, not the crash.
+**Status correction (2026-07-28, measured).** The filing claimed this was "the sole cause of the currently-red `Build FarfaOS 64` job". That is false. The red run (`051df5e0`) failed on **Run tooling regression pack** -- `build_offload_sections` + `build_offload_type_specific` -- which `eb2af727` fixed by repairing the `_repo_root()` doubled-path bug that had silently disabled the gate; `build.yml` is green at `103a2db8` and after. **The repro no longer reproduces**: three consecutive `CI_PARITY=1 bash scripts/test.sh SUITE=quota QUIET=1` runs on `/usr/bin/qemu-system-x86_64` 8.2.2 with forced TCG -- the exact environment named below -- pass 3342 kernel + 16 user-mode tests with zero `USER_ACCESS_VIOLATION`. Three green runs of a timing-sensitive race are NOT a fix, and no commit claims to have addressed the lifetime question, so the section stays open on the invariant, not the crash.
 
 - [ ] `vmm_set_user_page()` returns `void` and returns SILENTLY when it cannot allocate a PT to split a 2 MiB PDE
       (`src/kernel/mm/vmm.c`, the `if (!pt_frame)` arm), so every caller that marks a child's image or stack pages can half-succeed under memory pressure and publish a task whose user stack is supervisor-only -- its first ring-3 push then faults instead of the constructor refusing. NOT a rare path: the child user stack is `kmalloc`'d from the kernel heap, which lies OUTSIDE the region `vmm_create_user_pml4` pre-splits, so the split (and its extra frame allocation) is taken on EVERY fork. 11 call sites, 10 of them the three process constructors in `src/kernel/sched/task.c`. Make it fallible and give each constructor its unwind policy (fork and `task_create_user` refuse; `task_exec` must distinguish pre- from post-commit). -> XREF: `00-infrastructure/TODO-04-usermode-test-framework.md` §21 (item: "`FAULT_SITE_FORK_CHILD_PML4` (id 4, pmm-owned)")
@@ -787,7 +787,7 @@ Filed 2026-11-07 from 00-infrastructure/TODO-04 §56 (its `Accepted:` stamp name
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11                      | 🐧 Linux                   | 🚀 Impossible OS                                                         |
+| ⭐  | Feature                       | 🪟 Win11                      | 🐧 Linux                   | 🚀 FarfaOS 64                                                         |
 | --- | ----------------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------------ |
 | 💎  | Per-process CWD               | ✅ SetCurrentDirectory        | ✅ chdir / getcwd          | ✅ §1 cwd + Nt syscalls                                                  |
 | 💎  | STD handle pre-wiring         | ✅ CreateProcess inherit      | ✅ fd 0/1/2 via fork       | ⬜ §2                                                                    |
@@ -811,7 +811,7 @@ Filed 2026-11-07 from 00-infrastructure/TODO-04 §56 (its `Accepted:` stamp name
 | ⭐  | Drop-only cap inheritance     | ⚠️ Token elevation            | ⚠️ setcap raises ambient   | ⬜ §7 -- monotonic decrease                                              |
 | ⭐  | Pledge/unveil restriction     | ❌ None                       | ❌ No simple equivalent    | ✅ §12 pledge+unveil (SSDT dispatch)                                     |
 
-> **After §1–§6:** Impossible OS matches Windows NT and Linux on all core per-process state APIs.
+> **After §1–§6:** FarfaOS 64 matches Windows NT and Linux on all core per-process state APIs.
 > **§7** enforces a strictly drop-only capability model -- neither Windows (token elevation) nor Linux (ambient capabilities) provide this guarantee out of the box.
 > **§8–§10** close parity gaps: process accounting, resource limits, and CPU affinity are foundational for `NtQueryInformationProcess`, `getrusage`, and performance-critical workloads.
 > **§11** unifies Win11 `SetProcessMitigationPolicy` and Linux `prctl` under a single per-process flags field.

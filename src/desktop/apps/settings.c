@@ -808,7 +808,7 @@ static void page_about(struct settings *st, app_canvas_t *c, int32_t x, int32_t 
     row(c, x, y, w, "Bas\xc3\xa9 sur", "Impossible OS, \xc2\xa9 Rizonesoft (Rizonetech)"); y += ST_ROW_H;
     row(c, x, y, w, "Licence", "GNU GPL version 3"); y += ST_ROW_H;
     row(c, x, y, w, "Fork FarfaOS", "farfadet46, 2026"); y += ST_ROW_H;
-    row(c, x, y, w, "Code source", "github.com/farfadet46/impossible-os"); y += ST_ROW_H + 14;
+    row(c, x, y, w, "Code source", "github.com/farfadet46/farfaos-64"); y += ST_ROW_H + 14;
     app_text_wrap(c, x, y, w,
                   "FarfaOS 64 est un logiciel libre : vous pouvez le redistribuer et le modifier selon les "
                   "termes de la licence GPL-3.0. Il est fourni sans aucune garantie. Ajouts FarfaOS : r\xc3\xa9seau TCP, "

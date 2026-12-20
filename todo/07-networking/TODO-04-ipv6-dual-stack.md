@@ -96,7 +96,7 @@ Implement ICMPv6 type 135 (Neighbor Solicitation) and type 136 (Neighbor Adverti
 **Files:** `src/kernel/net/icmp6.c` (new), `include/kernel/net/net.h` (extend)
 
 > [!NOTE]
-> This is `[Opus]` -- NDP is novel (no prior implementation in Impossible OS); NS/NA and RS/RA require careful multicast addressing, option parsing, and the interaction between address assignment and link-local state. **NS format** (RFC 4861 §4.3): ICMPv6 type=135, code=0, checksum, reserved (4 bytes), target address (16 bytes), options (Source Link-Layer Address option: type=1, len=1, MAC). Send NS to the **solicited-node multicast** address `ff02::1:ffXX:XXXX` (last 24 bits of target). **NA format** (type=136): target address, flags (R/S/O bits), options (Target Link-Layer Address type=2). **ICMPv6 checksum**: pseudo-header = src[16] + dst[16] + upper_layer_length (4 bytes BE) + zeros (3 bytes) + next_header=58 (1 byte); same RFC 1071 algorithm as UDP. **RS**: type=133, send to `ff02::2` (all routers), source = link-local. **RA** receipt: parse Prefix Information option (type=3) for SLAAC prefix, RDNSS option (type=25) for DNS; store in `netif`.
+> This is `[Opus]` -- NDP is novel (no prior implementation in FarfaOS 64); NS/NA and RS/RA require careful multicast addressing, option parsing, and the interaction between address assignment and link-local state. **NS format** (RFC 4861 §4.3): ICMPv6 type=135, code=0, checksum, reserved (4 bytes), target address (16 bytes), options (Source Link-Layer Address option: type=1, len=1, MAC). Send NS to the **solicited-node multicast** address `ff02::1:ffXX:XXXX` (last 24 bits of target). **NA format** (type=136): target address, flags (R/S/O bits), options (Target Link-Layer Address type=2). **ICMPv6 checksum**: pseudo-header = src[16] + dst[16] + upper_layer_length (4 bytes BE) + zeros (3 bytes) + next_header=58 (1 byte); same RFC 1071 algorithm as UDP. **RS**: type=133, send to `ff02::2` (all routers), source = link-local. **RA** receipt: parse Prefix Information option (type=3) for SLAAC prefix, RDNSS option (type=25) for DNS; store in `netif`.
 
 - [ ] `struct icmp6_header { uint8_t type; uint8_t code; uint16_t checksum; }` in `net.h`
 - [ ] `struct ndp_ns { struct icmp6_header hdr; uint32_t reserved; uint8_t target[16]; uint8_t options[]; }` and `struct ndp_na { ... uint32_t flags; uint8_t target[16]; ... }` (packed)
@@ -241,7 +241,7 @@ Show link-local and global IPv6 addresses in `ifconfig` output. `ndp -an` shell 
 ## OS Comparison
 
 
-| ⭐  | Feature                                         | 🪟 Win11                                                     | 🐧 Linux                                                            | 🚀 Impossible OS                                              |
+| ⭐  | Feature                                         | 🪟 Win11                                                     | 🐧 Linux                                                            | 🚀 FarfaOS 64                                              |
 | --- | ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------- |
 | 💎  | IPv6 header + ethertype 0x86DD routing          | ✅ `tcpip.sys` full IPv6; dual-stack on                      | ✅ `net/ipv6/ip6_input.c`; full dual-stack                          | ⬜ §1 -- `struct ipv6_header`, ethertype dispatch; no         |
 | 💎  | IPv6 send/receive -- TCP/UDP/ICMPv6 dispatch    | ✅ Full IPv6 in `tcpip.sys`; extension                       | ✅ Full extension header support in                                 | ⬜ §2 -- extension header skip (log+drop); full               |
@@ -254,7 +254,7 @@ Show link-local and global IPv6 addresses in `ifconfig` output. `ndp -an` shell 
 | 💎  | Dual-stack socket API                           | ✅ Winsock2 `AF_INET6`; `IPV6_V6ONLY`; IPv4-mapped `::ffff:` | ✅ `net/socket.c`; `AF_INET6`; `IPV6_V6ONLY`; IPv4-mapped addresses | ⬜ §9 -- `AF_INET6=10`; IPv4-mapped in dual-stack accept      |
 | 💎  | `ifconfig` IPv6 display, `ndp -an`, `route -6`  | ✅ `ipconfig /all` shows IPv6; `netsh                        | ✅ `ip -6 addr`, `ip neigh`,                                        | ⬜ §10 -- `ipv6_ntop()` RFC 5952; `ifconfig` extended         |
 
-> **After §1–§10:** Impossible OS supports full IPv6 dual-stack -- link-local + global addresses via SLAAC (and DHCPv6 fallback), NDP replacing ARP, AAAA DNS resolution, and `AF_INET6` sockets. The in-kernel DHCPv6 client (`⭐` over Linux's userspace daemon approach) means zero userspace daemon dependencies. Every higher-level TODO (browser, email, SSH, OS updates) transparently benefits from IPv6 dual-stack routing without changes to their HTTP/TLS layer.
+> **After §1–§10:** FarfaOS 64 supports full IPv6 dual-stack -- link-local + global addresses via SLAAC (and DHCPv6 fallback), NDP replacing ARP, AAAA DNS resolution, and `AF_INET6` sockets. The in-kernel DHCPv6 client (`⭐` over Linux's userspace daemon approach) means zero userspace daemon dependencies. Every higher-level TODO (browser, email, SSH, OS updates) transparently benefits from IPv6 dual-stack routing without changes to their HTTP/TLS layer.
 
 ## Verification
 

@@ -156,7 +156,7 @@ static int readline(char *buf, int max)
 
 static void cmd_help(void)
 {
-    printf("Impossible OS Command Prompt v" BUILD_VERSION " - Commands:\n\n");
+    printf("FarfaOS 64 Command Prompt v" BUILD_VERSION " - Commands:\n\n");
     printf("  help              Show this message\n");
     printf("  echo [args...]    Print arguments\n");
     printf("  clear             Clear the screen\n");
@@ -192,12 +192,12 @@ static void cmd_clear(void)
 
 static void cmd_uname(void)
 {
-    printf("Impossible OS x86_64\n");
+    printf("FarfaOS 64 x86_64\n");
 }
 
 static void cmd_version(void)
 {
-    printf("Impossible OS v" BUILD_VERSION " (build %d, " BUILD_BRANCH "@" BUILD_COMMIT ", " BUILD_TIMESTAMP ")\n",
+    printf("FarfaOS 64 v" BUILD_VERSION " (build %d, " BUILD_BRANCH "@" BUILD_COMMIT ", " BUILD_TIMESTAMP ")\n",
            BUILD_NUMBER);
     printf("  Architecture: x86-64 (Long Mode)\n");
     printf("  Shell:        cmd.exe\n");
@@ -495,7 +495,7 @@ int main(void)
     char *argv[ARGV_MAX];
     int argc, len, result;
 
-    printf("FarfaOS 64 [Version " BUILD_VERSION "] (base : Impossible OS)\n");
+    printf("FarfaOS 64 [Version " BUILD_VERSION "]\n");
     printf("(c) Rizonesoft, licence GPL-3.0. Fork FarfaOS : farfadet46.\n");
     printf("\n");
 

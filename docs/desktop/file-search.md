@@ -61,7 +61,7 @@ The scheduled rebuild depends on the task scheduler in [Recycle Bin, ZIP and Tas
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 runs Windows Search, an indexing service fed by the NTFS change journal, and shows results in Start and File Explorer; `dir /s /b` and `Get-ChildItem` search without an index. Linux has `locate` with `updatedb`, inotify and fanotify for change events, `find` and `fd`, and desktop indexers such as Tracker and Baloo. Impossible OS has no search yet. The plan puts the index in the kernel with no separate daemon, updates it directly from the file system instead of through a change-event round trip, and keeps Start search local only.
+Windows 11 runs Windows Search, an indexing service fed by the NTFS change journal, and shows results in Start and File Explorer; `dir /s /b` and `Get-ChildItem` search without an index. Linux has `locate` with `updatedb`, inotify and fanotify for change events, `find` and `fd`, and desktop indexers such as Tracker and Baloo. FarfaOS 64 has no search yet. The plan puts the index in the kernel with no separate daemon, updates it directly from the file system instead of through a change-event round trip, and keeps Start search local only.
 
 ## See also
 

@@ -56,7 +56,7 @@ title: "TODO-05 -- Advanced Virtual Memory"
 | 💎  |  11   | §11 Address Windowing Extensions (AWE)     | per-process page tables, §1      |  [ ]   |
 | 💎  |  12   | §12 Physical memory compaction             | §2                               |  [ ]   |
 
-> ⭐ = exclusive -- COW `fork()` is a POSIX capability Windows does not have; the THP collapser is a Linux-specific optimization Impossible OS adds on top of the huge-page foundation.
+> ⭐ = exclusive -- COW `fork()` is a POSIX capability Windows does not have; the THP collapser is a Linux-specific optimization FarfaOS 64 adds on top of the huge-page foundation.
 > 💎 = parity -- Windows and Linux both implement huge pages, madvise, Section Objects, DMA pools, compressed memory, NUMA, and AWE-style physical-page windowing (`AllocateUserPhysicalPages` / `MAP_HUGETLB` reservation).
 
 ---
@@ -302,7 +302,7 @@ Move user pages together so that free frames form long runs again. Windows and L
 ## OS Comparison
 
 
-| ⭐  | Feature                                   | 🪟 Win11                                                | 🐧 Linux                                                | 🚀 Impossible OS                                          |
+| ⭐  | Feature                                   | 🪟 Win11                                                | 🐧 Linux                                                | 🚀 FarfaOS 64                                          |
 | --- | ----------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
 | ⭐  | COW `fork()` -- instant process clone     | ❌ No `fork()`; uses `CreateProcess` with               | ✅ COW `fork()` -- standard POSIX,                      | ⬜ §1 -- beats Windows -- both `fork()`                   |
 | 💎  | 2 MiB huge pages                          | ✅ `VirtualAlloc(MEM_LARGE_PAGES)`; requires privilege  | ✅ `MAP_HUGETLB`; `hugepages=` kernel param             | ⬜ §2 -- `MAP_HUGE` flag, `pmm_alloc_huge()`              |
@@ -315,7 +315,7 @@ Move user pages together so that free frames form long runs again. Windows and L
 | 💎  | NUMA-aware physical frame allocation      | ✅ NUMA node affinity in `MmAllocateContiguousMemory`   | ✅ `alloc_pages_node()` + `numactl` / cpuset            | ⬜ §9 -- ACPI SRAT parse, `pmm_alloc_node()`              |
 | ⭐  | Transparent huge page collapser           | ❌ No THP; large pages are                              | ✅ THP daemon (`khugepaged`); `MADV_HUGEPAGE` regions   | ⬜ §10 -- `thp_kthread` collapse pass every 200           |
 
-> **After parity items:** Impossible OS matches Windows and Linux on huge pages, Section Objects, DMA pools, compressed memory, and NUMA. COW `fork()` adds a POSIX capability Windows lacks entirely. The THP collapser matches Linux `khugepaged`, giving transparent large-page performance to any anonymous mapping without application changes.
+> **After parity items:** FarfaOS 64 matches Windows and Linux on huge pages, Section Objects, DMA pools, compressed memory, and NUMA. COW `fork()` adds a POSIX capability Windows lacks entirely. The THP collapser matches Linux `khugepaged`, giving transparent large-page performance to any anonymous mapping without application changes.
 
 ## Verification
 

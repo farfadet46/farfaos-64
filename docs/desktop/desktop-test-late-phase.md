@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md sources=src/kernel/test/test_desktop.c,include/kernel/drivers/framebuffer.h,src/kernel/drivers/framebuffer.c,include/desktop/terminal.h,src/desktop/wm.c,src/kernel/ob/ob_info_file.c,scripts/test-desktop.sh,scripts/test-visual-regression.sh,.github/workflows/visual-regression.yml,.github/workflows/build.yml reviewed=2026-09-29T19:00 order=20 -->
+<!-- docs: covers=todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md sources=src/kernel/test/test_desktop.c,include/kernel/drivers/framebuffer.h,src/kernel/drivers/framebuffer.c,include/desktop/terminal.h,src/desktop/wm.c,src/kernel/ob/ob_info_file.c,scripts/test-desktop.sh,scripts/test-visual-regression.sh,.github/workflows/farfa-ci.yml reviewed=2026-09-29T19:00 order=20 -->
 # Desktop Test Late-Phase Harness
 
 ## What is it?
@@ -13,9 +13,9 @@ This roadmap extends the desktop test framework so tests can run against the liv
 
 - **Frame statistics pseudo-file (section 6).** The window manager registers `\ObjectManager\FrameStats`, a read-only file that returns the 48-byte `struct wm_frame_stats` ([`wm.c`](../../src/desktop/wm.c), on the info-file helper in [`ob_info_file.c`](../../src/kernel/ob/ob_info_file.c)). Tests read it through the object manager; reading it from user mode with `CreateFile` is not wired yet.
 - **Monitor socket (section 7).** [`test-desktop.sh`](../../scripts/test-desktop.sh) talks to the QEMU monitor over a per-run UNIX socket instead of a TCP port on Linux hosts (`DESKTOP_MONITOR_TCP=1` restores TCP), and the screenshot, input and QEMU launch scripts accept a socket path.
-- **Shared-session visual regression (section 8).** [`test-visual-regression.sh`](../../scripts/test-visual-regression.sh) boots once and captures every scenario in that session, booting fresh only for scenarios that need it or when `VR_FORCE_FRESH` is set. Only the idle desktop scenario exists, and no reference images are committed yet, so the [Visual Regression workflow](../../.github/workflows/visual-regression.yml) is advisory.
+- **Shared-session visual regression (section 8).** [`test-visual-regression.sh`](../../scripts/test-visual-regression.sh) boots once and captures every scenario in that session, booting fresh only for scenarios that need it or when `VR_FORCE_FRESH` is set. Only the idle desktop scenario exists, and no reference images are committed yet, so the Visual Regression workflow is advisory.
 
-**What exists toward the open sections.** `fb_snapshot()` copies the framebuffer without a lock and documents that it can tear, and the terminal's buffer reads carry the same caveat ([`framebuffer.h`](../../include/kernel/drivers/framebuffer.h), [`terminal.h`](../../include/desktop/terminal.h)). `fb_get_output_count()` always returns 1 and `fb_snapshot_monitor()` serves that one output ([`framebuffer.c`](../../src/kernel/drivers/framebuffer.c)). The [build workflow](../../.github/workflows/build.yml) already uploads `build/test-artifacts/` when a run fails, but nothing writes to that folder yet.
+**What exists toward the open sections.** `fb_snapshot()` copies the framebuffer without a lock and documents that it can tear, and the terminal's buffer reads carry the same caveat ([`framebuffer.h`](../../include/kernel/drivers/framebuffer.h), [`terminal.h`](../../include/desktop/terminal.h)). `fb_get_output_count()` always returns 1 and `fb_snapshot_monitor()` serves that one output ([`framebuffer.c`](../../src/kernel/drivers/framebuffer.c)). The [build workflow](../../.github/workflows/farfa-ci.yml) already uploads `build/test-artifacts/` when a run fails, but nothing writes to that folder yet.
 
 **Planned design.**
 
@@ -50,7 +50,7 @@ Run the desktop smoke test with `bash scripts/test-desktop.sh`; it prints `monit
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows has no public late-boot kernel test hook, and its frame timing is exposed only through the `DwmGetCompositionTimingInfo` API; the Desktop Window Manager quiesces before snapshots. Linux has KUnit for late init tests, libinput recordings as input traces, virtio-gpu with KMS for multiple virtual outputs, and QEMU's UNIX monitor sockets are common in CI; openQA boots a VM per test by default. Impossible OS already exposes frame statistics as a file and shares one boot across visual scenarios. Running tests against the live shell and capturing failure artifacts are still planned.
+Windows has no public late-boot kernel test hook, and its frame timing is exposed only through the `DwmGetCompositionTimingInfo` API; the Desktop Window Manager quiesces before snapshots. Linux has KUnit for late init tests, libinput recordings as input traces, virtio-gpu with KMS for multiple virtual outputs, and QEMU's UNIX monitor sockets are common in CI; openQA boots a VM per test by default. FarfaOS 64 already exposes frame statistics as a file and shares one boot across visual scenarios. Running tests against the live shell and capturing failure artifacts are still planned.
 
 ## See also
 

@@ -57,7 +57,7 @@ Two built-in jobs overlap work that already runs elsewhere: the Registry is alre
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 keeps deleted files in `$Recycle.Bin` as `$I` and `$R` file pairs, opens ZIP files in File Explorer, and has Task Scheduler with `schtasks` and XML task definitions. Linux desktops use `~/.local/share/Trash` with `.trashinfo` files, the `zip` and `unzip` tools, and cron, systemd timers and `at`. Impossible OS has none of the three yet. The plan uses readable metadata files like the freedesktop trash, and a small in-kernel function scheduler with no daemon or task XML.
+Windows 11 keeps deleted files in `$Recycle.Bin` as `$I` and `$R` file pairs, opens ZIP files in File Explorer, and has Task Scheduler with `schtasks` and XML task definitions. Linux desktops use `~/.local/share/Trash` with `.trashinfo` files, the `zip` and `unzip` tools, and cron, systemd timers and `at`. FarfaOS 64 has none of the three yet. The plan uses readable metadata files like the freedesktop trash, and a small in-kernel function scheduler with no daemon or task XML.
 
 ## See also
 

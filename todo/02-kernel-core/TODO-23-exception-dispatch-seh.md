@@ -88,7 +88,7 @@ title: "TODO-23 -- Exception Dispatch & SEH"
 | ⭐  |  19   | Compile the EXCEPT_TELEMETRY=off flavor in a gate, not by hand     | §16                        |  [/]   |
 | 💎  |  20   | Owner-stable SEH stack bounds + fault-address provenance           | §14                        |  [ ]   |
 
-> 💎 = parity -- Windows implements this feature; Impossible OS must match.
+> 💎 = parity -- Windows implements this feature; FarfaOS 64 must match.
 > ⭐ = exclusive -- not present in either Windows or Linux at the kernel level.
 
 ---
@@ -377,7 +377,7 @@ Add `NtRaiseException(EXCEPTION_RECORD *, CONTEXT *, BOOLEAN)` and `NtContinue(C
 
 ## 7. Stack Walking (`RtlCaptureStackBackTrace`, `RtlWalkFrameChain`)
 
-**Prompt:** Implement kernel-mode stack walking using the x64 unwind tables from §6. On Windows, `RtlCaptureStackBackTrace` is the primary API for capturing a stack trace -- it walks the call stack via `RtlVirtualUnwind` and records return addresses. Both user-mode (ntdll) and kernel-mode (ntoskrnl) expose this function. Linux has `stack_trace_save()`. Impossible OS needs the kernel-mode implementation here; the user-mode version is in `TODO-04-ntdll-user-runtime.md`.
+**Prompt:** Implement kernel-mode stack walking using the x64 unwind tables from §6. On Windows, `RtlCaptureStackBackTrace` is the primary API for capturing a stack trace -- it walks the call stack via `RtlVirtualUnwind` and records return addresses. Both user-mode (ntdll) and kernel-mode (ntoskrnl) expose this function. Linux has `stack_trace_save()`. FarfaOS 64 needs the kernel-mode implementation here; the user-mode version is in `TODO-04-ntdll-user-runtime.md`.
 
 - [x] `include/kernel/rtl/unwind.h` -- declare `RtlCaptureStackBackTrace`, `RtlWalkFrameChain`, `rtl_capture_stack_from_context(CONTEXT*)` (crash-path entry), `RTL_MAX_STACK_FRAMES` (0xFE)
 - [x] `src/kernel/rtl/unwind.c` -- `RtlCaptureStackBackTrace` + `rtl_capture_stack_from_context`: bounds-checked RBP walk, skip/count/hash, max 0xFE. No `.pdata`; metadata-accurate walk deferred -> XREF: `TODO-18 §5` (`.eh_frame` registry)
@@ -555,7 +555,7 @@ The top-level filter itself is **ring-3 state** and is owned by ntdll (D12 T04 �
 Add a WER (Windows Error Reporting) stub: `WerpReportFault()` calls into a future `werfault.exe` process via a named pipe (leave as a no-op stub for now, log to serial).
 
 > [!WARNING]
-> **There is no `PEB.UnhandledExceptionFilter` field -- do not add one.** On Windows `SetUnhandledExceptionFilter` stores an `EncodePointer`-obfuscated pointer in the kernel32 global `BasepCurrentTopLevelFilter`, NOT in the PEB. Inventing a PEB field would also collide with `TODO-11 §17`, which rebuilds the post-0x28 PEB region to authoritative x64 `_PEB` offsets so a real ntdll can read it unpatched. The Impossible OS analogue is a user-runtime process-global in ntdll -> XREF: `12-user-platform-sdk/TODO-04 §5`.
+> **There is no `PEB.UnhandledExceptionFilter` field -- do not add one.** On Windows `SetUnhandledExceptionFilter` stores an `EncodePointer`-obfuscated pointer in the kernel32 global `BasepCurrentTopLevelFilter`, NOT in the PEB. Inventing a PEB field would also collide with `TODO-11 §17`, which rebuilds the post-0x28 PEB region to authoritative x64 `_PEB` offsets so a real ntdll can read it unpatched. The FarfaOS 64 analogue is a user-runtime process-global in ntdll -> XREF: `12-user-platform-sdk/TODO-04 §5`.
 
 - [/] Kernel terminal on `NtRaiseException(first_chance=FALSE)` second-chance -> terminate with the exception NTSTATUS as exit status -- DEFERRED: needs the §5 terminate primitive (see Deferred stamp)
 - [/] Terminate cleanly when ring 3 CANNOT be reached at all (no ntdll / §5 delivery failed) -- DEFERRED: same §5 terminate primitive; `task_exit` uses the global `current_task` cursor, unsafe from a trap frame (see Deferred stamp)
@@ -702,7 +702,7 @@ This section is gated on the Linux compat layer existing -- stub it out with a c
 
 ## 16. Exception Dispatch Telemetry
 
-**Prompt:** Neither Windows nor Linux logs exception dispatch decisions for post-mortem analysis. Impossible OS can record the full exception dispatch trace -- which handler was tried, what it returned, how many frames were unwound -- into the JSON structured log system (TODO-04). This enables a developer to see exactly why an exception was or wasn't caught, without attaching a debugger.
+**Prompt:** Neither Windows nor Linux logs exception dispatch decisions for post-mortem analysis. FarfaOS 64 can record the full exception dispatch trace -- which handler was tried, what it returned, how many frames were unwound -- into the JSON structured log system (TODO-04). This enables a developer to see exactly why an exception was or wasn't caught, without attaching a debugger.
 
 > [!TIP]
 > **Competitive edge:** Windows WER only captures the final crash state. Linux core dumps only capture memory. Neither records the dispatch decision chain: "VEH handler at 0x1234 returned CONTINUE_SEARCH, SEH filter at 0x5678 returned EXCEPTION_EXECUTE_HANDLER, unwound 3 frames." This telemetry turns exception handling from a black box into a fully observable pipeline.
@@ -842,7 +842,7 @@ TWO findings from the `00-infrastructure/TODO-03` section 11 review that belong 
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11               | 🐧 Linux            | 🚀 Impossible OS                                             |
+| ⭐  | Feature                       | 🪟 Win11               | 🐧 Linux            | 🚀 FarfaOS 64                                             |
 | --- | ----------------------------- | ---------------------- | ------------------- | ------------------------------------------------------------ |
 | 💎  | EXCEPTION_RECORD/CONTEXT      | ✅ ntdll               | ❌                  | ✅ §1 `except.h`                                             |
 | 💎  | #PF user/kernel triage        | ✅                     | ✅                  | ✅ §2 triage+dispatch                                        |
@@ -871,7 +871,7 @@ TWO findings from the `00-infrastructure/TODO-03` section 11 review that belong 
 | ⭐  | Dispatch telemetry            | ❌                     | ❌                  | 🟡 §16 kernel-boundary JSON; ring-3 chain → T04 §5           |
 | ⭐  | Exception budget / storm ctrl | ❌                     | ❌                  | ✅ §16 per-proc 100/1s + 256/1s aggregate gate               |
 
-> **After parity items:** Impossible OS matches Windows on the full SEH/VEH/VCH pipeline and matches Linux on POSIX signal delivery. Exclusive differentiators: **dispatch telemetry** recording the full VEH → SEH → VCH handler chain into the JSON structured log (neither WER nor core dumps capture the decision sequence); and **exception storm control** rate-limiting per-process exceptions to prevent DoS from runaway JITs or intentional exception flooding. (Safe probing itself is parity: §13 ships a standard RIP-keyed usercopy fixup, matching Windows kernel SEH and Linux `__ex_table`.)
+> **After parity items:** FarfaOS 64 matches Windows on the full SEH/VEH/VCH pipeline and matches Linux on POSIX signal delivery. Exclusive differentiators: **dispatch telemetry** recording the full VEH → SEH → VCH handler chain into the JSON structured log (neither WER nor core dumps capture the decision sequence); and **exception storm control** rate-limiting per-process exceptions to prevent DoS from runaway JITs or intentional exception flooding. (Safe probing itself is parity: §13 ships a standard RIP-keyed usercopy fixup, matching Windows kernel SEH and Linux `__ex_table`.)
 
 ---
 

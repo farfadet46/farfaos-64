@@ -1,4 +1,4 @@
-# Impossible OS TODO Index
+# FarfaOS 64 TODO Index
 
 This tree is the live planning scaffold for active work.
 

@@ -16,7 +16,7 @@
 #include "kernel/timer.h"
 #include "libc/string.h"
 
-#define HTTP_UA "FarfaOS/64 (Impossible OS)"
+#define HTTP_UA "FarfaOS/64"
 
 static char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
 

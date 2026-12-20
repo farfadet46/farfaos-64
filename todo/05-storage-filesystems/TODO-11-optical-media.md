@@ -46,7 +46,7 @@ title: "TODO-11 -- Optical Media: ISO 9660, Joliet & UDF"
 | 💎  |   7   | §7 Disc label + metadata -- `GetVolumeInformationW`, `GetDriveTypeW`, serial CRC | §6 (format selected; label source depends on winner)             |  [ ]   |
 | 💎  |   8   | §8 Audio CD raw reads -- TOC audio track detection, READ CD 2352-byte sectors    | §1 (TOC parse identifies audio tracks), §2 (disc already probed) |  [ ]   |
 
-> §1–§5 and §7–§8 are `💎` parity -- every modern OS supports optical media. §6 is `⭐` exclusive: the unified in-kernel probe chain (UDF > Joliet > ISO) with automatic best-format selection is a level of optical drive intelligence that Linux leaves to userspace (`udisks2`) and Windows exposes only through the shell (not the kernel API). Impossible OS makes the right choice at mount time without any userspace daemon.
+> §1–§5 and §7–§8 are `💎` parity -- every modern OS supports optical media. §6 is `⭐` exclusive: the unified in-kernel probe chain (UDF > Joliet > ISO) with automatic best-format selection is a level of optical drive intelligence that Linux leaves to userspace (`udisks2`) and Windows exposes only through the shell (not the kernel API). FarfaOS 64 makes the right choice at mount time without any userspace daemon.
 
 ---
 
@@ -197,7 +197,7 @@ Detect audio tracks from the TOC. Issue READ CD (CDB `0xBE`) for raw 2 352-byte 
 ## OS Comparison
 
 
-| ⭐  | Feature                                             | 🪟 Win11                                                 | 🐧 Linux                                                   | 🚀 Impossible OS                                                 |
+| ⭐  | Feature                                             | 🪟 Win11                                                 | 🐧 Linux                                                   | 🚀 FarfaOS 64                                                 |
 | --- | --------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
 | 💎  | READ TOC + DISC INFO + TRACK INFO SCSI MMC commands | ✅ `cdrom.sys`; full MMC support; `IOCTL_CDROM_READ_TOC` | ✅ `cdrom.ko`; `cdrom_read_toc()`, `cdrom_get_disc_info()` | ⚠️ §1 -- In progress -- ; `atapi_dma_command`                    |
 | 💎  | ISO 9660 base                                       | ✅ `cdfs.sys`; full ISO 9660 R/O                         | ✅ `isofs.ko`; full ISO 9660 R/O                           | ⬜ §2 -- PVD scan, directory record walk,                        |
@@ -208,7 +208,7 @@ Detect audio tracks from the TOC. Issue READ CD (CDB `0xBE`) for raw 2 352-byte 
 | 💎  | `GetVolumeInformationW`                             | ✅ Full Win32 optical volume API                         | ✅ Via `libblkid` / `udisks2` (userspace);                 | ⬜ §7 -- in-kernel; label from PVD/LVD/SVD; CRC32                |
 | 💎  | Audio CD raw READ CD                                | ✅ `cdaudio.sys` + `IOCTL_CDROM_READ_TOC`; Windows Media | ✅ `cdrom.ko`; `cdparanoia`/`cdda2wav` use raw READ        | ⬜ §8 -- `atapi_read_cd_audio()`, audio track detection from     |
 
-> **After §1–§8:** Impossible OS handles every common optical disc format -- including Rock Ridge (which Windows 11 does not support), UDF for DVD/Blu-ray, and audio CDs -- all resolved in-kernel without a userspace daemon. The in-kernel auto-probe chain with graceful audio-disc detection is a level of optical intelligence that neither Windows nor Linux achieves in the kernel alone.
+> **After §1–§8:** FarfaOS 64 handles every common optical disc format -- including Rock Ridge (which Windows 11 does not support), UDF for DVD/Blu-ray, and audio CDs -- all resolved in-kernel without a userspace daemon. The in-kernel auto-probe chain with graceful audio-disc detection is a level of optical intelligence that neither Windows nor Linux achieves in the kernel alone.
 
 ## Verification
 

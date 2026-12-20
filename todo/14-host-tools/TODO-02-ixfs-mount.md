@@ -8,10 +8,10 @@ title: "TODO-02 -- IXFS Mount (Linux)"
 
 # TODO-02 -- IXFS Mount (Linux)
 
-> **Goal:** Mount IXFS partitions from Linux so developers can browse Impossible OS filesystems from the host -- read logs, inspect files, copy assets, without booting the OS. Also provides a mount script for USB boot drives.
+> **Goal:** Mount IXFS partitions from Linux so developers can browse FarfaOS 64 filesystems from the host -- read logs, inspect files, copy assets, without booting the OS. Also provides a mount script for USB boot drives.
 
 > [!IMPORTANT]
-> This is an **host tool**, not part of the Impossible OS kernel. Uses libfuse3 on Linux to mount IXFS partitions as regular directories. Shared IXFS parsing code (`ixfs-core.c`) with platform-independent disk I/O.
+> This is an **host tool**, not part of the FarfaOS 64 kernel. Uses libfuse3 on Linux to mount IXFS partitions as regular directories. Shared IXFS parsing code (`ixfs-core.c`) with platform-independent disk I/O.
 
 ## Inputs
 
@@ -184,7 +184,7 @@ Found while writing the host-tools docs pages (`00-infrastructure/TODO-10` §26)
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11            | 🐧 Linux          | 🚀 Impossible OS         |
+| ⭐  | Feature               | 🪟 Win11            | 🐧 Linux          | 🚀 FarfaOS 64         |
 | --- | --------------------- | ------------------- | ----------------- | ------------------------ |
 | 💎  | Cross-OS FS mount     | ✅ ext2fsd          | ✅ ntfs-3g        | ✅ §3 IXFS FUSE mount    |
 | ⭐  | USB auto-mount        | ❌ No custom FS     | ❌ No custom FS   | ✅ §5 detect + mount USB |

@@ -8,7 +8,7 @@ title: "TODO-08 -- Notepad"
 
 # TODO-08 -- Notepad
 
-> **Goal:** Ship `notepad.exe` -- Impossible OS's primary text editor, covering the gap buffer
+> **Goal:** Ship `notepad.exe` -- FarfaOS 64's primary text editor, covering the gap buffer
 > text engine, full keyboard/mouse editing, file operations, Find & Replace, undo/redo, and
 > file associations for `.txt`, `.log`, `.ini`, and `.conf` files.
 
@@ -124,11 +124,11 @@ Built in Notepad, where the items of this section are kept in `docs/os-roadmap`.
 What is this OS's own work stays here:
 
 - [ ] Register file associations at first launch (or after OS install):
-  - [ ] `file_assoc_set(".txt",  "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".log",  "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".ini",  "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".conf", "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".md",   "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")` (also targets syntax-highlight stretch in TODO-10 §7)
+  - [ ] `file_assoc_set(".txt",  "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".log",  "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".ini",  "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".conf", "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".md",   "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")` (also targets syntax-highlight stretch in TODO-10 §7)
 - [ ] **Context menu integration**: right-click on any file in File Manager → `Open with Notepad` entry (registered via `file_assoc_register_verb("Open with Notepad", "notepad.exe %1")`)
 - [ ] Shown to work here on the imported copy, as §13 brings it
 - [ ] Commit: `"imports: notepad brings File Associations + App Registration"`
@@ -259,7 +259,7 @@ Notepad is developed in its own repository and proved on Windows. This section b
 ## OS Comparison
 
 
-| ⭐  | Feature                                              | 🪟 Win11                               | 🐧 Linux                        | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                                              | 🪟 Win11                               | 🐧 Linux                        | 🚀 FarfaOS 64                                                      |
 | --- | ---------------------------------------------------- | -------------------------------------- | ------------------------------- | --------------------------------------------------------------------- |
 | 💎  | Gap buffer O(1) insert/delete                        | ✅ Notepad (rope-based in modern; gap  | ✅ gedit / Kate (GtkTextBuffer) | ⬜ §1 -- `pmm_alloc_contiguous`, grow-by-doubling                     |
 | 💎  | TTF text rendering + blinking I-beam                 | ✅ Notepad (DirectWrite)               | ✅ gedit (Pango/Cairo)          | ⬜ §2 -- `ttf_draw_string()` per visible line                         |
@@ -270,7 +270,7 @@ Notepad is developed in its own repository and proved on Windows. This section b
 | 💎  | Find + Replace                                       | ✅ Notepad (with regex in Win11)       | ✅ gedit                        | ⬜ §4 -- + `§11`                                                      |
 | ⭐  | `.txt`, `.log`, `.ini`, `.conf`, `.md` all → Notepad | ✅ Notepad (`.txt`); `.ini` → Notepad; | ⚠️ `xdg-open` varies by distro  | ⬜ §5 -- 5× `file_assoc_set` calls, "Open with                        |
 
-Impossible OS Notepad handles every plain-text file type the OS produces out-of-the-box -- including `.ini` config files and `.log` system logs -- with one consistent editor, no third-party plugin or format association needed.
+FarfaOS 64 Notepad handles every plain-text file type the OS produces out-of-the-box -- including `.ini` config files and `.log` system logs -- with one consistent editor, no third-party plugin or format association needed.
 
 ---
 

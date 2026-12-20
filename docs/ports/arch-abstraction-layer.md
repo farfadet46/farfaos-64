@@ -60,7 +60,7 @@ The roadmap's move list names 13 files, while the tree has nine assembly sources
 
 ## How does it compare with Windows 11 and Linux?
 
-Both keep architecture code apart: Windows through its HAL and per-architecture directories, Linux through `arch/<name>/` selected by the `ARCH=` make variable. Impossible OS has neither yet (sections 1 to 3). The one planned addition neither system has is section 5's rule that the move must keep every `_Static_assert` on struct offsets intact, so the kernel's layout checks survive the split.
+Both keep architecture code apart: Windows through its HAL and per-architecture directories, Linux through `arch/<name>/` selected by the `ARCH=` make variable. FarfaOS 64 has neither yet (sections 1 to 3). The one planned addition neither system has is section 5's rule that the move must keep every `_Static_assert` on struct offsets intact, so the kernel's layout checks survive the split.
 
 ## See also
 

@@ -8,7 +8,7 @@ title: "TODO-11 -- Remote Syslog Forwarding (RFC 5424)"
 
 # TODO-11 -- Remote Syslog Forwarding (RFC 5424)
 
-> **Goal:** Forward kernel log entries to a remote syslog server over UDP port 514 for enterprise monitoring and headless debug use. Enables centralized log collection from Impossible OS machines without serial access.
+> **Goal:** Forward kernel log entries to a remote syslog server over UDP port 514 for enterprise monitoring and headless debug use. Enables centralized log collection from FarfaOS 64 machines without serial access.
 
 > [!IMPORTANT]
 > **Current state:** `src/kernel/net/udp.c` exists with basic UDP send capability. `klog_disk_flush()` writes to local disk. No syslog packet formatting or remote forwarding. Registry key `HKLM\SYSTEM\Logs\SyslogServer` does not exist yet.
@@ -51,7 +51,7 @@ title: "TODO-11 -- Remote Syslog Forwarding (RFC 5424)"
 - [ ] Facility: `LOG_KERN (0)` -- PRI = facility × 8 + severity
 - [ ] Format each packet: `<PRI>1 TIMESTAMP HOSTNAME APPNAME - - - MSG`
   - TIMESTAMP: ISO 8601 UTC of the EVENT, not of the send: reuse the reconstruction in `format_entry()` (`src/kernel/klog_disk.c:249-268`), which subtracts the entry's age (`klog_entry_t.timestamp`, 10 ms units since boot) from `KeQuerySystemTime()`; a delayed-drain test must show queued entries keep their original times and spacing
-  - HOSTNAME: `ImpossibleOS` (or from Registry if configured)
+  - HOSTNAME: `FarfaOS 64` (or from Registry if configured)
   - APPNAME: subsystem tag from klog entry
 - [ ] Implement `syslog_send(const klog_entry_t *entry)` -- formats + sends via `udp_send()`
 - [ ] Commit: `"net: RFC 5424 syslog packet formatter + UDP sender"`
@@ -75,7 +75,7 @@ title: "TODO-11 -- Remote Syslog Forwarding (RFC 5424)"
 
 ## OS Comparison
 
-| ⭐  | Feature         | 🪟 Win11        | 🐧 Linux            | 🚀 Impossible OS                |
+| ⭐  | Feature         | 🪟 Win11        | 🐧 Linux            | 🚀 FarfaOS 64                |
 | --- | --------------- | --------------- | ------------------- | ------------------------------- |
 | 💎  | Remote syslog   | ✅ WEF          | ✅ rsyslog/journald | ⬜ §1–§2                        |
 | 💎  | RFC 5424 format | ⚠️ Custom ETW   | ✅ rsyslog          | ⬜ §1                           |

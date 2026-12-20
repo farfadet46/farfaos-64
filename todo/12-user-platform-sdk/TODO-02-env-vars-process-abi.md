@@ -220,7 +220,7 @@ int         env_expand_path(struct task *t, const char *templ,
   - All other non-empty lines → `shell_execute_command(line)` (same as interactive input)
 - [ ] **Default `.profile`** content shipped in ISO (written by installer to new user home):
   ```
-  # Impossible OS default user profile
+  # FarfaOS 64 default user profile
   SET EDITOR=notepad.exe
   SET PAGER=more.exe
   ```
@@ -249,7 +249,7 @@ int         env_expand_path(struct task *t, const char *templ,
 ## OS Comparison
 
 
-| ⭐  | Feature                                                      | 🪟 Win11                                                       | 🐧 Linux                                   | 🚀 Impossible OS                                 |
+| ⭐  | Feature                                                      | 🪟 Win11                                                       | 🐧 Linux                                   | 🚀 FarfaOS 64                                 |
 | --- | ------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
 | 💎  | Per-process `KEY=VALUE` environ array                        | ✅ `PEB->ProcessParameters->Environment` UTF-16 block          | ✅ `execve` `envp[]`; `environ` global     | ⬜ §1 -- `D02T22 `; `struct task` environ        |
 | 💎  | System default variables                                     | ✅ Registry `HKLM\SYSTEM\...\Environment` + `HKCU\Environment` | ✅ `/etc/environment` + PAM + `~/.profile` | ⬜ §2 -- `D02T22 `; same dual-hive Registry      |
@@ -262,7 +262,7 @@ int         env_expand_path(struct task *t, const char *templ,
 | 💎  | `.profile` sourced on shell startup                          | ✅ `HKCU\...\Run` / PowerShell profile                         | ✅ `~/.profile` / `~/.bashrc`              | ⬜ §8 -- `D02T22 ` + §8; default                 |
 | 💎  | `set`/`echo`/`env`/`where` shell built-ins                   | ✅ CMD `set`/`echo`/`where`                                    | ✅ `export`/`echo`/`env`/`which`           | ⬜ §8 -- `echo.` blank-line idiom + `set         |
 
-Impossible OS merges the Windows `%1`–`%9` file-association template model with `env_expand` into a single `env_expand_path` pass -- so a command template like `"player.exe %1 /fullscreen"` both substitutes the filepath **and** resolves any `%VAR%` references in the path, in one function call, without the shell or file manager needing separate expansion steps.
+FarfaOS 64 merges the Windows `%1`–`%9` file-association template model with `env_expand` into a single `env_expand_path` pass -- so a command template like `"player.exe %1 /fullscreen"` both substitutes the filepath **and** resolves any `%VAR%` references in the path, in one function call, without the shell or file manager needing separate expansion steps.
 
 ---
 

@@ -56,7 +56,7 @@ Everything:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 manages Thunderbolt through its USB4 and Thunderbolt drivers and relies on Kernel DMA Protection, which uses the IOMMU to block external devices until they are trusted. Linux's `thunderbolt` driver exposes security levels in sysfs, with the `bolt` daemon handling authorisation. Impossible OS plans the same IOMMU-first rule plus a single external DMA risk report, and has no dock or Thunderbolt support today.
+Windows 11 manages Thunderbolt through its USB4 and Thunderbolt drivers and relies on Kernel DMA Protection, which uses the IOMMU to block external devices until they are trusted. Linux's `thunderbolt` driver exposes security levels in sysfs, with the `bolt` daemon handling authorisation. FarfaOS 64 plans the same IOMMU-first rule plus a single external DMA risk report, and has no dock or Thunderbolt support today.
 
 ## See also
 

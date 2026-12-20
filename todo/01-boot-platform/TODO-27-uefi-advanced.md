@@ -89,12 +89,12 @@ Detect other OS partitions from GPT and contribute chainload entries to the TODO
 
 ## 2. Firmware Update Advisor (read-only LVFS-style)
 
-Surface what firmware updates exist for the host and tell the operator how to apply them via the **vendor's** update path. Impossible OS does NOT call `UpdateCapsule()`, does NOT write the `OsIndications` capsule bit, does NOT stage capsule images on the ESP, and does NOT trigger reboot-and-flash. Firmware writes are the single failure mode that turns a laptop into a paperweight; the OS-side risk surface for an actual capsule path is wider than its hobby-OS value, so this section is deliberately scoped as advisory only.
+Surface what firmware updates exist for the host and tell the operator how to apply them via the **vendor's** update path. FarfaOS 64 does NOT call `UpdateCapsule()`, does NOT write the `OsIndications` capsule bit, does NOT stage capsule images on the ESP, and does NOT trigger reboot-and-flash. Firmware writes are the single failure mode that turns a laptop into a paperweight; the OS-side risk surface for an actual capsule path is wider than its hobby-OS value, so this section is deliberately scoped as advisory only.
 
 **Files:** `src/kernel/firmware_advisor.c` (new), `include/kernel/firmware_advisor.h` (new), `user/sysinfo/sysinfo.c` (extend; the CLI shipped there, not in a separate `firmware_cmd.c`)
 
 > [!NOTE]
-> **Option B scope decision (2026-05-02):** the original §2 plan covered actual capsule delivery (UpdateCapsule + OsIndications + ESP staging + submission journal + torn-write recovery). That work is **out of scope and intentionally unowned**. Operators update firmware via the vendor's tool (BIOS Setup, Lenovo Vantage, Dell Command Update, fwupd from a Linux live USB, etc.); Impossible OS only tells them *what* to update and *why*. Removed deliverables: `capsule_update_request`, `capsule_check_result`, `OsIndications` write, ESP `\EFI\UpdateCapsule\` staging, capsule submission journal, torn-write recovery. **Stance change condition:** revisit only if (a) Impossible OS becomes the user's primary daily-driver OS AND (b) a vendor-signing path with brick-test coverage on real hardware is in place.
+> **Option B scope decision (2026-05-02):** the original §2 plan covered actual capsule delivery (UpdateCapsule + OsIndications + ESP staging + submission journal + torn-write recovery). That work is **out of scope and intentionally unowned**. Operators update firmware via the vendor's tool (BIOS Setup, Lenovo Vantage, Dell Command Update, fwupd from a Linux live USB, etc.); FarfaOS 64 only tells them *what* to update and *why*. Removed deliverables: `capsule_update_request`, `capsule_check_result`, `OsIndications` write, ESP `\EFI\UpdateCapsule\` staging, capsule submission journal, torn-write recovery. **Stance change condition:** revisit only if (a) FarfaOS 64 becomes the user's primary daily-driver OS AND (b) a vendor-signing path with brick-test coverage on real hardware is in place.
 
 - [x] **ESRT consumer** (no re-parse): `firmware_advisor_init` consumes the `uefi_config.h` ESRT API (count, entry, decode_status, decode_type, rollback_floor_ok). Read-only.
 - [x] **Offline LVFS cache reader** (`X:\Diag\lvfs-metadata.json`, schema_version=1) via `kernel/json.h`. Live HTTPS fetch + GPG/PKCS7 verify + gzip + XML parse owned by §8 (needs TCP/TLS/crypto/XML).
@@ -267,7 +267,7 @@ Detect when the installed UEFI dbx is missing revocations shipped with OS update
 **Files:** `src/kernel/uefi_runtime.c` (extend DB inventory), `src/kernel/secureboot_dbx.c` (new, freshness consumer), `resources/secureboot/dbx-latest.bin` (new)
 
 > [!TIP]
-> **Competitive edge:** Neither Win11 nor Linux proactively validates dbx freshness from within the OS. Impossible OS logs a boot warning when dbx is stale.
+> **Competitive edge:** Neither Win11 nor Linux proactively validates dbx freshness from within the OS. FarfaOS 64 logs a boot warning when dbx is stale.
 
 > [!NOTE]
 > Do NOT add a second dbx parser. `src/kernel/uefi_runtime.c` already owns it: `secureboot_keys_init()` -> `read_security_db()` -> `count_sig_entries()` parse db/dbx/dbt and `secureboot_get_db_info()` exposes counts (mirrored to `HKLM\SYSTEM\SecureBoot\DbxEntries`/`DbxSha256`). But `read_security_db()` truncates dbx to an 8192-byte stack buffer and returns only counts, so freshness must EXTEND that owner, not fork it. Freshness uses subset/membership or a dbx2-style version compare -- NOT entry counts (dbx is APPEND_WRITE so installed is a superset; fwupd `org.uefi.dbx2` uses version, not count).
@@ -340,7 +340,7 @@ The post-ship adversarial review of [TODO-07 §24](TODO-07-boot-entry-store-menu
 
 ## OS Comparison
 
-| ⭐  | Feature                   | 🪟 Win11                   | 🐧 Linux                    | 🚀 Impossible OS                       |
+| ⭐  | Feature                   | 🪟 Win11                   | 🐧 Linux                    | 🚀 FarfaOS 64                       |
 | --- | ------------------------- | -------------------------- | --------------------------- | -------------------------------------- |
 | ⭐  | In-bootloader OS menu     | ❌ Separate BCD/bootmgr    | ❌ GRUB is separate         | ✅ §1 detect + chainload menu          |
 | ⭐  | Firmware update advisor   | ⚠️ silent WU push only     | ⚠️ fwupd writes flash       | ✅ §2 read-only LVFS; no UpdateCapsule |

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Most modern laptop touchpads are not PS/2 or USB devices: they sit on an I2C bus and speak HID over I2C, described to the operating system by ACPI. Supporting them needs an I2C host controller driver, ACPI enumeration of the devices on the bus, the HID-over-I2C transport, a HID report parser and a multi-touch and gesture layer. Impossible OS has none of this yet, and all ten sections of this roadmap are open. On such a laptop the touchpad does not work; a USB mouse does.
+Most modern laptop touchpads are not PS/2 or USB devices: they sit on an I2C bus and speak HID over I2C, described to the operating system by ACPI. Supporting them needs an I2C host controller driver, ACPI enumeration of the devices on the bus, the HID-over-I2C transport, a HID report parser and a multi-touch and gesture layer. FarfaOS 64 has none of this yet, and all ten sections of this roadmap are open. On such a laptop the touchpad does not work; a USB mouse does.
 
 ## How does it work?
 
@@ -57,7 +57,7 @@ All ten sections are open:
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 enumerates I2C devices through ACPI, drives them with `hidi2c.sys` and `HIDCLASS.sys`, supports Precision Touchpads inbox and recognises gestures in user space. Linux uses `i2c-i801` or `i2c-piix4`, `i2c-acpi`, `i2c-hid` and `hid-core`, with `libinput` handling multi-touch and gestures in user space. Impossible OS has neither the bus nor the transport. The roadmap's planned difference is a kernel-resident gesture engine that posts gesture events directly to the compositor.
+Windows 11 enumerates I2C devices through ACPI, drives them with `hidi2c.sys` and `HIDCLASS.sys`, supports Precision Touchpads inbox and recognises gestures in user space. Linux uses `i2c-i801` or `i2c-piix4`, `i2c-acpi`, `i2c-hid` and `hid-core`, with `libinput` handling multi-touch and gestures in user space. FarfaOS 64 has neither the bus nor the transport. The roadmap's planned difference is a kernel-resident gesture engine that posts gesture events directly to the compositor.
 
 ## See also
 

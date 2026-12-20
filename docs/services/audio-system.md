@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The audio system is the software half of sound on Impossible OS: one kernel audio API, a mixer that plays several sounds at once, decoders for WAV, MP3, Ogg Vorbis and FLAC, and the programs on top (a media player, the volume overlay and the Sound applet, `mmsys.cpl`). None of its ten sections has shipped, and there is no audio hardware driver yet either, so today the OS makes no sound at all.
+The audio system is the software half of sound on FarfaOS 64: one kernel audio API, a mixer that plays several sounds at once, decoders for WAV, MP3, Ogg Vorbis and FLAC, and the programs on top (a media player, the volume overlay and the Sound applet, `mmsys.cpl`). None of its ten sections has shipped, and there is no audio hardware driver yet either, so today the OS makes no sound at all.
 
 ## How does it work?
 
@@ -54,7 +54,7 @@ Two design questions are open in the roadmaps and need settling before code: the
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 layers WASAPI over WaveRT drivers with a shared-mode mixer, and decodes WAV, MP3 and FLAC through Media Foundation, but has no built-in Ogg Vorbis decoder. Linux uses ALSA drivers with PipeWire or PulseAudio mixing in a user-space daemon and decodes everything through libraries such as FFmpeg. The Impossible OS plan is an in-kernel stack with no daemon: one driver vtable, one fixed-point mixer and one `audio_load()` call for all four formats. None of it exists yet.
+Windows 11 layers WASAPI over WaveRT drivers with a shared-mode mixer, and decodes WAV, MP3 and FLAC through Media Foundation, but has no built-in Ogg Vorbis decoder. Linux uses ALSA drivers with PipeWire or PulseAudio mixing in a user-space daemon and decodes everything through libraries such as FFmpeg. The FarfaOS 64 plan is an in-kernel stack with no daemon: one driver vtable, one fixed-point mixer and one `audio_load()` call for all four formats. None of it exists yet.
 
 ## See also
 

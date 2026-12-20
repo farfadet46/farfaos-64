@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Network drivers connect the TCP/IP stack to a wired network card. Impossible OS ships one: a built-in driver for the Realtek RTL8139, the card QEMU emulates by default. This roadmap adds Intel e1000, VirtIO-net, Realtek RTL8169/8111, Intel igc (I225/I226) and Realtek RTL8125 as loadable modules, a driver test suite, a per-driver licence record and early Wi-Fi stubs. None of its ten sections is complete.
+Network drivers connect the TCP/IP stack to a wired network card. FarfaOS 64 ships one: a built-in driver for the Realtek RTL8139, the card QEMU emulates by default. This roadmap adds Intel e1000, VirtIO-net, Realtek RTL8169/8111, Intel igc (I225/I226) and Realtek RTL8125 as loadable modules, a driver test suite, a per-driver licence record and early Wi-Fi stubs. None of its ten sections is complete.
 
 ## How does it work?
 
@@ -56,7 +56,7 @@ The IRQ and addresses depend on the machine and the DHCP server. No unit suite c
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 drives network cards through NDIS miniport drivers, some inbox and others from the vendor (the VirtIO `netkvm` driver comes from the separate virtio-win package), and Linux ships `e1000`, `virtio_net`, `r8169` and `igc` under `drivers/net/`. Both put every card behind a common driver interface (NDIS, `struct net_device`), so any number of cards can coexist. Impossible OS has one built-in card driver and no such interface yet.
+Windows 11 drives network cards through NDIS miniport drivers, some inbox and others from the vendor (the VirtIO `netkvm` driver comes from the separate virtio-win package), and Linux ships `e1000`, `virtio_net`, `r8169` and `igc` under `drivers/net/`. Both put every card behind a common driver interface (NDIS, `struct net_device`), so any number of cards can coexist. FarfaOS 64 has one built-in card driver and no such interface yet.
 
 ## See also
 

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-ACPI is how firmware describes the machine and how the operating system powers it down, sleeps, reads batteries and temperatures and scales CPU speed. Impossible OS reads the ACPI tables it needs, handles the power button and powers off after a best-effort storage flush, and ships the ACPICA interpreter in release builds. It does not run AML yet, so everything that needs firmware methods (sleep, hibernate, battery, thermal zones, CPU frequency) is still to come. Only this roadmap's power profiles section has progress, and it is superseded by the kernel power roadmap.
+ACPI is how firmware describes the machine and how the operating system powers it down, sleeps, reads batteries and temperatures and scales CPU speed. FarfaOS 64 reads the ACPI tables it needs, handles the power button and powers off after a best-effort storage flush, and ships the ACPICA interpreter in release builds. It does not run AML yet, so everything that needs firmware methods (sleep, hibernate, battery, thermal zones, CPU frequency) is still to come. Only this roadmap's power profiles section has progress, and it is superseded by the kernel power roadmap.
 
 ## How does it work?
 
@@ -62,7 +62,7 @@ bash scripts/test.sh SUITE=x86
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 runs AML in `ACPI.sys` and manages sleep, hibernate, batteries and processor power states through the kernel power manager, `battc.sys` and power plans. Linux runs ACPICA in `drivers/acpi` with suspend, hibernate, `cpufreq` and `cpuidle`, and exposes batteries through `upower`. Impossible OS reads tables, powers off and handles the power button, but cannot sleep, read a battery or change CPU speed. The roadmap's own addition is per-core temperature bars in Task Manager.
+Windows 11 runs AML in `ACPI.sys` and manages sleep, hibernate, batteries and processor power states through the kernel power manager, `battc.sys` and power plans. Linux runs ACPICA in `drivers/acpi` with suspend, hibernate, `cpufreq` and `cpuidle`, and exposes batteries through `upower`. FarfaOS 64 reads tables, powers off and handles the power button, but cannot sleep, read a battery or change CPU speed. The roadmap's own addition is per-core temperature bars in Task Manager.
 
 ## See also
 

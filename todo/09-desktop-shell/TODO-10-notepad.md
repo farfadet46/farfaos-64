@@ -113,7 +113,7 @@ title: "TODO-10 -- Notepad Text Editor"
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                                 | 🐧 Linux                                    | 🚀 Impossible OS                                                     |
+| ⭐  | Feature                                            | 🪟 Win11                                                 | 🐧 Linux                                    | 🚀 FarfaOS 64                                                     |
 | --- | -------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
 | ⭐  | Gap buffer                                         | ✅ Notepad: undisclosed internal (likely piece           | ✅ gedit: piece table; Kate: custom         | ⬜ §1 -- `⭐` explicit gap buffer design                             |
 | 💎  | Text rendering                                     | ✅ Notepad: hardware-accelerated Direct2D rendering; GDI | ✅ gedit/Kate: Pango + Cairo; GLib;         | ⬜ §2 -- `ttf_draw_string()` per line; software rasterizer           |
@@ -124,7 +124,7 @@ title: "TODO-10 -- Notepad Text Editor"
 | 💎  | Syntax highlight -- C/ASM/Markdown tokenizer-based | ✅ Notepad: no syntax highlighting (it's                 | ✅ gedit: GtkSourceView with full syntax;   | ⬜ §7 -- `⭐` more than Windows Notepad                              |
 | 💎  | Font zoom -- Ctrl++/−/0, Registry persist          | ✅ Notepad: Ctrl++ zoom (since Win10                     | ✅ gedit: View → Zoom; font                 | ⬜ §7 -- `ttf_get(FONT_MONO, new_px)` hot-reload; `cell_h` recalc    |
 
-> **After §1–§7:** Impossible OS has a text editor that exceeds Windows Notepad (syntax highlighting, line numbers) while using a textbook gap-buffer data structure with PMM flat allocation. The `⭐` differentiators: the gap buffer eliminates heap fragmentation for large text files; syntax highlighting in Notepad is a feature Windows Notepad still doesn't have; and the find toolbar is non-modal (slides in below the menu bar, never blocking text).
+> **After §1–§7:** FarfaOS 64 has a text editor that exceeds Windows Notepad (syntax highlighting, line numbers) while using a textbook gap-buffer data structure with PMM flat allocation. The `⭐` differentiators: the gap buffer eliminates heap fragmentation for large text files; syntax highlighting in Notepad is a feature Windows Notepad still doesn't have; and the find toolbar is non-modal (slides in below the menu bar, never blocking text).
 
 ## Verification
 

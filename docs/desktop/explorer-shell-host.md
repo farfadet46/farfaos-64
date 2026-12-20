@@ -3,7 +3,7 @@
 
 ## What is it?
 
-On Windows, `explorer.exe` is the shell host: the user-mode process that owns the desktop and taskbar and opens files when you double-click them. This roadmap plans a small Windows-named `explorer.exe` for Impossible OS that starts after the desktop is ready (or starts the installer instead in installer mode), hooks into the taskbar and desktop, opens files through `ShellExecute` and the Registry's file associations, and becomes the default shell with `cmd.exe` as the fallback. It does not replace the [File Manager](file-manager.md). Nothing is implemented yet.
+On Windows, `explorer.exe` is the shell host: the user-mode process that owns the desktop and taskbar and opens files when you double-click them. This roadmap plans a small Windows-named `explorer.exe` for FarfaOS 64 that starts after the desktop is ready (or starts the installer instead in installer mode), hooks into the taskbar and desktop, opens files through `ShellExecute` and the Registry's file associations, and becomes the default shell with `cmd.exe` as the fallback. It does not replace the [File Manager](file-manager.md). Nothing is implemented yet.
 
 ## How does it work?
 
@@ -58,7 +58,7 @@ It cannot be used yet. The system boots straight to the kernel desktop with the 
 
 ## How does it compare with Windows 11 and Linux?
 
-On Windows 11, `explorer.exe` is the shell host and the Desktop Window Manager composites the screen; the shell is chosen by the `WinLogon` `Shell` value. On Linux the equivalent depends on the desktop environment, for example `gnome-shell` or `plasmashell`, started by the display manager. Impossible OS has no shell host process: the kernel draws the desktop and starts `cmd.exe`. The plan adds a Windows-named `explorer.exe` gated on the `shell32` exports it needs.
+On Windows 11, `explorer.exe` is the shell host and the Desktop Window Manager composites the screen; the shell is chosen by the `WinLogon` `Shell` value. On Linux the equivalent depends on the desktop environment, for example `gnome-shell` or `plasmashell`, started by the display manager. FarfaOS 64 has no shell host process: the kernel draws the desktop and starts `cmd.exe`. The plan adds a Windows-named `explorer.exe` gated on the `shell32` exports it needs.
 
 ## See also
 

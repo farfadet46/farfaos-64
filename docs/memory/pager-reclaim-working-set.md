@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The pager moves memory pages out to disk when RAM runs short and brings them back on the next access. Impossible OS has a basic pagefile swap layer with a clock victim picker and swap-encoded page table entries, but nothing initialises it during a normal boot, so no page is ever swapped outside the unit tests. Working sets, background reclaim and a lazy file-backed pager are not built.
+The pager moves memory pages out to disk when RAM runs short and brings them back on the next access. FarfaOS 64 has a basic pagefile swap layer with a clock victim picker and swap-encoded page table entries, but nothing initialises it during a normal boot, so no page is ever swapped outside the unit tests. Working sets, background reclaim and a lazy file-backed pager are not built.
 
 ## How does it work?
 
@@ -42,7 +42,7 @@ bash scripts/test.sh SUITE=mm
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 pages to `pagefile.sys` with per-process working sets, trimming, a modified-page writer and demand-paged sections; Linux has swap, `kswapd`, writeback, a lazy file pager and refault-aware reclaim. Impossible OS has only the slot format and clock picker, unused at runtime, so every row in the roadmap's comparison table is planned. The roadmap's aim is a single pager pipeline that owns residency, reclaim and statistics in one place rather than spread across separate subsystems.
+Windows 11 pages to `pagefile.sys` with per-process working sets, trimming, a modified-page writer and demand-paged sections; Linux has swap, `kswapd`, writeback, a lazy file pager and refault-aware reclaim. FarfaOS 64 has only the slot format and clock picker, unused at runtime, so every row in the roadmap's comparison table is planned. The roadmap's aim is a single pager pipeline that owns residency, reclaim and statistics in one place rather than spread across separate subsystems.
 
 ## See also
 

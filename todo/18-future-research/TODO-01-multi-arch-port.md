@@ -8,7 +8,7 @@ title: "TODO-01 -- ARM64 & RISC-V Architecture Port"
 
 # TODO-01 -- ARM64 & RISC-V Architecture Port
 
-> **Goal:** Research spike to scope the effort of porting Impossible OS to AArch64
+> **Goal:** Research spike to scope the effort of porting FarfaOS 64 to AArch64
 > (ARM64) and RISC-V (RV64GC) -- audit every x86-64-specific construct, write a minimal
 > AArch64 proof-of-concept kernel, define the multi-arch layer, assess RISC-V delta,
 > plan the build system changes, document ABI implications, and produce an effort
@@ -155,12 +155,12 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
 ## 3. AArch64 Boot Path (Minimal Kernel Prototype)
 
 > Novel: first hardware-interface code targeting AArch64. Exception vector table at
-> `VBAR_EL1`, `mrs`/`msr` system register access, EL1 setup -- no prior Impossible OS
+> `VBAR_EL1`, `mrs`/`msr` system register access, EL1 setup -- no prior FarfaOS 64
 > AArch64 code. Lives in branch `arch/arm64-spike` only; not merged to main.
 
 **Source:** `arch/arm64-spike/` (throwaway branch, never merged to `main`)
 
-- [ ] **Target**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -bios QEMU_EFI.fd -kernel kernel-arm64.elf`; prints `"Impossible OS ARM64 spike OK"` via PL011 UART, then `wfi` loop
+- [ ] **Target**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -bios QEMU_EFI.fd -kernel kernel-arm64.elf`; prints `"FarfaOS 64 ARM64 spike OK"` via PL011 UART, then `wfi` loop
 - [ ] **UEFI boot path** (identical protocol to x86 -- PE/COFF `BOOTX64.EFI` → `BOOTAA64.EFI`):
   - Compile `src/boot/uefi/bootx64.c` with `--target=aarch64-elf` and AArch64-specific PE header; remove x86 inline asm (CPUID → use `MIDR_EL1` for CPU ID, `RNDR` for random); map same UEFI GOP + ELF loader
   - The bootloader already handles `ExitBootServices()` + page table setup; on ARM64: replace x86 PML4 setup with 4-level AArch64 tables (`TTBR1_EL1`, `TCR_EL1`, 4 KiB granule)
@@ -183,7 +183,7 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
   - `pl011_putchar(char c)`: poll `*(volatile uint32_t*)(UART_BASE + 0x18) & (1<<5)` (TXFF flag); then `*(volatile uint32_t*)(UART_BASE) = c`; no interrupt-driven IO needed for prototype
 - [ ] **Exception vector table** (`arch/arm64-spike/vectors.asm`): 4 groups × 4 entries = 16 entries; each 128 B aligned; all entries initially `b .` (spin) except `SError` which prints `"AArch64 exception!"` via PL011
 - [ ] **Page tables** (identity-map first 1 GiB with 2 MiB blocks, same as x86 bootloader): `TTBR1_EL1` → PGD → PUD → PMD with 2 MiB block descriptors; `TCR_EL1`: T1SZ=16, TG1=4K, SH1=Inner Shareable, ORGN1/IRGN1=Write-Back Cacheable
-- [ ] **Prototype verification**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -kernel kernel-arm64.elf` → serial shows `"Impossible OS ARM64 spike OK"`; QEMU exits cleanly via `wfi` (no crash)
+- [ ] **Prototype verification**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -kernel kernel-arm64.elf` → serial shows `"FarfaOS 64 ARM64 spike OK"`; QEMU exits cleanly via `wfi` (no crash)
 
 ---
 
@@ -226,7 +226,7 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
 > ABI-conditional headers so the same Win32 API surface works on both.
 
 - [ ] **x86-64 Win64 calling convention** (existing): integer args in `RCX, RDX, R8, R9`; 32 B shadow space; callee-saved `RBX, RBP, RDI, RSI, R12-R15`; `RAX` return; `__attribute__((ms_abi))` in Clang
-- [ ] **AArch64 Microsoft ARM64 ABI** (Windows 11 on ARM, same as Impossible OS ARM64): integer args in `X0–X7`; no shadow space; callee-saved `X19–X28, X29 (FP), X30 (LR)`; `X0` return; this is the standard AAPCS64 -- **no `__attribute__` needed on ARM64** as AAPCS64 is already the system ABI
+- [ ] **AArch64 Microsoft ARM64 ABI** (Windows 11 on ARM, same as FarfaOS 64 ARM64): integer args in `X0–X7`; no shadow space; callee-saved `X19–X28, X29 (FP), X30 (LR)`; `X0` return; this is the standard AAPCS64 -- **no `__attribute__` needed on ARM64** as AAPCS64 is already the system ABI
 - [ ] **RISC-V LP64D ABI** (`-mabi=lp64d`): integer args in `a0–a7`; callee-saved `s0–s11`; `a0/a1` return
 - [ ] **Win32 header macros** (`include/win32/types.h` additions):
   ```c
@@ -311,7 +311,7 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
 ## OS Comparison
 
 
-| ⭐  | Feature                               | 🪟 Win11                              | 🐧 Linux                                     | 🚀 Impossible OS                                                      |
+| ⭐  | Feature                               | 🪟 Win11                              | 🐧 Linux                                     | 🚀 FarfaOS 64                                                      |
 | --- | ------------------------------------- | ------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- |
 | 💎  | ARM64 (AArch64) port                  | ✅ Windows 11 ARM runs natively       | ✅ Linux ARM64 is tier-1; ships              | ⬜ §3 -- §6; research spike first; ARM64                              |
 | 💎  | RISC-V port                           | ✅ Windows on RISC-V: announced but   | ✅ Linux RISC-V is tier-2; mainline          | ⬜ §4 -- RV64GC second port; shared arch                              |
@@ -320,7 +320,7 @@ A `docs/architecture/multi-arch-port-plan.md` document that answers: how many li
 | 💎  | Arch abstraction layer                | ✅ Windows HAL; arch-specific drivers | ✅ `arch/` directory per ISA in              | ⬜ §6 -- `src/arch/x86_64/` + `src/arch/arm64/` + `src/arch/riscv64/` |
 | 💎  | PSCI / SBI SMP bringup                | ✅ Windows ARM64 uses PSCI            | ✅ Linux uses PSCI + SBI                     | ⬜ §6 -- PSCI `CPU_ON` replacing INIT-SIPI-SIPI; SBI                  |
 
-Impossible OS's `⭐` advantage: the arch abstraction layer design starts from a greenfield clean state -- all the x86 hardware cruft (i8259 PIC, PIT, real-mode trampoline) is already isolated in a handful of files and can move cleanly into `src/arch/x86_64/` without touching the scheduler, memory manager, filesystem, or networking. The public gap analysis document (`x86-arch-inventory.md`) gives the community transparency into exactly how much work remains, something neither Microsoft nor the Linux kernel project publishes in structured machine-readable form.
+FarfaOS 64's `⭐` advantage: the arch abstraction layer design starts from a greenfield clean state -- all the x86 hardware cruft (i8259 PIC, PIT, real-mode trampoline) is already isolated in a handful of files and can move cleanly into `src/arch/x86_64/` without touching the scheduler, memory manager, filesystem, or networking. The public gap analysis document (`x86-arch-inventory.md`) gives the community transparency into exactly how much work remains, something neither Microsoft nor the Linux kernel project publishes in structured machine-readable form.
 
 ---
 
@@ -328,7 +328,7 @@ Impossible OS's `⭐` advantage: the arch abstraction layer design starts from a
 
 - [ ] **Gap analysis completeness**: `rg "(wrmsr|LSTAR|iretq|APIC|asm volatile)" src/ --glob "*.{c,h}" | wc -l` matches row count in `x86-arch-inventory.md`; no x86-specific construct in `src/kernel/mm/`, `src/kernel/fs/`, `src/kernel/net/` (these should be arch-neutral -- confirm)
 - [ ] **Multi-arch compile**: `ARCH=arm64 bash scripts/build.sh` (compile-only, no boot) → `clang-19 --target=aarch64-elf` compiles all arch-neutral files without error; x86-specific files skipped via `#ifdef ARCH_X86_64` guards; `ARCH=riscv64 bash scripts/build.sh` same for RISC-V
-- [ ] **AArch64 prototype boots**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -kernel arch/arm64-spike/kernel-arm64.elf` → serial output shows `"Impossible OS ARM64 spike OK"`; no QEMU crash
+- [ ] **AArch64 prototype boots**: `qemu-system-aarch64 -machine virt -cpu cortex-a72 -nographic -serial stdio -kernel arch/arm64-spike/kernel-arm64.elf` → serial output shows `"FarfaOS 64 ARM64 spike OK"`; no QEMU crash
 - [ ] **RISC-V toolchain validates**: `clang-19 --target=riscv64-elf -O2 -ffreestanding -nostdlib -x c /dev/null -o /dev/null` exits 0; confirms toolchain available for CI matrix
 - [ ] **ABI header compiles**: `include/arch/x86_64/arch.h` + `include/arch/arm64/arch.h` both compile without errors under their respective `--target=` flags; `WINAPI` macro compiles a test Win32 function signature on both arches
 - [ ] **Deliverable complete**: `docs/architecture/multi-arch-port-plan.md` exists; contains effort estimate in person-weeks; contains §6 `src/arch/` layout; contains ARM64 + RISC-V ordered work item lists; tracking GitHub Issue "ARM64 port" opened

@@ -75,7 +75,7 @@ title: "TODO-04 -- FAT32 Hardening & VFS Win32 Semantics"
 | 💎  |  26   | One rule at the FAT32 sector cache for a write that fails                             | §24                                                |  [ ]   |
 | 💎  |  27   | Names and paths as long as Windows allows                                             | §25                                                |  [ ]   |
 
-> §7 (case-insensitive VFS) is `⭐` exclusive in architecture: Windows case-folds inside `NTFS.sys` / `FAT.sys` per volume type; Linux is case-sensitive by default with per-mount options. Impossible OS applies a unified case-fold in the VFS layer above all filesystem drivers -- one correct implementation that benefits NTFS, FAT32, IXFS, and any future driver equally.
+> §7 (case-insensitive VFS) is `⭐` exclusive in architecture: Windows case-folds inside `NTFS.sys` / `FAT.sys` per volume type; Linux is case-sensitive by default with per-mount options. FarfaOS 64 applies a unified case-fold in the VFS layer above all filesystem drivers -- one correct implementation that benefits NTFS, FAT32, IXFS, and any future driver equally.
 
 ---
 
@@ -1143,7 +1143,7 @@ The VFS holds a name in 256 bytes and a path in 512. Windows allows 255 UTF-16 u
 ## OS Comparison
 
 
-| ⭐  | Feature                 | 🪟 Win11                  | 🐧 Linux                       | 🚀 Impossible OS                                           |
+| ⭐  | Feature                 | 🪟 Win11                  | 🐧 Linux                       | 🚀 FarfaOS 64                                           |
 | --- | ----------------------- | ------------------------- | ------------------------------ | ---------------------------------------------------------- |
 | 💎  | BPB validation + dirty  | ✅ fastfat strict check   | ✅ fat_fill_super + DIRTY      | ✅ §1 -- validate_bpb + dirty                              |
 | 💎  | FSInfo FreeCount        | ✅ maintained + scan      | ✅ count_free fallback         | ✅ §2 -- scan + sync                                       |

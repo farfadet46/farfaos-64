@@ -16,7 +16,7 @@
  * vendor that does not fit clears the variable instead of truncating it. */
 #define LOADER_FIRMWARE_INFO_MAX_CHARS 256u
 
-#define LOADER_INFO_TEXT        "Impossible OS bootloader 1.0"
+#define LOADER_INFO_TEXT        "FarfaOS 64 bootloader 1.0"
 
 const char *const boot_loader_var_names[BOOT_LOADER_VAR_COUNT] = {
     "LoaderInfo",

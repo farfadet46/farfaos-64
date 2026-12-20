@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Impossible OS uses the Windows Interrupt Request Level (IRQL) to answer one question everywhere in the kernel: what is legal right now. `KIRQL` is a per-CPU level from `PASSIVE_LEVEL` (thread code, everything allowed) through `APC_LEVEL`, `DISPATCH_LEVEL` and device levels to `HIGH_LEVEL` (almost nothing allowed). A Deferred Procedure Call (DPC) is the bottom half at `DISPATCH_LEVEL`: an interrupt handler acknowledges its device, queues a DPC and returns, and the DPC does the rest moments later. An Asynchronous Procedure Call (APC) is the per-thread counterpart: work queued onto one thread that runs when that thread reaches a delivery point.
+FarfaOS 64 uses the Windows Interrupt Request Level (IRQL) to answer one question everywhere in the kernel: what is legal right now. `KIRQL` is a per-CPU level from `PASSIVE_LEVEL` (thread code, everything allowed) through `APC_LEVEL`, `DISPATCH_LEVEL` and device levels to `HIGH_LEVEL` (almost nothing allowed). A Deferred Procedure Call (DPC) is the bottom half at `DISPATCH_LEVEL`: an interrupt handler acknowledges its device, queues a DPC and returns, and the DPC does the rest moments later. An Asynchronous Procedure Call (APC) is the per-thread counterpart: work queued onto one thread that runs when that thread reaches a delivery point.
 
 ## How does it work?
 
@@ -80,7 +80,7 @@ A driver's interrupt handler should acknowledge the device and call `KeInsertQue
 
 Windows defines the model this page follows: `KIRQL`, `KDPC` at `DISPATCH_LEVEL`, `KAPC`, and `KeSynchronizeExecution`. Linux covers the same ground with preempt, softirq and hardirq contexts, softirqs, tasklets and NAPI for bottom halves, and signal delivery on return to user mode; it has no kernel APC equivalent.
 
-Impossible OS matches the core contract: IRQL transitions, per-CPU DPC queues with automatic draining, targeting, four importance levels, threaded DPCs, interrupt objects, and kernel APCs with critical and guarded regions. Its violation counters, DPC budget watchdog and locked queue snapshots are always on, where Windows keeps similar checks in Driver Verifier. It is behind Windows on CPU-affine DPC workers and user-mode APCs.
+FarfaOS 64 matches the core contract: IRQL transitions, per-CPU DPC queues with automatic draining, targeting, four importance levels, threaded DPCs, interrupt objects, and kernel APCs with critical and guarded regions. Its violation counters, DPC budget watchdog and locked queue snapshots are always on, where Windows keeps similar checks in Driver Verifier. It is behind Windows on CPU-affine DPC workers and user-mode APCs.
 
 ## See also
 

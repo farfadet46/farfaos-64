@@ -1,6 +1,6 @@
-# Contributing to Impossible OS
+# Contributing to FarfaOS 64
 
-Thank you for your interest in contributing to Impossible OS! This guide covers
+Thank you for your interest in contributing to FarfaOS 64! This guide covers
 everything you need to get started.
 
 ---
@@ -19,8 +19,8 @@ everything you need to get started.
 ### Development Environment Setup
 
 ```bash
-git clone https://github.com/rizonesoft/impossible-os.git
-cd impossible-os
+git clone https://github.com/farfadet46/farfaos-64.git
+cd farfaos-64
 bash scripts/setup.sh          # Installs Clang-19, NASM, QEMU, OVMF, mtools, gcc, python3, etc.
 bash scripts/build.sh run      # Build + boot in QEMU to verify everything works
 ```
@@ -82,7 +82,7 @@ Full lifecycle reference:
 
 ## 📐 Code Style
 
-Impossible OS is written in **C** and **x86-64 Assembly (NASM)**. Follow these
+FarfaOS 64 is written in **C** and **x86-64 Assembly (NASM)**. Follow these
 conventions to keep the codebase consistent.
 
 ### Naming
@@ -172,13 +172,13 @@ docs: professional README with feature table
 
 ### AI-Assisted Commit Policy (zero trailer)
 
-Impossible OS uses Claude Code and Antigravity CLI (`agy`) as interchangeable writers orchestrated under one doctrine (see [docs/infrastructure/ai-system.md](docs/infrastructure/ai-system.md) Authority Hierarchy). AI assistance is implicit in the project's identity, not a per-commit attribution concern. Commits in this repo therefore:
+FarfaOS 64 uses Claude Code and Antigravity CLI (`agy`) as interchangeable writers orchestrated under one doctrine (see [docs/infrastructure/ai-system.md](docs/infrastructure/ai-system.md) Authority Hierarchy). AI assistance is implicit in the project's identity, not a per-commit attribution concern. Commits in this repo therefore:
 
 - **Do NOT carry `Co-Authored-By: Claude` or similar attribution trailers.** Every commit here comes from a human operator working with either writer (`claude` or `agy`) or from a lane the operator started (see [CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)); that authorship is the repo's default mode of operation, not a special case per commit.
-- **Do NOT carry `Assisted-by: TOOL:MODEL` trailers** (the Linux kernel 2025-12 convention from [Documentation/process/coding-assistants.rst](https://docs.kernel.org/process/coding-assistants.html), Sasha Levin / Jonathan Corbet; Fedora adopted a similar policy in October 2025). Impossible OS's divergence from that convention is deliberate, not an oversight. See the stance-change condition below.
+- **Do NOT carry `Assisted-by: TOOL:MODEL` trailers** (the Linux kernel 2025-12 convention from [Documentation/process/coding-assistants.rst](https://docs.kernel.org/process/coding-assistants.html), Sasha Levin / Jonathan Corbet; Fedora adopted a similar policy in October 2025). FarfaOS 64's divergence from that convention is deliberate, not an oversight. See the stance-change condition below.
 - **The screening bar for AI slop is the existing review workflow**, not a commit-trailer check. [`/implement-todo-section`](.claude/skills/implement-todo-section/) and [`/review-todo-section`](.claude/skills/review-todo-section/) review every section through the passes the reviewer schedule in [`.conclave/reviewers.toml`](.conclave/reviewers.toml) names (a plan pass before the code, then round, performance and completion passes on the committed candidate, with reconciliation after a completion that returned gaps); the scope-gap protocol, domain code-quality gates, and `superpowers:receiving-code-review` discipline catch phantom helpers, pointless refactors "for consistency", and stub-behind-stamp patterns before they reach `main`. If a commit looks like AI slop in review, the review pipeline was skipped; the fix is to re-run it, not to add a trailer.
 
-**Stance-change condition.** This zero-trailer stance stands as long as Impossible OS only accepts contributions from project members through the run and their attended sessions ([CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)). If the project ever opens to external AI-assisted contributions from non-project-members (e.g. community PRs from contributors using Codex CLI, Aider, Copilot coding-agent, Cursor, etc.), the project adopts the Linux-kernel `Assisted-by: TOOL:MODEL [AGENT_NAME]` trailer grammar at that point. Until then, any commit in this repo carrying such a trailer is the policy bug, not the commit; the trailer gets removed via `git commit --amend` or interactive rebase before merge.
+**Stance-change condition.** This zero-trailer stance stands as long as FarfaOS 64 only accepts contributions from project members through the run and their attended sessions ([CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)). If the project ever opens to external AI-assisted contributions from non-project-members (e.g. community PRs from contributors using Codex CLI, Aider, Copilot coding-agent, Cursor, etc.), the project adopts the Linux-kernel `Assisted-by: TOOL:MODEL [AGENT_NAME]` trailer grammar at that point. Until then, any commit in this repo carrying such a trailer is the policy bug, not the commit; the trailer gets removed via `git commit --amend` or interactive rebase before merge.
 
 ---
 

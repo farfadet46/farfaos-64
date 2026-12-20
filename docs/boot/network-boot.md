@@ -5,7 +5,7 @@
 
 This is the bootloader's support for a machine that firmware launched over the network, through PXE or UEFI HTTP Boot. Today the bootloader detects that it was launched over the network, captures the DHCP and PXE details it was given, and proves that a TFTP or HTTP server actually serves `boot.conf`, all before `ExitBootServices`.
 
-It is a discovery and transport-proof layer, not a working network boot path. Nothing fetched over the network is used: each probe downloads `boot.conf` and frees it immediately. The kernel receives no network provenance, `boot_device_type` 4 (network) is never set, and nothing verifies a signature or hash on fetched data. A PXE or HTTP Boot launch still ends with Impossible OS booting from local media.
+It is a discovery and transport-proof layer, not a working network boot path. Nothing fetched over the network is used: each probe downloads `boot.conf` and frees it immediately. The kernel receives no network provenance, `boot_device_type` 4 (network) is never set, and nothing verifies a signature or hash on fetched data. A PXE or HTTP Boot launch still ends with FarfaOS 64 booting from local media.
 
 ## How does it work?
 
@@ -58,7 +58,7 @@ None of these lines change what boots.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 (through Windows Deployment Services) and Linux (through PXELINUX, iPXE or GRUB's network support) both boot complete systems over the network, with signed images under Secure Boot. Impossible OS has the discovery, DHCP capture and bounded TFTP and HTTP clients, but no trust model, no kernel-visible provenance and no fallback integration, so it cannot boot over the network yet and is behind both.
+Windows 11 (through Windows Deployment Services) and Linux (through PXELINUX, iPXE or GRUB's network support) both boot complete systems over the network, with signed images under Secure Boot. FarfaOS 64 has the discovery, DHCP capture and bounded TFTP and HTTP clients, but no trust model, no kernel-visible provenance and no fallback integration, so it cannot boot over the network yet and is behind both.
 
 ## See also
 

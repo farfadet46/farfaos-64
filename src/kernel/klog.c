@@ -1271,7 +1271,7 @@ void klog_crash_write_to_disk(void)
     }
 
     /* Write header */
-    static const char file_hdr[] = "# Impossible OS Crash Recovery Log\n"
+    static const char file_hdr[] = "# FarfaOS 64 Crash Recovery Log\n"
                                     "# Entries recovered from previous boot crash\n\n";
     uint32_t offset = 0;
     int hw = vfs_write(file, offset, sizeof(file_hdr) - 1, (const uint8_t *)file_hdr);

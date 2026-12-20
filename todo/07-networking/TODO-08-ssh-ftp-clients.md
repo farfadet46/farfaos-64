@@ -8,7 +8,7 @@ title: "TODO-08 -- SSH & FTP Clients"
 
 # TODO-08 -- SSH & FTP Clients
 
-> **Goal:** Implement the two most-used remote access protocols: FTP (plain, FTPS/FTPES, interactive shell, `wget ftp://`, File Manager `ftp://` URL), and SSH2 (transport with Curve25519/ChaCha20-Poly1305 via **monocypher**, password + Ed25519 public-key auth, interactive channel + PTY relay, `ssh`/`scp`/`ssh-keygen` shell commands, SSH agent, and SFTP subsystem with `sftp://` URL). Together these make Impossible OS viable for system administration and remote file management.
+> **Goal:** Implement the two most-used remote access protocols: FTP (plain, FTPS/FTPES, interactive shell, `wget ftp://`, File Manager `ftp://` URL), and SSH2 (transport with Curve25519/ChaCha20-Poly1305 via **monocypher**, password + Ed25519 public-key auth, interactive channel + PTY relay, `ssh`/`scp`/`ssh-keygen` shell commands, SSH agent, and SFTP subsystem with `sftp://` URL). Together these make FarfaOS 64 viable for system administration and remote file management.
 
 > [!IMPORTANT]
 > TCP + TLS (Mbed TLS from TODO-03) must be complete before any work here begins. SSH uses **Monocypher** (BSD-2-Clause OR CC0-1.0, already vendored and compiled at `src/libs/monocypher/`, see `src/libs/PROVENANCE.md`) for Curve25519 ECDH, the ChaCha20 and Poly1305 primitives, and Ed25519 signing -- link against it, do not re-vendor. FTP plain-text builds first (§1 and §2) as it has no crypto dependency; FTPS/FTPES (§3) adds Mbed TLS after FTP is proven. SSH builds on Monocypher and the TCP sockets of TODO-02 §5. The `terminal_open()`/`terminal_puts()`/`terminal_trygetchar()` API from `include/desktop/terminal.h` is the PTY relay bridge for the SSH interactive session. SFTP (§9) requires SSH channels (§6) to be complete -- do not start §9 until §6 passes the verification test.
@@ -112,7 +112,7 @@ Interactive `ftp host` with subcommands (ls, cd, get, put, mget, mput, pwd, mkdi
 
 ## 4. SSH2 Transport Layer
 
-Port **monocypher** 4.x to a freestanding kernel static library. Version exchange `SSH-2.0-ImpossibleOS`. SSH binary packet protocol (length + padding + payload + MAC). Key exchange: `KEXINIT` → Curve25519 ECDH (`crypto_x25519()`) → derive session keys. ChaCha20-Poly1305 AEAD bulk cipher. Host key verification against `C:\Users\Default\AppData\SSH\known_hosts`.
+Port **monocypher** 4.x to a freestanding kernel static library. Version exchange `SSH-2.0-FarfaOS 64`. SSH binary packet protocol (length + padding + payload + MAC). Key exchange: `KEXINIT` → Curve25519 ECDH (`crypto_x25519()`) → derive session keys. ChaCha20-Poly1305 AEAD bulk cipher. Host key verification against `C:\Users\Default\AppData\SSH\known_hosts`.
 
 **Files:** `src/apps/ssh/ssh_transport.c` (new), `include/apps/ssh/ssh.h` (new)
 
@@ -124,7 +124,7 @@ Port **monocypher** 4.x to a freestanding kernel static library. Version exchang
 - [ ] `ssh_conn_t { int fd; uint8_t session_id[32]; uint8_t key_c2s[64]; uint8_t key_s2c[64]; uint64_t seq_c2s; uint64_t seq_s2c; uint8_t phase; }` in `ssh.h` (64-byte keys: K_2 payload + K_1 length)
 - [ ] `ssh_send_packet(conn, payload, len)`: pad (min 4, to 8 bytes) with random bytes; encrypt length with K_1 and payload with K_2 (nonce `seq_c2s`); append the Poly1305 tag; send
 - [ ] `ssh_recv_packet(conn, buf, max)` → payload_len: decrypt the 4-byte length with K_1; bound it; recv rest + tag; verify the tag before decrypting with K_2; strip padding; bump `seq_s2c`
-- [ ] `ssh_version_exchange(conn)`: send `"SSH-2.0-ImpossibleOS\r\n"`; recv server version; validate `SSH-2.0` prefix
+- [ ] `ssh_version_exchange(conn)`: send `"SSH-2.0-FarfaOS 64\r\n"`; recv server version; validate `SSH-2.0` prefix
 - [ ] `ssh_kex(conn)`: send KEXINIT; recv server KEXINIT; negotiate algorithms; send `SSH_MSG_KEXECDH_INIT` with ephemeral Curve25519 public key; recv `SSH_MSG_KEXECDH_REPLY`; verify server Ed25519 host key signature; derive session keys; send `SSH_MSG_NEWKEYS`; recv `SSH_MSG_NEWKEYS`; activate encryption
 - [ ] `ssh_known_hosts_check(hostname, pubkey, pubkey_len)` → 0 (ok), 1 (unknown→prompt), -1 (mismatch→abort): `vfs_open` known_hosts; scan lines; base64-compare pubkey
 - [ ] `ssh_known_hosts_add(hostname, pubkey, pubkey_len)`: append `hostname ssh-ed25519 BASE64\n` to known_hosts
@@ -248,7 +248,7 @@ The Network location in File Explorer has nothing to show: there is no discovery
 ## OS Comparison
 
 
-| ⭐  | Feature                                     | 🪟 Win11                                             | 🐧 Linux                                            | 🚀 Impossible OS                                                        |
+| ⭐  | Feature                                     | 🪟 Win11                                             | 🐧 Linux                                            | 🚀 FarfaOS 64                                                        |
 | --- | ------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | 💎  | FTP client                                  | ✅ `ftp.exe` CLI; File Explorer `ftp://`;            | ✅ `ftp`/`lftp`; File Manager `ftp://` via          | ⬜ §1 -- `ftp_session_t` API; PASV mode; binary/ASCII                   |
 | 💎  | FTP shell + GUI                             | ✅ `ftp.exe` interactive; Windows Explorer drag-drop | ✅ `ftp`/`lftp` interactive; GNOME/KDE file manager | ⬜ §2 -- glob matching; `wget ftp://` anonymous                         |
@@ -260,7 +260,7 @@ The Network location in File Explorer has nothing to show: there is no discovery
 | 💎  | SSH agent -- key store, `ssh-add`, auto-use | ✅ `ssh-agent` service; `ssh-add`; Pageant (PuTTY)   | ✅ `ssh-agent`; `ssh-add`; gnome-keyring            | ⬜ §8 -- in-process key store (8 keys)                                  |
 | 💎  | SFTP subsystem                              | ✅ OpenSSH `sftp.exe`; WinSCP SFTP; no               | ✅ OpenSSH `sftp`; GNOME Files `sftp://`            | ⬜ §9 -- SFTP over SSH channel; `sftp`                                  |
 
-> **After §1–§9:** Impossible OS can act as a full remote administration client -- FTP (plain + TLS), SSH interactive sessions, SCP/SFTP file transfer, and key-based authentication. All implemented as kernel-native code using monocypher (analogous to the Mbed TLS approach), with no userspace daemon boundary. The monocypher port brings Curve25519 + Ed25519 + ChaCha20-Poly1305 at ~2K lines, dramatically smaller than OpenSSH's ~100K lines.
+> **After §1–§9:** FarfaOS 64 can act as a full remote administration client -- FTP (plain + TLS), SSH interactive sessions, SCP/SFTP file transfer, and key-based authentication. All implemented as kernel-native code using monocypher (analogous to the Mbed TLS approach), with no userspace daemon boundary. The monocypher port brings Curve25519 + Ed25519 + ChaCha20-Poly1305 at ~2K lines, dramatically smaller than OpenSSH's ~100K lines.
 
 ## Verification
 

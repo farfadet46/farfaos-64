@@ -760,7 +760,7 @@ qemu-system-x86_64 \
 
 ---
 
-## Implementation Priorities for Impossible OS
+## Implementation Priorities for FarfaOS 64
 
 | Priority | Component                                | Dependencies                    |
 | -------- | ---------------------------------------- | ------------------------------- |
@@ -783,6 +783,6 @@ qemu-system-x86_64 \
 | 🔵 P4    | UDF Metadata Partition (rev 2.50+)       | UDF 2.01 support complete       |
 
 > [!NOTE]
-> The Impossible OS AHCI driver and VFS layer are already implemented. The ATAPI extension
+> The FarfaOS 64 AHCI driver and VFS layer are already implemented. The ATAPI extension
 > for optical media and the ISO 9660/Joliet/UDF parsers are new components that build on
 > the existing block device and file system infrastructure.

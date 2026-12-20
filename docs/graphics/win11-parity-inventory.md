@@ -20,7 +20,7 @@ flowchart LR
   Records --> Layout[Built-OS layout check]
 ```
 
-Where Windows 11 disagrees with itself, a consistency ledger records the variants and the single rule Impossible OS ships instead. A record may be replaced only when the ledger names at least two captured records that disagree, so matching Windows 11 stays the default. The largest such rule: Settings is the one home for every setting, and the Control Panel name and its entry points open the matching Settings page. No physical laptop is used; a surface that needs hardware is shown by a stand-in in the virtual machine, captured on the Windows host, or recorded absent and designed as ours.
+Where Windows 11 disagrees with itself, a consistency ledger records the variants and the single rule FarfaOS 64 ships instead. A record may be replaced only when the ledger names at least two captured records that disagree, so matching Windows 11 stays the default. The largest such rule: Settings is the one home for every setting, and the Control Panel name and its entry points open the matching Settings page. No physical laptop is used; a surface that needs hardware is shown by a stand-in in the virtual machine, captured on the Windows host, or recorded absent and designed as ours.
 
 ## What are its interfaces?
 

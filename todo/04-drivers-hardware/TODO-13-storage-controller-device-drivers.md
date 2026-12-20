@@ -168,7 +168,7 @@ title: "TODO-13 -- Storage Controller & Removable Media Drivers"
 
 ## OS Comparison
 
-| Priority  | Feature               | Windows              | Linux          | Impossible OS |
+| Priority  | Feature               | Windows              | Linux          | FarfaOS 64 |
 | --------- | --------------------- | -------------------- | -------------- | ------------- |
 | Parity    | AHCI/SATA             | storahci             | libata/ahci    | TODO-13 §2    |
 | Parity    | SD/eMMC               | sdstor               | sdhci/mmc      | TODO-13 §5    |

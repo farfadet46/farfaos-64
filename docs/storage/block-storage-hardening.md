@@ -55,7 +55,7 @@ An AHCI transfer takes a buffer anywhere in the kernel half: an even address goe
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 flushes through `storport.sys` and `StorAHCI.sys` retries and resets ports automatically; Linux has `REQ_OP_FLUSH` in `virtio_blk` and the libata error-handling framework in `ahci`. Both expose SMART to user tools and keep a page cache above the disk. Impossible OS has flush, retry and NCQ in its drivers but no SMART, counters, cache or rate limits yet.
+Windows 11 flushes through `storport.sys` and `StorAHCI.sys` retries and resets ports automatically; Linux has `REQ_OP_FLUSH` in `virtio_blk` and the libata error-handling framework in `ahci`. Both expose SMART to user tools and keep a page cache above the disk. FarfaOS 64 has flush, retry and NCQ in its drivers but no SMART, counters, cache or rate limits yet.
 
 ## See also
 

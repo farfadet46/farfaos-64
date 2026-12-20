@@ -1,14 +1,13 @@
 # The pinned CI image: the whole CI toolchain, installed once.
 #
-# Published by .github/workflows/ci-image.yml to ghcr.io/rizonesoft/impossible-os-ci
-# when this file or the toolchain changes. The CI jobs run in it by digest, so a
+# FarfaOS 64: image CI (toolchain via scripts/ci/toolchain.sh). The CI jobs run in it by digest, so a
 # digest change in the workflows is the only way the toolchain moves. Build it
 # from the repository root:
 #
 #     docker build -f scripts/ci/image/Dockerfile -t impossible-os-ci .
 FROM ubuntu:26.04@sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96
 
-LABEL org.opencontainers.image.source="https://github.com/rizonesoft/impossible-os" \
+LABEL org.opencontainers.image.source="https://github.com/farfadet46/farfaos-64" \
       org.opencontainers.image.description="Impossible OS CI toolchain" \
       org.opencontainers.image.licenses="GPL-3.0-only"
 

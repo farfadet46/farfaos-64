@@ -600,7 +600,7 @@ Every element describes itself, so assistive tools work everywhere and the built
 
 ## OS Comparison
 
-| ⭐  | Feature                              | 🪟 Win11                   | 🐧 Linux                | 🚀 Impossible OS    |
+| ⭐  | Feature                              | 🪟 Win11                   | 🐧 Linux                | 🚀 FarfaOS 64    |
 | --- | ------------------------------------ | -------------------------- | ----------------------- | ------------------- |
 | 💎  | Element tree and layout              | ✅ WinUI, XAML             | ✅ GTK, Qt              | ⬜ Planned -- §1-§4 |
 | 💎  | Styles and visual states             | ✅ Styles, state manager   | ✅ CSS in GTK, QSS      | ⬜ Planned -- §5    |

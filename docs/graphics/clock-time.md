@@ -56,7 +56,7 @@ The clock shows in the taskbar after boot (`bash scripts/build.sh run`), and `up
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 reads time with `GetSystemTime`, converts it with `SystemTimeToTzSpecificLocalTime`, ships its own zone data with daylight saving rules, and shows a calendar flyout from the taskbar clock. Linux uses `clock_gettime(CLOCK_REALTIME)` and `localtime_r` over the IANA zoneinfo files, set with `timedatectl`. Impossible OS already matches the Windows FILETIME model in the kernel; what this roadmap adds is the zone table, formatting and the clock user interface.
+Windows 11 reads time with `GetSystemTime`, converts it with `SystemTimeToTzSpecificLocalTime`, ships its own zone data with daylight saving rules, and shows a calendar flyout from the taskbar clock. Linux uses `clock_gettime(CLOCK_REALTIME)` and `localtime_r` over the IANA zoneinfo files, set with `timedatectl`. FarfaOS 64 already matches the Windows FILETIME model in the kernel; what this roadmap adds is the zone table, formatting and the clock user interface.
 
 ## See also
 

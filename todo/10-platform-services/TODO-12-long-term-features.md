@@ -9,7 +9,7 @@ title: "TODO-12 -- Long-Term Features"
 # TODO-12 -- Long-Term Features
 
 **Domain:** `10-platform-services`
-**Goal:** Track the advanced features that elevate Impossible OS to a mature production platform -- developer tools, kernel/user-mode debugger, touch/gamepad input, print, TTS, software OpenGL, multi-user sessions, telemetry, and parental controls.
+**Goal:** Track the advanced features that elevate FarfaOS 64 to a mature production platform -- developer tools, kernel/user-mode debugger, touch/gamepad input, print, TTS, software OpenGL, multi-user sessions, telemetry, and parental controls.
 
 > [!IMPORTANT]
 > **Depends on:** Core OS complete -- ring-3 PE execution (`TODO-07`), Win32 API surface (`TODO-08`), audio system (`10-platform-services/TODO-01`), user accounts (`09-desktop-shell/TODO-06-security-accounts.md`), IxUI (`TODO-08 §13`). No section here is a prerequisite for any other active TODO.
@@ -249,7 +249,7 @@ Port SAM (Software Automatic Mouth, public domain, ~2 K lines) as the initial TT
 
 ## 8. Software OpenGL (TinyGL Port)
 
-Port TinyGL (~5 K lines, zlib license) to render to the Impossible OS framebuffer. Enables 3D apps and games.
+Port TinyGL (~5 K lines, zlib license) to render to the FarfaOS 64 framebuffer. Enables 3D apps and games.
 
 - [ ] Obtain TinyGL source (`github.com/C-Chads/tinygl` or similar zlib-licensed fork)
 - [ ] Replace platform I/O: `malloc`/`free` → `kmalloc`/`kfree`; `memcpy`/`memset` → kernel versions
@@ -292,7 +292,7 @@ Privacy-first, zero-by-default telemetry. All collection requires explicit user 
   - `telemetry_record_event(type, data)` → if enabled: append JSON line to `C:\Impossible\System\Diagnostics\telemetry.log` (rotating, max 1 MiB)
   - Event types: `BOOT_TIME(ms)`, `CRASH_DUMP(anonymized_hash)`, `FEATURE_USE(feature_name)`, `HW_INFO(cpu_model, ram_gb)` -- no filenames, passwords, or user-identifying data ever
   - `telemetry_generate_report(path)` → export collected log as structured JSON
-- [ ] Upload (stretch): HTTP POST to `https://telemetry.impossible-os.dev/api/v1/report` -- only on explicit `[Send Report]` button click; never automatic
+- [ ] Upload (stretch): HTTP POST to `https://telemetry.farfaos-64.dev/api/v1/report` -- only on explicit `[Send Report]` button click; never automatic
 - [ ] `privacy.cpl` Control Panel applet:
   - Telemetry level radio group (Off / Basic / Full)
   - `[View collected data]` → opens `telemetry.log` in Notepad
@@ -339,7 +339,7 @@ Per-user time limits, app blocking, and activity logging. Admin password require
 ## OS Comparison
 
 
-| ⭐  | Feature                                    | 🪟 Win11             | 🐧 Linux               | 🚀 Impossible OS                             |
+| ⭐  | Feature                                    | 🪟 Win11             | 🐧 Linux               | 🚀 FarfaOS 64                             |
 | --- | ------------------------------------------ | -------------------- | ---------------------- | -------------------------------------------- |
 | 💎  | Kernel debugger                            | ✅ WinDbg KD         | ✅ KGDB (GDB RSP)      | ⬜ GDB RSP on COM1                           |
 | 💎  | User-mode debugger with Win32 debug API    | ✅ WinDbg user       | ✅ GDB/ptrace          | ⬜ `debugger.exe` + INT3/DR*                 |
@@ -355,7 +355,7 @@ Per-user time limits, app blocking, and activity logging. Admin password require
 | ⭐  | F12 in-kernel debug console                | ❌ DevTools are apps | ❌ External tools      | ⬜ composited overlay, zero process overhead |
 | ⭐  | Kernel GDB stub + user debugger in same OS | ❌ Separate KD + VS  | ❌ KGDB + GDB separate | ⬜ unified debug story                       |
 
-**Impossible OS advantage:** The F12 debug console is implemented in-kernel with zero process overhead -- it reads live kernel state without IPC, making it faster than any userland tool. The GDB stub and user-mode debugger share the same OS, giving a unified debugging story from kernel panic to user-mode INT3 that no other OS provides out of the box.
+**FarfaOS 64 advantage:** The F12 debug console is implemented in-kernel with zero process overhead -- it reads live kernel state without IPC, making it faster than any userland tool. The GDB stub and user-mode debugger share the same OS, giving a unified debugging story from kernel panic to user-mode INT3 that no other OS provides out of the box.
 
 ---
 
@@ -375,7 +375,7 @@ Per-user time limits, app blocking, and activity logging. Admin password require
 - `ShowFPS=1` in registry → FPS counter appears in top-right corner
 
 **§7: TTS**
-- `tts_speak("Hello from Impossible OS")` → audible speech via speakers in QEMU (requires `-soundhw hda`)
+- `tts_speak("Hello from FarfaOS 64")` → audible speech via speakers in QEMU (requires `-soundhw hda`)
 - `SYS_TTS_SPEAK` from a PE process → same output
 
 **§8: OpenGL**

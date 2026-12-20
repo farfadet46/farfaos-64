@@ -321,7 +321,7 @@ Detect USB Bluetooth adapters (class `0xE0` subclass `0x01` protocol `0x01`). Se
 ## OS Comparison
 
 
-| ⭐  | Feature                                              | 🪟 Win11                                         | 🐧 Linux                                                 | 🚀 Impossible OS                                               |
+| ⭐  | Feature                                              | 🪟 Win11                                         | 🐧 Linux                                                 | 🚀 FarfaOS 64                                               |
 | --- | ---------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------- |
 | 💎  | USB core abstraction (HCD-agnostic API)              | ✅ USBD (`usb_submit_urb` equivalent)            | ✅ `usb_submit_urb()` + `struct usb_hcd`                 | ⬜ §1 -- `usb_device_t`, `usb_hcd_ops_t` vtable                |
 | 💎  | USB string descriptors (device names)                | ✅ Automatic in PnP Manager                      | ✅ `usb_string()` in usb core                            | ⬜ §2 -- `usb_get_string_ascii()`, manufacturer/product/serial |
@@ -338,7 +338,7 @@ Detect USB Bluetooth adapters (class `0xE0` subclass `0x01` protocol `0x01`). Se
 | 💎  | USB CDC-ACM serial                                   | ✅ `usbser.sys` inbox CDC-ACM driver             | ✅ `cdc_acm.c`; `/dev/ttyACM%u`; `tty_register_driver()` | ⬜ §12 -- SET_LINE_CODING, bulk RX/TX, virtual serial port     |
 | 💎  | USB selective suspend / LPM                          | ✅ Selective suspend policy per device           | ✅ `autosuspend` + USB 3.x U1/U2 LPM                     | ⬜ Deferred → `02-kernel-core/TODO-26 §9`                      |
 
-> **After §1–§13:** Impossible OS's USB stack reaches full production parity -- USB core abstraction, string descriptors, isochronous transfers, keyboard, mouse, mass storage (multi-LUN), hubs, hot-plug, EHCI fallback, serial, Ethernet, and Bluetooth HCI. The key advantage over Windows: no reboot required for USB class-driver changes (loadable `.kmod`). The key advantage over Linux: the hot-plug notification (§8) posts a desktop toast through the compositor message bus, not via a separate udev/udisks2 daemon -- one kernel path from TRB event to user-visible notification. USB selective suspend and Link Power Management are deferred to `02-kernel-core/TODO-26-power-management.md §9` (device D-states) -- required for laptop battery life but not blocking for desktop/server USB functionality.
+> **After §1–§13:** FarfaOS 64's USB stack reaches full production parity -- USB core abstraction, string descriptors, isochronous transfers, keyboard, mouse, mass storage (multi-LUN), hubs, hot-plug, EHCI fallback, serial, Ethernet, and Bluetooth HCI. The key advantage over Windows: no reboot required for USB class-driver changes (loadable `.kmod`). The key advantage over Linux: the hot-plug notification (§8) posts a desktop toast through the compositor message bus, not via a separate udev/udisks2 daemon -- one kernel path from TRB event to user-visible notification. USB selective suspend and Link Power Management are deferred to `02-kernel-core/TODO-26-power-management.md §9` (device D-states) -- required for laptop battery life but not blocking for desktop/server USB functionality.
 
 ## Verification
 

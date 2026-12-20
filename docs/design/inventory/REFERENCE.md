@@ -172,7 +172,7 @@ The Settings pages that need real hardware the VM lacks (Bluetooth, Cameras, Gra
 
 The [inventory format](index.md#how-are-decisions-recorded) defines the four dispositions. These rules say which one a record gets.
 
-- **Cloud-tied records are `equivalent`.** Sign-in with a Microsoft account, the Store, cloud file sync, the assistant, the news feed, and the advertising and telemetry consent pages: Impossible OS builds its own version, or `excluded` with the reason where it has none.
+- **Cloud-tied records are `equivalent`.** Sign-in with a Microsoft account, the Store, cloud file sync, the assistant, the news feed, and the advertising and telemetry consent pages: FarfaOS 64 builds its own version, or `excluded` with the reason where it has none.
 - **Absent hardware is `equivalent`.** A surface that no stand-in in the virtual machine and no host can show is written by hand from the nearest captured sibling, with the component library's controls. The sibling is named where the absence is documented.
 - **Names and places stay.** What opens a `replaced` flow keeps its captured name, place and order as a `build` record: the Control Panel name and its commands, and the four sign-in method entries.
 - **Nothing is replaced on judgment.** A record is `replaced` only under a ledger entry that names two captured records which disagree.

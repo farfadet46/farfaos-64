@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The Process Environment Block (PEB) and Thread Environment Block (TEB) are the per-process and per-thread structures that `ntdll.dll` and Win32 programs read directly, without a system call, to find their image base, command line, environment, last error code and thread-local storage. Impossible OS lays out both at the Windows x64 offsets so Windows startup code works unchanged: `NtCurrentTeb()` compiles to `mov rax, gs:[0x30]`. Alongside them, `KUSER_SHARED_DATA` is a read-only page of time and version data, and the ELF auxiliary vector gives Linux-ABI programs the entries their C runtime expects.
+The Process Environment Block (PEB) and Thread Environment Block (TEB) are the per-process and per-thread structures that `ntdll.dll` and Win32 programs read directly, without a system call, to find their image base, command line, environment, last error code and thread-local storage. FarfaOS 64 lays out both at the Windows x64 offsets so Windows startup code works unchanged: `NtCurrentTeb()` compiles to `mov rax, gs:[0x30]`. Alongside them, `KUSER_SHARED_DATA` is a read-only page of time and version data, and the ELF auxiliary vector gives Linux-ABI programs the entries their C runtime expects.
 
 ## How does it work?
 
@@ -65,7 +65,7 @@ On boot, serial prints the PEB and TEB addresses for each user process (`PID N: 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows keeps the PEB and TEB as private `ntdll` and loader internals; Linux has no equivalent structures and uses the raw ELF stack, the C library's thread block and a per-thread `errno`. Impossible OS matches Windows on the core contract: PEB, TEB, `swapgs`, static and expansion TLS, the shared time page and per-thread TEBs for real user threads. The remaining gaps are ABI-correctness and robustness items, chiefly the x64 PEB version offsets.
+Windows keeps the PEB and TEB as private `ntdll` and loader internals; Linux has no equivalent structures and uses the raw ELF stack, the C library's thread block and a per-thread `errno`. FarfaOS 64 matches Windows on the core contract: PEB, TEB, `swapgs`, static and expansion TLS, the shared time page and per-thread TEBs for real user threads. The remaining gaps are ABI-correctness and robustness items, chiefly the x64 PEB version offsets.
 
 ## See also
 

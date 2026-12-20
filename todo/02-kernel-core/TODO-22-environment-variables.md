@@ -90,7 +90,7 @@ title: "TODO-22 -- Environment Variables & Process Arguments"
 | 💎  |  25   | Counted (non-`_U`) Rtl env read forms              | §20, §21, T33 §10          |  [x]   |
 
 > 💎 = parity work -- matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work -- Impossible OS is superior or first.
+> ⭐ = exclusive work -- FarfaOS 64 is superior or first.
 
 ---
 
@@ -379,7 +379,7 @@ title: "TODO-22 -- Environment Variables & Process Arguments"
 - [/] `resources/defaults/.profile` file included in the ISO/image, copied to `C:\Users\Default\.profile` during OS install / first boot:
   - BLOCKED: `resources/defaults/` does not exist, and a default file has no reader until the startup hook lands; its lines need §7's `SET`.
   ```
-  # Impossible OS default user profile
+  # FarfaOS 64 default user profile
   # Edit this file to customise your shell environment.
 
   SET PATH=%PATH%;C:\Users\%USERNAME%\Bin
@@ -755,7 +755,7 @@ The three BLOCKING gates §19's review filed against the shipped `nt_rtlenv.c` e
 
 ## 21. ntdll Rtl Environment Exports
 
-Real Win11 resolves env access entirely in user-mode via ntdll `Rtl*Environment*` over the PEB-resident block (no syscall). Impossible OS stores env in the kernel (`task->environ`, §1), so these Rtl functions are thin kernel-side routines over the §5 Nt syscalls -- provide them so ntdll-importing apps and the CRT resolve. Consumes §20's bounded lookup + extent guarantees; builds on §19's hardened expansion path. ABI facts below are sourced from ReactOS `sdk/lib/rtl/env.c` + the Microsoft WRK `base/ntos/rtl/environ.c`.
+Real Win11 resolves env access entirely in user-mode via ntdll `Rtl*Environment*` over the PEB-resident block (no syscall). FarfaOS 64 stores env in the kernel (`task->environ`, §1), so these Rtl functions are thin kernel-side routines over the §5 Nt syscalls -- provide them so ntdll-importing apps and the CRT resolve. Consumes §20's bounded lookup + extent guarantees; builds on §19's hardened expansion path. ABI facts below are sourced from ReactOS `sdk/lib/rtl/env.c` + the Microsoft WRK `base/ntos/rtl/environ.c`.
 
 > [!NOTE]
 > Architecture divergence: env lives in the kernel here vs the PEB in Windows; the syscall-backed Rtl layer is the compat bridge. The kernel-vs-PEB storage choice is operator-reserved (security/ABI) -- flag for review, do not silently redesign §1/§5.
@@ -924,7 +924,7 @@ The counted `RtlQueryEnvironmentVariable` / `RtlExpandEnvironmentStrings` (raw p
 
 ## OS Comparison
 
-| ⭐  | Feature                    | 🪟 Win11              | 🐧 Linux              | 🚀 Impossible OS      |
+| ⭐  | Feature                    | 🪟 Win11              | 🐧 Linux              | 🚀 FarfaOS 64      |
 | --- | -------------------------- | --------------------- | --------------------- | --------------------- |
 | 💎  | Per-process env storage    | ✅ PEB UTF-16         | ✅ POSIX environ      | ✅ §1 kernel API      |
 | 💎  | `%VAR%` / `$VAR`           | ✅ cmd `%VAR%`        | ✅ bash `$VAR`        | ✅ §3 `env_expand`    |
@@ -963,9 +963,9 @@ The counted `RtlQueryEnvironmentVariable` / `RtlExpandEnvironmentStrings` (raw p
 | ⭐  | Rtl lookup work bound      | ❌ O(n) scan per ref  | ❌ n/a                | ✅ §20 work budget    |
 | 💎  | Exec argv+envp size cap    | ⚠️ per-var only       | ✅ E2BIG/ARG_MAX      | ✅ §4 frame+ARG_MAX   |
 
-After §1 through §9, Impossible OS reaches base Windows 11 and Linux parity for core environment variable features: per-process UTF-8 env storage, `%VAR%` expansion, Registry-backed system defaults, Win32 `GetEnvironmentVariable` / `ExpandEnvironmentStrings`, PATH lookup, `SET`, and `.profile` startup.
+After §1 through §9, FarfaOS 64 reaches base Windows 11 and Linux parity for core environment variable features: per-process UTF-8 env storage, `%VAR%` expansion, Registry-backed system defaults, Win32 `GetEnvironmentVariable` / `ExpandEnvironmentStrings`, PATH lookup, `SET`, and `.profile` startup.
 
-§10 through §17 close the remaining competitive gaps: sorted environment blocks (a hard Windows contract), `PATHEXT` extension search order, hidden drive-letter CWD variables, `CreateEnvironmentBlock` for service-launched processes, `SearchPathW` / `CommandLineToArgvW` formal Win32 APIs, security sanitization for elevated processes (matching both Windows restricted tokens and Linux `AT_SECURE`), and App Paths registry-based executable discovery (an Impossible OS differentiator: avoids `PATH` pollution). §18 adds cmd.exe dynamic pseudo-variables (`%CD%`, `%ERRORLEVEL%`, `%RANDOM%`) and delayed `!VAR!` expansion; §19 hardens the shipped Rtl expansion path (saturating output count + `%=X:%` parity), §20 closes the three gates that path must clear before anything user-reachable sits on it (bounded block lookup, a trusted extent for foreign blocks, and the at-cap allocation), and §21 provides the ntdll Rtl environment exports real Win32 apps and the CRT import over the §5 syscalls.
+§10 through §17 close the remaining competitive gaps: sorted environment blocks (a hard Windows contract), `PATHEXT` extension search order, hidden drive-letter CWD variables, `CreateEnvironmentBlock` for service-launched processes, `SearchPathW` / `CommandLineToArgvW` formal Win32 APIs, security sanitization for elevated processes (matching both Windows restricted tokens and Linux `AT_SECURE`), and App Paths registry-based executable discovery (an FarfaOS 64 differentiator: avoids `PATH` pollution). §18 adds cmd.exe dynamic pseudo-variables (`%CD%`, `%ERRORLEVEL%`, `%RANDOM%`) and delayed `!VAR!` expansion; §19 hardens the shipped Rtl expansion path (saturating output count + `%=X:%` parity), §20 closes the three gates that path must clear before anything user-reachable sits on it (bounded block lookup, a trusted extent for foreign blocks, and the at-cap allocation), and §21 provides the ntdll Rtl environment exports real Win32 apps and the CRT import over the §5 syscalls.
 
 The `source` / `.` command (section 8 above) remains a differentiator over Windows cmd.exe.
 

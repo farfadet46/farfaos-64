@@ -442,7 +442,7 @@ Smoke (KVM, 2026-05-03) shows a consistent ~1s gap between `sched: Task N ("cmd.
 
 > Calibration is owned by `02-kernel-core/TODO-08` section 23 (Accurate Timer Calibration). Build only what it does not cover; never a second calibration.
 
-Smoke logs across boots show TSC frequency reported as 7056 MHz, 4939 MHz, 5000 MHz on the same physical i5-11600K host. Hyper-V re-derives the TSC scale on each VM start; Linux 6.x logs a single canonical value because it pins TSC freq from CPUID 0x15/0x16 once at boot. Impossible OS uses `lapic: Tier 1: Hyper-V MSR 0x40000023` which returns the runtime-current scale, not a CPUID-pinned value. Downstream consumers (sys_uptime, KUSD QpcFreq, perf counters) cache whatever they got first; if a future TSC-freq refresh pulls a different value mid-boot, time-since-boot would jump.
+Smoke logs across boots show TSC frequency reported as 7056 MHz, 4939 MHz, 5000 MHz on the same physical i5-11600K host. Hyper-V re-derives the TSC scale on each VM start; Linux 6.x logs a single canonical value because it pins TSC freq from CPUID 0x15/0x16 once at boot. FarfaOS 64 uses `lapic: Tier 1: Hyper-V MSR 0x40000023` which returns the runtime-current scale, not a CPUID-pinned value. Downstream consumers (sys_uptime, KUSD QpcFreq, perf counters) cache whatever they got first; if a future TSC-freq refresh pulls a different value mid-boot, time-since-boot would jump.
 
 **Files:** `src/kernel/drivers/lapic.c`, `src/kernel/cpuid.c`, `src/kernel/time/mono_clock.c`, `src/kernel/time/kusd_time.c`
 
@@ -599,7 +599,7 @@ From the stamped section 2 (filed 2026-08-14 by the `01-boot-platform/TODO-10 §
 - [ ] Per-DRIVER degraded state for storage, not just a per-subsystem bit. PARKED on the kernel image ceiling; owner named in this section's Deferred stamp. XREF: `01-boot-platform/TODO-10 §27`.
   - `boot_health.c` has no `SUBSYS_AHCI`/`SUBSYS_NVME` to set, so a boot that excluded one storage driver reports only the aggregate class.
   - TODO-10 §27 made a storage driver whose async init did not complete excludable from `ahci_setup_interrupts()` and `blkdev_register_all()`, but the mask (`storage_unsafe`) is a local in `boot_phase2` and is never published anywhere durable.
-  - Parity: Windows marks the devnode `CM_PROB_FAILED_START` ("Code 10"), a persistent per-device property queryable via `CM_Get_DevNode_Status` long after boot; Linux leaves the device unbound and visible in `/sys`. Impossible OS has only the boot-time klog ERROR text, so nothing can answer "is AHCI excluded right now".
+  - Parity: Windows marks the devnode `CM_PROB_FAILED_START` ("Code 10"), a persistent per-device property queryable via `CM_Get_DevNode_Status` long after boot; Linux leaves the device unbound and visible in `/sys`. FarfaOS 64 has only the boot-time klog ERROR text, so nothing can answer "is AHCI excluded right now".
   - Wants either `SUBSYS_*` entries per storage driver or a small queryable degraded-driver registry that `boot_health_publish_json()` reads.
 
 **Test checkpoint:** per moved item; each carries its original acceptance text from §2.
@@ -616,7 +616,7 @@ From the stamped section 2 (filed 2026-08-14 by the `01-boot-platform/TODO-10 §
 
 ## OS Comparison
 
-| ⭐  | Feature                           | 🪟 Win11                        | 🐧 Linux                          | 🚀 Impossible OS                   |
+| ⭐  | Feature                           | 🪟 Win11                        | 🐧 Linux                          | 🚀 FarfaOS 64                   |
 | --- | --------------------------------- | ------------------------------- | --------------------------------- | ---------------------------------- |
 | 💎  | Per-phase boot perf budgets       | ⚠️ ETW boot trace (post-hoc)    | ⚠️ systemd-analyze (post-hoc)     | ⬜ §1 boot-time alarms             |
 | ⭐  | Consolidated boot health JSON     | ⚠️ msinfo32 + Event Viewer      | ⚠️ journalctl + scattered tools   | ✅ §2 single boot-health.json      |

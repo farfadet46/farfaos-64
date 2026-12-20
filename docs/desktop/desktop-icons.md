@@ -46,7 +46,7 @@ It cannot be used yet beyond seeing the three icons on the desktop.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 shows system icons chosen in Settings plus the contents of the Desktop folder, with shortcuts, file-type icons from the Registry and a full context menu. GNOME shows `~/Desktop` through an extension, uses `.desktop` launcher files as shortcuts and chooses icons by MIME type. Impossible OS draws three fixed icons today. The plan follows the Windows 11 layout, but its `.lnk` files are a simpler plain-text format, so Windows shortcut files will not open as shortcuts.
+Windows 11 shows system icons chosen in Settings plus the contents of the Desktop folder, with shortcuts, file-type icons from the Registry and a full context menu. GNOME shows `~/Desktop` through an extension, uses `.desktop` launcher files as shortcuts and chooses icons by MIME type. FarfaOS 64 draws three fixed icons today. The plan follows the Windows 11 layout, but its `.lnk` files are a simpler plain-text format, so Windows shortcut files will not open as shortcuts.
 
 ## See also
 

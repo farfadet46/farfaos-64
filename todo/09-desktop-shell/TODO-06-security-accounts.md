@@ -310,7 +310,7 @@ Wire `ixfs_check_perm(inode, uid, access_type)` into `vfs_open/write/exec` paths
 
 **Inventory:** ledger:hello-enrolment
 
-Windows 11 enrols each sign-in method through its own wizard; Impossible OS uses one dialog flow behind the same four entry points on the sign-in options page (TODO-17 section 6, the `hello-enrolment` ledger entry).
+Windows 11 enrols each sign-in method through its own wizard; FarfaOS 64 uses one dialog flow behind the same four entry points on the sign-in options page (TODO-17 section 6, the `hello-enrolment` ledger entry).
 
 - [ ] One enrolment dialog with Back, the primary action and Cancel; Cancel at any step leaves nothing enrolled
 - [ ] Step 1 confirms the user with the current password or PIN, skipped only when the account has neither
@@ -326,7 +326,7 @@ Windows 11 enrols each sign-in method through its own wizard; Impossible OS uses
 ## OS Comparison
 
 
-| ⭐  | Feature          | 🪟 Win11                                          | 🐧 Linux                                                             | 🚀 Impossible OS                                     |
+| ⭐  | Feature          | 🪟 Win11                                          | 🐧 Linux                                                             | 🚀 FarfaOS 64                                     |
 | --- | ---------------- | ------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------- |
 | ⭐  | CSPRNG           | ✅ `CryptGenRandom` / `BCryptGenRandom`; RDRAND + | ✅ `/dev/urandom`, `/dev/random`; CSPRNG in kernel                   | ⬜ §11 -- `⭐` pool seeded RDRAND +                  |
 | ⭐  | Password hashing | ✅ NTLM / Kerberos (not argon2i);                 | ✅ `shadow` with yescrypt/SHA-512/bcrypt; PAM pluggable              | ⬜ §2 -- `⭐` argon2i (2015 Password Hashing         |
@@ -336,7 +336,7 @@ Windows 11 enrols each sign-in method through its own wizard; Impossible OS uses
 | ⭐  | File permissions | ✅ NTFS ACLs (full DACL/SACL); very               | ✅ Unix `rwxrwxrwx` + ACLs (`setfacl`);                              | ⬜ §9 -- `⭐` same Unix 9-bit model                  |
 | ⭐  | UAC elevation    | ✅ UAC elevation prompt; integrity levels;        | ✅ `sudo`/`pkexec`/PolicyKit; `setuid`; `capabilities`               | ⬜ §10 -- `⭐` task-local priv token reset           |
 
-> **After §1–§11:** Impossible OS moves from single root-equivalent to a full multi-user security model. The `⭐` differentiators: argon2i password hashing is stronger than Windows NTLM and typical Linux SHA-512; IXFS permission enforcement requires zero new inode format changes (fields were already designed in); and UAC task-local elevation automatically resets on process exit -- no ambient privilege escalation possible.
+> **After §1–§11:** FarfaOS 64 moves from single root-equivalent to a full multi-user security model. The `⭐` differentiators: argon2i password hashing is stronger than Windows NTLM and typical Linux SHA-512; IXFS permission enforcement requires zero new inode format changes (fields were already designed in); and UAC task-local elevation automatically resets on process exit -- no ambient privilege escalation possible.
 
 ## Verification
 

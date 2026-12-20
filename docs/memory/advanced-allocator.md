@@ -52,7 +52,7 @@ bash scripts/test.sh SUITE=mm
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 (segment heap, lookaside lists, tagged pools, NonPagedPool and PagedPool) has every parity row in this roadmap. Linux (SLUB with per-CPU caches, `vmalloc`, shrinkers, `/proc/slabinfo`) has most of them, but only partial equivalents of two: allocation tags exist only through `kmemleak`, and paged versus non-paged memory is expressed by GFP flags rather than explicit pool types. Impossible OS has a locked, hardened fixed heap and none of the roadmap's rows yet. The planned additions go further than either on the hardening side: out-of-band metadata, type-isolated pools, per-page encoding keys, always-on quarantine and zero-on-free by default.
+Windows 11 (segment heap, lookaside lists, tagged pools, NonPagedPool and PagedPool) has every parity row in this roadmap. Linux (SLUB with per-CPU caches, `vmalloc`, shrinkers, `/proc/slabinfo`) has most of them, but only partial equivalents of two: allocation tags exist only through `kmemleak`, and paged versus non-paged memory is expressed by GFP flags rather than explicit pool types. FarfaOS 64 has a locked, hardened fixed heap and none of the roadmap's rows yet. The planned additions go further than either on the hardening side: out-of-band metadata, type-isolated pools, per-page encoding keys, always-on quarantine and zero-on-free by default.
 
 ## See also
 

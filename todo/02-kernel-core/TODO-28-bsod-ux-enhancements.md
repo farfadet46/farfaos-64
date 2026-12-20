@@ -8,7 +8,7 @@ title: "TODO-28: BSOD / Panic Screen & Crash Experience"
 
 # TODO-28: BSOD / Panic Screen & Crash Experience
 
-> **Goal:** Transform the panic screen from a developer debug dump into a polished, informative crash experience that surpasses both Windows 11 (which dropped its QR code and sad face in 2025, replacing with a brief black screen) and Linux (which added DRM panic QR codes with compressed kmsg in 6.12: the current state of the art). Use TTF fonts, display actionable crash context, encode compressed crash data in a QR code, provide keyboard-driven recovery actions, track crash history locally, and signal crashes via audio for accessibility. When complete, Impossible OS has the best crash experience of any operating system: smarter than Windows 11 (generic black screen, cloud-dependent recovery), richer than Linux DRM panic (data-bearing QR but no GUI polish, no recovery actions, no local crash history).
+> **Goal:** Transform the panic screen from a developer debug dump into a polished, informative crash experience that surpasses both Windows 11 (which dropped its QR code and sad face in 2025, replacing with a brief black screen) and Linux (which added DRM panic QR codes with compressed kmsg in 6.12: the current state of the art). Use TTF fonts, display actionable crash context, encode compressed crash data in a QR code, provide keyboard-driven recovery actions, track crash history locally, and signal crashes via audio for accessibility. When complete, FarfaOS 64 has the best crash experience of any operating system: smarter than Windows 11 (generic black screen, cloud-dependent recovery), richer than Linux DRM panic (data-bearing QR but no GUI polish, no recovery actions, no local crash history).
 
 > [!IMPORTANT]
 > **Current state:** `panic_screen()` in `src/kernel/panic.c` (3,528 lines as of 2026-09-28) renders a full-screen blue screen with icon, stop code, register dump, RBP-chain stack trace, crash dump path, and 30-second auto-restart countdown. Uses `printk()` + `fb_set_color()` in the console bitmap font; `panic.c` never calls the TrueType renderer. Works from Phase 1 onward (requires framebuffer). Falls back to serial-only for Phase 0 panics.
@@ -77,7 +77,7 @@ title: "TODO-28: BSOD / Panic Screen & Crash Experience"
 | 💎  |  13   | Dump collection progress percentage              | T27 §5     |  [ ]   |
 
 > 💎 = parity: Windows 11 and/or Linux have equivalent features.
-> ⭐ = exclusive: Impossible OS is superior or first.
+> ⭐ = exclusive: FarfaOS 64 is superior or first.
 
 ---
 
@@ -108,7 +108,7 @@ Use `ttf_draw_string()` when the font manager is initialized, fall back to `prin
 
 **Design:** n/a -- the crash screen follows its own boot-error-screen design, owned by 02-kernel-core/TODO-28, outside the desktop design system
 
-Redesign the BSOD layout with proper margins, section dividers, and visual hierarchy. Pre-24H2 Windows 11 showed a sad face, short copy, and a troubleshooting QR; 24H2+ moves to a minimal black screen without that QR (OS Comparison row). Impossible OS still targets a richer structured layout than either snapshot.
+Redesign the BSOD layout with proper margins, section dividers, and visual hierarchy. Pre-24H2 Windows 11 showed a sad face, short copy, and a troubleshooting QR; 24H2+ moves to a minimal black screen without that QR (OS Comparison row). FarfaOS 64 still targets a richer structured layout than either snapshot.
 
 **Files:** `src/kernel/panic.c`
 
@@ -144,12 +144,12 @@ Display the last 10 ring buffer entries on the BSOD, giving immediate crash cont
 
 ## 4. Smart QR Code with Compressed Crash Data
 
-Render a QR code containing **actual compressed crash data**: not a generic URL. Linux 6.12+ pioneered this with Zlib-compressed kmsg in QR codes (written in Rust). Impossible OS goes further: structured crash report with stop code, registers, faulting module, and last 10 klog entries, all Zlib-compressed into a data-bearing URL. Windows 11 **removed** its QR code entirely in 2025 (it only linked to a generic page).
+Render a QR code containing **actual compressed crash data**: not a generic URL. Linux 6.12+ pioneered this with Zlib-compressed kmsg in QR codes (written in Rust). FarfaOS 64 goes further: structured crash report with stop code, registers, faulting module, and last 10 klog entries, all Zlib-compressed into a data-bearing URL. Windows 11 **removed** its QR code entirely in 2025 (it only linked to a generic page).
 
 **Files:** `src/kernel/panic.c`, new `src/kernel/qrcode.c`
 
 > [!TIP]
-> Linux 6.12's QR code contains raw compressed kmsg. Impossible OS encodes a **structured report** with parsed fields (stop code, module name, recent events); the decoder can show a formatted diagnosis page, not just raw text. This is superior to both Windows (generic URL, now removed) and Linux (raw data requiring manual parsing).
+> Linux 6.12's QR code contains raw compressed kmsg. FarfaOS 64 encodes a **structured report** with parsed fields (stop code, module name, recent events); the decoder can show a formatted diagnosis page, not just raw text. This is superior to both Windows (generic URL, now removed) and Linux (raw data requiring manual parsing).
 
 - [ ] Implement QR code generator (Version 6-10, binary mode): static buffers, no allocation, no FPU. ~300 lines of C. Higher version than V2 needed for compressed binary payload.
 - [ ] Build structured crash payload: `{ stop_code, rip, cr2, faulting_module[32], klog_entries[10][128] }`
@@ -158,7 +158,7 @@ Render a QR code containing **actual compressed crash data**: not a generic URL.
 - [ ] Render QR code at 4x scale in bottom-right corner of BSOD, white modules on blue background
 - [ ] Include text below QR: "Scan to decode crash data" + fallback text URL
 - [ ] Configurable decoder URL via `HKLM\SYSTEM\Recovery\CrashQRUrl` (for self-hosted decoders)
-- [ ] Skip QR rendering when framebuffer is unavailable (Phase 0 panic or headless); keep serial diagnostics and rely on §11 beep where enabled (Linux QR is similarly DRM-bound; no Rust or `DRM_PANIC_SCREEN_QR_CODE` dependency in Impossible OS)
+- [ ] Skip QR rendering when framebuffer is unavailable (Phase 0 panic or headless); keep serial diagnostics and rely on §11 beep where enabled (Linux QR is similarly DRM-bound; no Rust or `DRM_PANIC_SCREEN_QR_CODE` dependency in FarfaOS 64)
 - [ ] Commit: `"kernel: smart QR code with compressed crash data on BSOD"`
 
 **Test checkpoint:** Force crash_test=1: QR code visible in bottom-right. Scan with phone: decoder page shows structured crash info (stop code, registers, last 10 log entries). Verify QR encodes correctly with `zbarimg` or phone scanner. Verify QR doesn't overlap other sections at 1280x720 and 1920x1080. Test on: QEMU WHPX, QEMU TCG, VirtualBox, bare metal.
@@ -249,7 +249,7 @@ If the kernel detects 3+ consecutive crashes (from NVRAM stats), display a promi
 
 ## 9. "What Failed" Faulting Module Identification
 
-Windows shows "What failed: ntfs.sys" when it can identify the faulting driver. Impossible OS can do the same using the symbol table: resolve RIP to the nearest symbol and extract the module/source file name.
+Windows shows "What failed: ntfs.sys" when it can identify the faulting driver. FarfaOS 64 can do the same using the symbol table: resolve RIP to the nearest symbol and extract the module/source file name.
 
 **Files:** `src/kernel/panic.c`, `src/kernel/symtab.c`
 
@@ -266,12 +266,12 @@ Windows shows "What failed: ntfs.sys" when it can identify the faulting driver. 
 
 **Design:** n/a -- the crash screen follows its own boot-error-screen design, owned by 02-kernel-core/TODO-28, outside the desktop design system
 
-Linux DRM panic (6.10+) offers three modes: `user` (simple message), `kmsg` (full log), `qr_code` (data QR). Impossible OS should offer similar flexibility: end users see a clean screen, developers see full diagnostics, QR mode encodes crash data for mobile scanning.
+Linux DRM panic (6.10+) offers three modes: `user` (simple message), `kmsg` (full log), `qr_code` (data QR). FarfaOS 64 should offer similar flexibility: end users see a clean screen, developers see full diagnostics, QR mode encodes crash data for mobile scanning.
 
 **Files:** `src/kernel/panic.c`, `resources/boot/boot.conf`
 
 > [!TIP]
-> Neither Windows nor Linux lets the user choose crash screen verbosity at runtime. Windows shows one fixed layout. Linux requires a kernel parameter reboot. Impossible OS reads it from Registry (changeable without reboot).
+> Neither Windows nor Linux lets the user choose crash screen verbosity at runtime. Windows shows one fixed layout. Linux requires a kernel parameter reboot. FarfaOS 64 reads it from Registry (changeable without reboot).
 
 - [ ] Add `panic_screen=user|dev|qr` boot.conf option (default: `user`)
 - [ ] `user` mode: icon + stop code + "What failed" + hint + restart countdown. No registers, no stack trace, no klog. Clean and non-intimidating.
@@ -310,7 +310,7 @@ Neither Windows nor Linux provides audio feedback during a kernel panic. Blind u
 
 **Design:** n/a -- the crash screen follows its own boot-error-screen design, owned by 02-kernel-core/TODO-28, outside the desktop design system
 
-The current BSOD only offers auto-restart or halt. Neither Windows nor Linux offers interactive recovery choices at crash time. Impossible OS can offer F-key recovery actions: Safe Mode, disable last driver, recovery shell.
+The current BSOD only offers auto-restart or halt. Neither Windows nor Linux offers interactive recovery choices at crash time. FarfaOS 64 can offer F-key recovery actions: Safe Mode, disable last driver, recovery shell.
 
 **Files:** `src/kernel/panic.c`, `src/kernel/main/boot_hw.c`
 
@@ -353,7 +353,7 @@ Windows shows "37% complete" during crash dump collection. When T27 implements b
 
 ## OS Comparison
 
-| ⭐  | Feature                             | 🪟 Win11      | 🐧 Linux      | 🚀 Impossible OS            |
+| ⭐  | Feature                             | 🪟 Win11      | 🐧 Linux      | 🚀 FarfaOS 64            |
 | --- | ----------------------------------- | ------------- | ------------- | --------------------------- |
 | 💎  | GUI panic UI                        | ✅ Black 2025 | ✅ DRM panic  | ⬜ §1 through §2 TTF        |
 | 💎  | Stop code text                      | ✅ Yes        | ✅ String     | ✅ today                    |

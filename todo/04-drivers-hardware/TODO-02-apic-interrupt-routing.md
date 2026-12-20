@@ -192,7 +192,7 @@ Every device interrupt goes to the first processor today (`src/kernel/irq.c`), b
 ## OS Comparison
 
 
-| ⭐  | Feature                                             | 🪟 Win11                                                      | 🐧 Linux                                                           | 🚀 Impossible OS                                                     |
+| ⭐  | Feature                                             | 🪟 Win11                                                      | 🐧 Linux                                                           | 🚀 FarfaOS 64                                                     |
 | --- | --------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | 💎  | x2APIC MSR mode -- 32-bit APIC IDs, atomic IPI      | ✅ HAL enables x2APIC on systems                              | ✅ `arch/x86/kernel/apic/x2apic_*.c`; `x2apic_enabled()` check     | ⬜ §1 -- `lapic_read/write` dispatch, 32-bit `apic_id`, single-MSR   |
 | 💎  | LAPIC timer calibration via HPET reference          | ✅ HAL `HalCalibratePerformanceCounter` via HPET              | ✅ `lapic_calibrate()`; HPET 10 ms window;                         | ⬜ §2 -- 3-sample median, `g_lapic_ticks_per_ms`, `g_tick_ns` update |
@@ -201,7 +201,7 @@ Every device interrupt goes to the first processor today (`src/kernel/irq.c`), b
 | 💎  | MSI vector bitmap allocator                         | ✅ `HalGetInterruptVectorForMsi`; vector pool in HAL          | ✅ `arch/x86/kernel/apic/vector.c`; `irq_domain` vector allocation | ⬜ §3 -- bitmap 32–254, `ticket_lock_t`, `apic_alloc_msi_vector`     |
 | ⭐  | Per-vector interrupt profiler with timing           | ❌ ETW performance counters only; no                          | ⚠️ `/proc/interrupts` -- counts only, no                           | ⬜ §6 -- `irq_count` + `irq_ns` per vector,                          |
 
-> **After §1–6:** Impossible OS matches Windows NT HAL and Linux `arch/x86/` on the full APIC feature set needed for production SMP hardware. Two exclusive differentiators: the NMI watchdog (§5) goes beyond the software heartbeat in TODO-10 by firing an NMI even when `CLI` masks all maskable interrupts -- catching spinlock-induced hard lockups that a timer ISR can never detect. The interrupt profiler (§6) adds per-vector `irq_ns` timing data that Linux `/proc/interrupts` lacks and Windows exposes only through heavyweight ETW tracing.
+> **After §1–6:** FarfaOS 64 matches Windows NT HAL and Linux `arch/x86/` on the full APIC feature set needed for production SMP hardware. Two exclusive differentiators: the NMI watchdog (§5) goes beyond the software heartbeat in TODO-10 by firing an NMI even when `CLI` masks all maskable interrupts -- catching spinlock-induced hard lockups that a timer ISR can never detect. The interrupt profiler (§6) adds per-vector `irq_ns` timing data that Linux `/proc/interrupts` lacks and Windows exposes only through heavyweight ETW tracing.
 
 ## Verification
 

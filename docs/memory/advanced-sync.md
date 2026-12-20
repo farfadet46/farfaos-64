@@ -47,7 +47,7 @@ bash scripts/test.sh SUITE=ipc
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 has queued spinlocks, keyed events, `WaitOnAddress`, TLS and `WaitForMultipleObjects` over every dispatcher object; Linux has queued spinlocks, `futex(2)`, TLS, `pthread_barrier_t` and cancellation. Impossible OS has the classic primitive set, priority inheritance and the NT wait objects, but none of the roadmap's rows yet. Its planned additions are one wait interface that every primitive implements and a kernel-level barrier object.
+Windows 11 has queued spinlocks, keyed events, `WaitOnAddress`, TLS and `WaitForMultipleObjects` over every dispatcher object; Linux has queued spinlocks, `futex(2)`, TLS, `pthread_barrier_t` and cancellation. FarfaOS 64 has the classic primitive set, priority inheritance and the NT wait objects, but none of the roadmap's rows yet. Its planned additions are one wait interface that every primitive implements and a kernel-level barrier object.
 
 ## See also
 

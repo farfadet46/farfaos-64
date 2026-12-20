@@ -54,13 +54,13 @@ title: "TODO-03 -- ACPI Full Subsystem & Power Management"
 | 💎  |   9   | §9 S3 suspend/resume -- trampoline, state save/restore | §1, §2 (flush), APIC re-init                                                                |  [ ]   |
 | 💎  |  10   | §10 Hibernate (S4) -- hiberfil.sys, bootloader restore | §9 (S3 path), filesystem                                                                    |  [ ]   |
 
-> All ten rows are 💎 parity: Windows NT and Linux both ship a complete ACPI OSPM, AML interpreter, S3/S4, DVFS, thermal, and C-state implementation. Closing these gaps is required to run Impossible OS on real laptops and power-managed hardware.
+> All ten rows are 💎 parity: Windows NT and Linux both ship a complete ACPI OSPM, AML interpreter, S3/S4, DVFS, thermal, and C-state implementation. Closing these gaps is required to run FarfaOS 64 on real laptops and power-managed hardware.
 
 ---
 
 ## 1. ACPICA AML Interpreter Integration
 
-Integrate ACPICA (Intel's open-source AML interpreter; triple-licensed Intel ACPI CA / BSD-3-Clause / GPL-2.0, BSD arm taken) as a static library. Replace the current hand-rolled table parsing stubs with ACPICA's `AcpiInitializeSubsystem()` → `AcpiLoadTables()` → `AcpiEnableSubsystem()` sequence. Provide the required OS Services Layer (`acpi_osl.c`) to connect ACPICA to Impossible OS memory, I/O, and synchronisation primitives.
+Integrate ACPICA (Intel's open-source AML interpreter; triple-licensed Intel ACPI CA / BSD-3-Clause / GPL-2.0, BSD arm taken) as a static library. Replace the current hand-rolled table parsing stubs with ACPICA's `AcpiInitializeSubsystem()` → `AcpiLoadTables()` → `AcpiEnableSubsystem()` sequence. Provide the required OS Services Layer (`acpi_osl.c`) to connect ACPICA to FarfaOS 64 memory, I/O, and synchronisation primitives.
 
 **Files:** `src/kernel/acpica/` (imported), `src/kernel/acpi_osl.c` (new), `src/kernel/acpi_global_lock.{c,h}` (new), `include/freestanding/ctype.h` (new)
 
@@ -292,7 +292,7 @@ Serialise all physical RAM pages to `C:\Impossible\System\hiberfil.sys`, write a
 ## OS Comparison
 
 
-| ⭐  | Feature                                            | 🪟 Win11                                                           | 🐧 Linux                                                           | 🚀 Impossible OS                                                             |
+| ⭐  | Feature                                            | 🪟 Win11                                                           | 🐧 Linux                                                           | 🚀 FarfaOS 64                                                             |
 | --- | -------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | 💎  | AML interpreter                                    | ✅ `ACPI.sys` -- Microsoft AML interpreter                         | ✅ `drivers/acpi/` -- ACPICA static                                | 🔶 §1 -- ACPICA + OSL vendored/linked (release flavor), `AcpiEvaluateObject` |
 | 💎  | S3 suspend/resume -- trampoline + state restore    | ✅ `ntoskrnl` power manager; `PO_S3_RESUME` wakeup                 | ✅ `kernel/power/suspend.c`; `arch/x86/power/hibernate_asm_64.S`   | ⬜ §9 -- 1 MiB real-mode trampoline, `cpu_sleep_state`,                      |
@@ -305,7 +305,7 @@ Serialise all physical RAM pages to `C:\Impossible\System\hiberfil.sys`, write a
 | 💎  | Clean shutdown sequence with per-step timeout      | ✅ Session Manager orchestrates WM_CLOSE →                         | ✅ `systemd` shutdown: `SIGTERM` → `SIGKILL`                       | ⬜ §2 -- `system_shutdown()`, WM_CLOSE, 5 s kill,                            |
 | 💎  | Named power profiles -- Balanced/Performance/Saver | ✅ Windows power plans; `powercfg /setactive`                      | ✅ `cpupower` / `tlp`; `power_profile` kernel                      | ⬜ §7 -- 3 built-in profiles, Registry `SYSTEM\Power\Profile`,               |
 
-> **After §1–10:** Impossible OS achieves full ACPI OSPM parity with Windows 11 and Linux for laptop and desktop hardware. Every gap -- AML evaluation, S3/S4, battery, DVFS, thermal, C-states, clean shutdown -- is closed. The Task Manager temperature display (§4) provides a visual differentiator: per-core color-coded bars that neither Linux `sensors` nor Windows Task Manager's basic CPU pane expose in a single integrated view.
+> **After §1–10:** FarfaOS 64 achieves full ACPI OSPM parity with Windows 11 and Linux for laptop and desktop hardware. Every gap -- AML evaluation, S3/S4, battery, DVFS, thermal, C-states, clean shutdown -- is closed. The Task Manager temperature display (§4) provides a visual differentiator: per-core color-coded bars that neither Linux `sensors` nor Windows Task Manager's basic CPU pane expose in a single integrated view.
 
 ## Verification
 

@@ -950,7 +950,7 @@ void boot_phase3(void)
                 fnt = ttf_get(FONT_UI, 14);
                 if (fnt)
                     ttf_draw_string(&ws, fnt, 20, 86,
-                                    "Un fork d'Impossible OS, aux couleurs de FarfaOS.",
+                                    "Aux couleurs de FarfaOS.",
                                     0xFFB0B0B0);
             }
         }

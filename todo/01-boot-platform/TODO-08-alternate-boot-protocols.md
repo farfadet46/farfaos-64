@@ -208,7 +208,7 @@ title: "TODO-08 -- Alternate Boot Protocols & Compatibility Boundary"
 
 ## OS Comparison
 
-| ⭐  | Feature                              | 🪟 Win11                    | 🐧 Linux                       | 🚀 Impossible OS                 |
+| ⭐  | Feature                              | 🪟 Win11                    | 🐧 Linux                       | 🚀 FarfaOS 64                 |
 | --- | ------------------------------------ | --------------------------- | ------------------------------ | -------------------------------- |
 | 💎  | UEFI primary boot                    | ✅ UEFI/GPT only since 24H2 | ✅ UEFI is default             | ✅ UEFI is the canonical path    |
 | 💎  | Legacy BIOS / CSM                    | ❌ removed in 24H2          | ⚠️ deprecated; distro-specific | ❌ unsupported -- §5 doc stance  |
@@ -221,7 +221,7 @@ title: "TODO-08 -- Alternate Boot Protocols & Compatibility Boundary"
 | ⭐  | Compatible-mode CVE-tracking gate    | ❌ n/a (no alt-boot)        | ⚠️ per-distro shim/grub        | ⚠️ (no GRUB artifact ships)      |
 | 💎  | Explicit alt-boot non-goals          | ⚠️ Microsoft-only path      | ⚠️ implicit per-distro         | ✅ `docs/boot/alt-boot.md` table |
 
-> **Closure summary:** Impossible OS matches the Linux + Win11 UEFI/GPT floor and goes beyond on the "Explicit unsupported-path fence" + "Explicit alt-boot non-goals" rows: deletion-as-enforcement is structurally stronger than a build-flag gate (no code to drift), and the non-goal table documents adjacent rejections so future contributors do not re-discover the same decisions. The capability/loss/syscall rows are no longer applicable -- there is no alt-boot code path to surface degradation from.
+> **Closure summary:** FarfaOS 64 matches the Linux + Win11 UEFI/GPT floor and goes beyond on the "Explicit unsupported-path fence" + "Explicit alt-boot non-goals" rows: deletion-as-enforcement is structurally stronger than a build-flag gate (no code to drift), and the non-goal table documents adjacent rejections so future contributors do not re-discover the same decisions. The capability/loss/syscall rows are no longer applicable -- there is no alt-boot code path to surface degradation from.
 
 ---
 

@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=include/boot/boot_entries.h,tools/boot-entry-validate/validate.py,resources/boot/bootentries-example.json,include/boot/uki_cmdline_check.h,src/boot/uefi/boot_entries_parser.c,include/boot/boot_entry_kind.h reviewed=2026-11-09T12:00 -->
 # Boot Entry Store Schema
 
-> Canonical specification for `\EFI\ImpossibleOS\bootentries.json`. Authoritative for envelope
+> Canonical specification for `\EFI\FarfaOS 64\bootentries.json`. Authoritative for envelope
 > layout, kind enum, flag bits, CRC-32 algorithm, schema-version policy, forward-compat rules,
 > and the in-firmware fallback contract. Owned by the
 > [Boot Entry File Format](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#1-boot-entry-file-format)
@@ -16,12 +16,12 @@
 ## 1. Overview
 
 The boot entry store is the OS-owned counterpart to UEFI `Boot####` variables. Where firmware
-`Boot####` controls "which Impossible OS boot loader runs", this store controls "which internal
+`Boot####` controls "which FarfaOS 64 boot loader runs", this store controls "which internal
 entry the loader picks once running" -- a separate layer documented in the
 [Boot Policy Merge Order](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#3-boot-policy-merge-order)
 section.
 
-The store is a single JSON file at `\EFI\ImpossibleOS\bootentries.json` on the EFI System
+The store is a single JSON file at `\EFI\FarfaOS 64\bootentries.json` on the EFI System
 Partition. The on-disk format is JSON; there is no INI alternative (dropped during design
 review for YAGNI / parser-surface reasons).
 
@@ -83,7 +83,7 @@ Each entry object carries an envelope plus a per-kind payload:
 ```json
 {
   "id":        "slot-a-normal",
-  "title":     "Impossible OS (Slot A)",
+  "title":     "FarfaOS 64 (Slot A)",
   "kind":      "split",
   "flags":     ["active"],
   "timeout_override": 5,
@@ -131,7 +131,7 @@ Versions compare by the [UAPI.10 Version Format Specification](https://uapi-grou
 | Kind name     | Numeric | Stable | Description                                              |
 | ------------- | ------: | ------ | -------------------------------------------------------- |
 | `split`       |       0 | yes    | kernel + initrd[] + cmdline + root                       |
-| `uki`         |       1 | yes    | unified PE under `\EFI\Linux` or `\EFI\ImpossibleOS`     |
+| `uki`         |       1 | yes    | unified PE under `\EFI\Linux` or `\EFI\FarfaOS 64`     |
 | `chainload`   |       2 | yes    | non-IPOS UEFI app (`LoadImage` / `StartImage`)           |
 | `network`     |       3 | yes    | HTTP / TFTP target with sha256 digest                    |
 | `resume`      |       4 | yes    | hibernation snapshot                                     |
@@ -161,7 +161,7 @@ The `payload` object's required + optional fields by kind:
 | `cmdline`  | string          | no       | ASCII; <=255 chars (`BOOT_ENTRIES_MAX_PATH_LEN`); empty string accepted. When non-empty it replaces boot.conf's `cmdline=` for this entry; empty or absent keeps boot.conf's. `boot_config.cmdline_source` tells the kernel which it got. |
 | `root`     | string          | no       | slot id (`A` / `B`) or partition GUID; ASCII; no `..` |
 
-**Allowed path prefixes** (kernel + initrd entries): `\EFI\ImpossibleOS\`, `\EFI\Linux\`, `\boot\`, or a single-segment `\<file>` (e.g. `\kernel.exe`). Anything else is rejected with `REJ_FIELD_VALUE`.
+**Allowed path prefixes** (kernel + initrd entries): `\EFI\FarfaOS 64\`, `\EFI\Linux\`, `\boot\`, or a single-segment `\<file>` (e.g. `\kernel.exe`). Anything else is rejected with `REJ_FIELD_VALUE`.
 
 **Validator behavior:** the per-kind validator (`include/boot/boot_entry_kind.h`) requires `kernel` only; `cmdline` / `root` are optional but get ASCII / traversal checks when present. Unknown payload keys are tolerated for forward compatibility (vendor extension fields).
 
@@ -169,7 +169,7 @@ The `payload` object's required + optional fields by kind:
 
 | Field       | Type    | Required | Notes                                                  |
 | ----------- | ------- | -------- | ------------------------------------------------------ |
-| `uki_path`  | string  | yes      | ESP-relative PE path under `\EFI\Linux` or `\EFI\ImpossibleOS` |
+| `uki_path`  | string  | yes      | ESP-relative PE path under `\EFI\Linux` or `\EFI\FarfaOS 64` |
 | `profile`   | integer | no       | 0..15 multi-profile UKI selector (per UAPI UKI spec)   |
 
 NOTE: under UKI mode the store is advisory; selecting a `kind: uki` entry simply updates menu
@@ -177,7 +177,7 @@ labeling. The UKI image's embedded `.cmdline` / `.linux` / `.initrd` are the loa
 inputs. The validator (`validate_uki()`) accepts payload-absence (firmware launched
 BOOTX64.UKI.efi which already located the kernel via PE sections) but enforces the schema
 contract whenever a payload object IS present: `uki_path` is required, must be ASCII, must
-start with `\EFI\Linux\` or `\EFI\ImpossibleOS\`, must not contain `..`; `profile` is parsed
+start with `\EFI\Linux\` or `\EFI\FarfaOS 64\`, must not contain `..`; `profile` is parsed
 as a non-negative integer 0..15 (decimals, signs, and out-of-range values reject). Disk-side
 `kernel` / `cmdline` / `initrd` / `root` keys are forbidden in UKI payloads -- those would
 be smuggled overrides on a Secure-Boot-signed image.
@@ -365,13 +365,13 @@ When the store is present but cannot be used (unreadable, oversize, CRC-mismatch
 
 ### The last good copy
 
-The loader keeps `\EFI\ImpossibleOS\bootentries.lkg.json`, a byte-for-byte copy of the last store it ACCEPTED (parsed with no reject). It is "last parser-accepted", not "last successfully booted": its entries go through the same policy, Secure Boot and image checks as any other store. The loader never rewrites `bootentries.json` itself; that stays `bootcfg`'s job.
+The loader keeps `\EFI\FarfaOS 64\bootentries.lkg.json`, a byte-for-byte copy of the last store it ACCEPTED (parsed with no reject). It is "last parser-accepted", not "last successfully booted": its entries go through the same policy, Secure Boot and image checks as any other store. The loader never rewrites `bootentries.json` itself; that stays `bootcfg`'s job.
 
 - **Refresh.** After a store is accepted, the loader compares it with the copy. Only when they differ does it write the store's bytes to `bootentries.lkg.tmp` (delete, create, write, Flush, Close), then copy the staging bytes to `bootentries.lkg.json` the same way, and only once that copy matches the store does it delete the staging copy. Nothing is renamed: a SetInfo rename is not power-fail atomic on FAT. A store that has not changed costs one read per boot and no write. Serial: `[BOOT] store-shadow: last good copy is current` or `... saved`, and `... write failed (status 0x...)` on a read-only or full ESP.
 - **Interruptions.** The plan (`boot_store_shadow_plan()`) only rewrites a file while the OTHER file holds a valid copy, or while neither does, and the executor (`boot_store_shadow_sync()`) stops at the first failed step and re-plans on the next boot. A copy whose read FAILED (as opposed to one that is empty, oversize or rejected) may be the only valid one, so it is never rewritten unless the other copy is valid; otherwise that boot changes nothing (`store-shadow: a copy could not be read -- left alone this boot`). Both are pure code in `src/boot/uefi/boot_entries_parser.c`; the kernel suite runs them against an in-memory volume, injects an unreadable copy, an empty copy and a failure at every write and delete in each shape a real ESP produces (file unchanged, file gone, file torn), twice in a row from every starting state, and checks a valid copy always survives and the next clean boot settles.
 - **Recovery.** A rejected or unreadable store boots `bootentries.lkg.json`, or `bootentries.lkg.tmp` if the published copy is broken, after the parser and CRC accept it (`boot_store_source_choose()`). The rejection is still recorded in `BootStoreReject` and announced on screen, with "Starting from the last good copy instead"; serial reads `[BOOT] store-shadow: booting bootentries.lkg.json entries=N`. A boot that did not accept its primary never writes the copy.
 - **Deleting the store resets to the fallback.** A missing `bootentries.json` does not consult the copy: removing the file is how a user discards the configuration. A FAT directory entry lost to corruption looks the same as a deletion, so that case also boots the fallback; `bootcfg restore` recovers it.
-- **Repair.** `bootcfg restore <ESP>\EFI\ImpossibleOS\bootentries.json` validates the copy, keeps the broken store as `bootentries.json.bad` (the next free `.bad.N` if one exists; earlier evidence is never overwritten), and writes the copy back byte for byte. A store that already matches the copy is left alone, so a repeated restore is harmless. Restoring is explicit because the copy may be older than the store the user meant to write.
+- **Repair.** `bootcfg restore <ESP>\EFI\FarfaOS 64\bootentries.json` validates the copy, keeps the broken store as `bootentries.json.bad` (the next free `.bad.N` if one exists; earlier evidence is never overwritten), and writes the copy back byte for byte. A store that already matches the copy is left alone, so a repeated restore is harmless. Restoring is explicit because the copy may be older than the store the user meant to write.
 
 ### The synthesized entry
 
@@ -380,9 +380,9 @@ When neither copy can be used, or the store is absent, the bootloader synthesize
 | Bootloader state      | Synthesized entry                                                  |
 | --------------------- | ------------------------------------------------------------------ |
 | UKI fast path active  | `kind: uki`, `uki_path` = loaded UKI image path                    |
-| Split-path active     | `kind: split`, `kernel` = `\EFI\ImpossibleOS\kernel.exe`, `cmdline` from `boot.conf` |
+| Split-path active     | `kind: split`, `kernel` = `\EFI\FarfaOS 64\kernel.exe`, `cmdline` from `boot.conf` |
 
-The synthesized entry has `id = "fallback"`, `title = "Impossible OS (fallback)"`, `flags = ["active"]`, no per-entry `tries_left` counter (no rollback semantics in fallback mode).
+The synthesized entry has `id = "fallback"`, `title = "FarfaOS 64 (fallback)"`, `flags = ["active"]`, no per-entry `tries_left` counter (no rollback semantics in fallback mode).
 
 `boot_info.selection_reason` is set to `ENTRY_STORE_INVALID` (or a more specific code per the audit trail TODO) so user-mode tooling can surface the fallback condition.
 

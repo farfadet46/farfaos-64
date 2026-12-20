@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Optical media support reads CDs, DVDs and Blu-ray discs: the drive commands underneath, and the ISO 9660, Joliet and UDF filesystems on the disc. Impossible OS already drives SATA optical drives at the command level and can read raw sectors from a disc, but there is no disc filesystem, so a disc never gets a drive letter. This roadmap adds the missing drive commands and three read-only filesystem drivers in eight sections, none of them started.
+Optical media support reads CDs, DVDs and Blu-ray discs: the drive commands underneath, and the ISO 9660, Joliet and UDF filesystems on the disc. FarfaOS 64 already drives SATA optical drives at the command level and can read raw sectors from a disc, but there is no disc filesystem, so a disc never gets a drive letter. This roadmap adds the missing drive commands and three read-only filesystem drivers in eight sections, none of them started.
 
 ## How does it work?
 
@@ -54,7 +54,7 @@ Do not boot with a data disc in an optical drive yet. The boot partition scan re
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 reads ISO 9660 and Joliet through `cdfs.sys` and UDF through `udfs.sys`, and reads the table of contents through `cdrom.sys`. Linux has `isofs` with Rock Ridge and Joliet, `udf`, and the `cdrom` layer. Both mount a disc automatically on insertion. Impossible OS has the drive layer only; the roadmap plans one in-kernel probe that picks the best format, and Rock Ridge support, which Windows lacks.
+Windows 11 reads ISO 9660 and Joliet through `cdfs.sys` and UDF through `udfs.sys`, and reads the table of contents through `cdrom.sys`. Linux has `isofs` with Rock Ridge and Joliet, `udf`, and the `cdrom` layer. Both mount a disc automatically on insertion. FarfaOS 64 has the drive layer only; the roadmap plans one in-kernel probe that picks the best format, and Rock Ridge support, which Windows lacks.
 
 ## See also
 

@@ -58,7 +58,7 @@ The refusal lines name their reason: `HW watchdog: none (WDAT present but invali
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 uses the ACPI WDAT through its watchdog driver and falls back to Automatic Repair after repeated failed boots. Linux uses `iTCO_wdt` or another hardware driver, plus systemd's watchdog support for user-space hangs. Impossible OS covers only the coarse hardware layer: a validated, fail-closed WDAT arm and disarm with one whole-boot timeout. It has no software layer for hangs with interrupts disabled and no coverage on hardware without a usable WDAT.
+Windows 11 uses the ACPI WDAT through its watchdog driver and falls back to Automatic Repair after repeated failed boots. Linux uses `iTCO_wdt` or another hardware driver, plus systemd's watchdog support for user-space hangs. FarfaOS 64 covers only the coarse hardware layer: a validated, fail-closed WDAT arm and disarm with one whole-boot timeout. It has no software layer for hangs with interrupts disabled and no coverage on hardware without a usable WDAT.
 
 ## See also
 

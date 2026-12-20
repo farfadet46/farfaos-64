@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The PE loader is what lets Impossible OS run Windows programs natively: it reads a 64-bit PE32+ executable, maps its sections into a new process, binds its imports and starts it in user mode. The kernel half already works for simple images: validation, fixed-base section mapping and import binding ship today. What is missing is the user-mode half that makes a compiled Windows program actually run: relocations, imports that can be called, and a Windows C runtime. This roadmap's nine sections are all still open; the kernel pieces shipped under the [Binary Format System](../kernel/binary-format-system.md) roadmap instead.
+The PE loader is what lets FarfaOS 64 run Windows programs natively: it reads a 64-bit PE32+ executable, maps its sections into a new process, binds its imports and starts it in user mode. The kernel half already works for simple images: validation, fixed-base section mapping and import binding ship today. What is missing is the user-mode half that makes a compiled Windows program actually run: relocations, imports that can be called, and a Windows C runtime. This roadmap's nine sections are all still open; the kernel pieces shipped under the [Binary Format System](../kernel/binary-format-system.md) roadmap instead.
 
 ## How does it work?
 
@@ -54,7 +54,7 @@ The loader is exercised by the kernel suite (`make test-exec`, which checks PE s
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 loads images in user mode with `ntdll`'s `Ldr*` routines, rebases them for ASLR, resolves imports against real DLLs and enters the kernel through `KiSystemCall64`. Linux runs PE programs only through Wine, which loads them in user space on top of the ELF system. Impossible OS loads PE32+ in the kernel as a first-class format beside ELF and EIF; today it maps and binds images but cannot yet run a compiled Windows program.
+Windows 11 loads images in user mode with `ntdll`'s `Ldr*` routines, rebases them for ASLR, resolves imports against real DLLs and enters the kernel through `KiSystemCall64`. Linux runs PE programs only through Wine, which loads them in user space on top of the ELF system. FarfaOS 64 loads PE32+ in the kernel as a first-class format beside ELF and EIF; today it maps and binds images but cannot yet run a compiled Windows program.
 
 ## See also
 

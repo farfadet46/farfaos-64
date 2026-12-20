@@ -3,7 +3,7 @@
 
 > Schema owner: [Boot Artifact Matrix and Manifest Format](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#1-boot-artifact-matrix-and-manifest-format). Production pipeline owner: [Disk Image, USB & Release Artifacts](../../todo/15-installer-release/TODO-01-release-artifacts.md). Bootloader-side verification owner: [Artifact Signing and Manifest Verification](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#7-artifact-signing-and-manifest-verification). Offline inspector owner: [Offline Artifact Inspector](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#8-offline-artifact-inspector).
 
-This document is the canonical schema for the **boot artifact manifest** -- a JSON file every Impossible OS release artifact (raw / USB / VHD / VHDX / VDI / ISO / qcow2 / OVA / recovery / installer) ships alongside. The manifest pins the contents the bootloader must verify at load: file hashes, partition map, ABI version, Secure Boot status, media role, and an artifact UUID. The release-pipeline tooling produces it; the bootloader-side verifier consumes it; the offline inspector round-trips it.
+This document is the canonical schema for the **boot artifact manifest** -- a JSON file every FarfaOS 64 release artifact (raw / USB / VHD / VHDX / VDI / ISO / qcow2 / OVA / recovery / installer) ships alongside. The manifest pins the contents the bootloader must verify at load: file hashes, partition map, ABI version, Secure Boot status, media role, and an artifact UUID. The release-pipeline tooling produces it; the bootloader-side verifier consumes it; the offline inspector round-trips it.
 
 ## Supported artifact formats
 
@@ -148,7 +148,7 @@ The bootloader verifier handles `manifest_version > 1` by refusing the boot unde
   "entries": [
     { "name": "bootloader",  "path": "\\EFI\\BOOT\\BOOTX64.EFI",            "sha256": "<64-hex>", "size_bytes": 124928,  "optional": false },
     { "name": "kernel",      "path": "\\boot\\kernel.exe",                  "sha256": "<64-hex>", "size_bytes": 5242880, "optional": false },
-    { "name": "boot_config", "path": "\\EFI\\ImpossibleOS\\boot.conf",      "sha256": "<64-hex>", "size_bytes": 512,     "optional": false }
+    { "name": "boot_config", "path": "\\EFI\\FarfaOS 64\\boot.conf",      "sha256": "<64-hex>", "size_bytes": 512,     "optional": false }
   ],
   "bootloader_sha256": "<64-hex>",
   "kernel_sha256": "<64-hex>"

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Display drivers put pixels on the screen. Impossible OS draws everything today through the framebuffer the UEFI firmware sets up at boot (the Graphics Output Protocol, GOP), with a page-flip shortcut on QEMU's Bochs display. This roadmap puts a `display_device_t` driver interface in front of that, adds real drivers for Bochs, VirtIO-GPU and VMware SVGA with hardware cursors and 2D acceleration, then multi-monitor support and Intel and AMD modesetting stubs. None of its eight sections is complete.
+Display drivers put pixels on the screen. FarfaOS 64 draws everything today through the framebuffer the UEFI firmware sets up at boot (the Graphics Output Protocol, GOP), with a page-flip shortcut on QEMU's Bochs display. This roadmap puts a `display_device_t` driver interface in front of that, adds real drivers for Bochs, VirtIO-GPU and VMware SVGA with hardware cursors and 2D acceleration, then multi-monitor support and Intel and AMD modesetting stubs. None of its eight sections is complete.
 
 ## How does it work?
 
@@ -51,7 +51,7 @@ bash scripts/test.sh SUITE=desktop
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 drives displays through WDDM miniport drivers under DWM, and falls back to the Basic Display Driver on the firmware framebuffer. Linux uses DRM and KMS drivers such as `i915`, `amdgpu`, `virtio-gpu` and `bochs-drm`, falling back to `efifb` or `simpledrm`. Impossible OS runs on the firmware framebuffer alone, the equivalent of those fallbacks.
+Windows 11 drives displays through WDDM miniport drivers under DWM, and falls back to the Basic Display Driver on the firmware framebuffer. Linux uses DRM and KMS drivers such as `i915`, `amdgpu`, `virtio-gpu` and `bochs-drm`, falling back to `efifb` or `simpledrm`. FarfaOS 64 runs on the firmware framebuffer alone, the equivalent of those fallbacks.
 
 ## See also
 

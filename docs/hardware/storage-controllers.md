@@ -70,7 +70,7 @@ If a disk is missing after boot, look for the `Skipping registration for degrade
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 uses `storahci` and `sdstor` with SMART data surfaced through Storage Spaces; Linux uses `libata`, `ahci` and `sdhci`/`mmc`, with health read by `smartctl` through sysfs. Impossible OS matches their controller coverage for SATA, NVMe, VirtIO and USB but has no SD or eMMC driver and no health reporting. The roadmap's addition is one storage report covering every controller, where Windows spreads the same facts across several tools and Linux across sysfs and `dmesg`.
+Windows 11 uses `storahci` and `sdstor` with SMART data surfaced through Storage Spaces; Linux uses `libata`, `ahci` and `sdhci`/`mmc`, with health read by `smartctl` through sysfs. FarfaOS 64 matches their controller coverage for SATA, NVMe, VirtIO and USB but has no SD or eMMC driver and no health reporting. The roadmap's addition is one storage report covering every controller, where Windows spreads the same facts across several tools and Linux across sysfs and `dmesg`.
 
 ## See also
 

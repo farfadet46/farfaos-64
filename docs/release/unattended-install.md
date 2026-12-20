@@ -61,7 +61,7 @@ The installer pipeline itself (disk selection, partitioning, formatting, file co
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows uses `unattend.xml`, `sysprep`, `$OEM$` folders, WIM images managed with DISM and network deployment through Windows Deployment Services. Linux distributions use Kickstart, preseed or AutoYaST answer files, `virt-sysprep` or cloud-init to generalize, disk images or Clonezilla to capture, and dnsmasq with iPXE to boot over the network. The Impossible OS plan keeps the Windows shape with a simpler INI answer file and a native image format, and ships the provisioning scripts for QEMU and Hyper-V alongside it.
+Windows uses `unattend.xml`, `sysprep`, `$OEM$` folders, WIM images managed with DISM and network deployment through Windows Deployment Services. Linux distributions use Kickstart, preseed or AutoYaST answer files, `virt-sysprep` or cloud-init to generalize, disk images or Clonezilla to capture, and dnsmasq with iPXE to boot over the network. The FarfaOS 64 plan keeps the Windows shape with a simpler INI answer file and a native image format, and ships the provisioning scripts for QEMU and Hyper-V alongside it.
 
 ## See also
 

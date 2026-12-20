@@ -171,7 +171,7 @@ When lockdep detects a cycle (§4), instead of a serial text dump, draw the depe
 **Files:** `src/kernel/sched/lockdep.c`, `src/desktop/gfx_deadlock.c` (new), `include/desktop/gfx_deadlock.h` (new)
 
 > [!NOTE]
-> This is a genuine exclusive feature -- Linux prints a wall of text to `dmesg`; Windows shows a generic stop code. Impossible OS draws a directed graph on the live framebuffer, legible at a glance on any monitor attached to the machine.
+> This is a genuine exclusive feature -- Linux prints a wall of text to `dmesg`; Windows shows a generic stop code. FarfaOS 64 draws a directed graph on the live framebuffer, legible at a glance on any monitor attached to the machine.
 
 - [ ] Define `deadlock_graph_t { node_t nodes[LOCKDEP_MAX_HELD]; edge_t edges[LOCKDEP_MAX_EDGES]; int cycle_mask; }` -- built from the lockdep cycle detection output
 - [ ] `lockdep_fire_cycle()` populates `deadlock_graph_t` and calls `gfx_deadlock_draw(&graph)`
@@ -237,7 +237,7 @@ Aggregate statistics from PMM, SLAB, huge pages, compressed memory, and swap int
 ## OS Comparison
 
 
-| ⭐  | Feature                                                  | 🪟 Win11                                           | 🐧 Linux                                                        | 🚀 Impossible OS                                             |
+| ⭐  | Feature                                                  | 🪟 Win11                                           | 🐧 Linux                                                        | 🚀 FarfaOS 64                                             |
 | --- | -------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
 | 💎  | Thread stack guard pages                                 | ✅ Guard page per thread stack;                    | ✅ `MAP_STACK` + `SIGSEGV` on overflow;                         | ⬜ §1 -- `vmm_map_guard`, `#PF` panic with thread            |
 | 💎  | Preemption count + debug assertions                      | ✅ `IRQL` preemption depth in `KTHREAD`            | ✅ `preempt_count()` per-thread; `WARN_ON_ONCE` in `schedule()` | ⬜ §2 -- nesting cap, `schedule()` assert, `preemptible()`   |
@@ -250,7 +250,7 @@ Aggregate statistics from PMM, SLAB, huge pages, compressed memory, and swap int
 | 💎  | KASAN -- kernel address sanitiser                        | ✅ KASAN in WDK test mode                          | ✅ `CONFIG_KASAN` -- 1:8 shadow, quarantine,                    | ⬜ §9 -- 1:8 shadow, quarantine queue, `KASAN=1`             |
 | ⭐  | Unified `/sys/mem` + Win32 `GlobalMemoryStatusEx` parity | ✅ `GlobalMemoryStatusEx`; no single readable file | ✅ `/proc/meminfo` -- many fields, no                           | ⬜ §10 -- one file, both Win32 +                             |
 
-> **After §1–6, §8–9:** Impossible OS reaches full parity with Linux's best-in-class kernel diagnostics and exceeds Windows's limited Driver Verifier coverage. Two exclusive differentiators stand out: the graphical deadlock visualiser (§7) replaces text dumps with a directed graph directly on the framebuffer -- actionable at a glance on bare metal. The unified `/sys/mem` file (§10) serves both Linux-style `/proc/meminfo` readers and Win32 `GlobalMemoryStatusEx` callers from one data source, eliminating the per-subsystem stat divergence both existing OSes suffer from.
+> **After §1–6, §8–9:** FarfaOS 64 reaches full parity with Linux's best-in-class kernel diagnostics and exceeds Windows's limited Driver Verifier coverage. Two exclusive differentiators stand out: the graphical deadlock visualiser (§7) replaces text dumps with a directed graph directly on the framebuffer -- actionable at a glance on bare metal. The unified `/sys/mem` file (§10) serves both Linux-style `/proc/meminfo` readers and Win32 `GlobalMemoryStatusEx` callers from one data source, eliminating the per-subsystem stat divergence both existing OSes suffer from.
 
 ## Verification
 

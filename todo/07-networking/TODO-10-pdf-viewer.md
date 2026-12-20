@@ -98,7 +98,7 @@ title: "TODO-10 -- PDF Viewer & Document Reader"
 
 **Design:** [`shell.md#window-chrome`](../../docs/design/shell.md#window-chrome), [`controls.md#which-rules-apply-to-every-control`](../../docs/design/controls.md#which-rules-apply-to-every-control)
 
-> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for Impossible OS from src/app with the engine" at line 260)
+> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for FarfaOS 64 from src/app with the engine" at line 260)
 
 - [/] Superseded: replaced by Recto, see `11-apps/TODO-05-pdf-viewer.md` §15; do not build this here
 
@@ -124,7 +124,7 @@ title: "TODO-10 -- PDF Viewer & Document Reader"
 
 **Design:** [`controls.md#text-box-password-box-and-search-box`](../../docs/design/controls.md#text-box-password-box-and-search-box), [`controls.md#check-box-and-radio-button`](../../docs/design/controls.md#check-box-and-radio-button), [`controls.md#combo-box-and-drop-down`](../../docs/design/controls.md#combo-box-and-drop-down)
 
-> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for Impossible OS from src/app with the engine" at line 260)
+> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for FarfaOS 64 from src/app with the engine" at line 260)
 
 - [/] Superseded: replaced by Recto, see `11-apps/TODO-05-pdf-viewer.md` §15; do not build this here
 
@@ -133,7 +133,7 @@ title: "TODO-10 -- PDF Viewer & Document Reader"
 ## OS Comparison
 
 
-| ⭐  | Feature                    | 🪟 Win11                                       | 🐧 Linux                                               | 🚀 Impossible OS                                            |
+| ⭐  | Feature                    | 🪟 Win11                                       | 🐧 Linux                                               | 🚀 FarfaOS 64                                            |
 | --- | -------------------------- | ---------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
 | 💎  | PDF structure + xref       | ✅ Edge PDF viewer; Adobe Acrobat;             | ✅ `poppler`/`mupdf`; full xref stream +               | ⬜ §1 -- xref table + stream; incremental                   |
 | 💎  | Object model               | ✅ Full object model in `poppler`/Adobe        | ✅ `mupdf`/`poppler` full object model                 | ⬜ §2 -- stbi_zlib_decode for FlateDecode; hand-written LZW |
@@ -146,7 +146,7 @@ title: "TODO-10 -- PDF Viewer & Document Reader"
 | ⭐  | PDF from HTTP              | ✅ Edge opens PDF URLs in-browser;             | ✅ Firefox opens PDFs via `pdf.js`                     | ⬜ §9 -- `⭐` true in-kernel streaming --                   |
 | 💎  | PDF forms                  | ✅ Acrobat full form support; Edge             | ✅ Okular/Evince form fill; `poppler` FDF              | ⬜ §10 -- stub renders field widgets; FDF/XFDF              |
 
-> **After §1–§10:** Impossible OS has a kernel-native PDF renderer using stb_truetype (already in the OS), stb_image's zlib decoder (already present), and a custom scanline rasterizer -- zero external PDF libraries required. The HTTP streaming path (`⭐`) opens PDFs from URLs without writing to disk, a capability native browsers handle via JavaScript (pdf.js) but that Impossible OS handles in the kernel directly.
+> **After §1–§10:** FarfaOS 64 has a kernel-native PDF renderer using stb_truetype (already in the OS), stb_image's zlib decoder (already present), and a custom scanline rasterizer -- zero external PDF libraries required. The HTTP streaming path (`⭐`) opens PDFs from URLs without writing to disk, a capability native browsers handle via JavaScript (pdf.js) but that FarfaOS 64 handles in the kernel directly.
 
 ## Verification
 

@@ -73,11 +73,11 @@ Regression coverage lives in [`test_kernel_config.c`](../../src/kernel/test/test
 
 ## How does it compare with Windows 11 and Linux?
 
-Impossible OS matches Windows 11 and Linux on safe and recovery boot modes, the boot success and failure ledger, and early immutable security policy gates. It also matches Linux's single named lockdown level (`none`/`integrity`/`confidentiality`), which Windows 11 does not expose as one value; there the equivalent posture is spread across HVCI and VBS settings.
+FarfaOS 64 matches Windows 11 and Linux on safe and recovery boot modes, the boot success and failure ledger, and early immutable security policy gates. It also matches Linux's single named lockdown level (`none`/`integrity`/`confidentiality`), which Windows 11 does not expose as one value; there the equivalent posture is spread across HVCI and VBS settings.
 
 Two things go beyond both: a phase-sealed tamper-audit ring that makes every blocked policy write observable (Windows uses scattered ETW security events, Linux its audit subsystem and LSM hooks), and per-key provenance plus rollout cohorts as a kernel-native concept.
 
-It is behind both on the boot entry policy store and control-set style rollback: Windows has BCD plus `Current`/`LastKnownGood` semantics and Linux has GRUB or systemd-boot plus distribution fallback tooling, while here the control-set layer is still parked. Runtime tunables are partial too: Windows exposes Registry, Group Policy and BCD knobs and Linux has `sysctl`, `/proc`, `/sys` and module parameters, while Impossible OS has the registry and the read-only query shipped but not the set path.
+It is behind both on the boot entry policy store and control-set style rollback: Windows has BCD plus `Current`/`LastKnownGood` semantics and Linux has GRUB or systemd-boot plus distribution fallback tooling, while here the control-set layer is still parked. Runtime tunables are partial too: Windows exposes Registry, Group Policy and BCD knobs and Linux has `sysctl`, `/proc`, `/sys` and module parameters, while FarfaOS 64 has the registry and the read-only query shipped but not the set path.
 
 ## See also
 

@@ -8,16 +8,16 @@ title: "TODO-05 -- PDF Viewer"
 
 # TODO-05 -- PDF Viewer
 
-> **Goal:** Bundle Recto as the PDF app of Impossible OS. Recto is the operator's own open-source PDF viewer, OCR tool and document converter (C++23, GPL-3.0-or-later), with its own engine (`recto-pdf`) and toolkit (`recto-ui`). Instead of writing a second, smaller PDF parser and viewer here, Impossible OS imports Recto's source at a pinned commit, gives it a C++23 runtime and a platform backend on the Impossible OS UI engines, and registers it as the system handler for `.pdf`. The in-house `pdfview.exe` engine and window this file used to plan (§1 to §8) are superseded by §10 to §20.
+> **Goal:** Bundle Recto as the PDF app of FarfaOS 64. Recto is the operator's own open-source PDF viewer, OCR tool and document converter (C++23, GPL-3.0-or-later), with its own engine (`recto-pdf`) and toolkit (`recto-ui`). Instead of writing a second, smaller PDF parser and viewer here, FarfaOS 64 imports Recto's source at a pinned commit, gives it a C++23 runtime and a platform backend on the FarfaOS 64 UI engines, and registers it as the system handler for `.pdf`. The in-house `pdfview.exe` engine and window this file used to plan (§1 to §8) are superseded by §10 to §20.
 
 > [!IMPORTANT]
-> **Current state:** Measured 2026-11-14. Nothing in this file is built. Recto itself is at milestone M0 (repository and build scaffold, no application functionality yet), and it targets Windows 11 directly: Direct2D, DirectWrite, DirectComposition and `Windows.Media.Ocr`. Impossible OS user mode has a C library and no C++ runtime. So the first work here is ours (§10 import, §11 runtime), and the rest follows Recto's own milestones through its platform seam (§12).
+> **Current state:** Measured 2026-11-14. Nothing in this file is built. Recto itself is at milestone M0 (repository and build scaffold, no application functionality yet), and it targets Windows 11 directly: Direct2D, DirectWrite, DirectComposition and `Windows.Media.Ocr`. FarfaOS 64 user mode has a C library and no C++ runtime. So the first work here is ours (§10 import, §11 runtime), and the rest follows Recto's own milestones through its platform seam (§12).
 
 > [!NOTE]
-> **Owner direction, 2026-11-14:** Recto is bundled in Impossible OS, and it is ported with a backend, not run as an unmodified Windows binary: its toolkit draws through the Impossible OS graphics, text and UI engines, and it is built from source in this tree. Reversal cost: low; the unmodified binary remains a later Win32 compatibility test and needs no change here. Vendor verdict: Recto is GPL-3.0-or-later (same licence family as this project, read at `D:\Recto\LICENSE`); the C++ runtime is LLVM libc++ (Apache-2.0 with the LLVM exception).
+> **Owner direction, 2026-11-14:** Recto is bundled in FarfaOS 64, and it is ported with a backend, not run as an unmodified Windows binary: its toolkit draws through the FarfaOS 64 graphics, text and UI engines, and it is built from source in this tree. Reversal cost: low; the unmodified binary remains a later Win32 compatibility test and needs no change here. Vendor verdict: Recto is GPL-3.0-or-later (same licence family as this project, read at `D:\Recto\LICENSE`); the C++ runtime is LLVM libc++ (Apache-2.0 with the LLVM exception).
 
 > [!IMPORTANT]
-> **Under reconciliation, 2026-11-27.** The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` gives Recto one shipping build: `Recto.exe` and `recto-cli.exe`, built with the Impossible SDK toolchain from imported source, calling the OS only through the SDK. §11 to §20 below were written for a separate Impossible OS build of Recto over a private seam and an OS backend; they are kept unchanged, and none is replaced or deleted until §21 (the transfer item) is done and lists an owner and a test for every obligation of that section. §21 first needs `11-apps/TODO-15-imported-programs.md` §21 (moved rows carry the old text's hash), §22 (the SDK's `cxx` part here) and §23 (the reproducible build check). Until then these sections stay as written; a session that builds one of them must read §21 first.
+> **Under reconciliation, 2026-11-27.** The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` gives Recto one shipping build: `Recto.exe` and `recto-cli.exe`, built with the Impossible SDK toolchain from imported source, calling the OS only through the SDK. §11 to §20 below were written for a separate FarfaOS 64 build of Recto over a private seam and an OS backend; they are kept unchanged, and none is replaced or deleted until §21 (the transfer item) is done and lists an owner and a test for every obligation of that section. §21 first needs `11-apps/TODO-15-imported-programs.md` §21 (moved rows carry the old text's hash), §22 (the SDK's `cxx` part here) and §23 (the reproducible build check). Until then these sections stay as written; a session that builds one of them must read §21 first.
 
 ---
 
@@ -47,7 +47,7 @@ title: "TODO-05 -- PDF Viewer"
 
 ## Outcome
 
-`C:\Program Files\Recto\Recto.exe file.pdf` opens a PDF in Recto, built from Recto's own source for Impossible OS: its engine renders the pages, its toolkit draws through the Impossible OS UI engines, and it is the system's handler for `.pdf` (open, thumbnail, preview, properties and search). Recto's later features (OCR, convert, organize) arrive by re-importing a newer pinned commit and passing the conformance suite of §20.
+`C:\Program Files\Recto\Recto.exe file.pdf` opens a PDF in Recto, built from Recto's own source for FarfaOS 64: its engine renders the pages, its toolkit draws through the FarfaOS 64 UI engines, and it is the system's handler for `.pdf` (open, thumbnail, preview, properties and search). Recto's later features (OCR, convert, organize) arrive by re-importing a newer pinned commit and passing the conformance suite of §20.
 
 ---
 
@@ -67,14 +67,14 @@ title: "TODO-05 -- PDF Viewer"
 | 10   | Recto Source Import and Provenance        | ⭐    | --                                     |
 | 11   | C++23 User-Mode Runtime                   | 💎    | --                                     |
 | 12   | Recto Platform Seam                       | ⭐    | §10, §11                               |
-| 13   | Recto PDF Engine on Impossible OS         | 💎    | §12                                    |
-| 14   | Recto UI Backend on Impossible OS Engines | ⭐    | §12, D08 T18 §6,§7,§12,§24             |
-| 15   | Recto App on Impossible OS                | 💎    | §13, §14, D08 T19 §17,§22              |
+| 13   | Recto PDF Engine on FarfaOS 64         | 💎    | §12                                    |
+| 14   | Recto UI Backend on FarfaOS 64 Engines | ⭐    | §12, D08 T18 §6,§7,§12,§24             |
+| 15   | Recto App on FarfaOS 64                | 💎    | §13, §14, D08 T19 §17,§22              |
 | 16   | OCR Provider                              | 💎    | §13                                    |
 | 17   | Convert and Organize Features             | 💎    | §15                                    |
 | 18   | System Integration                        | 💎    | §15, D08 T18 §19,§20                   |
 | 19   | Packaging and Updates                     | 💎    | §15                                    |
-| 20   | Recto Conformance on Impossible OS        | ⭐    | §13, §15                               |
+| 20   | Recto Conformance on FarfaOS 64        | ⭐    | §13, §15                               |
 | 21   | Recto Transfer to the SDK Build           | ⭐    | §10, D11 T15 §21,§22,§23               |
 
 ---
@@ -123,7 +123,7 @@ title: "TODO-05 -- PDF Viewer"
 
 **Design:** [`shell.md#window-chrome`](../../docs/design/shell.md#window-chrome), [`controls.md#which-rules-apply-to-every-control`](../../docs/design/controls.md#which-rules-apply-to-every-control)
 
-> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for Impossible OS from src/app with the engine" at line 260)
+> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for FarfaOS 64 from src/app with the engine" at line 260)
 
 - [/] Superseded: replaced by Recto, see `11-apps/TODO-05-pdf-viewer.md` §15; do not build this here
 
@@ -131,7 +131,7 @@ title: "TODO-05 -- PDF Viewer"
 
 ## 7. Text Search
 
-> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for Impossible OS from src/app with the engine" at line 260)
+> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for FarfaOS 64 from src/app with the engine" at line 260)
 
 - [/] Superseded: replaced by Recto, see `11-apps/TODO-05-pdf-viewer.md` §15; do not build this here
 
@@ -139,7 +139,7 @@ title: "TODO-05 -- PDF Viewer"
 
 ## 8. Continuous Scroll View (Stretch)
 
-> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for Impossible OS from src/app with the engine" at line 260)
+> **Deferred:** [L] superseded 2026-11-14: the PDF engine and viewer are Recto, bundled from source -> XREF: 11-apps/TODO-05 §15 (item: "Build the Recto app for FarfaOS 64 from src/app with the engine" at line 260)
 
 - [/] Superseded: replaced by Recto, see `11-apps/TODO-05-pdf-viewer.md` §15; do not build this here
 
@@ -151,7 +151,7 @@ title: "TODO-05 -- PDF Viewer"
 
 **Source file:** registered at `pdfview_ui_init()`
 
-- [ ] `file_assoc_set(".pdf", "ImpossibleOS.PDFViewer", "C:\\Impossible\\System32\\pdfview.exe")`
+- [ ] `file_assoc_set(".pdf", "FarfaOS 64.PDFViewer", "C:\\Impossible\\System32\\pdfview.exe")`
 - [ ] Command-line: `pdfview.exe C:\path\to\file.pdf` -- open and display immediately
 - [ ] `pdfview.exe` without args → open-file dialog (`dialog_file_open()`) filtered to `*.pdf`
 - [ ] Open from File Manager double-click → `file_assoc_open()` routes to `pdfview.exe` with path arg
@@ -170,7 +170,7 @@ title: "TODO-05 -- PDF Viewer"
 
 **Design:** n/a -- source import and licence records, it draws nothing
 
-Recto (`D:\Recto` on the operator's host, the operator's own project, GPL-3.0-or-later) becomes the system PDF app. It is imported as source, never forked: every change Impossible OS needs is made in Recto behind its platform seam (§12) and re-imported.
+Recto (`D:\Recto` on the operator's host, the operator's own project, GPL-3.0-or-later) becomes the system PDF app. It is imported as source, never forked: every change FarfaOS 64 needs is made in Recto behind its platform seam (§12) and re-imported.
 
 - [ ] Import Recto at a pinned commit under `src/apps/recto/` with `scripts/vendor-recto.sh <commit>`
   - Copies `src/core`, `src/pdf`, `src/ui`, `src/services`, `src/app`, `src/cli`, `resources` and `LICENSE`
@@ -192,7 +192,7 @@ Recto (`D:\Recto` on the operator's host, the operator's own project, GPL-3.0-or
 
 **Design:** n/a -- a language runtime, it draws nothing
 
-Recto is C++23. Impossible OS user mode has a C library only, so the C++ runtime comes first. Vendor verdict: LLVM libc++, libc++abi and libunwind (Apache-2.0 with the LLVM exception, compatible with GPL-3.0; read each `LICENSE.TXT` before importing), built with the existing clang-19 toolchain.
+Recto is C++23. FarfaOS 64 user mode has a C library only, so the C++ runtime comes first. Vendor verdict: LLVM libc++, libc++abi and libunwind (Apache-2.0 with the LLVM exception, compatible with GPL-3.0; read each `LICENSE.TXT` before importing), built with the existing clang-19 toolchain.
 
 - [ ] Vendor libc++, libc++abi and libunwind at the LLVM 19 release tag under `src/libs/llvm-runtimes/`, with `PROVENANCE.md` and `CREDITS.md` rows in the same commit
 - [ ] Build them for the user-mode target as static libraries: exceptions and RTTI on, threads on the native thread API, no locale beyond "C" until the locale services land, no filesystem until §12 supplies it
@@ -216,17 +216,17 @@ Recto is C++23. Impossible OS user mode has a C library only, so the C++ runtime
 
 **Design:** n/a -- an interface between Recto and its host, it draws nothing
 
-Recto's engine and toolkit call Windows directly today. The seam is one interface, defined in Recto, with a Windows implementation and an Impossible OS implementation. The Need is Recto itself: the seam is authored in the Recto repository and arrives through §10.
+Recto's engine and toolkit call Windows directly today. The seam is one interface, defined in Recto, with a Windows implementation and an FarfaOS 64 implementation. The Need is Recto itself: the seam is authored in the Recto repository and arrives through §10.
 
 - [ ] In Recto, define `recto-platform`: files and memory mapping, atomic save, threads and the render pool, clock, clipboard, settings store, file dialogs, printing, and the drawing, text and input interfaces `recto-ui` calls
 - [ ] In Recto, move every direct Windows call in `recto-core`, `recto-pdf` and `recto-ui` behind that interface, with the existing Direct2D, DirectWrite and DirectComposition code as the Windows implementation
-- [ ] In Impossible OS, write `src/apps/recto-platform-ios/`: the same interface over the user-mode file, thread, clipboard and settings APIs
+- [ ] In FarfaOS 64, write `src/apps/recto-platform-ios/`: the same interface over the user-mode file, thread, clipboard and settings APIs
 - [ ] Add a build check that the imported `recto-core`, `recto-pdf` and `recto-ui` include no Windows header outside the Windows implementation folder (`scripts/vendor-recto.sh --seam-check`)
-- [ ] Commit: `"apps: Recto platform seam for Impossible OS"`
+- [ ] Commit: `"apps: Recto platform seam for FarfaOS 64"`
 
 **Test checkpoint:** `bash scripts/vendor-recto.sh --seam-check` prints `recto seam: 0 Windows includes outside platform/windows` and exits 0. The platform implementation's unit tests pass under the user-mode launcher.
 
-## 13. Recto PDF Engine on Impossible OS
+## 13. Recto PDF Engine on FarfaOS 64
 
 > **Spawned-by:** root
 
@@ -237,18 +237,18 @@ Recto's engine and toolkit call Windows directly today. The seam is one interfac
 
 **Design:** n/a -- a document engine, it draws nothing by itself
 
-`recto-pdf` and `recto-core` built for Impossible OS replace the in-house parser, decompressor and renderer this file used to plan. The Need is Recto's engine milestone (M1): until it exists upstream there is nothing to build.
+`recto-pdf` and `recto-core` built for FarfaOS 64 replace the in-house parser, decompressor and renderer this file used to plan. The Need is Recto's engine milestone (M1): until it exists upstream there is nothing to build.
 
 - [ ] Build recto-core and recto-pdf as static libraries for the user-mode target with clang-19 and the runtime of §11
 - [ ] Run Recto's engine unit tests on the host (Linux build of the engine with the seam's host implementation) and inside the OS under the user-mode launcher
-- [ ] Run Recto's fuzz corpus (`fuzz/`) against the Impossible OS build on the host with ASan and UBSan through `tools/fuzz/run.sh`, adding one target per Recto fuzz entry point
-- [ ] Render the conformance set (Recto's test PDFs) to bitmaps on Impossible OS and on Windows and compare within Recto's own tolerance
+- [ ] Run Recto's fuzz corpus (`fuzz/`) against the FarfaOS 64 build on the host with ASan and UBSan through `tools/fuzz/run.sh`, adding one target per Recto fuzz entry point
+- [ ] Render the conformance set (Recto's test PDFs) to bitmaps on FarfaOS 64 and on Windows and compare within Recto's own tolerance
 - [ ] Bound memory: the engine's caches take their budget from the seam, and an oversized or malicious file fails with an error and never exhausts the process
-- [ ] Commit: `"apps: Recto PDF engine built and tested on Impossible OS"`
+- [ ] Commit: `"apps: Recto PDF engine built and tested on FarfaOS 64"`
 
 **Test checkpoint:** the user-mode launcher prints `recto-pdf: N of N tests passed`; the fuzz targets run 10 s each with no finding; a 500-page test file opens and renders page 250 in under Recto's stated target. Test on: QEMU TCG and KVM.
 
-## 14. Recto UI Backend on Impossible OS Engines
+## 14. Recto UI Backend on FarfaOS 64 Engines
 
 > **Spawned-by:** root
 
@@ -259,7 +259,7 @@ Recto's engine and toolkit call Windows directly today. The seam is one interfac
 
 **Design:** [`shell.md#app-window-layout`](../../docs/design/shell.md#app-window-layout), [`shell.md#materials`](../../docs/design/shell.md#materials)
 
-`recto-ui` draws through the platform seam. On Impossible OS that seam is implemented on the UI framework engines, so no Direct2D, DirectWrite or DirectComposition layer is needed.
+`recto-ui` draws through the platform seam. On FarfaOS 64 that seam is implemented on the UI framework engines, so no Direct2D, DirectWrite or DirectComposition layer is needed.
 
 - [ ] Drawing: map the seam's drawing interface (fills, strokes, paths, images, clips, transforms, layers) onto the graphics foundation of `08-graphics-ui/TODO-01-graphics-asset-foundation.md` §1 to §3
 - [ ] Text: map text layout, measurement and hit-testing onto the text engine of `08-graphics-ui/TODO-02-text-font-internationalization.md` §3 and §4
@@ -267,11 +267,11 @@ Recto's engine and toolkit call Windows directly today. The seam is one interfac
 - [ ] Input: pointer, touch, wheel, keyboard and IME reach `recto-ui` through the routed input of `08-graphics-ui/TODO-18-ui-framework-engines.md` §7 and §8
 - [ ] Theme: Recto's tokens resolve through the theme resources of `08-graphics-ui/TODO-18-ui-framework-engines.md` §6, so it follows light, dark, contrast and accent like every other app
 - [ ] Accessibility: `recto-ui` elements publish automation peers through `08-graphics-ui/TODO-18-ui-framework-engines.md` §24
-- [ ] Commit: `"apps: recto-ui backend on the Impossible OS UI engines"`
+- [ ] Commit: `"apps: recto-ui backend on the FarfaOS 64 UI engines"`
 
-**Test checkpoint:** Recto's toolkit gallery page renders on Impossible OS and its automation dump lists every control with a name; a theme switch restyles it without a restart. Test on: QEMU TCG and KVM.
+**Test checkpoint:** Recto's toolkit gallery page renders on FarfaOS 64 and its automation dump lists every control with a name; a theme switch restyles it without a restart. Test on: QEMU TCG and KVM.
 
-## 15. Recto App on Impossible OS
+## 15. Recto App on FarfaOS 64
 
 > **Spawned-by:** root
 
@@ -284,13 +284,13 @@ Recto's engine and toolkit call Windows directly today. The seam is one interfac
 
 The application itself: Recto's window, its three layout presets and its reading features, running as `C:\Program Files\Recto\Recto.exe`. This replaces the `pdfview.exe` window, search and continuous scroll this file used to plan.
 
-- [ ] Build the Recto app for Impossible OS from `src/app` with the engine (§13) and the toolkit backend (§14)
+- [ ] Build the Recto app for FarfaOS 64 from `src/app` with the engine (§13) and the toolkit backend (§14)
 - [ ] Window: Recto's tabs in the title bar use the title bar and tab view controls of `08-graphics-ui/TODO-19-fluent-component-library.md` §22 and §17 through the seam, so its chrome matches every other window
 - [ ] Reading: continuous, single-page and two-page views, zoom, outline and thumbnail panels, text selection and `Ctrl+F` search work as Recto specifies in its `design/SPEC.md`
 - [ ] Dialogs: open, save and print go through the system dialogs, not Recto-drawn copies
 - [ ] Settings: Recto's settings persist through the seam's settings store under the user profile
-- [ ] Record in Recto's `docs/scope.md` what differs on Impossible OS (no Windows-only OCR provider, see §16)
-- [ ] Commit: `"apps: Recto runs on Impossible OS"`
+- [ ] Record in Recto's `docs/scope.md` what differs on FarfaOS 64 (no Windows-only OCR provider, see §16)
+- [ ] Commit: `"apps: Recto runs on FarfaOS 64"`
 
 **Test checkpoint:** launching `Recto.exe test.pdf` shows page 1; `Ctrl+F` finds a known word and highlights it; switching the layout preset rearranges the same controls; the serial log shows `recto: document opened (N pages)`. Test on: QEMU TCG and KVM; WHPX at 2 CPUs.
 
@@ -305,13 +305,13 @@ The application itself: Recto's window, its three layout presets and its reading
 
 **Design:** n/a -- a recognition engine, it draws nothing
 
-Recto has two OCR paths: its built-in neural engine and `Windows.Media.Ocr`. Only the first exists on Impossible OS.
+Recto has two OCR paths: its built-in neural engine and `Windows.Media.Ocr`. Only the first exists on FarfaOS 64.
 
-- [ ] Build Recto's built-in OCR engine for Impossible OS behind the seam's compute interface (CPU only until a GPU compute path exists)
-- [ ] Exclude the `Windows.Media.Ocr` provider from the Impossible OS build at the seam, and have Recto report one provider
+- [ ] Build Recto's built-in OCR engine for FarfaOS 64 behind the seam's compute interface (CPU only until a GPU compute path exists)
+- [ ] Exclude the `Windows.Media.Ocr` provider from the FarfaOS 64 build at the seam, and have Recto report one provider
 - [ ] Ship the recognition models as data files under `C:\Program Files\Recto\models\`, with their licence recorded in `CREDITS.md`
 - [ ] Bound the cost: OCR runs on the render pool at below-normal priority and can be cancelled
-- [ ] Commit: `"apps: Recto built-in OCR on Impossible OS"`
+- [ ] Commit: `"apps: Recto built-in OCR on FarfaOS 64"`
 
 **Test checkpoint:** a scanned one-page test PDF becomes searchable: `Ctrl+F` finds a word that exists only in the image; cancelling mid-run returns within 1 second.
 
@@ -326,13 +326,13 @@ Recto has two OCR paths: its built-in neural engine and `Windows.Media.Ocr`. Onl
 
 **Design:** [`controls.md#dialog`](../../docs/design/controls.md#dialog)
 
-Recto's later milestones (convert, organize) arrive through re-import. This section is the check that each works on Impossible OS as it lands.
+Recto's later milestones (convert, organize) arrive through re-import. This section is the check that each works on FarfaOS 64 as it lands.
 
 - [ ] Convert: PDF to images and text, images to PDF, searchable OCR PDF, and the Office conversions Recto ships, each verified with one fixture per direction
 - [ ] Organize: combine, split, reorder, rotate, delete and extract pages, and passwords and permissions, always on a copy and saved atomically through the seam
 - [ ] `recto-cli` is built and installed beside the app, so the same conversions run from the command shell
 - [ ] Printing goes through the system print path when it exists; until then the Print command is hidden, not broken
-- [ ] Commit: `"apps: Recto convert and organize verified on Impossible OS"`
+- [ ] Commit: `"apps: Recto convert and organize verified on FarfaOS 64"`
 
 **Test checkpoint:** `recto-cli convert test.pdf --to png` writes one PNG per page; combining two fixtures yields a file whose page count is the sum; a power cut simulated mid-save leaves the original intact.
 
@@ -373,7 +373,7 @@ Recto is the system's PDF handler everywhere a PDF appears.
 
 **Test checkpoint:** a fresh image boots with Recto in Start; `dir "C:\Program Files\Recto"` lists `Recto.exe` and `recto-cli.exe`; the build log prints `recto: image cost N MiB (budget M)`.
 
-## 20. Recto Conformance on Impossible OS
+## 20. Recto Conformance on FarfaOS 64
 
 > **Spawned-by:** root
 
@@ -398,7 +398,7 @@ One command proves the bundled Recto still works after an import or an OS change
 
 **Design:** n/a -- a reconciliation of owners and tests, it draws nothing
 
-The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` gives Recto one shipping build: `Recto.exe` and `recto-cli.exe`, built with the pinned Impossible SDK toolchain from imported source. Impossible OS still imports Recto's source at a pinned commit under the 2026-11-23 ledger rule and builds it with the same toolchain; the builds are reproducible, so each executable built here is compared with the hash Recto's release recorded for it (`11-apps/TODO-15-imported-programs.md` §23), and a mismatch fails the import. §11 to §20 were written for a private seam and an OS backend; this one item reconciles all 20 sections at once, never section by section. Nothing is retired without a new owner and a test that proves its obligation.
+The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` gives Recto one shipping build: `Recto.exe` and `recto-cli.exe`, built with the pinned Impossible SDK toolchain from imported source. FarfaOS 64 still imports Recto's source at a pinned commit under the 2026-11-23 ledger rule and builds it with the same toolchain; the builds are reproducible, so each executable built here is compared with the hash Recto's release recorded for it (`11-apps/TODO-15-imported-programs.md` §23), and a mismatch fails the import. §11 to §20 were written for a private seam and an OS backend; this one item reconciles all 20 sections at once, never section by section. Nothing is retired without a new owner and a test that proves its obligation.
 
 **Owners in the table below.** SDK means Impossible SDK (its own `todo/` tree). R-import is §10, rewritten as the ledger import section (`**Import:** recto`). R-app is §15 and R-conf is §20, rewritten to run the imported executable. OS-cxx is `11-apps/TODO-15-imported-programs.md` §22. OS §18 and §19 stay as host work. The table lists the obligations known on 2026-11-27 and is the item's first output, not its end: each cell is confirmed against the SDK's own items by address when the item runs.
 
@@ -481,7 +481,7 @@ The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-desi
 
 ## OS Comparison
 
-| ⭐  | Feature                                         | 🪟 Win11                      | 🐧 Linux            | 🚀 Impossible OS       |
+| ⭐  | Feature                                         | 🪟 Win11                      | 🐧 Linux            | 🚀 FarfaOS 64       |
 | --- | ----------------------------------------------- | ----------------------------- | ------------------- | ---------------------- |
 | 💎  | Built-in PDF reading                            | ✅ Edge PDF viewer            | ✅ Evince, Okular   | ⬜ Planned -- §13, §15 |
 | 💎  | Text search and selection                       | ✅ Edge                       | ✅ Evince           | ⬜ Planned -- §15      |
@@ -490,7 +490,7 @@ The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-desi
 | ⭐  | Convert and organize, built in                  | ❌ Needs other software       | ⚠️ Separate tools   | ⬜ Planned -- §17      |
 | ⭐  | One native app, no browser engine               | ❌ A browser hosts the viewer | ✅ Native viewers   | ⬜ Planned -- §15      |
 
-> **After §10-§13:** Impossible OS has a C++23 runtime and Recto's engine renders PDFs. **After §14-§15:** Recto is the PDF app, matching the inbox viewers of Windows 11 and Linux. **After §16-§20:** OCR, conversion and page organizing are built in, which neither ships in its default viewer.
+> **After §10-§13:** FarfaOS 64 has a C++23 runtime and Recto's engine renders PDFs. **After §14-§15:** Recto is the PDF app, matching the inbox viewers of Windows 11 and Linux. **After §16-§20:** OCR, conversion and page organizing are built in, which neither ships in its default viewer.
 
 ---
 
@@ -500,7 +500,7 @@ The approved design `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-desi
 
 - [ ] `user/tests/cxx/test_cxx.exe` covers the C++ runtime of §11 (exceptions, threads, containers, `std::format`, `std::expected`)
 - [ ] The `recto-platform-ios` tests cover the seam of §12: atomic save leaves the original intact on a simulated failure; a file mapping reads back what was written
-- [ ] Recto's engine tests pass unchanged on Impossible OS (§13)
+- [ ] Recto's engine tests pass unchanged on FarfaOS 64 (§13)
 - [ ] Commit: `"test: C++ runtime and Recto platform suites"`
 
 ## Verification

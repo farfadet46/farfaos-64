@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This roadmap gives programs two things every networked application needs: turning a host name such as `impossibleos.co` into an address, and a socket API (`socket`, `connect`, `send`, `recv`, `bind`, `listen`, `accept`, `select`) to talk over TCP and UDP. Impossible OS has neither today. The only network calls a program can make are two diagnostic system calls, one that sends a ping and one that reads the interface settings, and the shell accepts only dotted IPv4 addresses. All eight sections are unstarted, and the socket half cannot start until TCP exists in [TCP and Network Infrastructure](tcp-network-infrastructure.md).
+This roadmap gives programs two things every networked application needs: turning a host name such as `github.com/farfadet46/farfaos-64` into an address, and a socket API (`socket`, `connect`, `send`, `recv`, `bind`, `listen`, `accept`, `select`) to talk over TCP and UDP. FarfaOS 64 has neither today. The only network calls a program can make are two diagnostic system calls, one that sends a ping and one that reads the interface settings, and the shell accepts only dotted IPv4 addresses. All eight sections are unstarted, and the socket half cannot start until TCP exists in [TCP and Network Infrastructure](tcp-network-infrastructure.md).
 
 ## How does it work?
 
@@ -63,7 +63,7 @@ It cannot be used yet. To see the DNS server a program would query, run `ifconfi
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 resolves names through `dnsapi.dll` and the DNS Client service, and exposes sockets through Winsock over the `afd.sys` kernel driver. Linux resolves names in user space (glibc, `systemd-resolved`) and implements BSD sockets in `net/socket.c` with `select`, `poll` and `epoll`. Impossible OS plans a small in-kernel resolver with its own cache, which makes the cache shared by every program without a separate service, and a BSD-style socket core that the Winsock DLL maps onto.
+Windows 11 resolves names through `dnsapi.dll` and the DNS Client service, and exposes sockets through Winsock over the `afd.sys` kernel driver. Linux resolves names in user space (glibc, `systemd-resolved`) and implements BSD sockets in `net/socket.c` with `select`, `poll` and `epoll`. FarfaOS 64 plans a small in-kernel resolver with its own cache, which makes the cache shared by every program without a separate service, and a BSD-style socket core that the Winsock DLL maps onto.
 
 ## See also
 

@@ -3,7 +3,7 @@
 
 > **Owner:** [Alternate Boot Protocols & Compatibility Boundary](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#1-alternate-boot-protocol-policy).
 >
-> **Canonical policy statement:** UEFI/GPT/ESP is the only supported boot path for Impossible OS. Multiboot2 / GRUB / Limine / stivale / legacy BIOS / Linux x86 boot protocol / EFI stub direct boot / kexec are NOT supported entry points.
+> **Canonical policy statement:** UEFI/GPT/ESP is the only supported boot path for FarfaOS 64. Multiboot2 / GRUB / Limine / stivale / legacy BIOS / Linux x86 boot protocol / EFI stub direct boot / kexec are NOT supported entry points.
 >
 > **Current build state:** `unsupported` (policy committed). The Multiboot2 parser, multiboot2_header.asm, entry.asm magic-check stub, and grub.cfg have been deleted from the tree. UEFI/GPT/ESP is the only supported boot path. `BUILD_ALT_BOOT` defaults to `off`; the variable is retained as a knob for a hypothetical future flip back to `diagnostic` / `compatible` (no source code consumes the macro now that the parser is gone).
 
@@ -53,7 +53,7 @@ These boot entry points are NOT supported at any `BUILD_ALT_BOOT` setting. Adjac
 | Non-goal | Why | Owner |
 |---|---|---|
 | **Multiboot1** (pre-GRUB-2.02) | Superseded by Multiboot2 in 2014. Missing tag taxonomy. | [Documentation section](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#5-grub--limine--legacy-bios-documentation) rejects. |
-| **Linux x86 boot protocol** / bzImage / zboot entry | Linux-specific entry point. Impossible OS uses its own `boot_info` ABI. | Documentation section rejects. |
+| **Linux x86 boot protocol** / bzImage / zboot entry | Linux-specific entry point. FarfaOS 64 uses its own `boot_info` ABI. | Documentation section rejects. |
 | **EFI stub direct boot** (CONFIG_EFI_STUB equivalent) | Bootloader owns boot-policy ladder + NVRAM read + capability negotiation; kernel should not be touching UEFI. | Documentation section rejects. |
 | **kexec kernel-to-kernel** | Warm-kernel-update is owned by the [boot-protocol warm-update ABI](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#14-warm-kernel-update-handoff-abi) + [warm-kernel-update runtime](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md). kexec is kernel-internal, not bootloader handoff. | Documentation section + warm-update ABI XREF. |
 | **Legacy BIOS / CSM** | Win11 24H2 ships UEFI-only. Modern hardware converged. | Documentation section rejects; `Legacy BIOS / CSM` row in [OS Comparison](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#os-comparison). |

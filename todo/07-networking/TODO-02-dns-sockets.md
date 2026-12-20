@@ -193,7 +193,7 @@ Block on up to 64 socket fds simultaneously. Bitmask-based readiness: data-ready
 ## OS Comparison
 
 
-| ⭐  | Feature                                                        | 🪟 Win11                                           | 🐧 Linux                                                | 🚀 Impossible OS                                                            |
+| ⭐  | Feature                                                        | 🪟 Win11                                           | 🐧 Linux                                                | 🚀 FarfaOS 64                                                            |
 | --- | -------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------- |
 | 💎  | DNS query builder                                              | ✅ `dnsapi.dll` + `dns.exe` resolver; kernel       | ✅ `net/dns/` in kernel; `glibc` resolver               | ⬜ §1 -- kernel-native `dns_build_query()` + `udp_register_handler()` reply |
 | 💎  | DNS response parser                                            | ✅ Full RFC 1035 + EDNS0                           | ✅ `net/dns_resolve.c`; compression pointer handling    | ⬜ §2 -- pointer depth cap 8; RCODE                                         |
@@ -204,7 +204,7 @@ Block on up to 64 socket fds simultaneously. Bitmask-based readiness: data-ready
 | 💎  | Socket syscalls + `user/lib/socket.c` wrappers + `getaddrinfo` | ✅ Winsock2 `WSA*` functions (kernel +             | ✅ glibc `socket()` → `syscall(SYS_socket, ...)`        | ⬜ §7 -- `INT 0x80` socket syscalls; `user/lib/socket.c`                    |
 | 💎  | `select()`                                                     | ✅ `select()` + `WSAPoll()` in Winsock2;           | ✅ `select()` + `poll()` + `epoll()`                    | ⬜ §8 -- 64-fd `uint64_t` bitmask; 1 ms                                     |
 
-> **After §1–§8:** Impossible OS has a hostname-based, file-descriptor–driven networking API sufficient for every application protocol: DNS resolution, TCP clients and servers, UDP sockets, and multiplexed I/O via `select()`. Every higher-level TODO (TLS, HTTP, SSH) is unblocked. The in-kernel DNS LRU cache (§3) is a `⭐` advantage over Linux which handles DNS caching only in userspace daemons.
+> **After §1–§8:** FarfaOS 64 has a hostname-based, file-descriptor–driven networking API sufficient for every application protocol: DNS resolution, TCP clients and servers, UDP sockets, and multiplexed I/O via `select()`. Every higher-level TODO (TLS, HTTP, SSH) is unblocked. The in-kernel DNS LRU cache (§3) is a `⭐` advantage over Linux which handles DNS caching only in userspace daemons.
 
 ## Verification
 

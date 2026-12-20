@@ -72,7 +72,7 @@ The five default desktop icons, in order: This PC, Recycle Bin, the user folder,
 - [ ] Special icons have `ICON_SPECIAL_FOLDER` type: no Rename or Delete; icons come from the original set in `resources/icons/src/` at 48 px
 - [ ] Commit: `"desktop: five special icons -- This PC, Recycle Bin, user folder, Network, Control Panel"`
 
-**Test checkpoint:** Desktop shows This PC, Recycle Bin, the user folder, Network and Control Panel top-left in that order on the 76 x 86 grid, matching `impossibleos.co/design/`.
+**Test checkpoint:** Desktop shows This PC, Recycle Bin, the user folder, Network and Control Panel top-left in that order on the 76 x 86 grid, matching `github.com/farfadet46/farfaos-64/design/`.
 
 ## 3. Dynamic Icons from Desktop Directory
 
@@ -160,7 +160,7 @@ Per-icon context menu with standard actions.
 
 ## OS Comparison
 
-| ⭐  | Feature             | 🪟 Win11    | 🐧 Linux (GNOME) | 🚀 Impossible OS |
+| ⭐  | Feature             | 🪟 Win11    | 🐧 Linux (GNOME) | 🚀 FarfaOS 64 |
 | --- | ------------------- | ----------- | ---------------- | ---------------- |
 | 💎  | Desktop icons       | ✅ Built-in | ✅ Nautilus      | ⬜ §1-§2         |
 | 💎  | Dynamic from folder | ✅ Built-in | ✅ ~/Desktop     | ⬜ §3            |

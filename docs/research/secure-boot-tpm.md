@@ -3,7 +3,7 @@
 
 ## What is it?
 
-This research spike scoped an enterprise security chain for Impossible OS: a self-owned UEFI Secure Boot key hierarchy, TPM 2.0 measured boot, full-disk encryption sealed to the TPM, a virtual TPM for hypervisor guests, and a remote-attestation story. It was written before the TPM work started. Much of what it asked for has since shipped under [TPM Measured Boot and Attestation](../boot/tpm-measured-boot.md) and the [Secure Boot hardening roadmap](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md), so this page separates what is done elsewhere from what is still only research.
+This research spike scoped an enterprise security chain for FarfaOS 64: a self-owned UEFI Secure Boot key hierarchy, TPM 2.0 measured boot, full-disk encryption sealed to the TPM, a virtual TPM for hypervisor guests, and a remote-attestation story. It was written before the TPM work started. Much of what it asked for has since shipped under [TPM Measured Boot and Attestation](../boot/tpm-measured-boot.md) and the [Secure Boot hardening roadmap](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md), so this page separates what is done elsewhere from what is still only research.
 
 ## How does it work?
 
@@ -51,7 +51,7 @@ It needs `swtpm` installed on the host. The research sections have nothing to ru
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 requires Secure Boot and a TPM, seals BitLocker keys to PCRs, uses the TPM's generator, attests through its Health Attestation service and gives Hyper-V guests a virtual TPM. Linux chains through shim and MOK, measures with IMA, seals LUKS2 keys with `clevis`, attests with `tpm2-quote` and Keylime, and runs `swtpm` for guests. Impossible OS has the shim chain, replay-based measured boot, sealing and quotes; it lacks image measurement, enterprise key enrollment, disk encryption and a virtual TPM (sections 2 to 5).
+Windows 11 requires Secure Boot and a TPM, seals BitLocker keys to PCRs, uses the TPM's generator, attests through its Health Attestation service and gives Hyper-V guests a virtual TPM. Linux chains through shim and MOK, measures with IMA, seals LUKS2 keys with `clevis`, attests with `tpm2-quote` and Keylime, and runs `swtpm` for guests. FarfaOS 64 has the shim chain, replay-based measured boot, sealing and quotes; it lacks image measurement, enterprise key enrollment, disk encryption and a virtual TPM (sections 2 to 5).
 
 ## See also
 

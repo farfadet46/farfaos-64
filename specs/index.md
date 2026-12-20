@@ -1,6 +1,6 @@
 # Specs
 
-External reference specifications for hardware, firmware, storage, and hypervisor formats, plus Impossible OS's own native format specs.
+External reference specifications for hardware, firmware, storage, and hypervisor formats, plus FarfaOS 64's own native format specs.
 
 ## Native Formats
 

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The NTFS driver lets Impossible OS read disks formatted by Windows. A mounted NTFS volume is read-only today: the driver reads ordinary, compressed and sparse files, and a journaled write engine exists in the kernel, but the drive letter a user sees refuses every write, and EFS-encrypted files cannot be decrypted yet. This roadmap wires writes through, arms the journal, adds a formatter and `$Secure`, and replays a dirty volume at mount. None of its six sections is complete. The system drive `C:` stays IXFS; NTFS is for external and dual-boot disks.
+The NTFS driver lets FarfaOS 64 read disks formatted by Windows. A mounted NTFS volume is read-only today: the driver reads ordinary, compressed and sparse files, and a journaled write engine exists in the kernel, but the drive letter a user sees refuses every write, and EFS-encrypted files cannot be decrypted yet. This roadmap wires writes through, arms the journal, adds a formatter and `$Secure`, and replays a dirty volume at mount. None of its six sections is complete. The system drive `C:` stays IXFS; NTFS is for external and dual-boot disks.
 
 ## How does it work?
 
@@ -56,7 +56,7 @@ Files can be listed and read from that letter. A volume Windows left dirty adds 
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11's `NTFS.sys` reads, writes, formats and replays `$LogFile` at mount; Linux's `ntfs3` driver reads and writes with journal replay, and `mkntfs` formats. Impossible OS reads NTFS, including compressed files but not yet EFS-encrypted ones, and has the write, journal and replay code in the kernel, but a mounted volume is read-only until that code is wired.
+Windows 11's `NTFS.sys` reads, writes, formats and replays `$LogFile` at mount; Linux's `ntfs3` driver reads and writes with journal replay, and `mkntfs` formats. FarfaOS 64 reads NTFS, including compressed files but not yet EFS-encrypted ones, and has the write, journal and replay code in the kernel, but a mounted volume is read-only until that code is wired.
 
 ## See also
 

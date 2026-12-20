@@ -79,7 +79,7 @@ title: "TODO-03 -- SMP Scaling & Processor Groups"
 
 ## OS Comparison
 
-| ⭐  | Feature         | 🪟 Win11            | 🐧 Linux                 | 🚀 Impossible OS |
+| ⭐  | Feature         | 🪟 Win11            | 🐧 Linux                 | 🚀 FarfaOS 64 |
 | --- | --------------- | ------------------- | ------------------------ | ---------------- |
 | 💎  | >64 CPU support | ✅ Processor groups | ✅ cpumask_t (8192 CPUs) | ⬜ §1-§5         |
 | 💎  | Group-aware DPC | ✅ DpcEx APIs       | ❌ N/A (no DPC model)    | ⬜ §3            |

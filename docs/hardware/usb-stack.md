@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The USB stack is what lets the system use anything plugged into a USB port. Impossible OS has an xHCI (USB 3) host driver that boots from USB sticks and drives boot-protocol keyboards and mice, which the boot platform roadmaps built. This roadmap turns that into a general stack: a USB core layer independent of the host controller, hubs, an EHCI fallback for USB 2 machines, full HID, isochronous transfers, and class drivers for Ethernet, serial and Bluetooth. None of its thirteen sections is complete.
+The USB stack is what lets the system use anything plugged into a USB port. FarfaOS 64 has an xHCI (USB 3) host driver that boots from USB sticks and drives boot-protocol keyboards and mice, which the boot platform roadmaps built. This roadmap turns that into a general stack: a USB core layer independent of the host controller, hubs, an EHCI fallback for USB 2 machines, full HID, isochronous transfers, and class drivers for Ethernet, serial and Bluetooth. None of its thirteen sections is complete.
 
 ## How does it work?
 
@@ -62,7 +62,7 @@ The boot log's `[INPUT] Sources:` line shows which of PS/2, USB keyboard, USB mo
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 layers `USBXHCI.sys`, the USB hub driver and class drivers such as `USBSTOR.sys`, `BTHUSB.sys` and `usbser.sys` over a common USB driver interface. Linux does the same around `struct usb_hcd` and URBs, with `xhci_hcd`, `ehci_hcd`, `usbhid`, `usb-storage`, `btusb`, `cdc_ether` and `cdc_acm`. Impossible OS has a working xHCI driver with boot input and storage, but no core layer, hubs or class drivers.
+Windows 11 layers `USBXHCI.sys`, the USB hub driver and class drivers such as `USBSTOR.sys`, `BTHUSB.sys` and `usbser.sys` over a common USB driver interface. Linux does the same around `struct usb_hcd` and URBs, with `xhci_hcd`, `ehci_hcd`, `usbhid`, `usb-storage`, `btusb`, `cdc_ether` and `cdc_acm`. FarfaOS 64 has a working xHCI driver with boot input and storage, but no core layer, hubs or class drivers.
 
 ## See also
 

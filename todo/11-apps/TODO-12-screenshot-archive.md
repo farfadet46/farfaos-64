@@ -135,7 +135,7 @@ Built in Zip, where the items of this section are kept in `docs/os-roadmap`. The
 
 **Source file:** `src/apps/archiver/zip_shell.c`
 
-- [ ] **File associations**: `file_assoc_set(".zip", "ImpossibleOS.Archiver", "C:\\Impossible\\System32\\archiver.exe")` -- double-click `.zip` → `archiver.exe {path}`
+- [ ] **File associations**: `file_assoc_set(".zip", "FarfaOS 64.Archiver", "C:\\Impossible\\System32\\archiver.exe")` -- double-click `.zip` → `archiver.exe {path}`
 - [ ] **"Extract Here" context verb**:
   - [ ] Register `"extract_here"` verb on `.zip` via `context_menu_register_verb(".zip", "Extract Here", cmd_extract_here)`
   - [ ] `cmd_extract_here(path)`: `zip_open` → `zip_extract(&z, containing_dir_of(path))` → progress dialog → `notify_send("Extracted to {dir}", ...)`
@@ -227,7 +227,7 @@ Zip is developed in its own repository and proved on Windows. This section bring
 ## OS Comparison
 
 
-| ⭐  | Feature                                                        | 🪟 Win11                                   | 🐧 Linux                               | 🚀 Impossible OS                                                  |
+| ⭐  | Feature                                                        | 🪟 Win11                                   | 🐧 Linux                               | 🚀 FarfaOS 64                                                  |
 | --- | -------------------------------------------------------------- | ------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------- |
 | 💎  | PrtSc → full-screen PNG capture + clipboard                    | ✅ PrtSc copies to clipboard; Win+PrtSc    | ✅ GNOME screenshot / flameshot        | ⬜ §1 -- `fb_get_backbuffer` + `image_save_png` + `clipboard_set` |
 | 💎  | Alt+PrtSc → active window capture                              | ✅ Alt+PrtSc copies window to clipboard    | ✅ GNOME screenshot                    | ⬜ §1 -- `wm_get_focused_window` + `wm_get_window_rect` crop      |
@@ -240,7 +240,7 @@ Zip is developed in its own repository and proved on Windows. This section bring
 | 💎  | "Extract Here" / "Send to Compressed" context verbs            | ✅ Explorer shell extension built-in       | ✅ Nautilus / Dolphin                  | ⬜ §5 -- `context_menu_register_verb` for `.zip` and `*`          |
 | 💎  | `.tar.gz` read support                                         | ✅ Explorer (via third-party or WSL)       | ✅ tar built-in                        | ⬜ §5 -- (Stretch) -- ; gzip header                               |
 
-Impossible OS bundles the post-capture annotation toolbar as an intrinsic part of the screenshot flow -- capturing, copying to clipboard, toasting, and offering instant annotation launch in one gesture -- with no separate "Snipping Tool" app required to open. The clear-region dim overlay is composited using the existing WM z-order layer rather than a system-mode overlay hack, keeping the implementation fully app-level.
+FarfaOS 64 bundles the post-capture annotation toolbar as an intrinsic part of the screenshot flow -- capturing, copying to clipboard, toasting, and offering instant annotation launch in one gesture -- with no separate "Snipping Tool" app required to open. The clear-region dim overlay is composited using the existing WM z-order layer rather than a system-mode overlay hack, keeping the implementation fully app-level.
 
 ---
 

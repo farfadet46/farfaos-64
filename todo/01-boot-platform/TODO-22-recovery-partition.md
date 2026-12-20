@@ -98,7 +98,7 @@ Add a read-only recovery partition to the GPT disk layout.
   - Checked 2026-11-07: `BOOT_ENTRY_KIND_RECOVERY` already exists in `src/boot/uefi/boot_entry_kind.c` and the producer flips `boot_path` at `bootx64.c:19014`. `BOOT_SELECTION_FALLBACK_ALL_PATHS_BAD` does not exist yet, and nothing in `src/kernel/main/` routes the recovery path.
   - This section owns that work. It was parked on `01-boot-platform/TODO-07` section 9, whose mask item says it is blocked on this section, so neither could clear. TODO-07 section 9 stays parked on this one and its owner sweep reopens it here.
 - [ ] Recovery entry REGISTRATION owned by TODO-07 §9 (integration) + §16 (first-install seeding); §2 provides the load path they register against. -> XREF: [`01-boot-platform/TODO-07`](TODO-07-boot-entry-store-menu-policy.md) §9
-- [ ] Shows `"Impossible OS Recovery Environment"` -- rendered by the §7 recovery UI on the recovery-mode entry path
+- [ ] Shows `"FarfaOS 64 Recovery Environment"` -- rendered by the §7 recovery UI on the recovery-mode entry path
 - [ ] Does NOT touch A/B slots -- recovery operates only on the recovery partition
 **Dropped by the design review:** standalone `recovery.efi` + `\EFI\BOOT\BOOTX64.EFI` fallback-path install (replaces NORMAL boot, HIGH; forked binary drifts vs boot_info validation, HIGH)
 - [ ] Quiesce before invoking `ixfs_fsck`: run fsck pre-mount OR hold a per-volume repair lock excluding VFS mutators (active-volume fsck is quiesced-only by contract; §3 review HIGH). -> XREF: §3
@@ -196,9 +196,9 @@ If UEFI NVRAM boot entries are lost (firmware reset, battery pull), rebuild them
 
 - [ ] Scan `\EFI\` directory on ESP for known bootloader filenames
 - [ ] Recreate `BootXXXX` UEFI variables for each found bootloader
-- [ ] Set `BootOrder` with Impossible OS as first entry
+- [ ] Set `BootOrder` with FarfaOS 64 as first entry
 - [ ] Model after Linux `fallback.efi` / `BOOT.CSV` approach
-- [ ] **Create + honor `PlatformRecovery####` UEFI variables** (filed 2026-05-01 from [`TODO-03-bootloader-error-recovery.md`](TODO-03-bootloader-error-recovery.md) gap-audit Codex M1): UEFI 2.10 section 3.4 mandates that when `BootOrder` / `BootNext` entries are exhausted without success (or when firmware is asked to attempt boot recovery), the boot manager must consult `PlatformRecovery####` variables BEFORE giving up. Today's recovery story relies on vendor firmware defaults (often a recovery partition entry the vendor pre-created) rather than Impossible OS-controlled policy. Implementation: at boot-info-publish time, ensure `PlatformRecovery0000` exists and points at `\EFI\Impossible\BOOTRECOVERY.EFI` (the recovery loader from §2); refresh the variable on every successful boot so a wiped NVRAM reseeds it on the next round; document the `LOAD_OPTION_CATEGORY_APP` attribute requirement (PlatformRecovery entries use a different attribute mask than Boot entries). Test: clear all `Boot####` and `PlatformRecovery####` variables, reboot, assert firmware rebuilds `PlatformRecovery0000` and triggers it after `BootOrder` exhaustion.
+- [ ] **Create + honor `PlatformRecovery####` UEFI variables** (filed 2026-05-01 from [`TODO-03-bootloader-error-recovery.md`](TODO-03-bootloader-error-recovery.md) gap-audit Codex M1): UEFI 2.10 section 3.4 mandates that when `BootOrder` / `BootNext` entries are exhausted without success (or when firmware is asked to attempt boot recovery), the boot manager must consult `PlatformRecovery####` variables BEFORE giving up. Today's recovery story relies on vendor firmware defaults (often a recovery partition entry the vendor pre-created) rather than FarfaOS 64-controlled policy. Implementation: at boot-info-publish time, ensure `PlatformRecovery0000` exists and points at `\EFI\Impossible\BOOTRECOVERY.EFI` (the recovery loader from §2); refresh the variable on every successful boot so a wiped NVRAM reseeds it on the next round; document the `LOAD_OPTION_CATEGORY_APP` attribute requirement (PlatformRecovery entries use a different attribute mask than Boot entries). Test: clear all `Boot####` and `PlatformRecovery####` variables, reboot, assert firmware rebuilds `PlatformRecovery0000` and triggers it after `BootOrder` exhaustion.
 - [ ] Commit: `"recovery: NVRAM boot entry reconstruction -- rebuild after firmware reset"`
 
 **Test checkpoint:** Clear all NVRAM boot entries. Reboot → fallback.efi triggers → NVRAM rebuilt → normal boot works.
@@ -218,7 +218,7 @@ If UEFI NVRAM boot entries are lost (firmware reset, battery pull), rebuild them
 
 User-visible recovery interface with clear status.
 
-- [ ] Text-mode UI showing: `"Impossible OS Recovery"`, slot status, available actions
+- [ ] Text-mode UI showing: `"FarfaOS 64 Recovery"`, slot status, available actions
 - [ ] Actions: `[1] Repair filesystem`, `[2] Restore backup kernel`, `[3] Reset boot metadata`, `[4] Rebuild NVRAM`, `[5] Reboot`
 - [ ] Progress display for each action
 - [ ] Requires USB keyboard (→ XREF: TODO-18) or serial input
@@ -262,7 +262,7 @@ Found by the Codex adversarial review of the host-tools docs pages (`00-infrastr
 
 ## OS Comparison
 
-| ⭐  | Feature               | 🪟 Win11               | 🐧 Linux              | 🚀 Impossible OS                 |
+| ⭐  | Feature               | 🪟 Win11               | 🐧 Linux              | 🚀 FarfaOS 64                 |
 | --- | --------------------- | ---------------------- | --------------------- | -------------------------------- |
 | 💎  | Recovery partition    | ✅ WinRE partition     | ⚠️ Optional initramfs | 🟦 §1 34M read-only FAT32        |
 | 💎  | Filesystem repair     | ✅ chkdsk in WinRE     | ✅ fsck in initramfs  | ✅ §3 ixfs_fsck (snapshot-aware) |
@@ -280,7 +280,7 @@ Found by the Codex adversarial review of the host-tools docs pages (`00-infrastr
 - [x] `src/kernel/test/test_ixfs_fsck.c` -- 24 assertions on the pure validators (superblock check, bitmap reconcile, journal-entry validation: clean + guard-path + boundary cases)
 - [x] Orchestrator-level cases (orphan / journal-replay / free-count) need a mounted volume -> validated by the §2 recovery flow + serial, not unit-tested here
 - [x] Registered in `test_runner_init()`: `test_register_ixfs_fsck()`
-- [ ] Create `scripts/test-boot-recovery.sh` (boot-level recovery smoke: assert serial `"Impossible OS Recovery"`); blocked on §2 recovery bootloader -> XREF: §2
+- [ ] Create `scripts/test-boot-recovery.sh` (boot-level recovery smoke: assert serial `"FarfaOS 64 Recovery"`); blocked on §2 recovery bootloader -> XREF: §2
 - [x] Commit: folded into the §3 commit `"recovery: IXFS filesystem integrity check and auto-repair"`
 
 ## Verification

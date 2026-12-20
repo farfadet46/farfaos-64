@@ -165,7 +165,7 @@ A reusable phase barrier that releases all threads simultaneously after the last
 **Files:** `include/kernel/sched/barrier.h` (new), `src/kernel/sched/barrier.c` (new)
 
 > [!NOTE]
-> Windows has no `pthread_barrier_t` -- developers emulate it with N events + `WaitForMultipleObjects` (O(N) handles, fragile). Linux has it only in user-space pthreads, not as a kernel primitive. Impossible OS exposes this from kernel threads.
+> Windows has no `pthread_barrier_t` -- developers emulate it with N events + `WaitForMultipleObjects` (O(N) handles, fragile). Linux has it only in user-space pthreads, not as a kernel primitive. FarfaOS 64 exposes this from kernel threads.
 
 ```c
 typedef struct {
@@ -300,7 +300,7 @@ The "already complete" §1-§14 baseline (line 14) lists `mutex_t` as shipped, b
 ## OS Comparison
 
 
-| ⭐  | Feature                                          | 🪟 Win11                                                           | 🐧 Linux                                                             | 🚀 Impossible OS                                                        |
+| ⭐  | Feature                                          | 🪟 Win11                                                           | 🐧 Linux                                                             | 🚀 FarfaOS 64                                                        |
 | --- | ------------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | 💎  | FIFO ticket locks                                | ✅ `KSPIN_LOCK` queued spinlocks (FIFO via                         | ✅ `arch/x86/include/asm/spinlock.h` -- ticket locks (pre-qspinlock) | ⬜ §1 -- `ticket_lock_t`, run-queue lock replacement                    |
 | 💎  | Preemption count                                 | ✅ `KiAcquireApcLock` / preemption depth in                        | ✅ `preempt_disable()` / `preempt_enable()` per-thread counter       | ⬜ §2 -- `preempt_count` + `need_resched` in `task_t`                   |
@@ -312,7 +312,7 @@ The "already complete" §1-§14 baseline (line 14) lists `mutex_t` as shipped, b
 | ⭐  | `WaitForMultipleObjects` across all sync types   | ✅ `WaitForMultipleObjects` -- handle-based, up to                 | ❌ `epoll`/`select` for FDs only; no                                 | ⬜ §8 -- `waitable_t` vtable in mutex/sem/event/condvar, `wait_any/all` |
 | 💎  | Unified `_timeout(ms)` across all blocking prims | ✅ All `Wait*` take `DWORD dwMilliseconds`                         | ⬜ Inconsistent (`timespec`, jiffies, relative/absolute per          | ⬜ §9 -- `mutex/sem/rwlock/cond _timeout(ms)`, `WAIT_SIGNALLED/-1`      |
 
-> **After §1–9:** Impossible OS achieves full parity with Windows NT and Linux on synchronisation fundamentals. Two exclusive differentiators stand out: `WaitForMultipleObjects` with a `waitable_t` vtable covers arbitrary kernel sync objects (Linux's `epoll` is FD-only); and `pthread_barrier_t` as a kernel-level reusable primitive fills a gap Windows never addressed natively. The unified `_timeout(ms)` API is a direct improvement on Linux's fragmented timeout conventions.
+> **After §1–9:** FarfaOS 64 achieves full parity with Windows NT and Linux on synchronisation fundamentals. Two exclusive differentiators stand out: `WaitForMultipleObjects` with a `waitable_t` vtable covers arbitrary kernel sync objects (Linux's `epoll` is FD-only); and `pthread_barrier_t` as a kernel-level reusable primitive fills a gap Windows never addressed natively. The unified `_timeout(ms)` API is a direct improvement on Linux's fragmented timeout conventions.
 
 ## Verification
 

@@ -228,7 +228,7 @@ title: "TODO-25 -- Network / PXE / HTTP Boot"
 
 - [/] Allow recovery image download when local recovery partition is missing or corrupt. Waits on the §5 trust-model BLOCKER.
 - [/] Add installer network boot mode: fetch assets over §3/§4 (verified by §5), set `InstallerMode`; the same-kernel installer launches `installer.exe`. Waits on the §5 BLOCKER -> XREF: 10-platform-services/TODO-11-installer-iso.md §2
-- [ ] standing: no separate WinPE/initramfs or netroot mount. Impossible OS reuses the §3/§4 transports + the installed kernel (TODO-11 decision), not a WDS boot.wim ramdisk or dracut NFS/iSCSI/NBD root.
+- [ ] standing: no separate WinPE/initramfs or netroot mount. FarfaOS 64 reuses the §3/§4 transports + the installed kernel (TODO-11 decision), not a WDS boot.wim ramdisk or dracut NFS/iSCSI/NBD root.
 - [/] Cache downloaded recovery assets to BlackBox when possible. Waits on the §5 trust-model BLOCKER.
 - [/] Add progress UI for large downloads. Waits on the §5 trust-model BLOCKER.
 - [/] Commit: `"recovery: network boot repair path"`: Waits on the §5 trust-model BLOCKER.
@@ -297,7 +297,7 @@ title: "TODO-25 -- Network / PXE / HTTP Boot"
 
 ## OS Comparison
 
-| ⭐  | Feature                       | 🪟 Win11                | 🐧 Linux                | 🚀 Impossible OS                  |
+| ⭐  | Feature                       | 🪟 Win11                | 🐧 Linux                | 🚀 FarfaOS 64                  |
 | --- | ----------------------------- | ----------------------- | ----------------------- | --------------------------------- |
 | 💎  | PXE boot                      | ✅ WDS/MDT              | ✅ PXELINUX/iPXE        | ✅ §1-§3 discover + DHCP + TFTP   |
 | 💎  | HTTP boot                     | ✅ UEFI HTTP Boot       | ✅ iPXE/systemd-boot    | ✅ §4 EFI_HTTP client + probe     |

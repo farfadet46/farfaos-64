@@ -1,10 +1,10 @@
 # Default owner for everything
-*                           @rizonesoft
+*                           @farfadet46
 
 # Critical paths — require lead review
-src/boot/                   @rizonesoft
-src/kernel/memory/          @rizonesoft
-src/kernel/sched/           @rizonesoft
-linker.ld                   @rizonesoft
-Makefile                    @rizonesoft
-scripts/build.sh            @rizonesoft
+src/boot/                   @farfadet46
+src/kernel/memory/          @farfadet46
+src/kernel/sched/           @farfadet46
+linker.ld                   @farfadet46
+Makefile                    @farfadet46
+scripts/build.sh            @farfadet46

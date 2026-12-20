@@ -50,7 +50,7 @@ The `boot` suite includes the hibernation cases in `test_hibernate_image.c`, wit
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 resumes from `hiberfil.sys` through `winload.efi` and ships fast startup (a hibernated kernel session) with policy that discards the image after updates. Linux resumes from a swap image named by the `resume=` kernel parameter. The roadmap aims further, with anti-replay generations and an encrypted image, but none of it is built, so on this capability Impossible OS is behind both.
+Windows 11 resumes from `hiberfil.sys` through `winload.efi` and ships fast startup (a hibernated kernel session) with policy that discards the image after updates. Linux resumes from a swap image named by the `resume=` kernel parameter. The roadmap aims further, with anti-replay generations and an encrypted image, but none of it is built, so on this capability FarfaOS 64 is behind both.
 
 ## See also
 

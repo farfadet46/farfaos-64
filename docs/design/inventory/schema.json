@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://impossibleos.co/design/inventory/schema.json",
+  "$id": "https://github.com/farfadet46/farfaos-64/tree/main/docs/design/inventory/schema.json",
   "title": "Windows 11 inventory record",
   "description": "One line of a docs/design/inventory/<surface>/<file>.json file. Owner: todo/08-graphics-ui/TODO-17-win11-parity-inventory.md section 1.",
   "type": "object",
@@ -99,7 +99,7 @@
       "minLength": 1
     },
     "disposition": {
-      "description": "What Impossible OS does with the record (section 6): build it as captured, build our own equivalent, capture it and build one design of ours in its place, or leave it out. The fields each value needs (reason, inconsistency, mergedInto, placedUnder) are the checker's rule disposition-fields, kept out of the schema because a conditional here runs on every record.",
+      "description": "What FarfaOS 64 does with the record (section 6): build it as captured, build our own equivalent, capture it and build one design of ours in its place, or leave it out. The fields each value needs (reason, inconsistency, mergedInto, placedUnder) are the checker's rule disposition-fields, kept out of the schema because a conditional here runs on every record.",
       "enum": [
         "build",
         "equivalent",
@@ -117,11 +117,11 @@
       "minLength": 1
     },
     "mergedInto": {
-      "description": "On a replaced page, dialogTab or setting: the record of the same role that holds it in Impossible OS.",
+      "description": "On a replaced page, dialogTab or setting: the record of the same role that holds it in FarfaOS 64.",
       "$ref": "#/$defs/recordId"
     },
     "placedUnder": {
-      "description": "On a built record whose captured home is replaced: the page or group it lives under in Impossible OS.",
+      "description": "On a built record whose captured home is replaced: the page or group it lives under in FarfaOS 64.",
       "$ref": "#/$defs/recordId"
     },
     "baselineId": {
@@ -408,7 +408,7 @@
       "pattern": "^win11\\.[a-z0-9-]+(\\.[a-z0-9-]+)+$"
     },
     "ledgerEntry": {
-      "description": "One entry of consistency.json: a place Windows 11 disagrees with itself and the one rule Impossible OS ships (section 6).",
+      "description": "One entry of consistency.json: a place Windows 11 disagrees with itself and the one rule FarfaOS 64 ships (section 6).",
       "type": "object",
       "additionalProperties": false,
       "required": [

@@ -3,7 +3,7 @@
 
 ## What is it?
 
-The SSDT master table is the ledger of every main-table (`NtXxx`) system service Impossible OS plans to expose: which service number maps to which function, which roadmap section owns it, and whether it is done. It is a single Markdown file, [`TODO-A-SSDT-Master-Table.md`](../../todo/02-kernel-core/TODO-A-SSDT-Master-Table.md), not code. Dispatch itself happens in `ssdt_dispatch()`, described in [Native API and the SSDT](native-api-ssdt.md); this page explains how to read the ledger and keep it true.
+The SSDT master table is the ledger of every main-table (`NtXxx`) system service FarfaOS 64 plans to expose: which service number maps to which function, which roadmap section owns it, and whether it is done. It is a single Markdown file, [`TODO-A-SSDT-Master-Table.md`](../../todo/02-kernel-core/TODO-A-SSDT-Master-Table.md), not code. Dispatch itself happens in `ssdt_dispatch()`, described in [Native API and the SSDT](native-api-ssdt.md); this page explains how to read the ledger and keep it true.
 
 ## How does it work?
 

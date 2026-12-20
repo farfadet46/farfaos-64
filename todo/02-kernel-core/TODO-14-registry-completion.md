@@ -12,7 +12,7 @@ title: "TODO-14 -- Registry System Completion"
 > **Gap-audited:** 2026-07-04 | gap-audit + codex-gap-audit; 3 findings filed (transacted + hive-op syscalls §4, advapi32 export surface §5, layered-key enum carveout §4/OS row)
 
 > **Goal:** The core registry engine (`reg_key_t`, Win32 registry API surface per MSDN ch. 2.1 through 2.4, hive persistence, crash-safe WAJ journaling) is fully implemented in `src/kernel/registry.c` (4,293 lines on 2026-09-28). This TODO delivers everything that is still pending: access rights enforcement, advanced key operations, change notifications, Nt/Zw user-mode syscalls, the `advapi32.dll` compatibility layer, registry virtualization, a `regedit` shell tool, advanced hive features (dual-log WAJ, delta flush, compaction), and the exclusive stretch features (atomic transactions, search API, snapshot diff, per-PID quota).
-> When complete, Impossible OS has a native Windows-compatible registry that exceeds both Windows 11 and Linux's configuration store in every dimension.
+> When complete, FarfaOS 64 has a native Windows-compatible registry that exceeds both Windows 11 and Linux's configuration store in every dimension.
 
 > [!IMPORTANT]
 > **Current state -- what is already done:**
@@ -59,7 +59,7 @@ title: "TODO-14 -- Registry System Completion"
 - `.reg` files can be imported and exported; registry virtualization redirects low-IL writes to `HKCU\Software\VirtualStore\` with per-key control flags (`REG_KEY_DONT_VIRTUALIZE`).
 - `regedit list/query/set/delete/tree/export/schema` shell subcommands are usable.
 - Dual-log WAJ, incremental delta flush, and hive compaction improve crash safety and I/O efficiency beyond what Windows 11 provides.
-- Atomic transactions, a pattern-search API, snapshot/diff, and schema-validated keys give Impossible OS exclusive registry capabilities.
+- Atomic transactions, a pattern-search API, snapshot/diff, and schema-validated keys give FarfaOS 64 exclusive registry capabilities.
 
 ---
 
@@ -90,7 +90,7 @@ title: "TODO-14 -- Registry System Completion"
 | 💎  |  21   | Review follow-up: Registry SMP Synchronization -- 1 left when its review chain stopped                       | §14                       |  [ ]   |
 
 > 💎 = parity work -- matches what Windows 11 and Linux already do.
-> ⭐ = exclusive work -- Impossible OS is superior or first.
+> ⭐ = exclusive work -- FarfaOS 64 is superior or first.
 
 > [!NOTE]
 > **Lean structure:** §4 (Nt/Zw syscall surface) and §13 (schema) carry more than 8--10 top-level checklist bullets each. Before implementation, consider splitting them into additional top-level `##` sections (renumbering the file) so commits stay reviewable -- do not use `### N.M` or `**N.M**` pseudo-headings inside a section.
@@ -658,7 +658,7 @@ Basic `REG_LINK` type, `REG_FLAG_LINK` flag, and transparent symlink resolution 
 ## 13. Schema-Validated Registry Keys ⭐
 
 > [!TIP]
-> Neither Windows 11 nor Linux provides built-in type-schema enforcement for their configuration stores. Win11 registry accepts any type for any value -- a `REG_DWORD` can be overwritten with `REG_SZ` without warning. Linux dconf has external XML schema files validated by GSettings, but the dconf binary store itself enforces nothing. Impossible OS embeds optional per-key type schemas directly in the registry, catching mistyped writes at the kernel level before they corrupt configuration state.
+> Neither Windows 11 nor Linux provides built-in type-schema enforcement for their configuration stores. Win11 registry accepts any type for any value -- a `REG_DWORD` can be overwritten with `REG_SZ` without warning. Linux dconf has external XML schema files validated by GSettings, but the dconf binary store itself enforces nothing. FarfaOS 64 embeds optional per-key type schemas directly in the registry, catching mistyped writes at the kernel level before they corrupt configuration state.
 
 - [/] Define schema storage convention: `HKLM\SYSTEM\Schema\<relative_key_path>` contains metadata values describing the schema for `HKLM\<relative_key_path>`:
   - Waits on s4: this hooks the write path.
@@ -1057,7 +1057,7 @@ Section 14 (Registry SMP Synchronization) stopped its review chain (the spiral d
 
 ## OS Comparison
 
-| ⭐  | Feature                               | 🪟 Win11                     | 🐧 Linux                          | 🚀 Impossible OS                                        |
+| ⭐  | Feature                               | 🪟 Win11                     | 🐧 Linux                          | 🚀 FarfaOS 64                                        |
 | --- | ------------------------------------- | ---------------------------- | --------------------------------- | ------------------------------------------------------- |
 | 💎  | Hierarchical typed key/value store    | ✅ Full                      | ⚠️ dconf (GNOME), ini files       | ✅ Done -- `reg_key_t` tree                             |
 | 💎  | Win32 `RegXxx` API                    | ✅ Native                    | ❌ N/A                            | ✅ Done -- complete native API                          |
@@ -1096,7 +1096,7 @@ Section 14 (Registry SMP Synchronization) stopped its review chain (the spiral d
 | 💎  | NtFreezeRegistry / NtThawRegistry     | ✅ VSS backup support        | ❌ N/A                            | ⬜ §4                                                   |
 | 💎  | NtInitializeRegistry boot signal      | ✅ SMSS boot sequence        | ❌ N/A                            | ⬜ §4                                                   |
 
-After §1--7 + §12 + §14, Impossible OS reaches full Windows 11 parity on every registry feature including access rights, FILETIME timestamps, symlink creation, complete NT syscall surface (30+ syscalls with all info classes), notifications, HKCR, virtualization with control flags, `.reg` I/O, the regedit tool, and SMP-safe concurrent access. Linux has no equivalent in-kernel typed store; it relies on user-space GNOME dconf or scattered ini files.
+After §1--7 + §12 + §14, FarfaOS 64 reaches full Windows 11 parity on every registry feature including access rights, FILETIME timestamps, symlink creation, complete NT syscall surface (30+ syscalls with all info classes), notifications, HKCR, virtualization with control flags, `.reg` I/O, the regedit tool, and SMP-safe concurrent access. Linux has no equivalent in-kernel typed store; it relies on user-space GNOME dconf or scattered ini files.
 Sections §8--10 + §13 deliver exclusive features that exceed Windows 11: incremental delta flush saves I/O on large hives, notification coalescing and change-detail payloads eliminate the need to re-query after a change, atomic transactions fill a gap Windows deprecated, snapshot/diff and search API replace third-party RegShot, hive compaction and mmap make the registry faster, and schema-validated keys provide type enforcement that neither Windows nor Linux offers natively.
 
 > [!NOTE]

@@ -1,10 +1,10 @@
-# Running Impossible OS in QEMU
+# Running FarfaOS 64 in QEMU
 
-QEMU is the fastest way to run Impossible OS. It supports UEFI boot via OVMF
+QEMU is the fastest way to run FarfaOS 64. It supports UEFI boot via OVMF
 firmware and AHCI storage out of the box.
 
 > [!IMPORTANT]
-> **Running the March 2026 demo (`v26.3.18-alpha.821`)? Use 1 CPU.** In the QEMU command below, change `-smp 2` to `-smp 1`, or set 1 vCPU in virt-manager. Tested on QEMU 10.2 with KVM and with software emulation (TCG). To keep 2 CPUs instead, replace the `-device ahci` and `-device ide-hd` lines with `-device virtio-blk-pci,drive=disk,disable-modern=on`. With 2 or more CPUs and an AHCI (SATA) disk, that build stops at "Timer: sleeping 1 second" ([issue 6](https://github.com/rizonesoft/impossible-os/issues/6)). Later builds boot with several CPUs.
+> **Running the March 2026 demo (`v26.3.18-alpha.821`)? Use 1 CPU.** In the QEMU command below, change `-smp 2` to `-smp 1`, or set 1 vCPU in virt-manager. Tested on QEMU 10.2 with KVM and with software emulation (TCG). To keep 2 CPUs instead, replace the `-device ahci` and `-device ide-hd` lines with `-device virtio-blk-pci,drive=disk,disable-modern=on`. With 2 or more CPUs and an AHCI (SATA) disk, that build stops at "Timer: sleeping 1 second" ([issue 6](https://github.com/farfadet46/farfaos-64/issues/6)). Later builds boot with several CPUs.
 
 ---
 
@@ -79,7 +79,7 @@ Older guides use `-bios /usr/share/OVMF/OVMF_CODE.fd`. Current Ubuntu releases n
 |---------|-------|-----|
 | RAM | `-m 2G` | The smallest size a boot was measured at is `-m 96M` (KVM and TCG, 2026-11-24). Builds from before that date halt at 1 GiB or less |
 | CPUs | `-smp 2` | Use `-smp 1` for the March 2026 demo |
-| Storage | AHCI (`-device ahci`) | Impossible OS uses AHCI DMA -- no IDE/PIO |
+| Storage | AHCI (`-device ahci`) | FarfaOS 64 uses AHCI DMA -- no IDE/PIO |
 | Firmware | OVMF CODE + VARS (`-drive if=pflash`) | UEFI required -- legacy BIOS will NOT boot |
 | Display | Default SDL or `-display gtk` | VGA framebuffer via GOP |
 | Serial | `-serial file:serial.log` | Captures boot log for debugging |
