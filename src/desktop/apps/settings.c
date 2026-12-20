@@ -178,7 +178,7 @@ struct zone { int32_t x, y, w, h; int id; };
 
 enum {
     Z_NONE = 0, Z_NAV = 1, Z_REBOOT = 20, Z_SHUTDOWN, Z_NETTEST, Z_TZ_MINUS, Z_TZ_PLUS,
-    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_START = 30, Z_CLK_HM = 33, Z_CLK_HP, Z_CLK_MM, Z_CLK_MP,
+    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_CLK_HM = 33, Z_CLK_HP, Z_CLK_MM, Z_CLK_MP,
     Z_DEF_TEXT, Z_DEF_IMAGE, Z_DEF_HTML, Z_NTP_SYNC = 50, Z_TXTSCALE,
     Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
 };
@@ -396,19 +396,6 @@ static void radio(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, in
     zone(st, x, y, w, 36, id);
 }
 
-/* An on/off switch with its label; returns the width taken. */
-static int32_t toggle(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, const char *label,
-                      int on, int id)
-{
-    int32_t tw = app_text_w(label, 14, 0), w = 44 + 12 + tw + 16;
-    if (st->hover == id) app_round(c, x - 8, y - 6, w, 32, 4, AW_HOVER);
-    app_round(c, x, y, 40, 20, 10, on ? AW_ACCENT : 0xFF5A5A5Au);
-    if (!on) app_round(c, x + 1, y + 1, 38, 18, 9, AW_CARD);
-    app_round(c, on ? x + 23 : x + 4, y + 4, 12, 12, 6, on ? 0xFF000000u : AW_TEXT2);
-    app_text(c, x + 52, y + 2, label, 14, 0, AW_TEXT);
-    zone(st, x - 8, y - 6, w, 32, id);
-    return w;
-}
 
 static void section(app_canvas_t *c, int32_t x, int32_t y, const char *t)
 {
@@ -422,18 +409,14 @@ static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
     { "Heure et langue",           FI_INFO },
     { "Stockage",                  FI_DRIVE },
     { "Affichage",                  FI_VIDEO },
+    { "Applications",               FI_APPS },
     { "\xc3\x80 propos",           FI_INFO },
 };
 
-/* The prompt is deliberately absent: it is never pre-opened at boot any
- * more (no window, no cmd.exe), whatever a leftover StartTerminal registry
- * value says; Start > Terminal opens it on demand. */
-static const struct { const char *key, *label; } start_items[2] = {
-    { "StartWelcome",  "La fen\xc3\xaatre Bienvenue" },
-    { "StartGallery",  "La galerie de contr\xc3\xb4les" },
-};
+/* Les interrupteurs 'Au demarrage, ouvrir' vivent dans le Gestionnaire
+ * des taches (categorie Demarrage) : memes cles de registre. */
 
-/* Default apps chosen in the Systeme page, read by shell.c open_path();
+/* Default apps chosen in the Applications page, read by shell.c open_path();
  * absent or unknown registry value = stock routing. */
 static const char *const def_text_opts[]   = { "blocnotes", "navigateur", "explorateur" };
 static const char *const def_text_labels[] = { "Bloc-notes", "Navigateur", "Explorateur" };
@@ -515,14 +498,11 @@ static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int3
     y += 30;
     button(st, c, x, y, "Red\xc3\xa9marrer", Z_REBOOT, 0, 1);
     button(st, c, x + 150, y, "Arr\xc3\xaater", Z_SHUTDOWN, 0, 1);
-    y += 52;
-    section(c, x, y, "Au d\xc3\xa9marrage, ouvrir");
-    y += 34;
-    int32_t tx = x + 8;
-    for (int i = 0; i < 2; i++)
-        tx += toggle(st, c, tx, y, start_items[i].label, (int)farfa_get_dword(start_items[i].key, 0),
-                     Z_START + i) + 16;
-    y += 34;
+    return y;
+}
+
+static int32_t page_apps(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
     section(c, x, y, "Applications par d\xc3\xa9" "faut");
     y += 30;
     def_row(st, c, x, y, w, "Fichiers texte", "DefautTexte", def_text_opts, def_text_labels, 3, Z_DEF_TEXT);
@@ -958,6 +938,7 @@ static void st_paint(int h, void *ctx)
             case SETP_TIME:      end = page_time(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_STORAGE:   end = page_storage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_AFFICHAGE: end = page_affichage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_APPS:      end = page_apps(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             default:             end = page_about(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             }
             st->content_h = end + st->scroll;
@@ -1027,11 +1008,6 @@ static void click(struct settings *st, int id)
         keyboard_set_layout(id - Z_KB);
         farfa_set_dword("KeyboardLayout", (uint32_t)(id - Z_KB));
         st->kb_field.focused = 1;
-        return;
-    }
-    if (id >= Z_START && id < Z_START + 2) {
-        const char *k = start_items[id - Z_START].key;
-        farfa_set_dword(k, farfa_get_dword(k, 0) ? 0 : 1);
         return;
     }
     if (id == Z_DEF_TEXT)  { def_cycle("DefautTexte", def_text_opts, 3); return; }

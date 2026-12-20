@@ -14,6 +14,7 @@
 #include "desktop/appwin.h"
 #include "desktop/farfa_icons.h"
 #include "desktop/wm.h"
+#include "desktop/farfa_settings.h"
 #include "desktop/terminal.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/event.h"
@@ -29,8 +30,8 @@
 #define TM_HIST    60
 #define TM_ZONES   96
 
-enum { TMP_APPS, TMP_PROCS, TMP_PERF, TMP_COUNT };
-enum { Z_NONE, Z_NAV = 1, Z_ROW = 10, Z_END = 80, Z_SWITCH, Z_CLOSE };
+enum { TMP_APPS, TMP_PROCS, TMP_STARTUP, TMP_PERF, TMP_COUNT };
+enum { Z_NONE, Z_NAV = 1, Z_ROW = 10, Z_END = 80, Z_SWITCH, Z_CLOSE, Z_STARTUP };
 
 struct tm_proc {
     int      used;
@@ -332,6 +333,47 @@ static void page_apps(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
     app_text(c, x, H - 48, tm->status[0] ? tm->status : t, 13, 0, AW_TEXT3);
 }
 
+/* Au demarrage, ouvrir : memes cles que l'ancienne section des
+ * Parametres (lues par boot_desktop.c au demarrage de la session).
+ * L'invite de commandes est deliberatement absente : jamais pre-ouverte. */
+static const struct { const char *key, *label; } start_items[2] = {
+    { "StartWelcome",  "La fen\xc3\xaatre Bienvenue" },
+    { "StartGallery",  "La galerie de contr\xc3\xb4les" },
+};
+
+/* An on/off switch with its label (same patron as Parametres). */
+static int32_t toggle(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
+                      const char *label, int on, int id)
+{
+    int32_t tw = app_text_w(label, 14, 0), w = 44 + 12 + tw + 16;
+    if (tm->hover == id) app_round(c, x - 8, y - 6, w, 32, 4, AW_HOVER);
+    app_round(c, x, y, 40, 20, 10, on ? AW_ACCENT : 0xFF5A5A5Au);
+    if (!on) app_round(c, x + 1, y + 1, 38, 18, 9, AW_CARD);
+    app_round(c, on ? x + 23 : x + 4, y + 4, 12, 12, 6, on ? 0xFF000000u : AW_TEXT2);
+    app_text(c, x + 52, y + 2, label, 14, 0, AW_TEXT);
+    zone(tm, x - 8, y - 6, w, 32, id);
+    return w;
+}
+
+static void page_startup(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
+                         int32_t w, int32_t H)
+{
+    int32_t tx = x + 8;
+    int i;
+    (void)H;
+    app_text(c, x, y, "Au d\xc3\xa9marrage, ouvrir", 15, AF_BOLD, AW_TEXT);
+    y += 34;
+    for (i = 0; i < 2; i++)
+        tx += toggle(tm, c, tx, y, start_items[i].label,
+                     (int)farfa_get_dword(start_items[i].key, 0), Z_STARTUP + i) + 16;
+    y += 44;
+    app_text_wrap(c, x, y, w,
+                  "Ces fen\xc3\xaatres s'ouvrent automatiquement au prochain "
+                  "d\xc3\xa9marrage de la session. L'invite de commandes n'est "
+                  "jamais pr\xc3\xa9-ouverte : ouvre-la depuis le menu "
+                  "D\xc3\xa9marrer, rubrique Terminal.", 13, 0, AW_TEXT3, 18);
+}
+
 static void page_perf(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t H)
 {
     char a[32], b[32], line[96];
@@ -370,6 +412,7 @@ static void page_perf(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
 static const struct { const char *label; int icon; } nav[TMP_COUNT] = {
     { "Applications",  FI_APPS },
     { "Processus",     FI_TERMINAL },
+    { "D\xc3\xa9marrage",    FI_POWER },
     { "Performances",  FI_TASKMGR },
 };
 
@@ -402,6 +445,7 @@ static void tm_paint(int h, void *ctx)
     int32_t y = 70;
     if (tm->page == TMP_PROCS) page_procs(tm, &c, x, y, w, H);
     else if (tm->page == TMP_APPS) page_apps(tm, &c, x, y, w, H);
+    else if (tm->page == TMP_STARTUP) page_startup(tm, &c, x, y, w, H);
     else page_perf(tm, &c, x, y, w, H);
     app_dialog_paint(&c, &tm->dlg);
 }
@@ -429,6 +473,12 @@ static void click(struct taskmgr *tm, int id)
 {
     extern struct wm_window windows[];
     if (id >= Z_NAV && id < Z_NAV + TMP_COUNT) { tm->page = id - Z_NAV; tm->status[0] = 0; return; }
+    if (id >= Z_STARTUP && id < Z_STARTUP + 2) {
+        const char *k = start_items[id - Z_STARTUP].key;
+        farfa_set_dword(k, farfa_get_dword(k, 0) ? 0 : 1);
+        tm->status[0] = 0;
+        return;
+    }
     if (id >= Z_ROW && id < Z_ROW + 64) {
         if (tm->page == TMP_PROCS) tm->sel_pid = id - Z_ROW;
         else tm->sel_win = id - Z_ROW;
