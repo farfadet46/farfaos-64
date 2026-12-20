@@ -29,7 +29,6 @@
 #include "kernel/sched/task.h"
 #include "kernel/smp.h"
 #include "kernel/cpuid.h"
-#include "kernel/acpi.h"
 #include "kernel/time.h"
 #include "kernel/time/timezone.h"
 #include "kernel/timer.h"
@@ -177,7 +176,7 @@ void farfa_settings_apply(void)
 struct zone { int32_t x, y, w, h; int id; };
 
 enum {
-    Z_NONE = 0, Z_NAV = 1, Z_REBOOT = 20, Z_SHUTDOWN, Z_NETTEST, Z_TZ_MINUS, Z_TZ_PLUS,
+    Z_NONE = 0, Z_NAV = 1, Z_NETTEST = 20, Z_TZ_MINUS, Z_TZ_PLUS,
     Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_CLK_HM = 33, Z_CLK_HP, Z_CLK_MM, Z_CLK_MP,
     Z_DEF_TEXT, Z_DEF_IMAGE, Z_DEF_HTML, Z_NTP_SYNC = 50, Z_TXTSCALE,
     Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
@@ -455,6 +454,7 @@ static void def_cycle(const char *key, const char *const *opts, int nopts)
 static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     char v[96];
+    (void)st;
     /* header */
     app_round(c, x, y, w, 96, 8, AW_CARD);
     app_icon_farfa(c, FI_DRIVE, 40, x + 24, y + 28);
@@ -493,11 +493,7 @@ static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int3
     u64s(up / 60 % 60, n); cat(v, sizeof v, n); cat(v, sizeof v, " min ");
     u64s(up % 60, n); cat(v, sizeof v, n); cat(v, sizeof v, " s");
     row(c, x, y, w, "Allum\xc3\xa9 depuis", v);
-    y += ST_ROW_H + 18;
-    section(c, x, y, "Alimentation");
-    y += 30;
-    button(st, c, x, y, "Red\xc3\xa9marrer", Z_REBOOT, 0, 1);
-    button(st, c, x + 150, y, "Arr\xc3\xaater", Z_SHUTDOWN, 0, 1);
+    y += ST_ROW_H;
     return y;
 }
 
@@ -1019,8 +1015,6 @@ static void click(struct settings *st, int id)
         return;
     }
     switch (id) {
-    case Z_REBOOT: acpi_reboot(); break;
-    case Z_SHUTDOWN: acpi_shutdown(); break;
     case Z_TZ_MINUS: set_tz(timezone_total_bias() - 30); break;
     case Z_TZ_PLUS: set_tz(timezone_total_bias() + 30); break;
     case Z_CLK_HM: clk_adj(-3600); break;
