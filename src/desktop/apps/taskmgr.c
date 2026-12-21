@@ -516,7 +516,7 @@ static void tm_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     tm->prev_buttons = buttons;
     if (tm->dlg.open) {
         int hv = tm->dlg.hover;
-        int r = app_dialog_mouse(&tm->dlg, (int32_t)wm_get_client_width(h), (int32_t)wm_get_client_height(h),
+        int r = app_dialog_mouse(&tm->dlg, (int32_t)wm_get_client_width(h), (int32_t)appwin_client_h(h),
                                  cx, cy, pressed);
         if (r == APP_DLG_YES) end_task(tm);
         if (r != APP_DLG_NONE || hv != tm->dlg.hover) appwin_invalidate(h);
@@ -588,9 +588,53 @@ static void tm_destroyed(int h, void *ctx)
     put_ref(tm);
 }
 
+/* ---- menu bar ---- */
+static const app_menubar_entry_t tm_bar[] = {
+    { "Fichier", 'f' }, { "Affichage", 'h' }, { "T\xc3\xa2" "che", 't' }, { "Aide", 'a' },
+};
+
+static int tm_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
+{
+    extern struct wm_window windows[];
+    struct taskmgr *tm = ctx;
+    int n = 0;
+    int sw = tm->sel_win;
+    uint8_t win = (uint8_t)(tm->page == TMP_APPS && sw >= 0 && sw < WM_MAX_WINDOWS && windows[sw].active);
+    uint8_t proc = (uint8_t)(tm->page == TMP_PROCS && tm->sel_pid > 0 && tm->p[tm->sel_pid].used &&
+                             !tm->p[tm->sel_pid].kernel);
+    (void)h;
+    if (max < TMP_COUNT + 2) return 0;
+    switch (menu) {
+    case 0:
+        it[n++] = (app_menu_item_t){ "Fermer", APP_CMD_CLOSE, 1, 0, APP_ICON(ICON_CLOSE), "Alt+F4" };
+        break;
+    case 1:
+        for (int i = 0; i < TMP_COUNT; i++)
+            it[n++] = (app_menu_item_t){ nav[i].label, Z_NAV + i, 1, 0, i == tm->page ? APP_ICON(ICON_CHECK) : 0,
+                                         i == 0 ? "Tab" : NULL };
+        break;
+    case 2:
+        it[n++] = (app_menu_item_t){ "Basculer vers", Z_SWITCH, win, 0, 0, NULL };
+        it[n++] = (app_menu_item_t){ "Fermer la fen\xc3\xaatre", Z_CLOSE, (uint8_t)(win && sw != tm->h), 0, 0, NULL };
+        it[n++] = (app_menu_item_t){ "Fin de t\xc3\xa2" "che", Z_END, proc, 1, APP_ICON(ICON_DELETE), "Suppr" };
+        break;
+    default:
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        break;
+    }
+    return n;
+}
+
+static void tm_menu_cmd(int h, void *ctx, int id)
+{
+    click((struct taskmgr *)ctx, id);
+    appwin_invalidate(h);
+}
+
 static const appwin_ops_t tm_ops = {
     .paint = tm_paint, .mouse = tm_mouse, .key = tm_key, .wheel = NULL,
     .tick = tm_tick, .destroyed = tm_destroyed,
+    .menu_items = tm_menu_items, .menu_cmd = tm_menu_cmd,
 };
 
 void taskmgr_open(void)
@@ -612,6 +656,7 @@ void taskmgr_open(void)
     sample(tm);
     if (appwin_attach(h, &tm_ops, tm)) { wm_destroy_window(h); kfree(tm); return; }
     appwin_set_kind(h, APPK_TASKMGR);
+    appwin_set_menubar(h, tm_bar, 4);
     s_tm = tm;
     tm->refs = 1;
     event_init(&tm->wake, "taskmgr", EVENT_AUTO_RESET, 0);

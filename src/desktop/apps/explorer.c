@@ -604,7 +604,7 @@ static void open_entry(struct explorer *x, int i)
 
 /* ------------------------------------------------------------------ geometry */
 
-static int list_h(int h) { return (int)wm_get_client_height(h) - EX_TOP - EX_HEAD_H - EX_STATUS_H; }
+static int list_h(int h) { return (int)appwin_client_h(h) - EX_TOP - EX_HEAD_H - EX_STATUS_H; }
 static int content_h(const struct explorer *x) { return (int)x->n * EX_ROW_H; }
 
 static void clamp_scroll(struct explorer *x)
@@ -1474,7 +1474,7 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
         ITEM(CMD_PROPS, "Propri\xc3\xa9t\xc3\xa9s", APP_ICON(ICON_INFO), 1, NULL);
     }
 #undef ITEM
-    app_menu_show(&x->menu, cx, cy, it, n, (int32_t)wm_get_client_width(x->h), (int32_t)wm_get_client_height(x->h));
+    app_menu_show(&x->menu, cx, cy, it, n, (int32_t)wm_get_client_width(x->h), (int32_t)appwin_client_h(x->h));
 }
 
 /* ------------------------------------------------------------------- input */
@@ -1501,7 +1501,7 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     int released = !(buttons & 1) && (x->prev_buttons & 1);
     int rpressed = (buttons & 2) && !(x->prev_buttons & 2);
     x->prev_buttons = buttons;
-    int W = (int)wm_get_client_width(h), H = (int)wm_get_client_height(h);
+    int W = (int)wm_get_client_width(h), H = (int)appwin_client_h(h);
 
     if (x->dlg.open) {
         int hv = x->dlg.hover;
@@ -1602,7 +1602,7 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
                 { "Document texte", CMD_NEWTXT, 1, 1, APP_ICON(ICON_TEXT_FILE), NULL },
                 { "Page web", CMD_NEWHTML, 1, 0, APP_ICON(ICON_LINK), NULL },
             };
-            app_menu_show(&x->menu, b[hc].x, CMD_Y + CMD_BH + 2, it, 3, W, (int32_t)wm_get_client_height(h));
+            app_menu_show(&x->menu, b[hc].x, CMD_Y + CMD_BH + 2, it, 3, W, (int32_t)appwin_client_h(h));
             appwin_invalidate(h);
             return;
         }
@@ -1787,9 +1787,87 @@ static void ex_destroyed(int h, void *ctx)
     put_ref(x);
 }
 
+/* ---- menu bar ---- */
+enum { MB_NEWWIN = 100, MB_BACK, MB_FWD, MB_UP, MB_SIDE0 /* + index in side[] */ };
+static const app_menubar_entry_t ex_bar[] = {
+    { "Fichier", 'f' }, { "\xc3\x89" "dition", 'e' }, { "Affichage", 'h' }, { "Aller \xc3\xa0", 'l' },
+    { "Aide", 'a' },
+};
+
+static int ex_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
+{
+    struct explorer *x = ctx;
+    int n = 0;
+    int rec = x->path[0] && is_recycle(x->path);
+    (void)h;
+    if (max < 14) return 0;
+    x->menu.open = 0;                       /* its right-click menu, if open */
+#define ITEM(id_, label_, icon_, sep_, hint_) \
+    it[n++] = (app_menu_item_t){ label_, id_, (uint8_t)can(x, id_), sep_, icon_, hint_ }
+    switch (menu) {
+    case 0:
+        it[n++] = (app_menu_item_t){ "Nouvelle fen\xc3\xaatre", MB_NEWWIN, 1, 0, 0, NULL };
+        ITEM(CMD_NEWDIR, "Nouveau dossier", APP_ICON(ICON_FOLDER_CLOSED), 1, "Ctrl+Maj+N");
+        ITEM(CMD_NEWTXT, "Nouveau document texte", APP_ICON(ICON_TEXT_FILE), 0, NULL);
+        ITEM(CMD_NEWHTML, "Nouvelle page web", APP_ICON(ICON_LINK), 0, NULL);
+        ITEM(CMD_OPEN, "Ouvrir", APP_ICON(ICON_OPEN), 1, "Entr\xc3\xa9" "e");
+        ITEM(CMD_PROPS, "Propri\xc3\xa9t\xc3\xa9s", APP_ICON(ICON_INFO), 0, NULL);
+        it[n++] = (app_menu_item_t){ "Fermer", APP_CMD_CLOSE, 1, 1, APP_ICON(ICON_CLOSE), "Alt+F4" };
+        break;
+    case 1:
+        if (rec) {
+            ITEM(CMD_RESTORE, "Restaurer", APP_ICON(ICON_UNDO), 0, NULL);
+            ITEM(CMD_DELETE, "Supprimer d\xc3\xa9" "finitivement", APP_ICON(ICON_DELETE), 0, "Suppr");
+            ITEM(CMD_EMPTY, "Vider la corbeille", APP_ICON(ICON_DELETE), 0, NULL);
+        } else {
+            ITEM(CMD_CUT, "Couper", APP_ICON(ICON_CUT), 0, "Ctrl+X");
+            ITEM(CMD_COPY, "Copier", APP_ICON(ICON_COPY), 0, "Ctrl+C");
+            ITEM(CMD_PASTE, "Coller", APP_ICON(ICON_PASTE), 0, "Ctrl+V");
+            ITEM(CMD_COPYPATH, "Copier le chemin d'acc\xc3\xa8s", APP_ICON(ICON_LINK), 1, "Ctrl+Maj+C");
+            ITEM(CMD_RENAME, "Renommer", 0, 0, "F2");
+            ITEM(CMD_DELETE, "Supprimer", APP_ICON(ICON_DELETE), 0, "Suppr");
+            if (x->path[0] && lc(x->path[0]) == 'c')
+                ITEM(CMD_DELETE_FOR_GOOD, "Supprimer d\xc3\xa9" "finitivement", 0, 0, "Maj+Suppr");
+        }
+        ITEM(CMD_SELALL, "Tout s\xc3\xa9lectionner", APP_ICON(ICON_CHECK), 1, "Ctrl+A");
+        break;
+    case 2:
+        ITEM(CMD_REFRESH, "Actualiser", APP_ICON(ICON_REFRESH), 0, "F5");
+        break;
+    case 3:
+        it[n++] = (app_menu_item_t){ "Pr\xc3\xa9" "c\xc3\xa9" "dent", MB_BACK, (uint8_t)(x->nback > 0), 0,
+                                     APP_ICON(ICON_BACK), "Alt+Gauche" };
+        it[n++] = (app_menu_item_t){ "Suivant", MB_FWD, (uint8_t)(x->nfwd > 0), 0, APP_ICON(ICON_FORWARD), NULL };
+        it[n++] = (app_menu_item_t){ "Dossier parent", MB_UP, (uint8_t)(x->path[0] != 0), 0, APP_ICON(ICON_UP),
+                                     "Retour arri\xc3\xa8re" };
+        for (int i = 0; i < SIDE_N && n < max; i++)
+            it[n++] = (app_menu_item_t){ side[i].label, MB_SIDE0 + i, 1, (uint8_t)(i == 0), APP_ICON(side[i].icon),
+                                         NULL };
+        break;
+    default:
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        break;
+    }
+#undef ITEM
+    return n;
+}
+
+static void ex_menu_cmd(int h, void *ctx, int id)
+{
+    struct explorer *x = ctx;
+    if (id == MB_NEWWIN) explorer_open(x->path[0] ? x->path : NULL);
+    else if (id == MB_BACK) go_back(x);
+    else if (id == MB_FWD) go_fwd(x);
+    else if (id == MB_UP) go_up(x);
+    else if (id >= MB_SIDE0 && id < MB_SIDE0 + SIDE_N) go(x, side[id - MB_SIDE0].path, 1);
+    else do_cmd(x, id);
+    appwin_invalidate(h);
+}
+
 static const appwin_ops_t ex_ops = {
     .paint = ex_paint, .mouse = ex_mouse, .key = ex_key, .wheel = ex_wheel,
     .tick = ex_tick, .destroyed = ex_destroyed,
+    .menu_items = ex_menu_items, .menu_cmd = ex_menu_cmd,
 };
 
 void explorer_open(const char *path)
@@ -1807,6 +1885,7 @@ void explorer_open(const char *path)
     x->hover_row = -1; x->last_click_row = -1; x->ren = -1;
     if (appwin_attach(h, &ex_ops, x)) { wm_destroy_window(h); kfree(x); return; }
     appwin_set_kind(h, APPK_EXPLORER);
+    appwin_set_menubar(h, ex_bar, 5);
     ensure_user_folders();
     go(x, path ? path : "", 0);
     wm_raise_window(h);

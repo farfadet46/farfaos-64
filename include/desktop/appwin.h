@@ -41,6 +41,7 @@ extern uint32_t aw_accent;
 enum {
     AK_NONE = 0, AK_CHAR, AK_ENTER, AK_BACKSPACE, AK_DELETE, AK_TAB, AK_ESC,
     AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5, AK_F2, AK_F3,
+    AK_F10,
 };
 #define AK_MOD_SHIFT 1u
 #define AK_MOD_CTRL  2u
@@ -58,6 +59,7 @@ appkey_t appwin_decode_key(const struct key_event *ev);
 uint32_t app_key_utf8(char ch, char *out);
 
 /* ---- app windows ---- */
+struct app_menu_item;
 typedef struct appwin_ops {
     void (*paint)(int h, void *ctx);
     /* cx, cy: client coordinates; buttons: MOUSE_BTN_* bitmap now. */
@@ -74,6 +76,11 @@ typedef struct appwin_ops {
      * keep it open (to ask first, then close it with wm_destroy_window).
      * NULL: it closes. */
     int  (*close_request)(int h, void *ctx);
+    /* Menu bar (see appwin_set_menubar): fill out[] with the items of menu
+     * number `menu` (built each time it opens, so enabled states are
+     * current) and return how many; then menu_cmd() gets the chosen id. */
+    int  (*menu_items)(int h, void *ctx, int menu, struct app_menu_item *out, int max);
+    void (*menu_cmd)(int h, void *ctx, int id);
 } appwin_ops_t;
 
 #define APPWIN_MAX 16
@@ -161,7 +168,7 @@ int  app_text_wrap(app_canvas_t *c, int32_t x, int32_t y, int32_t max_w, const c
 #define APP_ICON(id)    ((int)(id) + 1)
 #define APP_MENU_NONE   (-1)          /* nothing chosen yet */
 #define APP_MENU_CLOSED (-2)          /* closed without a choice */
-typedef struct {
+typedef struct app_menu_item {
     const char    *label;
     int            id;                /* >= 0 */
     uint8_t        enabled;
@@ -211,6 +218,30 @@ int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
 #define APPK_NOTEPAD  5
 #define APPK_IMAGEVIEW 6
 void appwin_set_kind(int h, int kind);
+
+/* ---- menu bar (Fichier, Édition, ...) under the title bar ----
+ * Once set, the window's client area as the app sees it starts below the
+ * bar: app_canvas(), mouse and wheel coordinates and appwin_client_h() all
+ * leave the bar out, and the kit draws the bar and its menus itself. The
+ * items come from ops->menu_items, the choice goes to ops->menu_cmd.
+ * Keyboard: F10, or left Alt + the title's letter, opens a menu; arrows
+ * move, Entrée chooses, Échap closes. */
+#define APP_MENUBAR_H   30
+#define APP_MENUBAR_MAX 8
+typedef struct {
+    const char *title;
+    char        key;              /* lower-case letter for Alt+letter */
+} app_menubar_entry_t;
+void appwin_set_menubar(int h, const app_menubar_entry_t *menus, int n);
+/* Item ids the kit handles itself (any menu may use them): close the
+ * window as its close button does (the app may still ask first), and open
+ * Paramètres on the « À propos » page. */
+#define APP_CMD_CLOSE 9000
+#define APP_CMD_ABOUT 9001
+/* Close the window as its close button does. */
+void app_close_window(int h);
+/* Client height the app can use (below its menu bar, if any). */
+uint32_t appwin_client_h(int h);
 int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
 
 /* Recently opened files (Start menu "Recommandés"), newest first. */

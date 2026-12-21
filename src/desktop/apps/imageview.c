@@ -326,7 +326,7 @@ static void step_picture(struct imageview *v, int dir)
 
 static void view_size(struct imageview *v, uint32_t *vw, uint32_t *vh)
 {
-    uint32_t w = wm_get_client_width(v->h), h = wm_get_client_height(v->h);
+    uint32_t w = wm_get_client_width(v->h), h = appwin_client_h(v->h);
     *vw = w ? w : 1;
     *vh = h > (uint32_t)(IV_TOOL_H + IV_STATUS_H) ? h - IV_TOOL_H - IV_STATUS_H : 1;
 }
@@ -634,7 +634,7 @@ static void iv_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
             it[n++] = (app_menu_item_t){ "Taille r\xc3\xa9" "elle", ACT_REAL, 1, 0, 0, "1" };
             it[n++] = (app_menu_item_t){ "D\xc3\xa9" "finir en fond d'" "\xc3\xa9" "cran", ACT_WALLPAPER,
                                          1, 1, 0, NULL };
-            app_menu_show(&v->menu, cx, cy, it, n, W, (int32_t)wm_get_client_height(h));
+            app_menu_show(&v->menu, cx, cy, it, n, W, (int32_t)appwin_client_h(h));
             appwin_invalidate(h);
         }
         return;
@@ -743,9 +743,68 @@ static void iv_destroyed(int h, void *ctx)
     put_ref(v);                                    /* a running load keeps it alive */
 }
 
+/* ---- menu bar ---- */
+enum { MB_FOLDER = 50, MB_RELOAD };
+static const app_menubar_entry_t iv_bar[] = {
+    { "Fichier", 'f' }, { "Affichage", 'h' }, { "Image", 'i' }, { "Aide", 'a' },
+};
+
+static int iv_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
+{
+    struct imageview *v = ctx;
+    int n = 0;
+    uint8_t have = (uint8_t)(v->have != 0), many = (uint8_t)(v->n_names > 1);
+    (void)h;
+    if (max < 8) return 0;
+    v->menu.open = 0;                       /* its right-click menu, if open */
+    switch (menu) {
+    case 0:
+        it[n++] = (app_menu_item_t){ "Ouvrir le dossier", MB_FOLDER, (uint8_t)(v->path[0] != 0), 0,
+                                     APP_ICON(ICON_FOLDER_OPEN), NULL };
+        it[n++] = (app_menu_item_t){ "D\xc3\xa9" "finir en fond d'" "\xc3\xa9" "cran", ACT_WALLPAPER, have, 0,
+                                     APP_ICON(ICON_GRID), NULL };
+        it[n++] = (app_menu_item_t){ "Fermer", APP_CMD_CLOSE, 1, 1, APP_ICON(ICON_CLOSE), "Alt+F4" };
+        break;
+    case 1:
+        it[n++] = (app_menu_item_t){ "Zoom avant", ACT_ZOOM_IN, have, 0, APP_ICON(ICON_ZOOM_IN), "+" };
+        it[n++] = (app_menu_item_t){ "Zoom arri\xc3\xa8re", ACT_ZOOM_OUT, have, 0, APP_ICON(ICON_ZOOM_OUT), "-" };
+        it[n++] = (app_menu_item_t){ "Ajuster \xc3\xa0 la fen\xc3\xaatre", ACT_FIT, have,
+                                     1, APP_ICON(ICON_FULLSCREEN), "0" };
+        it[n++] = (app_menu_item_t){ "Taille r\xc3\xa9" "elle", ACT_REAL, have, 0, 0, "1" };
+        it[n++] = (app_menu_item_t){ "Actualiser", MB_RELOAD, (uint8_t)(v->path[0] != 0),
+                                     1, APP_ICON(ICON_REFRESH), "F5" };
+        break;
+    case 2:
+        it[n++] = (app_menu_item_t){ "Image pr\xc3\xa9" "c\xc3\xa9" "dente", ACT_PREV, many, 0, APP_ICON(ICON_BACK),
+                                     "Gauche" };
+        it[n++] = (app_menu_item_t){ "Image suivante", ACT_NEXT, many, 0, APP_ICON(ICON_FORWARD), "Droite" };
+        break;
+    default:
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        break;
+    }
+    return n;
+}
+
+static void iv_menu_cmd(int h, void *ctx, int id)
+{
+    struct imageview *v = ctx;
+    if (id == MB_FOLDER) {
+        char dir[FO_PATH_MAX];
+        fo_parent(v->path, dir);
+        explorer_open(dir);
+    } else if (id == MB_RELOAD) {
+        if (v->path[0]) go_to(v, v->path, 1);
+    } else {
+        do_action(v, id);
+    }
+    appwin_invalidate(h);
+}
+
 static const appwin_ops_t iv_ops = {
     .paint = iv_paint, .mouse = iv_mouse, .key = iv_key, .wheel = iv_wheel,
     .tick = iv_tick, .destroyed = iv_destroyed,
+    .menu_items = iv_menu_items, .menu_cmd = iv_menu_cmd,
 };
 
 void imageview_open(const char *path)
@@ -764,6 +823,7 @@ void imageview_open(const char *path)
     v->hover_btn = -1;
     if (appwin_attach(h, &iv_ops, v)) { wm_destroy_window(h); kfree(v); return; }
     appwin_set_kind(h, APPK_IMAGEVIEW);
+    appwin_set_menubar(h, iv_bar, 4);
     if (path && path[0]) {
         app_recent_add(path);
         go_to(v, path, 1);

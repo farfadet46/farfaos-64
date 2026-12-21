@@ -7,6 +7,7 @@
 #include "desktop/wm.h"
 #include "desktop/farfa_icons.h"
 #include "desktop/clipboard.h"
+#include "desktop/farfa_settings.h"
 #include "kernel/mm/heap.h"
 #include "font_mgr.h"
 #include "kernel/timer.h"
@@ -23,6 +24,15 @@ struct appwin_slot {
     uint32_t             last_w, last_h;  /* client size at the last paint */
     int                  kind;            /* APPK_* */
     int                  was_focused;
+    /* menu bar */
+    int                  mb_n;            /* 0: none */
+    app_menubar_entry_t  mb[APP_MENUBAR_MAX];
+    int32_t              mb_x[APP_MENUBAR_MAX], mb_w[APP_MENUBAR_MAX];
+    int                  mb_open;         /* open menu, -1 none */
+    int                  mb_hot;          /* title under the pointer, -1 none */
+    int                  mb_capture;      /* a press began in the content: it gets the drag */
+    uint8_t              mb_prev;         /* buttons at the last mouse event */
+    app_menu_t           mb_menu;
 };
 
 static struct appwin_slot slots[APPWIN_MAX];
@@ -58,6 +68,12 @@ int appwin_attach(int h, const appwin_ops_t *ops, void *ctx)
             slots[i].dirty = 1;
             slots[i].last_w = slots[i].last_h = 0;
             slots[i].kind = APPK_OTHER;
+            slots[i].was_focused = 0;
+            slots[i].mb_n = 0;
+            slots[i].mb_open = slots[i].mb_hot = -1;
+            slots[i].mb_capture = 0;
+            slots[i].mb_prev = 0;
+            slots[i].mb_menu.open = 0;
             ok = 0;
             break;
         }
@@ -125,6 +141,166 @@ int app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms)
     return ok;
 }
 
+/* ---------------------------------------------------------------- menu bar */
+
+static int mb_top(const struct appwin_slot *s) { return s->mb_n ? APP_MENUBAR_H : 0; }
+
+void appwin_set_menubar(int h, const app_menubar_entry_t *menus, int n)
+{
+    struct appwin_slot *s = find(h);
+    if (!s) return;
+    if (n > APP_MENUBAR_MAX) n = APP_MENUBAR_MAX;
+    if (n < 0) n = 0;
+    for (int i = 0; i < n; i++) s->mb[i] = menus[i];
+    int32_t x = 6;
+    for (int i = 0; i < n; i++) {
+        s->mb_x[i] = x;
+        s->mb_w[i] = app_text_w(menus[i].title, 14, 0) + 20;
+        x += s->mb_w[i];
+    }
+    s->mb_n = n;
+    s->mb_open = s->mb_hot = -1;
+    s->mb_menu.open = 0;
+    s->dirty = 1;
+    wm_mark_dirty();
+}
+
+uint32_t appwin_client_h(int h)
+{
+    struct appwin_slot *s = find(h);
+    uint32_t hh = wm_get_client_height(h);
+    int top = s ? mb_top(s) : 0;
+    return hh > (uint32_t)top ? hh - (uint32_t)top : 0;
+}
+
+static int mb_title_at(const struct appwin_slot *s, int32_t cx, int32_t cy)
+{
+    if (cy < 0 || cy >= APP_MENUBAR_H) return -1;
+    for (int i = 0; i < s->mb_n; i++)
+        if (cx >= s->mb_x[i] && cx < s->mb_x[i] + s->mb_w[i]) return i;
+    return -1;
+}
+
+static void mb_close(struct appwin_slot *s)
+{
+    s->mb_open = -1;
+    s->mb_menu.open = 0;
+}
+
+/* Open menu i; kbd: also put the highlight on its first usable item. */
+static void mb_open_menu(struct appwin_slot *s, int i, int kbd)
+{
+    app_menu_item_t it[APP_MENU_MAX];
+    int n = 0;
+    if (s->ops->menu_items) n = s->ops->menu_items(s->handle, s->ctx, i, it, APP_MENU_MAX);
+    if (n <= 0) { mb_close(s); return; }
+    app_menu_show(&s->mb_menu, s->mb_x[i], APP_MENUBAR_H - 2, it, n,
+                  (int32_t)wm_get_client_width(s->handle), (int32_t)wm_get_client_height(s->handle));
+    s->mb_open = i;
+    if (kbd)
+        for (int k = 0; k < s->mb_menu.n; k++)
+            if (s->mb_menu.it[k].enabled) { s->mb_menu.hover = k; break; }
+}
+
+void app_close_window(int h)
+{
+    if (appwin_close_request(h)) wm_destroy_window(h);
+}
+
+static void mb_choose(struct appwin_slot *s, int id)
+{
+    mb_close(s);
+    if (id == APP_CMD_CLOSE) { app_close_window(s->handle); return; }
+    if (id == APP_CMD_ABOUT) { settings_open(SETP_ABOUT); return; }
+    if (id >= 0 && s->ops->menu_cmd) s->ops->menu_cmd(s->handle, s->ctx, id);
+}
+
+/* Draw the bar and its open menu over what the app painted (full client). */
+static void mb_paint(struct appwin_slot *s)
+{
+    uint32_t *fb = wm_get_framebuffer(s->handle);
+    uint32_t w = wm_get_client_width(s->handle), hh = wm_get_client_height(s->handle);
+    app_canvas_t c;
+    if (!fb || !w || !hh) return;
+    gfx_surface_init(&c.s, fb, w, hh, w);
+    c.w = w; c.h = hh;
+    app_fill(&c, 0, 0, (int32_t)w, APP_MENUBAR_H, 0xFF1C1C1Cu);
+    app_fill(&c, 0, APP_MENUBAR_H - 1, (int32_t)w, 1, AW_BORDER);
+    for (int i = 0; i < s->mb_n; i++) {
+        if (i == s->mb_open)
+            app_round(&c, s->mb_x[i], 3, s->mb_w[i], APP_MENUBAR_H - 7, 4, AW_PRESS);
+        else if (i == s->mb_hot)
+            app_round(&c, s->mb_x[i], 3, s->mb_w[i], APP_MENUBAR_H - 7, 4, AW_HOVER);
+        app_text(&c, s->mb_x[i] + 10, (APP_MENUBAR_H - 1 - app_text_h(14, 0)) / 2, s->mb[i].title, 14, 0,
+                 AW_TEXT);
+    }
+    if (s->mb_open >= 0) app_menu_paint(&c, &s->mb_menu);
+}
+
+/* Mouse for a window with a menu bar. 1: used here, the app gets nothing
+ * more; 0: forward to the app (coordinates still the full client's). */
+static int mb_mouse(struct appwin_slot *s, int32_t cx, int32_t cy, uint8_t buttons)
+{
+    int pressed = (buttons & 1) && !(s->mb_prev & 1);
+    int released = !(buttons & 1) && (s->mb_prev & 1);
+    int t = mb_title_at(s, cx, cy);
+    s->mb_prev = buttons;
+    if (s->mb_open >= 0) {                          /* an open menu owns the mouse */
+        if (t >= 0) {
+            s->mb_hot = t;
+            if (pressed && t == s->mb_open) mb_close(s);
+            else if (t != s->mb_open) mb_open_menu(s, t, 0);
+            appwin_invalidate(s->handle);
+            return 1;
+        }
+        int r = app_menu_mouse(&s->mb_menu, cx, cy, pressed);
+        if (r >= 0) mb_choose(s, r);
+        else if (r == APP_MENU_CLOSED) mb_close(s);
+        appwin_invalidate(s->handle);
+        return 1;
+    }
+    if (s->mb_capture) {                            /* a drag that began in the content */
+        if (released || !(buttons & 1)) s->mb_capture = 0;
+        return 0;
+    }
+    int in_bar = cy >= 0 && cy < APP_MENUBAR_H && cx >= 0 && cx < (int32_t)wm_get_client_width(s->handle);
+    if (t != s->mb_hot) { s->mb_hot = t; appwin_invalidate(s->handle); }
+    if (in_bar) {
+        if (pressed && t >= 0) { mb_open_menu(s, t, 0); appwin_invalidate(s->handle); }
+        if (s->ops->mouse) s->ops->mouse(s->handle, s->ctx, -100000, -100000, 0);  /* clear its hover */
+        return 1;
+    }
+    if (pressed) s->mb_capture = 1;
+    return 0;
+}
+
+/* Keys for a window with a menu bar. 1: used. */
+static int mb_key(struct appwin_slot *s, const appkey_t *k, uint16_t raw_mods)
+{
+    if (s->mb_open >= 0) {
+        if (k->code == AK_LEFT || k->code == AK_RIGHT) {
+            int i = (s->mb_open + (k->code == AK_RIGHT ? 1 : s->mb_n - 1)) % s->mb_n;
+            mb_open_menu(s, i, 1);
+        } else if (k->code == AK_F10) {
+            mb_close(s);
+        } else {
+            int r = app_menu_key(&s->mb_menu, k);
+            if (r >= 0) mb_choose(s, r);
+            else if (r == APP_MENU_CLOSED) mb_close(s);
+        }
+        return 1;                                   /* the menu takes every key */
+    }
+    if (k->code == AK_F10 && !k->mods) { mb_open_menu(s, 0, 1); return 1; }
+    /* left Alt alone + a letter (AltGr, or Ctrl+Alt, types characters) */
+    if (k->code == AK_CHAR && (raw_mods & MOD_LALT) && !(raw_mods & (MOD_CTRL | MOD_RALT))) {
+        char ch = k->ch;
+        if (ch >= 'A' && ch <= 'Z') ch = (char)(ch + 32);
+        for (int i = 0; i < s->mb_n; i++)
+            if (s->mb[i].key && s->mb[i].key == ch) { mb_open_menu(s, i, 1); return 1; }
+    }
+    return 0;
+}
+
 void appwin_invalidate(int h)
 {
     struct appwin_slot *s = find(h);
@@ -145,6 +321,11 @@ void appwin_render_all(void)
         int focused = wm_get_focused_window() == s->handle;
         if (s->was_focused && !focused && s->ops->mouse)
             s->ops->mouse(s->handle, s->ctx, -100000, -100000, 0);
+        if (s->was_focused && !focused && s->mb_n && (s->mb_open >= 0 || s->mb_hot >= 0)) {
+            mb_close(s);
+            s->mb_hot = -1;
+            s->dirty = 1;
+        }
         s->was_focused = focused;
         /* A resize gives the window a new, blank buffer: repaint then too. */
         uint32_t w = wm_get_client_width(s->handle), h = wm_get_client_height(s->handle);
@@ -152,6 +333,7 @@ void appwin_render_all(void)
         if (__atomic_exchange_n(&s->dirty, 0, __ATOMIC_ACQ_REL) || resized) {
             s->last_w = w; s->last_h = h;
             if (s->ops->paint) s->ops->paint(s->handle, s->ctx);
+            if (s->mb_n) mb_paint(s);
         }
     }
 }
@@ -160,19 +342,32 @@ int appwin_handle_mouse(int h, int32_t cx, int32_t cy, uint8_t buttons)
 {
     struct appwin_slot *s = find(h);
     if (!s) return 0;
+    int top = mb_top(s);
+    if (top) {
+        int32_t qx = cx, qy = cy;
+        if (!(buttons & 1) && s->mb_open < 0) {     /* a move over another window: not ours */
+            int32_t wx, wy;
+            uint32_t ww, wh;
+            if (wm_get_window_rect(h, &wx, &wy, &ww, &wh) == 0 &&
+                wm_window_at(wx + (int32_t)WM_BORDER_WIDTH + cx, wy + (int32_t)WM_TITLEBAR_HEIGHT + cy) != h)
+                qx = qy = -100000;
+        }
+        if (mb_mouse(s, qx, qy, buttons)) return 1;
+        cy -= top;                                  /* the app's coordinates start below the bar */
+    }
     /* The WM also sends moves to the focused window when the pointer is
      * outside it, or over another window. With no button held (no drag in
      * progress) the app must not see those as positions over its content:
      * hand it a point far outside, so hover effects clear. */
     if (!(buttons & 1)) {
-        uint32_t w = wm_get_client_width(h), hh = wm_get_client_height(h);
+        uint32_t w = wm_get_client_width(h), hh = appwin_client_h(h);
         int32_t mx = cx + 0, my = cy + 0;
         int32_t wx, wy;
         uint32_t ww, wh;
         int outside = cx < 0 || cy < 0 || (uint32_t)cx >= w || (uint32_t)cy >= hh;
         if (!outside && wm_get_window_rect(h, &wx, &wy, &ww, &wh) == 0) {
             mx = wx + (int32_t)WM_BORDER_WIDTH + cx;
-            my = wy + (int32_t)WM_TITLEBAR_HEIGHT + cy;
+            my = wy + (int32_t)WM_TITLEBAR_HEIGHT + top + cy;
             outside = wm_window_at(mx, my) != h;           /* covered by another window */
         }
         if (outside) { cx = -100000; cy = -100000; }
@@ -202,6 +397,7 @@ appkey_t appwin_decode_key(const struct key_event *ev)
     case 0x3F: k.code = AK_F5; return k;
     case 0x3C: if (!ev->extended) { k.code = AK_F2; return k; } break;
     case 0x3D: if (!ev->extended) { k.code = AK_F3; return k; } break;
+    case 0x44: if (!ev->extended) { k.code = AK_F10; return k; } break;
     default: break;
     }
     if (ev->extended && !ev->ascii) return k;
@@ -225,6 +421,7 @@ int appwin_handle_key(int h, const struct key_event *ev)
     if (!s) return 0;
     appkey_t k = appwin_decode_key(ev);
     if (k.code == AK_NONE) return 1;            /* releases: consumed, nothing to do */
+    if (s->mb_n && mb_key(s, &k, ev->modifiers)) { appwin_invalidate(h); return 1; }
     if (s->ops->key && s->ops->key(h, s->ctx, &k)) appwin_invalidate(h);
     return 1;
 }
@@ -237,7 +434,8 @@ void appwin_handle_wheel(int32_t mx, int32_t my, int32_t notches)
     uint32_t w, hh;
     if (!s || !s->ops->wheel) return;
     if (wm_get_window_rect(h, &x, &y, &w, &hh) != 0) return;
-    s->ops->wheel(h, s->ctx, mx - x - (int32_t)WM_BORDER_WIDTH, my - y - (int32_t)WM_TITLEBAR_HEIGHT, notches);
+    s->ops->wheel(h, s->ctx, mx - x - (int32_t)WM_BORDER_WIDTH,
+                  my - y - (int32_t)WM_TITLEBAR_HEIGHT - mb_top(s), notches);
     appwin_invalidate(h);
 }
 
@@ -262,7 +460,11 @@ int app_canvas(int h, app_canvas_t *c)
 {
     uint32_t *fb = wm_get_framebuffer(h);
     uint32_t w = wm_get_client_width(h), hh = wm_get_client_height(h);
-    if (!fb || !w || !hh) return -1;
+    struct appwin_slot *s = find(h);
+    uint32_t top = s ? (uint32_t)mb_top(s) : 0u;
+    if (!fb || !w || hh <= top) return -1;
+    fb += (uint64_t)top * w;                    /* below the menu bar */
+    hh -= top;
     gfx_surface_init(&c->s, fb, w, hh, w);
     c->w = w; c->h = hh;
     return 0;

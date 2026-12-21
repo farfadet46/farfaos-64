@@ -744,7 +744,7 @@ static void go_fwd(struct browser *b)
 
 static int view_h(const struct browser *b)
 {
-    int h = (int)wm_get_client_height(b->h) - BR_TOOL_H - BR_STATUS_H;
+    int h = (int)appwin_client_h(b->h) - BR_TOOL_H - BR_STATUS_H;
     if (b->find_open) h -= BR_FIND_H;
     return h;
 }
@@ -1519,7 +1519,7 @@ static void br_open_fav_menu(struct browser *b, int32_t x, int32_t y)
                                          BM_FAV_BASE + i, 1, (uint8_t)(i == 0), 0, NULL };
     }
     app_menu_show(&b->menu, x, y, it, n, (int32_t)wm_get_client_width(b->h),
-                  (int32_t)wm_get_client_height(b->h));
+                  (int32_t)appwin_client_h(b->h));
     appwin_invalidate(b->h);
 }
 
@@ -1536,7 +1536,7 @@ static void br_open_hist_menu(struct browser *b, int32_t x, int32_t y)
                                          BM_HIST_BASE + i, 1, 0, 0, NULL };
     }
     app_menu_show(&b->menu, x, y, it, n, (int32_t)wm_get_client_width(b->h),
-                  (int32_t)wm_get_client_height(b->h));
+                  (int32_t)appwin_client_h(b->h));
     appwin_invalidate(b->h);
 }
 
@@ -1585,7 +1585,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     }
     if (b->find_open) {
         int32_t fy, fw, bx;
-        find_layout(W, (int32_t)wm_get_client_height(h), &fy, &fw, &bx);
+        find_layout(W, (int32_t)appwin_client_h(h), &fy, &fw, &bx);
         if (cy >= fy && cy < fy + BR_FIND_H) {
             if (!pressed) return;
             if (cx >= W - 36) { find_close(b); }
@@ -1641,7 +1641,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
             it[n++] = (app_menu_item_t){ "Précédent", BM_BACK,
                                          (uint8_t)(b->nback > 0), 1, APP_ICON(ICON_BACK), "Alt+Gauche" };
         it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
-        app_menu_show(&b->menu, cx, cy, it, n, W, (int32_t)wm_get_client_height(h));
+        app_menu_show(&b->menu, cx, cy, it, n, W, (int32_t)appwin_client_h(h));
         appwin_invalidate(h);
         return;
     }
@@ -1796,9 +1796,78 @@ static void br_destroyed(int h, void *ctx)
     put_ref(b);                                    /* a running fetch keeps it alive */
 }
 
+/* ---- menu bar ---- */
+enum { MB_NEWWIN = 50, MB_FWD, MB_HOME, MB_ADDR };
+static const app_menubar_entry_t br_bar[] = {
+    { "Fichier", 'f' }, { "\xc3\x89" "dition", 'e' }, { "Affichage", 'h' }, { "Navigation", 'n' },
+    { "Favoris", 'v' }, { "Aide", 'a' },
+};
+
+static int br_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
+{
+    struct browser *b = ctx;
+    int n = 0;
+    (void)h;
+    if (max < 16) return 0;
+    b->menu.open = 0;                       /* its own popup, if open */
+    br_data_ensure();
+    switch (menu) {
+    case 0:
+        it[n++] = (app_menu_item_t){ "Nouvelle fen\xc3\xaatre", MB_NEWWIN, 1, 0, 0, NULL };
+        it[n++] = (app_menu_item_t){ "Aller \xc3\xa0 une adresse...", MB_ADDR, 1, 0, APP_ICON(ICON_LINK), "Ctrl+L" };
+        it[n++] = (app_menu_item_t){ "Fermer", APP_CMD_CLOSE, 1, 1, APP_ICON(ICON_CLOSE), "Alt+F4" };
+        break;
+    case 1:
+        it[n++] = (app_menu_item_t){ "Copier", BM_COPY, (uint8_t)b->has_sel, 0, APP_ICON(ICON_COPY), "Ctrl+C" };
+        it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", BM_SELALL, (uint8_t)(b->have_doc && b->doc.nfrags),
+                                     0, APP_ICON(ICON_CHECK), "Ctrl+A" };
+        it[n++] = (app_menu_item_t){ "Rechercher dans la page...", BM_FIND, (uint8_t)b->have_doc, 1,
+                                     APP_ICON(ICON_SEARCH), "Ctrl+F" };
+        break;
+    case 2:
+        it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
+        break;
+    case 3:
+        it[n++] = (app_menu_item_t){ "Pr\xc3\xa9" "c\xc3\xa9" "dent", BM_BACK, (uint8_t)(b->nback > 0), 0,
+                                     APP_ICON(ICON_BACK), NULL };
+        it[n++] = (app_menu_item_t){ "Suivant", MB_FWD, (uint8_t)(b->nfwd > 0), 0, APP_ICON(ICON_FORWARD), NULL };
+        it[n++] = (app_menu_item_t){ "Page d'accueil", MB_HOME, 1, 0, APP_ICON(ICON_HOME), NULL };
+        for (int i = 0; i < s_nhist && n < max && i < 10; i++)
+            it[n++] = (app_menu_item_t){ s_hist[i].title[0] ? s_hist[i].title : s_hist[i].url,
+                                         BM_HIST_BASE + i, 1, (uint8_t)(i == 0), 0, NULL };
+        break;
+    case 4: {
+        int can = b->url[0] && !starts_ci(b->url, "about:");
+        int fav = can && br_fav_index(b->url) >= 0;
+        it[n++] = (app_menu_item_t){ fav ? "Retirer des favoris" : "Ajouter aux favoris",
+                                     BM_FAV_TOGGLE, (uint8_t)can, 0, APP_ICON(ICON_STAR), "Ctrl+D" };
+        for (int i = 0; i < s_nfav && n < max; i++)
+            it[n++] = (app_menu_item_t){ s_fav[i].title[0] ? s_fav[i].title : s_fav[i].url,
+                                         BM_FAV_BASE + i, 1, (uint8_t)(i == 0), 0, NULL };
+        break;
+    }
+    default:
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        break;
+    }
+    return n;
+}
+
+static void br_menu_cmd(int h, void *ctx, int id)
+{
+    struct browser *b = ctx;
+    if (id == MB_NEWWIN) browser_open(NULL);
+    else if (id == MB_FWD) go_fwd(b);
+    else if (id == MB_HOME) navigate(b, BR_HOME, 1, 1);
+    else if (id == MB_ADDR) { b->addr.focused = 1; b->find.focused = 0; b->addr.select_all = 1; }
+    else do_menu(b, id);
+    appwin_invalidate(h);
+}
+
 static const appwin_ops_t br_ops = {
     .paint = br_paint, .mouse = br_mouse, .key = br_key, .wheel = br_wheel,
     .tick = br_tick, .destroyed = br_destroyed,
+    .menu_items = br_menu_items, .menu_cmd = br_menu_cmd,
 };
 
 void browser_open(const char *url)
@@ -1818,6 +1887,7 @@ void browser_open(const char *url)
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
     br_data_ensure();
     appwin_set_kind(h, APPK_BROWSER);
+    appwin_set_menubar(h, br_bar, 6);
     navigate(b, url ? url : BR_HOME, 0, 1);
     wm_raise_window(h);
     wm_focus_window(h);

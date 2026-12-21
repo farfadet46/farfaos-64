@@ -1159,15 +1159,49 @@ static void st_wheel(int h, void *ctx, int32_t cx, int32_t cy, int32_t notches)
     appwin_invalidate(h);
 }
 
+/* ---- menu bar ---- */
+static const app_menubar_entry_t st_bar[] = {
+    { "Fichier", 'f' }, { "Affichage", 'h' }, { "Aide", 'a' },
+};
+
+static int st_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
+{
+    struct settings *st = ctx;
+    int n = 0;
+    (void)h;
+    if (max < SETP_COUNT) return 0;
+    switch (menu) {
+    case 0:
+        it[n++] = (app_menu_item_t){ "Fermer", APP_CMD_CLOSE, 1, 0, APP_ICON(ICON_CLOSE), "Alt+F4" };
+        break;
+    case 1:
+        for (int i = 0; i < SETP_COUNT; i++)
+            it[n++] = (app_menu_item_t){ nav[i].label, Z_NAV + i, 1,
+                                         0, i == st->page ? APP_ICON(ICON_CHECK) : 0, NULL };
+        break;
+    default:
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        break;
+    }
+    return n;
+}
+
+static void st_menu_cmd(int h, void *ctx, int id)
+{
+    click((struct settings *)ctx, id);
+    appwin_invalidate(h);
+}
+
 static const appwin_ops_t st_ops = {
     .paint = st_paint, .mouse = st_mouse, .key = st_key, .wheel = st_wheel,
+    .menu_items = st_menu_items, .menu_cmd = st_menu_cmd,
     .tick = st_tick, .destroyed = st_destroyed,
 };
 
 void settings_open(int page)
 {
     if (s_open) {                                       /* one window: bring it forward */
-        if (page >= 0 && page < SETP_COUNT) s_open->page = page;
+        if (page >= 0 && page < SETP_COUNT && page != s_open->page) { s_open->page = page; s_open->scroll = 0; }
         wm_raise_window(s_open->h);
         wm_focus_window(s_open->h);
         appwin_invalidate(s_open->h);
@@ -1183,6 +1217,7 @@ void settings_open(int page)
     st->hover = Z_NONE;
     if (appwin_attach(h, &st_ops, st)) { wm_destroy_window(h); kfree(st); return; }
     appwin_set_kind(h, APPK_SETTINGS);
+    appwin_set_menubar(h, st_bar, 3);
     s_open = st;
     ntp_client_start();   /* FarfaOS: horloge NTP quand le reseau est la */
     wm_raise_window(h);

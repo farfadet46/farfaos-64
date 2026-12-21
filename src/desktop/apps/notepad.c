@@ -43,7 +43,7 @@ struct np_op {
 enum { DLG_NONE, DLG_SAVEAS, DLG_OPEN, DLG_UNSAVED, DLG_FIND, DLG_GOTO, DLG_OVERWRITE, DLG_INFO };
 enum { AFTER_NONE, AFTER_CLOSE, AFTER_NEW, AFTER_OPEN };
 enum { CMD_NEW = 1, CMD_OPEN, CMD_SAVE, CMD_SAVEAS, CMD_CUT, CMD_COPY, CMD_PASTE, CMD_UNDO, CMD_REDO,
-       CMD_FIND, CMD_SELALL, CMD_GOTO, CMD_DELETE };
+       CMD_FIND, CMD_SELALL, CMD_GOTO, CMD_DELETE, CMD_FINDNEXT, CMD_NEWWIN };
 
 struct notepad {
     int           h;
@@ -543,7 +543,7 @@ static int32_t text_x(const struct notepad *np)
 
 static int visible_lines(const struct notepad *np)
 {
-    int vh = (int)wm_get_client_height(np->h) - NP_TOOL_H - NP_STATUS_H;
+    int vh = (int)appwin_client_h(np->h) - NP_TOOL_H - NP_STATUS_H;
     return vh > 0 ? vh / NP_LINE_H : 1;
 }
 
@@ -924,6 +924,10 @@ static void do_cmd(struct notepad *np, int cmd)
         np->dlg.field.select_all = 1;
         break;
     }
+    case CMD_FINDNEXT:
+        if (np->find[0]) find_next(np, 1); else { do_cmd(np, CMD_FIND); return; }
+        break;
+    case CMD_NEWWIN: notepad_open(NULL); return;
     case CMD_GOTO:
         ask(np, DLG_GOTO, "Aller \xc3\xa0 la ligne", "Le num\xc3\xa9ro de la ligne :", "Aller", "Annuler", "");
         break;
@@ -1007,7 +1011,7 @@ static void np_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     int pressed = (buttons & 1) && !(np->prev_buttons & 1);
     int rpressed = (buttons & 2) && !(np->prev_buttons & 2);
     np->prev_buttons = buttons;
-    int W = (int)wm_get_client_width(h), H = (int)wm_get_client_height(h);
+    int W = (int)wm_get_client_width(h), H = (int)appwin_client_h(h);
     if (np->dlg.open) {
         int hv = np->dlg.hover;
         int r = app_dialog_mouse(&np->dlg, W, H, cx, cy, pressed);
@@ -1060,7 +1064,7 @@ static void np_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
             { "Coller", CMD_PASTE, (uint8_t)(clipboard_text_len() != 0), 0, APP_ICON(ICON_PASTE), "Ctrl+V" },
             { "Supprimer", CMD_DELETE, (uint8_t)has, 0, APP_ICON(ICON_DELETE), "Suppr" },
             { "Tout s\xc3\xa9lectionner", CMD_SELALL, 1, 1, APP_ICON(ICON_CHECK), "Ctrl+A" },
-            { "Rechercher\xe2\x80\xa6", CMD_FIND, 1, 0, APP_ICON(ICON_SEARCH), "Ctrl+F" },
+            { "Rechercher...", CMD_FIND, 1, 0, APP_ICON(ICON_SEARCH), "Ctrl+F" },
         };
         app_menu_show(&np->menu, cx, cy, it, (int)(sizeof it / sizeof it[0]), W, H);
         appwin_invalidate(h);
@@ -1265,9 +1269,60 @@ static void np_destroyed(int h, void *ctx)
     kfree(np);
 }
 
+/* ---- menu bar ---- */
+static const app_menubar_entry_t np_bar[] = {
+    { "Fichier", 'f' }, { "\xc3\x89" "dition", 'e' }, { "Aide", 'a' },
+};
+
+static int np_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
+{
+    struct notepad *np = ctx;
+    uint32_t a, b;
+    uint8_t has = (uint8_t)(sel_range(np, &a, &b) && b > a);
+    int n = 0;
+    (void)h;
+    if (max < 12) return 0;
+    np->menu.open = 0;                      /* its right-click menu, if open */
+    switch (menu) {
+    case 0:
+        it[n++] = (app_menu_item_t){ "Nouveau", CMD_NEW, 1, 0, APP_ICON(ICON_NEW), "Ctrl+N" };
+        it[n++] = (app_menu_item_t){ "Nouvelle fen\xc3\xaatre", CMD_NEWWIN, 1, 0, 0, NULL };
+        it[n++] = (app_menu_item_t){ "Ouvrir...", CMD_OPEN, 1, 0, APP_ICON(ICON_OPEN), "Ctrl+O" };
+        it[n++] = (app_menu_item_t){ "Enregistrer", CMD_SAVE, 1, 1, APP_ICON(ICON_SAVE), "Ctrl+S" };
+        it[n++] = (app_menu_item_t){ "Enregistrer sous...", CMD_SAVEAS, 1, 0, 0, NULL };
+        it[n++] = (app_menu_item_t){ "Fermer", APP_CMD_CLOSE, 1, 1, APP_ICON(ICON_CLOSE), "Alt+F4" };
+        break;
+    case 1:
+        it[n++] = (app_menu_item_t){ "Annuler", CMD_UNDO, (uint8_t)(np->nundo > 0), 0, APP_ICON(ICON_UNDO), "Ctrl+Z" };
+        it[n++] = (app_menu_item_t){ "R\xc3\xa9tablir", CMD_REDO, (uint8_t)(np->nredo_top > np->nundo),
+                                     0, APP_ICON(ICON_REDO), "Ctrl+Y" };
+        it[n++] = (app_menu_item_t){ "Couper", CMD_CUT, has, 1, APP_ICON(ICON_CUT), "Ctrl+X" };
+        it[n++] = (app_menu_item_t){ "Copier", CMD_COPY, has, 0, APP_ICON(ICON_COPY), "Ctrl+C" };
+        it[n++] = (app_menu_item_t){ "Coller", CMD_PASTE, (uint8_t)(clipboard_text_len() != 0), 0,
+                                     APP_ICON(ICON_PASTE), "Ctrl+V" };
+        it[n++] = (app_menu_item_t){ "Supprimer", CMD_DELETE, has, 0, APP_ICON(ICON_DELETE), "Suppr" };
+        it[n++] = (app_menu_item_t){ "Rechercher...", CMD_FIND, 1, 1, APP_ICON(ICON_SEARCH), "Ctrl+F" };
+        it[n++] = (app_menu_item_t){ "Rechercher le suivant", CMD_FINDNEXT, 1, 0, 0, "F3" };
+        it[n++] = (app_menu_item_t){ "Atteindre la ligne...", CMD_GOTO, 1, 0, 0, "Ctrl+G" };
+        it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", CMD_SELALL, 1, 1, APP_ICON(ICON_CHECK), "Ctrl+A" };
+        break;
+    default:
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        break;
+    }
+    return n;
+}
+
+static void np_menu_cmd(int h, void *ctx, int id)
+{
+    (void)h;
+    do_cmd((struct notepad *)ctx, id);
+}
+
 static const appwin_ops_t np_ops = {
     .paint = np_paint, .mouse = np_mouse, .key = np_key, .wheel = np_wheel,
     .tick = NULL, .destroyed = np_destroyed, .close_request = np_close_request,
+    .menu_items = np_menu_items, .menu_cmd = np_menu_cmd,
 };
 
 void notepad_open(const char *path)
@@ -1288,6 +1343,7 @@ void notepad_open(const char *path)
         return;
     }
     appwin_set_kind(h, APPK_NOTEPAD);
+    appwin_set_menubar(h, np_bar, 3);
     if (path && path[0]) load_file(np, path);
     set_title(np);
     wm_raise_window(h);
