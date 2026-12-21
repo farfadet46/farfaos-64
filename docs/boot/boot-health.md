@@ -57,7 +57,7 @@ Kernel Phase 3
     -> aggregate == PASS
       -> boot_status_note_health_pass()  <- records the verdict only
          <- the boot-status accepted transition later calls
-            mark_entry_successful(entry_id) -> FarfaOS 64-MarkGood, but only
+            mark_entry_successful(entry_id) -> ImpossibleOS-MarkGood, but only
             once the boot also reaches its acceptance stage (single bless owner)
 
 Next bootloader
@@ -74,17 +74,17 @@ All under `IMPOSSIBLE_OS_VENDOR_GUID`:
 
 | Variable | Attrs | Writer | Reader | Lifetime |
 |---|---|---|---|---|
-| `FarfaOS 64-CurBootCtr`   | BS+RT      | bootloader pre-EBS (post-decrement) | kernel post-EBS  | this boot only |
-| `FarfaOS 64-HealthSubset` | BS+RT      | bootloader pre-EBS (if envelope has subset) | kernel post-EBS | this boot only |
-| `FarfaOS 64-MarkGood`     | NV+BS+RT   | kernel mid-boot (health pass) | bootloader next boot | across reboot |
+| `ImpossibleOS-CurBootCtr`   | BS+RT      | bootloader pre-EBS (post-decrement) | kernel post-EBS  | this boot only |
+| `ImpossibleOS-HealthSubset` | BS+RT      | bootloader pre-EBS (if envelope has subset) | kernel post-EBS | this boot only |
+| `ImpossibleOS-MarkGood`     | NV+BS+RT   | kernel mid-boot (health pass) | bootloader next boot | across reboot |
 
 Layout, magic, version, and CRC fields are pinned in
 [`include/boot/boot_health_handoff.h`](../../include/boot/boot_health_handoff.h).
 
 A kernel-side reserved-name guard in `NtSetSystemEnvironmentValueEx`
 refuses user-mode writes to the four variable names in the
-`{FarfaOS 64-MarkGood, FarfaOS 64-CurBootCtr,
-FarfaOS 64-HealthSubset, FarfaOS 64-BootSticky}` set. Defense in
+`{ImpossibleOS-MarkGood, ImpossibleOS-CurBootCtr,
+ImpossibleOS-HealthSubset, ImpossibleOS-BootSticky}` set. Defense in
 depth on top of the state-binding -- an attacker who could bypass
 the syscall guard would still have to guess the live counter triple
 to win.
@@ -131,7 +131,7 @@ cached value without re-running.
 
 A boot entry can include an optional `health_check_subset` array to
 restrict the gate to a subset of registered checks. The bootloader
-copies the array into the `FarfaOS 64-HealthSubset` UEFI variable;
+copies the array into the `ImpossibleOS-HealthSubset` UEFI variable;
 the kernel reads it at gate time and runs only the named checks
 (intersection with the registry).
 

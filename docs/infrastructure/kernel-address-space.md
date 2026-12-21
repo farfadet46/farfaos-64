@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md sources=include/kernel/mm/memmap.h,include/kernel/mm/user_range.h,src/boot/linker.ld,src/kernel/mm/vmm.c,src/kernel/security/wx.c,src/kernel/smp/ap_trampoline.asm reviewed=2026-12-02 -->
 # Kernel Address Space -- Higher-Half Layout and Direct Map
 
-> Canonical reference for the FarfaOS 64 virtual memory map. The machine-readable form of everything
+> Canonical reference for the FarfaOS 64 64-bit virtual memory map. The machine-readable form of everything
 > below is [`include/kernel/mm/memmap.h`](../../include/kernel/mm/memmap.h), where every window base and extent is
 > pinned by `_Static_assert`. If this document and that header ever disagree, the header is authoritative and this
 > document is the bug.

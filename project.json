@@ -4,6 +4,8 @@
   "owner": "farfadet46",
   "repo": "farfaos-64",
   "repo_url": "https://github.com/farfadet46/farfaos-64",
+  "upstream_owner": "rizonesoft",
+  "upstream_url": "https://github.com/rizonesoft/impossible-os",
   "site_url": "https://github.com/farfadet46/farfaos-64",
   "docs_url": "https://github.com/farfadet46/farfaos-64/tree/main/docs",
   "sdk_url": "https://github.com/farfadet46/farfaos-64",

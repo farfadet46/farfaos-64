@@ -201,7 +201,7 @@ Verdict on the vendor-first evaluation above: vendor. Windows 11 text quality co
 
 **Design:** n/a -- no visual change
 
-§1 keeps the catalog, its lookup calls and the stored default stacks; this section fills them. The catalog learns what is installed from the registry, and first boot fills the registry from the `manifest.json` of Impossible Fonts (→ XREF `08-graphics-ui/TODO-01` §21, §22). The requests are Heliograph 1797363053056270-adde98 (import), 1797363359256166-b69033 (management) and 1797364674807114-1ad2f5 (growth), and the design is the font system.
+§1 keeps the catalog, its lookup calls and the stored default stacks; this section fills them. The catalog learns what is installed from the registry, and first boot fills the registry from the `manifest.json` of Impossible Fonts (→ XREF `08-graphics-ui/TODO-01` §21, §22). The requests are Heliograph 1797363053056270-adde98 (import), 1797363359256166-b69033 (management) and 1797364674807114-1ad2f5 (growth), and the design is [the font system](https://github.com/rizonesoft/ImpossibleFonts/blob/main/docs/specs/2026-12-15-font-system-design.md).
 
 - [ ] First boot writes one value per face to `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Fonts`, the pack's substitutes to `FontSubstitutes`, and the default for each job
   - Test: every face and substitute of the manifest has its value after first boot, and a second boot writes nothing

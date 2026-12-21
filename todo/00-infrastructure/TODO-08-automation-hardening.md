@@ -151,7 +151,7 @@ title: "TODO-08 -- Automation Hardening (Skill / Hook / MCP / Codex Integration)
 Wire the two MCP servers Claude Code already uses (`todo-graph` + `lsp-bridge`) into Codex CLI's MCP client so Codex review / rescue / task runs have the same dependency-graph + LSP-grade code intelligence Claude has. Today every Codex review starts cold: it has the file paths in the prompt but no way to ask "what TODO owns this section?" or "where else is this symbol used?". Wiring the MCP servers into both sides closes that asymmetry. Codex CLI 0.125.0+ supports `codex mcp add` per `codex --help`; this section uses that surface.
 
 - [x] `[mcp_servers.todo-graph]` block lives in repo-owned fixture [`docs/infrastructure/codex-mcp.config.toml`](../../docs/infrastructure/codex-mcp.config.toml) and is installed into `~/.codex/config.toml` by
-  - [`scripts/codex-mcp-install.sh`](../../scripts/codex-mcp-install.sh): `command = "python3"`, `args = ["scripts/todo-graph/mcp_server.py"]`, `cwd = "/home/derickpayne/farfaos-64"`. Design review High caught the original "edit config.toml
+  - [`scripts/codex-mcp-install.sh`](../../scripts/codex-mcp-install.sh): `command = "python3"`, `args = ["scripts/todo-graph/mcp_server.py"]`, `cwd = "/home/derickpayne/impossible-os"`. Design review High caught the original "edit config.toml
   - directly" plan as non-reproducible (no source of truth for fresh dev envs / Codex reinstalls); fixture + idempotent installer + drift validator triplet is the adopted shape.
 - [x] `[mcp_servers.lsp-bridge]` block in the same fixture, `args = ["scripts/lsp-mcp/bridge.py", "--warm-start=c,py", "--warm-start-mode=background"]` so Codex spawns the bridge with the same MCP-launcher-safe warm-start pattern Claude
   - uses (Background Warm-Start Mode contract). Verified via `codex mcp get lsp-bridge` -- args round-trip exactly.
@@ -575,7 +575,7 @@ Wire the per-section audit checks (§1 MCP drift, §2 Codex flag policy, §3 rec
 
 > **Notes:**
 > - Two new artifacts: [`scripts/audit-ai-system.sh`](../../scripts/audit-ai-system.sh) (281-line bash umbrella with 7 checks; delegates to existing per-section validators where possible) and [`docs/infrastructure/codex-config-policy.toml`](../../docs/infrastructure/codex-config-policy.toml) (model + reasoning-effort fixture for check 7). Sub-test `audit_ai_system` wired into `scripts/test-tooling.sh`.
-> - How it runs: invoke directly via `bash scripts/audit-ai-system.sh` or transitively via `bash scripts/test-tooling.sh`. CI runs it through test-tooling.sh per `.github/workflows/farfa-ci.yml:127`. Idempotent over a clean working tree; audits disk state, not git index.
+> - How it runs: invoke directly via `bash scripts/audit-ai-system.sh` or transitively via `bash scripts/test-tooling.sh`. CI runs it through test-tooling.sh per `.github/workflows/build.yml:127`. Idempotent over a clean working tree; audits disk state, not git index.
 > - Caught a real drift on first run: `codex-design-review/SKILL.md` line 65 had a bare `node codex-companion.mjs cancel` in the stale-recovery prose; rewrote to use the canonical absolute marketplaces path (fixed in this same commit).
 > - Codex design review adoptions in this commit: H1 (scope check 2/3/4 over ALL Codex-using skills, not just `codex-*`), M2 (split user-home from repo-state checks; SKIP-with-WARN on missing user config), Q1 (TOML fixture file), Q2 (merged checks 5+8 to avoid duplicate plugin-enumeration), Q3 (missing config = SKIP-with-WARN, not PASS).
 > - Canonical doc: [`docs/infrastructure/ai-system.md`](../../docs/infrastructure/ai-system.md) (the umbrella covers the surface that doc describes); fixture at [`docs/infrastructure/codex-config-policy.toml`](../../docs/infrastructure/codex-config-policy.toml).
@@ -1770,7 +1770,7 @@ About 445 `Deferred:` stamps carry no `awaiting-` token, so their sections read 
 
 Every CI job installs its toolchain with apt on each run. On 2026-11-11 nine Build runs in a row failed in the install step because the runner could not resolve the Ubuntu mirror; no project code had run. `CI_CONTAINER=1` already builds in a pinned image locally.
 
-- [x] Every checkout job of `build.yml`, `release.yml`, `visual-regression.yml` and `todo-graph.yml` runs in `the pinned CI image` by digest, as uid 1001, with no install step.
+- [x] Every checkout job of `build.yml`, `release.yml`, `visual-regression.yml` and `todo-graph.yml` runs in `ghcr.io/rizonesoft/impossible-os-ci` by digest, as uid 1001, with no install step.
   - The image (`scripts/ci/image/Dockerfile`) installs `scripts/ci/toolchain-packages.txt` once through `scripts/ci/toolchain.sh` and the bounded `scripts/ci/apt-install.sh`; the list holds the tools the hosted runner used to supply (zip, gh, nodejs, jq).
   - The release job sets `BUILD_NO_CCACHE=1`, so a release still compiles from source.
 - [x] `.github/workflows/ci-image.yml` publishes the image when its inputs change; moving the toolchain is publish, then a digest commit (`todo/answers.md` Q44).

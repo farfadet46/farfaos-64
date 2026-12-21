@@ -5,13 +5,13 @@
 
 ## Overview
 
-The `farfadet46/farfaos-64` GitHub repository is configured with CI/CD pipelines, automated release management, issue/PR templates, branch protection, and community documentation. A secondary archived repo (`farfadet46/farfaos-64-bootloader`) exists but all development happens in the main repo.
+The `rizonesoft/impossible-os` GitHub repository is configured with CI/CD pipelines, automated release management, issue/PR templates, branch protection, and community documentation. A secondary archived repo (`rizonesoft/impossible-os-bootloader`) exists but all development happens in the main repo.
 
-> **Repository ownership and org policy.** `todo/00-infrastructure/TODO-09` tracks the completed transfer (executed **2026-04-27**) from `farfadet46/farfaos-64` to `farfadet46/farfaos-64` (enterprise org), plus the §8 future move-back / public-visibility runbook (`repository-move-back-runbook.md`).
+> **Repository ownership.** This repository, `farfadet46/farfaos-64`, is a fork of `rizonesoft/impossible-os` (GPL-3.0, (c) Rizonetech (Pty) Ltd). The upstream project's own repository transfer (executed **2026-04-27**, tracked upstream in `todo/00-infrastructure/TODO-09`) and its move-back runbook are not part of this fork; see the upstream repository for them.
 >
-> **Moved back and made public 2026-09-27:** owner is `farfadet46` (personal account), visibility **public**, `farfadet46/farfaos-64` 301-redirects here. Custom domain `github.com/farfadet46/farfaos-64` (apex A records on GitHub Pages IPs, cert approved, HTTPS **enforced**). The admin bypass on the `Default Branch Security` ruleset is restored. Secret scanning and push protection are enabled. Execution record: move-back and public-visibility runbook.
+> **Moved back and made public 2026-09-27:** owner is `rizonesoft` (personal account), visibility **public**, `rizonetech/impossible-os` 301-redirects here. Custom domain `impossibleos.co` (apex A records on GitHub Pages IPs, cert approved, HTTPS **enforced**). The admin bypass on the `Default Branch Security` ruleset is restored. Secret scanning and push protection are enabled. Execution record: move-back and public-visibility runbook.
 >
-> **DNS:** the `www` CNAME targets `farfadet46.github.io` (flipped 2026-09-27; re-checked 2026-09-28 through a public resolver, and `https://www.github.com/farfadet46/farfaos-64/` returns 301 to the apex). **Operator-pending:** the autonomous-agent boundary check (Settings -> Copilot -> Access policies) is an operator-only UI check with no public API.
+> **DNS:** the `www` CNAME targets `rizonesoft.github.io` (flipped 2026-09-27; re-checked 2026-09-28 through a public resolver, and `https://www.impossibleos.co/` returns 301 to the apex). **Operator-pending:** the autonomous-agent boundary check (Settings -> Copilot -> Access policies) is an operator-only UI check with no public API.
 >
 > The pre-transfer current-state baseline -- repository identity, Pages source mode, DNS, Actions/secrets/rulesets, hard-coded owner references, risk register -- is captured once in `repository-transfer-preflight.md` so the §5 / §7 audits and the eventual §8 move-back compare against a single source of truth.
 
@@ -46,10 +46,10 @@ graph TD
 
 | Repository                            | Visibility | Purpose                                    |
 | ------------------------------------- | ---------- | ------------------------------------------ |
-| `farfadet46/farfaos-64`            | Public     | Kernel, bootloader, desktop, drivers, apps |
-| `farfadet46/farfaos-64-bootloader` | Public     | Superseded pre-release stopgap -- retire post-acceptance (see Secure Boot note) |
+| `rizonesoft/impossible-os`            | Public     | Kernel, bootloader, desktop, drivers, apps |
+| `rizonesoft/impossible-os-bootloader` | Public     | Superseded pre-release stopgap -- retire post-acceptance (see Secure Boot note) |
 
-> **Secure Boot release plan (decided 2026-06-16).** At public release, the shim-review / Microsoft 3rd-party UEFI CA submission uses the **main source** (`farfadet46/farfaos-64`, which builds `BOOTX64.EFI` from `src/boot/uefi/`), NOT a separate bootloader repo. `farfadet46/farfaos-64-bootloader` was only ever a pre-release stopgap; it is not part of the future signing path. Retire it once the release main-source submission is accepted. Do not delete it while any upstream `rhboot/shim-review` submission referencing it is still open. The local `bootloader` git remote was removed 2026-06-16 (nothing syncs to it; the `BOOTLOADER_REPO_TOKEN` secret is orphaned with no consumer).
+> **Secure Boot release plan (decided 2026-06-16).** At public release, the shim-review / Microsoft 3rd-party UEFI CA submission uses the **main source** (`rizonesoft/impossible-os`, which builds `BOOTX64.EFI` from `src/boot/uefi/`), NOT a separate bootloader repo. `rizonesoft/impossible-os-bootloader` was only ever a pre-release stopgap; it is not part of the future signing path. Retire it once the release main-source submission is accepted. Do not delete it while any upstream `rhboot/shim-review` submission referencing it is still open. The local `bootloader` git remote was removed 2026-06-16 (nothing syncs to it; the `BOOTLOADER_REPO_TOKEN` secret is orphaned with no consumer).
 
 ---
 
@@ -408,7 +408,7 @@ The landing page, the design mockups and the documentation site, generated by `s
 | Releases   | `docs-release.yml` on a `v*` tag: freeze that release's docs, then redeploy      |
 | Link check | `linkcheck.yml` every Monday: external links in `docs/` and `gh-pages/`          |
 | Trigger    | Every push to `main`, full history (the docs freshness table needs it)           |
-| URL        | `https://github.com/farfadet46/farfaos-64/` (custom domain, HTTPS enforced)                       |
+| URL        | `https://impossibleos.co/` (custom domain, HTTPS enforced)                       |
 | Facts      | `project.json`: owner, URLs, release date, PayPal `donate_url`, About box        |
 
 ---
@@ -430,8 +430,8 @@ The landing page, the design mockups and the documentation site, generated by `s
 | `.github/ISSUE_TEMPLATE/hardware-report.yml` | Hardware compat report        |
 | `.github/ISSUE_TEMPLATE/config.yml`          | Issue template config         |
 | `.github/labeler.yml`                        | PR auto-label definitions     |
-| `.github/workflows/farfa-ci.yml`                | CI build + smoke test         |
-| `.github/workflows/farfa-release.yml`              | Disk image release on tag     |
+| `.github/workflows/build.yml`                | CI build + smoke test         |
+| `.github/workflows/release.yml`              | Disk image release on tag     |
 | `.github/workflows/stale.yml`                | Stale issue cleanup           |
 | `.github/workflows/labeler.yml`              | PR auto-labeler               |
 | `.github/workflows/pages.yml`                | GitHub Pages deploy + verify  |
@@ -485,7 +485,7 @@ The landing page, the design mockups and the documentation site, generated by `s
 
 ## References
 
-- Repository: [farfadet46/farfaos-64](https://github.com/farfadet46/farfaos-64)
+- Repository: [rizonesoft/impossible-os](https://github.com/rizonesoft/impossible-os)
 - CI config: `.github/workflows/`
 - Templates: `.github/ISSUE_TEMPLATE/`
 - Related: [Development Tooling](development-tooling.md)

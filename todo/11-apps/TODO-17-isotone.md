@@ -8,7 +8,7 @@ title: "TODO-17 -- Isotone"
 
 # TODO-17 -- Isotone
 
-> **Goal:** Bundle Isotone (`github.com/farfadet46/Isotone`, public) as a permanent app of FarfaOS 64. Isotone runs as an Impossible SDK program: it is built from imported source with the pinned SDK toolchain, calls the operating system only through the functions listed in the SDK's `abi/tiers.json`, and has no backend of its own on this OS. Its canvas draws on the SDK's GPU tier with a CPU path, and its interface is `isotone::ui` drawing on the SDK. FarfaOS 64 imports its source at a pinned commit, builds it, and compares each executable it built with the hash the Isotone release recorded for it.
+> **Goal:** Bundle Isotone (`github.com/rizonesoft/Isotone`, public) as a permanent app of FarfaOS 64. Isotone runs as an Impossible SDK program: it is built from imported source with the pinned SDK toolchain, calls the operating system only through the functions listed in the SDK's `abi/tiers.json`, and has no backend of its own on this OS. Its canvas draws on the SDK's GPU tier with a CPU path, and its interface is `isotone::ui` drawing on the SDK. FarfaOS 64 imports its source at a pinned commit, builds it, and compares each executable it built with the hash the Isotone release recorded for it.
 
 > [!IMPORTANT]
 > **Current state:** Measured 2026-11-27, against Isotone at `ff1a42e`. Nothing in this file is built. Isotone has a C++23 foundation (`isotone::core`, `isotone::ui`) built with MSVC and clang-cl with the static runtime, and no DirectX code yet; its stack design plans Win32, Direct2D, DirectWrite and Direct3D. Under the approved design (`impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md`), Isotone moves `isotone::core` and `isotone::ui` onto Impossible SDK and puts its canvas on the `gpu` tier, so new drawing starts on the SDK. FarfaOS 64 user mode has a C library and no C++ runtime (the SDK's `cxx` part arrives through `11-apps/TODO-15-imported-programs.md` §22) and no Direct3D 11 (`10-platform-services/TODO-13-program-needs.md` §7 and §8). So §1 and §2 are ours now, §3 waits for Isotone's move onto the SDK, and §4 and §5 follow.
@@ -20,7 +20,7 @@ title: "TODO-17 -- Isotone"
 
 ## Inputs
 
-- `github.com/farfadet46/Isotone` -- the source, its `sdk.json`, `app.json`, stack design and release record -- imported by §1
+- `github.com/rizonesoft/Isotone` -- the source, its `sdk.json`, `app.json`, stack design and release record -- imported by §1
 - `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` -- the approved design: the boundary rules, the `cxx` part, the GPU tier and who builds what
 - -> XREF: `11-apps/TODO-15-imported-programs.md §1,§2,§22,§23` -- the SDK import, its parts, the `cxx` part here and the reproducible build check this file's §3 uses; one copy of each, never repeated in this file
 - -> XREF: `10-platform-services/TODO-13-program-needs.md §7,§8,§9` -- the GPU tier: the Direct3D 11 and DXGI functions, resolved names and methods the canvas calls (§4)

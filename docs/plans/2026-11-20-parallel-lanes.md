@@ -74,7 +74,7 @@ Check progress at any time with `grep -A11 "Two engines, one gate set" todo/impl
 7. With main running, open "Neon A - Start". Keep "Neon A - Watch" open beside it.
 8. Wait until Neon A has shipped one section (its push green in CI) with no toast and no fault in `bash scripts/lane.sh status`.
 9. Open "Userland - Start" and wait for one clean userland section the same way.
-10. Open "Neon B - Start". It commits nothing; its first reports appear in `~/.local/state/farfaos-64/agy/done/`.
+10. Open "Neon B - Start". It commits nothing; its first reports appear in `~/.local/state/impossible-os/agy/done/`.
 11. When all four lanes have run clean, open the "FarfaOS 64 (Claude)" shortcut and say: "The lanes pilot passed, close the Lanes pilot section".
 
 ### Every day after that

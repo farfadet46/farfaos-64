@@ -113,7 +113,7 @@ Interactive `ftp host` with subcommands (ls, cd, get, put, mget, mput, pwd, mkdi
 
 ## 4. SSH2 Transport Layer
 
-Port **monocypher** 4.x to a freestanding kernel static library. Version exchange `SSH-2.0-FarfaOS 64`. SSH binary packet protocol (length + padding + payload + MAC). Key exchange: `KEXINIT` → Curve25519 ECDH (`crypto_x25519()`) → derive session keys. ChaCha20-Poly1305 AEAD bulk cipher. Host key verification against `C:\Users\Default\AppData\SSH\known_hosts`.
+Port **monocypher** 4.x to a freestanding kernel static library. Version exchange `SSH-2.0-ImpossibleOS`. SSH binary packet protocol (length + padding + payload + MAC). Key exchange: `KEXINIT` → Curve25519 ECDH (`crypto_x25519()`) → derive session keys. ChaCha20-Poly1305 AEAD bulk cipher. Host key verification against `C:\Users\Default\AppData\SSH\known_hosts`.
 
 **Files:** `src/apps/ssh/ssh_transport.c` (new), `include/apps/ssh/ssh.h` (new)
 
@@ -125,7 +125,7 @@ Port **monocypher** 4.x to a freestanding kernel static library. Version exchang
 - [ ] `ssh_conn_t { int fd; uint8_t session_id[32]; uint8_t key_c2s[64]; uint8_t key_s2c[64]; uint64_t seq_c2s; uint64_t seq_s2c; uint8_t phase; }` in `ssh.h` (64-byte keys: K_2 payload + K_1 length)
 - [ ] `ssh_send_packet(conn, payload, len)`: pad (min 4, to 8 bytes) with random bytes; encrypt length with K_1 and payload with K_2 (nonce `seq_c2s`); append the Poly1305 tag; send
 - [ ] `ssh_recv_packet(conn, buf, max)` → payload_len: decrypt the 4-byte length with K_1; bound it; recv rest + tag; verify the tag before decrypting with K_2; strip padding; bump `seq_s2c`
-- [ ] `ssh_version_exchange(conn)`: send `"SSH-2.0-FarfaOS 64\r\n"`; recv server version; validate `SSH-2.0` prefix
+- [ ] `ssh_version_exchange(conn)`: send `"SSH-2.0-ImpossibleOS\r\n"`; recv server version; validate `SSH-2.0` prefix
 - [ ] `ssh_kex(conn)`: send KEXINIT; recv server KEXINIT; negotiate algorithms; send `SSH_MSG_KEXECDH_INIT` with ephemeral Curve25519 public key; recv `SSH_MSG_KEXECDH_REPLY`; verify server Ed25519 host key signature; derive session keys;
   - send `SSH_MSG_NEWKEYS`; recv `SSH_MSG_NEWKEYS`; activate encryption
 - [ ] `ssh_known_hosts_check(hostname, pubkey, pubkey_len)` → 0 (ok), 1 (unknown→prompt), -1 (mismatch→abort): `vfs_open` known_hosts; scan lines; base64-compare pubkey

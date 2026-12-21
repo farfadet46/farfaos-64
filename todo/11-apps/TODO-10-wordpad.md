@@ -129,8 +129,8 @@ Built in WordPad, where the items of this section are kept in `docs/os-roadmap`.
 What is this OS's own work stays here:
 
 - [ ] **File associations**:
-  - [ ] `file_assoc_set(".rtf", "FarfaOS 64.WordPad", "C:\\Impossible\\System32\\wordpad.exe")`
-  - [ ] `file_assoc_set(".doc", "FarfaOS 64.WordPad", "C:\\Impossible\\System32\\wordpad.exe")` -- opens as RTF (best-effort; `.doc` binary format fallback to RTF header detection)
+  - [ ] `file_assoc_set(".rtf", "ImpossibleOS.WordPad", "C:\\Impossible\\System32\\wordpad.exe")`
+  - [ ] `file_assoc_set(".doc", "ImpossibleOS.WordPad", "C:\\Impossible\\System32\\wordpad.exe")` -- opens as RTF (best-effort; `.doc` binary format fallback to RTF header detection)
 - [ ] Shown to work here on the imported copy, as §8 brings it
 - [ ] Commit: `"imports: wordpad brings File Operations + File Associations"`
 

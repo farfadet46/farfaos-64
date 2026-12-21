@@ -3,7 +3,7 @@
 
 Every control in FarfaOS 64 looks and behaves like its Windows 11 (WinUI) counterpart. This page fixes the geometry, colours and states for each one so that the control library, the Win32 common controls and every app draw the same thing. Values are tokens in [`tokens.json`](tokens.json) and `THEME_*` constants in `include/desktop/theme_tokens.h`; sizes are at 100% scale and pass through `DPI_SCALE()`.
 
-The [controls gallery](https://github.com/farfadet46/farfaos-64/tree/main/docs/design/controls.html) renders every control below in dark and light, generated from the same tokens; the [desktop mockup](https://github.com/farfadet46/farfaos-64/tree/main/docs/design/) shows them in context.
+The [controls gallery](https://impossibleos.co/design/controls.html) renders every control below in dark and light, generated from the same tokens; the [desktop mockup](https://impossibleos.co/design/) shows them in context.
 
 ## Which rules apply to every control?
 

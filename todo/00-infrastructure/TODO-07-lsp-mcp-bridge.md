@@ -417,7 +417,7 @@ The bridge is host-side Python tooling, so tests live outside the kernel `test_r
 
 > **Notes:**
 >
-> - **What shipped:** new sub-test 9a in `test_bridge.sh` (~30 LOC: LSP-process-leak detection via pre/post-harness pgrep diff with delta semantics); `scripts/test-tooling.sh` `[lsp-mcp]` block (~40 LOC, 2 aggregate-runner shells); `.github/workflows/farfa-ci.yml` step "Run LSP-MCP bridge tests" between unit tests and stale-ABI fixtures. The other 6 sub-test contracts (10a-10e + 10g) were already shipped under different sub-test numbering across §1-§9.
+> - **What shipped:** new sub-test 9a in `test_bridge.sh` (~30 LOC: LSP-process-leak detection via pre/post-harness pgrep diff with delta semantics); `scripts/test-tooling.sh` `[lsp-mcp]` block (~40 LOC, 2 aggregate-runner shells); `.github/workflows/build.yml` step "Run LSP-MCP bridge tests" between unit tests and stale-ABI fixtures. The other 6 sub-test contracts (10a-10e + 10g) were already shipped under different sub-test numbering across §1-§9.
 > - **How it runs:** the harness invocation flows three ways: (1) directly via `bash scripts/lsp-mcp/tests/test_bridge.sh`, (2) through `scripts/test-tooling.sh` aggregate (also invoked locally + at the start of the CI build), (3) via the explicit GitHub Actions step for log-visibility. `test_boundary.sh` runs standalone in all three flows.
 > - **Downstream effects:** closes the test-coverage gate the TODO-06 §8 precedent established for repo-tracked MCP servers. Future LSP-MCP work (§11-§16) extends this same harness with new sub-tests; the `[lsp-mcp]` block in test-tooling.sh + the GitHub Actions step do not need re-wiring per future section. Codex 2x review adoptions in commit `0b03fbb5`.
 > - **Canonical doc:** [`docs/infrastructure/development-tooling.md` LSP MCP Bridge subsection](../../docs/infrastructure/development-tooling.md) -- single source of truth; the test-checkpoint paragraph above describes the verification flow.
@@ -636,7 +636,7 @@ On a fresh bridge spawn, the first `workspace_symbol` call waits for clangd to i
 
 **Test checkpoint:** `python3 scripts/lsp-mcp/bridge.py --warm-start --self-test` exits 0 within 45s on a host with clangd + pyright + bash-language-server installed; logs per-language spawn times. First `workspace_symbol("kmain")` call afterwards completes in < 500ms (warm), versus > 20s (cold baseline same repo).
 
-Verified locally: `python3 scripts/lsp-mcp/bridge.py --warm-start=c --self-test` returns 0 in 10.04s (clangd index already cached at `~/farfaos-64/.cache/clangd/index/`; reason `no-progress-timeout` after the 10s post-handshake window). Cold-cache wall-clock is index-build dominated and therefore host-dependent; the design covers it via the per-LSP soft cap (`_WARM_PER_LANG_SOFT_CAP_S = 60.0`) and the cold-start budget WARN (`_WARM_OVERALL_BUDGET_S = 60.0`).
+Verified locally: `python3 scripts/lsp-mcp/bridge.py --warm-start=c --self-test` returns 0 in 10.04s (clangd index already cached at `~/impossible-os/.cache/clangd/index/`; reason `no-progress-timeout` after the 10s post-handshake window). Cold-cache wall-clock is index-build dominated and therefore host-dependent; the design covers it via the per-LSP soft cap (`_WARM_PER_LANG_SOFT_CAP_S = 60.0`) and the cold-start budget WARN (`_WARM_OVERALL_BUDGET_S = 60.0`).
 
 > **Test runner:** `bash scripts/lsp-mcp/tests/test_bridge.sh` (sub-tests 16a-16f) | 87/87 sub-tests PASS
 
@@ -1229,7 +1229,7 @@ Filed from §26's fourth adversarial round, as two High findings older than §26
 - [x] Created `scripts/lsp-mcp/tests/test_bridge.sh` (shipped §1, base sub-tests 1a-1g) + `test_boundary.sh`; now 118 sub-tests covering every §1-§26 capability.
 - [x] Extended the harness with at least one sub-test per §11-§18 capability (extended tools 11a-11g, file-change 12a-12f, watchdog 13a-13h, correlation-ID 14a-..., path-escape 15a-..., warm-start 16a-17g, type-hierarchy 18a-18e).
 - [x] Wired into [`scripts/test-tooling.sh`](../../scripts/test-tooling.sh) `[lsp-mcp]` block (shipped §10; bridge-harness + boundary aggregate sub-tests).
-- [x] Wired into [`.github/workflows/farfa-ci.yml`](../../.github/workflows/farfa-ci.yml) "Run LSP-MCP bridge tests" post-build step (shipped §10).
+- [x] Wired into [`.github/workflows/build.yml`](../../.github/workflows/build.yml) "Run LSP-MCP bridge tests" post-build step (shipped §10).
 - [x] Commit: `"test: add lsp-mcp bridge test harness"` (landed incrementally across §1-§18 section commits).
 
 ---

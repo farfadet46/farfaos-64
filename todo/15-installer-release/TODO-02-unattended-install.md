@@ -156,7 +156,7 @@ A machine booted from the release ISO with an `answer.ini` on the same media ins
   - Require Administrator privilege: check `HKCU\...\Privilege == Admin`; refuse with error if not
 - [ ] **`/generalize` -- machine-specific data removal**:
   - **Machine SID**: generate new 96-bit random SID via `csprng_fill(sid_bytes, 12)`; encode as `S-1-5-21-{rand1}-{rand2}-{rand3}`; write to `HKLM\SYSTEM\MachineGUID` (GUID format) + `HKLM\SAM\SID`; old SID is discarded
-  - **Hostname**: clear `HKLM\SYSTEM\ComputerName` → set to `"FARFAOS64"` (default); will be set at OOBE or by admin after install
+  - **Hostname**: clear `HKLM\SYSTEM\ComputerName` → set to `"IMPOSSIBLEOS"` (default); will be set at OOBE or by admin after install
   - **Hardware fingerprint**: clear `HKLM\SYSTEM\HardwareID` (computed from SMBIOS UUID + disk serial at first boot); regenerated on next boot
   - **Network adapter GUIDs**: clear `HKLM\SYSTEM\Network\Adapters\*` -- regenerated at next boot when NICs are re-enumerated
   - **Cached credentials**: `auth_clear_all_sessions()`; clear `HKCU\Security\SessionTokens\*`

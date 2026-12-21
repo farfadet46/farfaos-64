@@ -190,7 +190,7 @@ Implement `gpt_create()` and `gpt_commit()` in `src/kernel/fs/gpt.c` (header: `i
 
 - [ ] After `gpt_commit()`, open each partition as a sub-device (offset `blkdev`): `blkdev_subdev(parent_dev, lba_start, lba_count)` → new `struct blkdev` scoped to the partition
 - [ ] Format ESP: `fat32_format(esp_dev, "EFI")` → returns 0 on success; log result to serial + update Screen F status
-- [ ] Format system partition: `ixfs_format(sys_dev, "FarfaOS 64")` → returns 0 on success
+- [ ] Format system partition: `ixfs_format(sys_dev, "ImpossibleOS")` → returns 0 on success
 - [ ] Verify formats: mount ESP via `fat32_mount()` and IXFS via `ixfs_mount()`; read back volume label; unmount
 - [ ] Create required directory tree on IXFS immediately after format: `C:\Impossible\`, `C:\Impossible\System32\`, `C:\Impossible\Fonts\`, `C:\Impossible\Icons\`, `C:\Impossible\Bin\`, `C:\Users\Default\`, `C:\Temp\`, `C:\Program Files\`
 - [ ] Implement `blkdev_subdev(parent, lba_start, count)` if not already present (thin wrapper that offsets all `read`/`write` calls by `lba_start`)
@@ -225,10 +225,10 @@ Copy all OS files from the ISO's read-only VFS to the installed IXFS partition. 
 Install `BOOTX64.EFI` to the ESP and register a UEFI boot entry so the firmware boots FarfaOS 64 first.
 
 - [ ] Copy `BOOTX64.EFI` to ESP: `EFI\BOOT\BOOTX64.EFI` (fallback path -- all UEFI firmware boots this automatically, no NVRAM required for the fallback case)
-- [ ] Copy `BOOTX64.EFI` to ESP: `EFI\FarfaOS 64\BOOTX64.EFI` (named path for NVRAM entry)
+- [ ] Copy `BOOTX64.EFI` to ESP: `EFI\ImpossibleOS\BOOTX64.EFI` (named path for NVRAM entry)
 - [ ] Write UEFI NVRAM boot entry via `uefi_set_variable()`:
   - Scan existing `BootNNNN` variables to find a free slot (try `Boot0001` through `Boot00FF`)
-  - Construct `EFI_LOAD_OPTION` struct: `Attributes = LOAD_OPTION_ACTIVE (0x1)`, `FilePathList` = `MEDIA_FILEPATH_DP` pointing to `\EFI\FarfaOS 64\BOOTX64.EFI` on the ESP partition (identified by partition GUID from GPT), description = `"FarfaOS 64"`
+  - Construct `EFI_LOAD_OPTION` struct: `Attributes = LOAD_OPTION_ACTIVE (0x1)`, `FilePathList` = `MEDIA_FILEPATH_DP` pointing to `\EFI\ImpossibleOS\BOOTX64.EFI` on the ESP partition (identified by partition GUID from GPT), description = `"FarfaOS 64"`
   - `uefi_set_variable(EFI_GLOBAL_GUID, "BootNNNN", EFI_VARIABLE_NV | EFI_VARIABLE_BS | EFI_VARIABLE_RT, entry_data, entry_size)`
   - Update `BootOrder` variable: prepend our `BootNNNN` number to existing order array
 - [ ] QEMU/VM fallback: if `uefi_set_variable()` returns error (firmware read-only in some VMs), log warning and rely on fallback path `EFI/BOOT/BOOTX64.EFI` -- this is sufficient for QEMU + Hyper-V + VirtualBox

@@ -63,7 +63,7 @@ Prochaines étapes : HTTPS (mbedTLS est fourni dans `src/libs/`, pas encore câb
 
 ## Le projet d'origine
 
-> FarfaOS 64 reprend le code du projet amont, distribué sous licence GPL-3.0 (voir [LICENSE](LICENSE)). L'attribution complète figure dans Paramètres › À propos et dans [CREDITS.md](CREDITS.md) ; tout ce qui suit décrit ce projet d'origine.
+> FarfaOS 64 reprend le code d'[Impossible OS](https://github.com/rizonesoft/impossible-os), distribué sous licence GPL-3.0, (c) Rizonetech (Pty) Ltd (voir [LICENSE](LICENSE)). L'attribution complète figure dans Paramètres › À propos et dans [CREDITS.md](CREDITS.md) ; tout ce qui suit décrit ce projet d'origine.
 
 **Documentation:** [`docs/`](docs/index.md) · **Design system:** [`docs/design/`](docs/design/index.md)
 
@@ -262,7 +262,7 @@ FarfaOS 64 stands on excellent open source work, including [ACPICA](https://gith
 
 ## License
 
-FarfaOS 64 is licensed under **GPL-3.0-only**. See [LICENSE](LICENSE).
+FarfaOS 64 is licensed under **GPL-3.0-only**, like [Impossible OS](https://github.com/rizonesoft/impossible-os) (c) Rizonetech (Pty) Ltd, on which it is based. See [LICENSE](LICENSE).
 
 <div align="center">
 <sub>FarfaOS 64 — fork par farfadet46, sous licence GPL-3.0. Voir [LICENSE](LICENSE) et [CREDITS.md](CREDITS.md) pour l'attribution du projet d'origine.</sub>

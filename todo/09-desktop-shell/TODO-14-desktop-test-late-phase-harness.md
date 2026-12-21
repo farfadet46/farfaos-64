@@ -82,7 +82,7 @@ Consumers of `§1`: when a late-phase test asserts-fails, write a forensic bundl
 **Platforms:** QEMU WHPX, QEMU TCG (TCG preferred for CI reproducibility).
 
 > [!NOTE]
-> GHA artifact upload step already exists in `.github/workflows/farfa-ci.yml` ("Upload desktop test-artifacts on failure", shipped in `TODO-05 §15`). This section populates the directory the step picks up; no CI-side work is needed.
+> GHA artifact upload step already exists in `.github/workflows/build.yml` ("Upload desktop test-artifacts on failure", shipped in `TODO-05 §15`). This section populates the directory the step picks up; no CI-side work is needed.
 
 ## 3. Committed JSONL Input Traces
 

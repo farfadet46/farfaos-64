@@ -181,7 +181,7 @@ If the boot device's kernel is missing or corrupt, try other devices in priority
 > **CLAUDE.md:** QEMU WHPX emulated NVMe can be flaky; run SATA+NVMe fallback scenarios on **QEMU TCG**, VirtualBox, or bare metal so failures are not misread as bootloader bugs.
 
 - [x] Enumerate all `SIMPLE_FILE_SYSTEM_PROTOCOL` handles using `LocateHandleBuffer()` -- `bootx64.c` load_kernel §5 block, after boot device path search fails
-- [x] For each handle: check if `\boot\kernel.exe` (or `\kernel.exe`, `\EFI\FarfaOS 64\kernel.exe`) exists via Open+Close -- reuses the existing 3-path search per handle
+- [x] For each handle: check if `\boot\kernel.exe` (or `\kernel.exe`, `\EFI\ImpossibleOS\kernel.exe`) exists via Open+Close -- reuses the existing 3-path search per handle
 - [x] Priority order: boot device first (tried before fallback), then firmware enumeration order -- SATA/NVMe/USB ordering is firmware-dependent; boot device is always tried first via `g_boot_device_handle`, skipped in fallback loop
 - [x] If kernel found on non-boot device: `"[WARN] Kernel found on non-boot device at \boot\kernel.exe"` -- logs which path matched
 - [x] If no device has kernel: returns `EFI_NOT_FOUND` which triggers `boot_fatal()` error screen in efi_main (→ XREF `TODO-03 §2`)

@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/00-infrastructure/TODO-10-documentation-site.md sources=scripts/site/build.py,scripts/site/check_parsers.py,scripts/site/check_nets.py,scripts/site/freshness.py,scripts/site/repo_meta.py,.githooks/post-commit,scripts/site/render-brand.sh,scripts/site/verify_live.py,scripts/site/linkcheck.py,gh-pages/docs-template.html,scripts/site/releases.py,scripts/site/a11y/audit.mjs reviewed=2026-12-20 -->
 # Documentation Site
 
-The documentation you are reading is generated from the Markdown files in the repository's `docs/` folder and published to [github.com/farfadet46/farfaos-64/docs](https://github.com/farfadet46/farfaos-64/blob/main/docs/) on every push to `main`. The same generator builds the landing page and the [desktop design mockup](https://github.com/farfadet46/farfaos-64/tree/main/docs/design/), and it refuses a commit when anything published would disagree with its source.
+The documentation you are reading is generated from the Markdown files in the repository's `docs/` folder and published to [impossibleos.co/docs](https://impossibleos.co/docs/) on every push to `main`. The same generator builds the landing page and the [desktop design mockup](https://impossibleos.co/design/), and it refuses a commit when anything published would disagree with its source.
 
 ## How does a Markdown file become a page?
 
@@ -39,7 +39,7 @@ A docs page declares which roadmap files it documents on its first line:
 <!-- docs: covers=todo/08-graphics-ui/TODO-10-taskbar.md -->
 ```
 
-The [coverage page](https://github.com/farfadet46/farfaos-64/blob/main/docs/coverage.html) lists every roadmap file under `todo/NN-domain/` with its pages. `docs/.coverage-baseline.json` records the files that are not documented yet. It only shrinks: `--update-baseline` removes entries that gained a page, and a roadmap file that is neither documented nor in the baseline fails the check. A new roadmap file therefore ships with its docs page. The one sanctioned way to add an entry is when a review removes a false claim: the path goes back into the list together with a written reason under `growth_reasons` in the same file, so the exception is visible in the diff; `--update-baseline` keeps reasons only for entries still listed and never re-adds anything.
+The [coverage page](https://impossibleos.co/docs/coverage.html) lists every roadmap file under `todo/NN-domain/` with its pages. `docs/.coverage-baseline.json` records the files that are not documented yet. It only shrinks: `--update-baseline` removes entries that gained a page, and a roadmap file that is neither documented nor in the baseline fails the check. A new roadmap file therefore ships with its docs page. The one sanctioned way to add an entry is when a review removes a false claim: the path goes back into the list together with a written reason under `growth_reasons` in the same file, so the exception is visible in the diff; `--update-baseline` keeps reasons only for entries still listed and never re-adds anything.
 
 What a page must contain, where it goes and how to start one is set by the [Documentation Page Contract](../contributing/docs-page-contract.md) and its [template](../contributing/_template.md).
 
@@ -53,7 +53,7 @@ What a page must contain, where it goes and how to start one is set by the [Docu
 | Dead anchor into a roadmap file or other Markdown outside `docs/` | `TODO-21-ab-boot-rollback.md#3-bootloader-slot-selection-logic` after the heading lost "Logic"; checked against GitHub's heading ids for that file |
 | Stale project region | README still showing an old release date |
 | Unknown `{{key}}` in a template | a typo in `gh-pages/index.html` |
-| Repository URL naming another owner | a leftover `farfadet46/farfaos-64` link after the move back |
+| Repository URL naming another owner | a leftover `rizonetech/impossible-os` link after the move back |
 | Line-count badge disagreeing with COUNT.md | a README edited without the post-commit hook (the badge shows the exact total, for example 1,325,572) |
 | A PayPal donate link other than `project.json`'s `donate_url` | an old donation button left in a doc or the README |
 | Stale generated theme header | `include/desktop/theme_tokens.h` older than `docs/design/tokens.json` |
@@ -93,7 +93,7 @@ A page is stale when its `sources` differ between the commit that last changed t
 
 To mark a still-accurate page as reviewed, change its `reviewed=` value: that edit is what moves the page's baseline commit. A second review on the same day uses minute precision, `reviewed=2026-09-28T08:07`, because repeating the date would not be an edit.
 
-Stale pages are warnings, never errors, because a code change is not always a docs change. A page whose history git cannot read, in a shallow clone or because git failed, is reported as unknown with the reason, and a git failure also prints a warning. Lint Check 30 prints them on every commit, `python3 scripts/site/build.py --freshness` lists every tracked page and its state, and the [coverage page](https://github.com/farfadet46/farfaos-64/blob/main/docs/coverage.html) shows a freshness table. Editing the page clears the warning; if the page is still accurate, bump its `reviewed=` date, which is a content change. A source must be a tracked file or directory, or the check fails.
+Stale pages are warnings, never errors, because a code change is not always a docs change. A page whose history git cannot read, in a shallow clone or because git failed, is reported as unknown with the reason, and a git failure also prints a warning. Lint Check 30 prints them on every commit, `python3 scripts/site/build.py --freshness` lists every tracked page and its state, and the [coverage page](https://impossibleos.co/docs/coverage.html) shows a freshness table. Editing the page clears the warning; if the page is still accurate, bump its `reviewed=` date, which is a content change. A source must be a tracked file or directory, or the check fails.
 
 ## How are the landing page feature cards kept true?
 

@@ -270,6 +270,6 @@ Bismuth is the bitmap font of Impossible Fonts: ten pixel cells and all 256 char
 - [ ] Ctrl+Shift+V → clipboard text sent to shell stdin (appears as typed input)
 - [ ] Drag terminal window corner to resize → `visible_cols/rows` update; shell prompt reflowed; SIGWINCH delivered
 - [ ] Set `HKCU\...\Terminal\CursorStyle=1` → underline cursor; `FontSize=20` → larger font, cell size updated
-- [ ] `printf "Visit https://farfaos-64.dev for info"` → URL underlined in terminal; Ctrl+click → `file_assoc_open` called
+- [ ] `printf "Visit https://impossible-os.dev for info"` → URL underlined in terminal; Ctrl+click → `file_assoc_open` called
 - [ ] New tab (+) → second independent shell session; tab switch preserves state of both sessions
 - [ ] Commit: `"terminal: production terminal emulator -- all sections complete"`

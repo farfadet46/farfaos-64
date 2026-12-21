@@ -169,7 +169,7 @@ decode to `bl-init` / `bl-conf` / `bl-kernel` / `bl-pagetables` /
 The ring's `err_code` field reuses the `BOOT_ERR_*` namespace from the
 single-slot `BootError` channel. Operators looking up codes can scan
 the same recovery URLs that the QR-code error screen uses; the
-4-hex-digit suffix in `https://github.com/farfadet46/farfaos-64/err/<NNNN>` matches the
+4-hex-digit suffix in `https://impossibleos.co/err/<NNNN>` matches the
 `err_code` value rendered here.
 
 ## Quota footprint

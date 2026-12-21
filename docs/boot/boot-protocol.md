@@ -95,8 +95,8 @@ The mirror in `src/boot/uefi/boot_info_mirror.h` uses UEFI typedefs (`UINT8`, `U
   [Phase 1/2/3 hardware bring-up + subsystem init]
       │
       └── late Phase 3 in `src/kernel/main/boot_desktop.c`:
-            hw_dump_write_file()             --> X:\Diag\hwdump.txt
-            boot_reserved_blackbox_dump()    --> X:\Diag\boot-reserved.json
+            hw_dump_write_file()              --> X:\Diag\hwdump.txt
+            boot_reserved_blackbox_dump()     --> X:\Diag\boot-reserved.json
             boot_version_blackbox_transcribe() --> X:\Diag\boot-proto-fault.txt
                                                      (only if a PRIOR caller
                                                       with uefi_runtime

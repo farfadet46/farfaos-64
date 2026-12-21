@@ -3,13 +3,13 @@
 
 ## What is it?
 
-Isotone is an app by FarfaOS (Isotone on GitHub). It is a permanent part of FarfaOS 64: it will ship in the image and start from the Start menu. It is a layered canvas app.
+Isotone is an app by Rizonesoft ([Isotone on GitHub](https://github.com/rizonesoft/Isotone)). It is a permanent part of FarfaOS 64: it will ship in the image and start from the Start menu. It is a layered canvas app.
 
 ## How does it work?
 
 **Today.** Nothing is built yet. Isotone has a C++23 foundation (`isotone::core` and `isotone::ui`) and no DirectX code yet.
 
-**Planned design.** Isotone runs as an Impossible SDK program. It is built from source imported at a pinned commit, with the pinned SDK toolchain, and it calls the operating system only through the Windows functions listed in the SDK's `abi/tiers.json`. It has no backend of its own on FarfaOS 64, and FarfaOS 64 builds no drawing library, text engine, control set or C++ runtime for it. The build is reproducible, so the executable built here is compared with the hash the release recorded, and a difference fails the import.
+**Planned design.** Isotone runs as an [Impossible SDK](https://github.com/rizonesoft/ImpossibleSDK) program. It is built from source imported at a pinned commit, with the pinned SDK toolchain, and it calls the operating system only through the Windows functions listed in the SDK's `abi/tiers.json`. It has no backend of its own on FarfaOS 64, and FarfaOS 64 builds no drawing library, text engine, control set or C++ runtime for it. The build is reproducible, so the executable built here is compared with the hash the release recorded, and a difference fails the import.
 
 1. **Import.** The source is copied in at a pinned commit after a licence audit, and a local edit under `src/apps/isotone/` is refused by the import check.
 2. **Boundary check.** The SDK's own source check and import check run again on import; a call outside the list fails it.

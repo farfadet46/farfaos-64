@@ -46,7 +46,7 @@ title: "TODO-03 -- Update Server Infrastructure"
 ## Outcome
 
 A released build of FarfaOS 64 calls `update_check()` → hits
-`https://farfaos-64.dev/api/version?channel=stable` → receives a signed JSON
+`https://impossible-os.dev/api/version?channel=stable` → receives a signed JSON
 manifest → downloads the delta or full update → verifies SHA-256 → applies. Package
 installation calls `ipkg install <name>` → hits the package index JSON → downloads and
 verifies the `.ipkg`. All server endpoints are static JSON files hosted on GitHub Pages
@@ -71,8 +71,8 @@ and Cloudflare R2 -- no live server to maintain.
 
 ## 1. Version Manifest API
 
-**Hosting:** GitHub Pages (`gh-pages` branch of `farfadet46/farfaos-64-updates`)
-**URL:** `GET https://farfaos-64.dev/api/version?channel=<channel>`
+**Hosting:** GitHub Pages (`gh-pages` branch of `rizonesoft/impossible-os-updates`)
+**URL:** `GET https://impossible-os.dev/api/version?channel=<channel>`
 
 - [ ] Reconcile client-side changes with `10-platform-services/TODO-03-updates-packages.md` (item: "Reconcile update client ownership")
   - The JSON parse change (§1 here), `ipkg search/install/update/upgrade` (§4) and `update_apply_delta()` (§6) edit the client that file owns.
@@ -80,14 +80,14 @@ and Cloudflare R2 -- no live server to maintain.
   ```json
   {
     "version":      "1.0.22100",
-    "url":          "https://cdn.farfaos-64.dev/releases/stable/impossible-os-1.0.22100.img.zst",
-    "delta_url":    "https://cdn.farfaos-64.dev/deltas/stable/delta-1.0.21000-to-1.0.22100.zip",
+    "url":          "https://cdn.impossible-os.dev/releases/stable/impossible-os-1.0.22100.img.zst",
+    "delta_url":    "https://cdn.impossible-os.dev/deltas/stable/delta-1.0.21000-to-1.0.22100.zip",
     "sha256":       "<hex>",
     "delta_sha256": "<hex>",
     "size":         524288000,
     "delta_size":   12800000,
     "type":         "MINOR",
-    "changelog_url":"https://farfaos-64.dev/changelog/1.0.22100",
+    "changelog_url":"https://impossible-os.dev/changelog/1.0.22100",
     "min_version":  "1.0.21000",
     "release_date": "2026-03-26"
   }
@@ -113,8 +113,8 @@ and Cloudflare R2 -- no live server to maintain.
   2. `gh release create "v{version}" --title "FarfaOS 64 {version}" --notes-file docs/changelog/{version}.md`
   3. For each artifact in manifest: `gh release upload "v{version}" {artifact_path}` (uploads `.img.zst`, `.iso`, `.vmdk`, `.vhd`, `.vhdx`, `.ova`, SHA-256 sidecar files)
   4. Upload IPKG packages to Cloudflare R2: `rclone copy build/packages/ r2:impossible-os-packages/{version}/` (config: `rclone.conf` with `CLOUDFLARE_ACCOUNT_ID` + `R2_ACCESS_KEY` + `R2_SECRET_KEY` from CI env)
-  5. Update CDN URL index: write `https://cdn.farfaos-64.dev/{channel}/{artifact}` URLs into channel manifest JSON (§1)
-- [ ] **CDN URL convention**: `https://cdn.farfaos-64.dev/{channel}/{artifact}` → Cloudflare R2 public bucket `impossible-os-releases` via CNAME; `https://pkg.farfaos-64.dev/packages/{name}/{version}/{name}-{version}.ipkg` → R2 bucket
+  5. Update CDN URL index: write `https://cdn.impossible-os.dev/{channel}/{artifact}` URLs into channel manifest JSON (§1)
+- [ ] **CDN URL convention**: `https://cdn.impossible-os.dev/{channel}/{artifact}` → Cloudflare R2 public bucket `impossible-os-releases` via CNAME; `https://pkg.impossible-os.dev/packages/{name}/{version}/{name}-{version}.ipkg` → R2 bucket `impossible-os-packages`
   - `impossible-os-packages`
 - [ ] **GitHub Actions workflow** `.github/workflows/upload-release.yml`: triggered on `git tag v*`; runs `bash scripts/build.sh clean`, `bash scripts/sign-release.sh`, `bash scripts/upload-release.sh`; requires secrets `GH_RELEASE_TOKEN`,
   - `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `CODESIGN_PRIV_KEY`
@@ -149,7 +149,7 @@ and Cloudflare R2 -- no live server to maintain.
 
 ## 4. IPKG Package Repository
 
-**URL:** `GET https://pkg.farfaos-64.dev/index.json`
+**URL:** `GET https://pkg.impossible-os.dev/index.json`
 
 - [ ] **Package index schema** (`index.json` -- array of package descriptors):
   ```json
@@ -161,7 +161,7 @@ and Cloudflare R2 -- no live server to maintain.
       "category":     "Development",
       "size":         4096,
       "sha256":       "<hex>",
-      "url":          "https://pkg.farfaos-64.dev/packages/hello-world/1.0.0/hello-world-1.0.0.ipkg",
+      "url":          "https://pkg.impossible-os.dev/packages/hello-world/1.0.0/hello-world-1.0.0.ipkg",
       "dependencies": []
     }
   ]
@@ -169,20 +169,20 @@ and Cloudflare R2 -- no live server to maintain.
   - Valid categories: `System Tools`, `Development`, `Multimedia`, `Internet`, `Productivity`, `Games`
   - `index.json` is rebuilt by CI on every package submission approval (see §5)
 - [ ] **New shell commands** (extend `10-platform-services/TODO-03` IPKG client):
-  - `ipkg search <query>` -- `http_get("https://pkg.farfaos-64.dev/index.json", ...)` → cache to `C:\Temp\ipkg-index.json`; filter entries where `name` or `description` contains `query` (case-insensitive); print table: `Name | Version | Category | Size | Description`
+  - `ipkg search <query>` -- `http_get("https://pkg.impossible-os.dev/index.json", ...)` → cache to `C:\Temp\ipkg-index.json`; filter entries where `name` or `description` contains `query` (case-insensitive); print table: `Name | Version | Category | Size | Description`
   - `ipkg install <name>` -- look up name in cached index; if not found: `ipkg update` + retry; download `.ipkg` from `url`; verify SHA-256 via `cng_sha256()`; call existing `ipkg_install(path)` from `D10T03 §6`
   - `ipkg list` -- scan `HKLM\SOFTWARE\Installed\*` subkeys (set by `D10T03 §6` installer); print `Name | Version | Install Date`
   - `ipkg update` -- re-download `index.json` to `C:\Temp\ipkg-index.json`; print `"Package index updated: {count} packages"`
   - `ipkg upgrade` -- for each installed package (`HKLM\SOFTWARE\Installed\*`): compare installed version vs. index version; if newer available: `ipkg install <name>` silently; print summary of upgraded packages
   - `ipkg remove <name>` -- delegate to existing `TODO-03 §3` uninstaller
 - [ ] **Index cache**: stored at `C:\Temp\ipkg-index.json`; cache TTL: 1 hour (check `LastModified` header via `http_get` response); `ipkg update` always forces refresh
-- [ ] **`HKCU\Software\Impossible\PackageManager\RepoURL`** (default `https://pkg.farfaos-64.dev/`): user-configurable; all `ipkg` commands use this registry value instead of hardcoded URL
+- [ ] **`HKCU\Software\Impossible\PackageManager\RepoURL`** (default `https://pkg.impossible-os.dev/`): user-configurable; all `ipkg` commands use this registry value instead of hardcoded URL
 
 ---
 
 ## 5. Package Submission
 
-**Mechanism:** GitHub PR to `farfadet46/farfaos-64-packages` repository
+**Mechanism:** GitHub PR to `rizonesoft/impossible-os-packages` repository
 
 - [ ] **`ipkg-sign <package.ipkg> <private_key_path>`** (host tool `tools/ipkg_sign.c`):
   - Ed25519 sign the SHA-256 hash of the `.ipkg` file content using `monocypher` (same infrastructure as `TODO-01 §5`)
@@ -241,7 +241,7 @@ and Cloudflare R2 -- no live server to maintain.
 > `Telemetry=0` default) is specced in `10-platform-services/TODO-12 §10`.
 
 - [ ] **Cloudflare Worker** (`workers/telemetry-receiver.js`):
-  - `POST https://telemetry.farfaos-64.dev/api/v1/report`
+  - `POST https://telemetry.impossible-os.dev/api/v1/report`
   - Accept JSON body: `{"os_version": "1.0.22100", "build": "22100", "event_type": "boot|crash|update|install", "timestamp": 1743000000}`
   - Validate: required fields present; `os_version` matches `MAJOR.MINOR.BUILD`; `event_type` in allowlist; reject all other fields (no PII accepted -- log and discard unrecognised keys)
   - Write to **Cloudflare D1** (SQLite): table `events(id, os_version, build, event_type, timestamp, region)` -- `region` from CF's `request.cf.country` header
@@ -250,20 +250,20 @@ and Cloudflare R2 -- no live server to maintain.
   - Opt-out respected on-device (sender doesn't call HTTP POST if `Telemetry=0`); server has no opt-out concept (stateless)
 - [ ] **Grafana dashboard** connected to D1 via Cloudflare Workers Analytics Engine or Grafana D1 plugin:
   - Panels: daily active installs (distinct `(os_version, build)` count per day), event type breakdown (pie), OS version distribution (bar), crash rate trend (crashes/total events per day)
-  - Public read-only at `https://stats.farfaos-64.dev/` (Grafana anonymous mode or embedded iframe from GitHub Pages)
+  - Public read-only at `https://stats.impossible-os.dev/` (Grafana anonymous mode or embedded iframe from GitHub Pages)
 - [ ] **`docs/privacy-policy.md`**: document collected fields, retention period (90 days), GDPR compliance, opt-out method (`HKLM\SYSTEM\Telemetry\Enabled=0` in `privacy.cpl`)
 
 ---
 
 ## 8. Status Page
 
-**URL:** `https://status.farfaos-64.dev/` -- static site, GitHub Pages
+**URL:** `https://status.impossible-os.dev/` -- static site, GitHub Pages
 
 - [ ] **GitHub Actions health check workflow** (`.github/workflows/health-check.yml`):
   - Schedule: every 5 minutes (`cron: '*/5 * * * *'`)
   - Checks:
-    1. Version API: `curl -sf https://farfaos-64.dev/api/version?channel=stable` → HTTP 200 + valid JSON
-    2. Package repo: `curl -sf https://pkg.farfaos-64.dev/index.json` → HTTP 200 + JSON array
+    1. Version API: `curl -sf https://impossible-os.dev/api/version?channel=stable` → HTTP 200 + valid JSON
+    2. Package repo: `curl -sf https://pkg.impossible-os.dev/index.json` → HTTP 200 + JSON array
     3. CDN sample file: HEAD request to latest artifact URL from stable manifest
     4. Telemetry receiver: POST a synthetic event `{"os_version":"0.0.0","event_type":"healthcheck","timestamp":...}` → HTTP 200 or 429 (both acceptable)
   - On any failure: create GitHub Issue `"[Incident] {service} down"` if not already open; send webhook notification to maintainer Discord/Slack (`STATUS_WEBHOOK_URL` secret)
@@ -285,24 +285,24 @@ and Cloudflare R2 -- no live server to maintain.
 | 💎  | Package repository with install/search/upgrade     | ✅ MS Store; winget repo; Chocolatey           | ✅ APT/DNF/pacman/AUR; Flathub                    | ⬜ §4 -- `index.json` on R2; `ipkg search/install/update/upgrade`        |
 | ⭐  | Package CI submission pipeline                     | ✅ MS Store review (opaque); winget            | ✅ Debian NEW queue; AUR PRs;                     | ⬜ §5 -- GitHub PR + automated QEMU                                      |
 | ⭐  | Update delta packages                              | ✅ Express updates (CBS differential); WUfB    | ✅ apt delta (binary xdelta); rpm-ostree          | ⬜ §6 -- BLAKE2b-160 file diff; `make-delta.sh`; client                  |
-| ⭐  | Opt-in telemetry → public Grafana dashboard        | ⚠️ Windows: opt-out telemetry; non-public data | ✅ Ubuntu Popularity Contest (opt-in; public      | ⬜ §7 -- CF Worker + D1; `stats.farfaos-64.dev`                          |
+| ⭐  | Opt-in telemetry → public Grafana dashboard        | ⚠️ Windows: opt-out telemetry; non-public data | ✅ Ubuntu Popularity Contest (opt-in; public      | ⬜ §7 -- CF Worker + D1; `stats.impossible-os.dev`                       |
 | ⭐  | Transparent public status page with auto-incidents | ✅ `windowsupdate.microsoft.com/` -- minimal   | ✅ Varies (Canonical status.ubuntu.com, etc.)     | ⬜ §8 -- GitHub Actions every 5 min                                      |
 | 💎  | Release promotion pipeline                         | ✅ Windows Insider rings; WUfB rings           | ✅ Debian unstable→testing→stable; Fedora Rawhide | ⬜ §3 -- `promote-release.sh`; `rollback-release.sh`; sign-off checklist |
 
-FarfaOS 64's `⭐` advantage: the entire update delivery chain -- manifest, CDN, package repo, delta generation, telemetry, and status page -- runs on free-tier GitHub Pages, GitHub Releases, and Cloudflare (R2 + Workers + D1) with zero server bills. The public Grafana telemetry dashboard (`stats.farfaos-64.dev`) gives the community real OS adoption numbers from day one, something Windows 11 has never offered publicly. Delta updates using the same BLAKE2b-160 hash already in the kernel keep minor updates under 15 MB in typical cases.
+FarfaOS 64's `⭐` advantage: the entire update delivery chain -- manifest, CDN, package repo, delta generation, telemetry, and status page -- runs on free-tier GitHub Pages, GitHub Releases, and Cloudflare (R2 + Workers + D1) with zero server bills. The public Grafana telemetry dashboard (`stats.impossible-os.dev`) gives the community real OS adoption numbers from day one, something Windows 11 has never offered publicly. Delta updates using the same BLAKE2b-160 hash already in the kernel keep minor updates under 15 MB in typical cases.
 
 ---
 
 ## Verification
 
-- [ ] **Version manifest**: `curl https://farfaos-64.dev/api/version?channel=stable` → valid JSON with all required fields; `curl .../api/version?channel=beta` → different JSON; `curl .../api/version?channel=invalid` → 404 or empty
+- [ ] **Version manifest**: `curl https://impossible-os.dev/api/version?channel=stable` → valid JSON with all required fields; `curl .../api/version?channel=beta` → different JSON; `curl .../api/version?channel=invalid` → 404 or empty
 - [ ] **Client JSON parse**: on-OS `update_check()` with upgraded JSON parser: returns `UPDATE_AVAILABLE` with all `struct update_info` fields populated correctly; `update_info.delta_url` non-empty when manifest has `delta_url`
 - [ ] **Package index**: `ipkg update` → HTTP 200; `ipkg search hello` → table shows `hello-world` package; `ipkg install hello-world` → downloads, SHA-256 match, `D10T03 §6` installer runs, `HKLM\SOFTWARE\Installed\hello-world` set;
   - `ipkg list` shows it; `ipkg remove hello-world` removes Registry entry
 - [ ] **Package submission CI**: submit a valid signed `.ipkg` PR → CI all green → `index.json` updated; submit unsigned `.ipkg` → CI fails with signature error
 - [ ] **Delta generation**: `scripts/make-delta.sh 1.0.21000 1.0.22100` → `delta-*.zip` created; verify `delta_size < full_size / 5`; `update_apply_delta()` applies all changed files with correct hashes; tampered delta file → error
   - logged, full-update fallback triggered
-- [ ] **Telemetry receiver**: POST valid event to `https://telemetry.farfaos-64.dev/api/v1/report` → HTTP 200; POST with extra PII field → field discarded silently; POST from EU IP → country stored as `EU-ANON`; burst >1 req/5min from
+- [ ] **Telemetry receiver**: POST valid event to `https://telemetry.impossible-os.dev/api/v1/report` → HTTP 200; POST with extra PII field → field discarded silently; POST from EU IP → country stored as `EU-ANON`; burst >1 req/5min from same IP → 429
   - same IP → 429
 - [ ] **Status page**: health-check workflow runs; all green → `status.json` shows 3× ✅; kill CDN DNS (simulate outage) → workflow creates GitHub Issue + webhook fires; restore → issue closed
 - [ ] Commit: `"release: update server infrastructure -- version manifest API, IPKG repo, CDN upload, promotion pipeline, delta packages, telemetry backend, status page"`

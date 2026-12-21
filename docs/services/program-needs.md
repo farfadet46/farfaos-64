@@ -3,7 +3,7 @@
 
 ## What is it?
 
-Programs for FarfaOS 64 are built beside it, on Windows first. This roadmap holds what they need of the OS: the Windows functions of Impossible SDK's tiers, and any engine or service a program declares.
+Programs for FarfaOS 64 are built beside it, on Windows first. This roadmap holds what they need of the OS: the Windows functions of [Impossible SDK](https://github.com/rizonesoft/ImpossibleSDK)'s tiers, and any engine or service a program declares.
 
 ## How does it work?
 
@@ -18,7 +18,7 @@ flowchart LR
     S --> B[Built in the OS]
 ```
 
-**The GPU tier.** Impossible SDK is getting a tier after Desktop for the Direct3D 11 and DXGI subset that Recto, Isotone and Inkeys use. Its list will hold functions, names looked up at run time and COM methods by interface. Sections 7 and 8 of the roadmap implement them, shared with Inkeys, and section 9 teaches `--needs` to read the two new kinds and to report a missing method under its interface. None of this is built yet.
+**The GPU tier.** [Impossible SDK](https://github.com/rizonesoft/ImpossibleSDK) is getting a tier after Desktop for the Direct3D 11 and DXGI subset that Recto, Isotone and Inkeys use. Its list will hold functions, names looked up at run time and COM methods by interface. Sections 7 and 8 of the roadmap implement them, shared with Inkeys, and section 9 teaches `--needs` to read the two new kinds and to report a missing method under its interface. None of this is built yet.
 
 ## What are its interfaces?
 

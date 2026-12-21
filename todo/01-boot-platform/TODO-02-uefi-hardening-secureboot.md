@@ -678,11 +678,11 @@ Promoted from §11 deferred [H] (gap-audit 2026-05-01). The Unified Kernel Image
 
 Promoted from gap-audit 2026-06-13 (Codex parity-floor finding). The Impossible bootloader (`BOOTX64.EFI`) and the Unified Kernel Image (`BOOTX64.UKI.efi`) embed no `.sbat` PE section, so neither artifact is SBAT-revocable: a vulnerable build can only be revoked by coarse dbx hash/cert revocation, not the fine-grained SBAT generation mechanism shim and systemd UKIs use. A SBAT-enforcing shim (§6) compares the loaded image's `.sbat` section against the `SbatLevel` UEFI variable; an image with no `.sbat` is a chain-of-trust gap that a stricter shim can refuse outright. §9 owns the SBAT bump *process* doc; this section owns the actual embedded section in the artifacts. **Files:** `src/boot/uefi/sbat.csv` + `src/boot/uefi/sbat.asm` (new), `src/boot/uefi/Makefile` + `uefi.lds` (link-time `.sbat` embed via `-j .sbat`), root `Makefile` (exclude sbat.asm from the kernel ASM glob), `scripts/build.sh` (build-time content gate), `docs/guides/secure-boot-keys.md` (layout + bump cross-ref).
 
-- [x] Create `src/boot/uefi/sbat.csv`: the upstream `sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md` header row plus an `farfaos-64,1,FarfaOS 64,farfaos-64,1,https://github.com/farfadet46/farfaos-64/` component
+- [x] Create `src/boot/uefi/sbat.csv`: the upstream `sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md` header row plus an `impossibleos,1,FarfaOS 64,impossible-os,1,https://impossibleos.co/` component row (generation 1).
   - row (generation 1).
 - [x] Embed `.sbat` in `BOOTX64.EFI` at link time: `src/boot/uefi/sbat.asm` `incbin`s `sbat.csv` into a `.sbat` section (placed by `uefi.lds`, carried by the ELF->PE `-j .sbat`). Post-hoc objcopy was unviable (content drop / PE corruption / 0 bytes).
 - [x] `.sbat` in `BOOTX64.UKI.efi`: the UKI is built from the `BOOTX64.EFI` stub, so it inherits the stub's `.sbat` (no separate add -- re-adding would duplicate the section).
-- [x] Pin `.sbat` in the `docs/guides/secure-boot-keys.md` UKI section layout + cross-reference the SBAT-bump checklist (a CVE bump increments the `farfaos-64` generation in `sbat.csv`).
+- [x] Pin `.sbat` in the `docs/guides/secure-boot-keys.md` UKI section layout + cross-reference the SBAT-bump checklist (a CVE bump increments the `impossibleos` generation in `sbat.csv`).
 - [x] Build-time **content**-validating gate in `scripts/build.sh`: validates `sbat.csv` structure then byte-`cmp`s both artifacts' embedded `.sbat` against the source, hard-failing on any mismatch.
 - [x] Commit: `"boot: embed .sbat revocation metadata in BOOTX64.EFI + UKI -- SBAT-revocable boot artifacts"` **Verified 2026-07-31:** done as `900ade7c` "boot: SBAT revocation metadata in boot artifacts"
   - (message drifted from the plan; work + review shipped)
@@ -690,12 +690,12 @@ Promoted from gap-audit 2026-06-13 (Codex parity-floor finding). The Impossible 
 > [!NOTE]
 > **No kernel test surface.** A `boot_info` `sbat_generation` field + kernel unit test was dropped (Codex design review 2026-06-13): the kernel cannot enforce shim SBAT revocation after ExitBootServices, and `boot_info` version/size is exact-match fatal, so a test-only ABI field adds a synchronized-reflash failure mode for zero runtime benefit. Verification is the build-time PE content gate above (validates the final artifacts before signing).
 
-**Test checkpoint:** `bash scripts/build.sh` produces `BOOTX64.EFI` and `BOOTX64.UKI.efi` each carrying a `.sbat` section whose bytes equal `src/boot/uefi/sbat.csv`; the build log shows `[sbat] OK: ... (farfaos-64 gen 1)`. The gate validates the source CSV structurally (exact shim header + one `farfaos-64,<positive-gen>` row, 6 fields) then byte-`cmp`s each artifact's `.sbat` (dumped via `objcopy -O binary --only-section=.sbat`) against the source; the build aborts (`=== BUILD FAILED ===`) on any missing/empty/stale section. A SBAT-enforcing shim with `SbatLevel` at or below generation 1 loads the image, above it refuses. Test on: QEMU WHPX, QEMU TCG (OVMF + shim), bare metal (UEFI 2.7+).
+**Test checkpoint:** `bash scripts/build.sh` produces `BOOTX64.EFI` and `BOOTX64.UKI.efi` each carrying a `.sbat` section whose bytes equal `src/boot/uefi/sbat.csv`; the build log shows `[sbat] OK: ... (impossibleos gen 1)`. The gate validates the source CSV structurally (exact shim header + one `impossibleos,<positive-gen>` row, 6 fields) then byte-`cmp`s each artifact's `.sbat` (dumped via `objcopy -O binary --only-section=.sbat`) against the source; the build aborts (`=== BUILD FAILED ===`) on any missing/empty/stale section. A SBAT-enforcing shim with `SbatLevel` at or below generation 1 loads the image, above it refuses. Test on: QEMU WHPX, QEMU TCG (OVMF + shim), bare metal (UEFI 2.7+).
 
 > **Test runner:** `scripts\debug\kernel\run-boot-tests.bat` (SUITE=boot) + `scripts\debug\kernel\run-secureboot.bat`
 
 > **Notes:**
-> - **What shipped:** `src/boot/uefi/sbat.csv` (shim SBAT CSV, `farfaos-64` gen 1) embedded as a `.sbat` PE section in both `BOOTX64.EFI` and `BOOTX64.UKI.efi`, making the artifacts SBAT-revocable (parity with shim/systemd).
+> - **What shipped:** `src/boot/uefi/sbat.csv` (shim SBAT CSV, `impossibleos` gen 1) embedded as a `.sbat` PE section in both `BOOTX64.EFI` and `BOOTX64.UKI.efi`, making the artifacts SBAT-revocable (parity with shim/systemd).
 > - **How it integrates:** `src/boot/uefi/sbat.asm` `incbin`s the CSV into a `.sbat` ELF section (placed by `uefi.lds`, carried by the ELF->PE `-j .sbat`); the UKI inherits it from the stub; a `scripts/build.sh` gate validates `sbat.csv` + byte-`cmp`s both artifacts, hard-failing on drift.
 > - **Downstream:** the §9 SBAT-bump checklist drives generation increments; a SBAT-enforcing shim can now revoke a vulnerable build by `SbatLevel` instead of coarse dbx.
 > - **Canonical doc:** `docs/guides/secure-boot-keys.md` (UKI section layout + SBAT Bump checklist).
@@ -800,7 +800,7 @@ From the stamped section 12 -- "Make shim absence fail-loud after the 2026-07-01
   - No GPT-designated ESP is a refusal, not a fallback to the sidecar: an offset we cannot authenticate is not a verified chain.
 - [x] The trust inputs (disk image, both shim binaries, the signed loader) are digested before extraction and re-checked after, so a rebuild mid-verification cannot be mistaken for a verified state
   - `mdir`, three `mcopy` spawns and their `cmp`s all read live paths. Post-ship Codex adversarial 2026-08-13 (medium); a developer-workflow race today rather than an attack, since the smoke is a build-time check.
-- [/] `.github/workflows/farfa-release.yml` uploads `system-disk.img` without ever running the secureboot smoke, so nothing checks the coverage of what it publishes -- BLOCKED on the re-pin below
+- [/] `.github/workflows/release.yml` uploads `system-disk.img` without ever running the secureboot smoke, so nothing checks the coverage of what it publishes -- BLOCKED on the re-pin below
   - A `REQUIRE_SHIM=1` release gate would fail every release while `shim/` is deliberately empty, so it can only land together with a pinned shim.
   - Found by this section's Codex design review 2026-08-13 (high). The release notes make no Secure Boot claim, so nothing published is currently false; the gap is that the workflow cannot tell the difference.
   - **Needs:** operator -- the pinned MS-signed shim is a human trust decision no session here can make (see the re-pin item below).

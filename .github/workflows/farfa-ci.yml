@@ -15,7 +15,7 @@
 # en local ; ils sont en revanche executes par farfa-release.yml avant une
 # publication.
 #
-# Toolchain : on reutilise l'image CI *publique* d'FarfaOS 64, epinglee par
+# Toolchain : on reutilise l'image CI *publique* d'Impossible OS (projet amont), epinglee par
 # digest (la meme que celle de l'ancien build.yml). Pour un toolchain 100 %
 # local, voir « bash scripts/setup.sh » dans le README.
 #

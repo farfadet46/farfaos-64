@@ -91,7 +91,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
 - [ ] **`scripts/increment-build.sh`**: read `VERSION_BUILD` from `build_info.h`; increment by 1; write back; called by `scripts/build.sh` at the start of every build; commit-free (local update only)
 - [ ] **Registry baking at boot**: in `version_print()` (or kernel init, after Registry init): `reg_set_string(HKLM, "SOFTWARE\\Impossible\\Version", OS_VERSION_STRING)` +
   - `reg_set_dword(HKLM, "SOFTWARE\\Impossible\\BuildNumber", VERSION_BUILD)`; sets the same key read by `winver.exe` and `sysinfo.exe`
-- [ ] **`winver.exe`** (`src/tools/winver.c`): small GUI app; `MessageBoxA(NULL, OS_VERSION_STRING "\n\nCopyright © 2026 FarfaOS (Pty) Ltd", "About FarfaOS 64", MB_OK | MB_ICONINFORMATION)` style dialog (or IxUI window); reads
+- [ ] **`winver.exe`** (`src/tools/winver.c`): small GUI app; `MessageBoxA(NULL, OS_VERSION_STRING "\n\nCopyright © 2026 Rizonetech (Pty) Ltd", "About FarfaOS 64", MB_OK | MB_ICONINFORMATION)` style dialog (or IxUI window); reads `HKLM\SOFTWARE\Impossible\Version` at runtime
   - `HKLM\SOFTWARE\Impossible\Version` at runtime
 - [ ] **Kernel boot log**: `version_print()` already prints version; confirm it outputs `OS_VERSION_STRING` format to serial; visible in `build/serial.log`
 
@@ -112,7 +112,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
   5. **SHA-256**: `sha256sum "build/impossible-os-${MAJOR}.${MINOR}.${BUILD}.img.zst" > "build/impossible-os-${MAJOR}.${MINOR}.${BUILD}.img.zst.sha256"`
   6. Print: `Release image: impossible-os-{ver}.img.zst ({size} bytes, SHA-256: {hash})`
 - [ ] **`make release-image`** target: calls `scripts/release-image.sh`; depends on `make` (build) completing first
-- [ ] **Decompression instructions** in `docs/infrastructure/install-from-image.md`: `zstd -d impossible-os-{ver}.img.zst -o farfaos-64.img && dd if=farfaos-64.img of=/dev/sdX bs=4M status=progress`
+- [ ] **Decompression instructions** in `docs/infrastructure/install-from-image.md`: `zstd -d impossible-os-{ver}.img.zst -o impossible-os.img && dd if=impossible-os.img of=/dev/sdX bs=4M status=progress`
 - [ ] **Deterministic-image XREF** -- `release-image.sh` calls `scripts/release/build-image.sh` (owner: `D01 T06 §2`) and runs `verify-esp.sh` as the pre-compress gate.
 - [ ] **Anti-rollback fixture capture** -- take the first release image's UEFI variable store as a rollback-harness drift fixture. -> XREF: [01-boot-platform/TODO-01](../01-boot-platform/TODO-01-boot-protocol-abi-handoff.md) §24.
   - The harness can only prove a coordinated kernel-writer + bootloader-reader drift is caught against a store written by an OLDER released build; a fresh current-writer/current-reader round trip passes either way, so no development build produces the evidence.
@@ -153,7 +153,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
   xorriso -as mkisofs \
     -R -J \                    # Rock Ridge (-R) + Joliet (-J)
     --joliet-long \            # allow long Joliet filenames
-    -V "FarfaOS 64_${VER}" \ # volume label
+    -V "ImpossibleOS_${VER}" \ # volume label
     -e EFI/BOOT/BOOTX64.EFI \ # EFI boot entry (no GRUB)
     -no-emul-boot \
     -eltorito-alt-boot \       # El Torito for legacy BIOS
@@ -169,7 +169,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
   =======================
   To install: boot from this disc (UEFI mode required).
   Minimum requirements: x86-64 CPU, 512 MB RAM, 4 GB disk.
-  For help: https://github.com/farfadet46/farfaos-64
+  For help: https://github.com/rizonesoft/impossible-os
   ```
 - [ ] **SHA-256** alongside ISO: `sha256sum "build/impossible-os-${VER}.iso" > "build/impossible-os-${VER}.iso.sha256"`
 - [ ] **Verify**: `file build/impossible-os-*.iso` must match `ISO 9660 CD-ROM filesystem`; `isoinfo -d -i *.iso` shows Joliet + Rock Ridge present; ISO boots in QEMU with `-cdrom` flag
@@ -198,7 +198,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
   - Compiled with `gcc -O2`; reads PE/ELF file, signs with `crypto_ed25519_sign` (monocypher linked as host library), appends 100-byte trailer; replaces input file in-place
 - [ ] **Bootloader-side kernel signature verification** in `src/boot/uefi/bootx64.c`:
   - After loading `kernel.exe` into memory (existing step): check if last 4 bytes of ELF data == `0x434F5349` ("COSI" magic)
-  - Read `HKLM\SYSTEM\SecureBoot\Enforce` (or scan UEFI variable `FarfaOS 64SecureBoot` if Registry not yet mounted): value 0 = log only, 1 = enforce (halt on bad signature)
+  - Read `HKLM\SYSTEM\SecureBoot\Enforce` (or scan UEFI variable `ImpossibleOSSecureBoot` if Registry not yet mounted): value 0 = log only, 1 = enforce (halt on bad signature)
   - If magic present: verify Ed25519 signature using embedded public key (`tools/pubkey.h` generated at build time from private key); log result
   - If `Enforce=1` and verification fails: `Print(L"FATAL: kernel signature invalid\r\n")` + `EFI_ABORTED` halt; no jump to kernel
   - If magic absent and `Enforce=0`: log warning + continue (dev mode)
@@ -228,7 +228,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
           "type": "disk_image",
           "size_bytes": 123456789,
           "sha256": "abc123...",
-          "download_url": "https://github.com/farfadet46/farfaos-64/releases/download/v1.0.22000/impossible-os-1.0.22000.img.zst"
+          "download_url": "https://github.com/rizonesoft/impossible-os/releases/download/v1.0.22000/impossible-os-1.0.22000.img.zst"
         },
         { "name": "impossible-os-1.0.22000.iso", "type": "iso", ... },
         { "name": "impossible-os-1.0.22000.vmdk", "type": "vm_vmdk", ... },
@@ -236,8 +236,8 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
       ]
     }
     ```
-  - `download_url` uses `https://github.com/farfadet46/farfaos-64/releases/download/v{VER}/` prefix
-- [ ] **Consumed by `TODO-03` update check**: `update_check()` fetches `https://sdk.farfaos-64.dev/releases/latest.json` (which redirects to or mirrors the GitHub Release manifest); parses `version` field; compares to `HKLM\SYSTEM\Version`
+  - `download_url` uses `https://github.com/rizonesoft/impossible-os/releases/download/v{VER}/` prefix
+- [ ] **Consumed by `TODO-03` update check**: `update_check()` fetches `https://sdk.impossible-os.dev/releases/latest.json` (which redirects to or mirrors the GitHub Release manifest); parses `version` field; compares to `HKLM\SYSTEM\Version`
 - [ ] **Boot-platform schema XREF** -- run `bash scripts/release/build-manifest.sh build` per image; include each emitted `manifest.json` in `release-{version}.json` as `type: "boot_manifest"`. Schema owner: `D01 T06 §1`.
 - [ ] **`make manifest`** target: runs `scripts/make-manifest.sh`; depends on `make release-image`, `make iso`, `make vm-images`
 
@@ -266,7 +266,7 @@ title: "TODO-01 -- Disk Image, USB & Release Artifacts"
   ```
 - [ ] **`.ovf` descriptor** (`build/impossible-os-${VER}.ovf`) for VirtualBox import:
   ```xml
-  <VirtualSystem ovf:id="FarfaOS 64">
+  <VirtualSystem ovf:id="ImpossibleOS">
     <Name>FarfaOS 64 1.0</Name>
     <VirtualHardwareSection>
       <Item><!-- 4 GB RAM --><rasd:VirtualQuantity>4096</rasd:VirtualQuantity></Item>

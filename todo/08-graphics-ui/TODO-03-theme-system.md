@@ -365,6 +365,6 @@ The current reader rejects malformed values. The §2 review found that tests sti
 - [ ] `THEME_DARK.colors.window_bg == THEME_DARK_WINDOW_BG` (`#202020`) and `THEME_LIGHT.colors.window_bg == THEME_LIGHT_WINDOW_BG` (`#F3F3F3`); `theme.c` contains no hex literal
 - [ ] Default accents: dark `#60CDFF` / hover `#5AB9E6` / pressed `#4FA3CC`, light `#005FB8` / `#196EBF` / `#2C77BF`; a custom accent's computed variants follow the §5 rule
 - [ ] After §6 migration: `rg "0x[0-9A-Fa-f]{6}" src/desktop/wm.c src/desktop/controls.c src/desktop/desktop.c` returns zero non-ANSI-palette hits
-- [ ] Window, flyout, Start and tooltip shadows use their `THEME_ELEV_*` values in both themes (QEMU screenshot compared with `github.com/farfadet46/farfaos-64/design/?shot`)
+- [ ] Window, flyout, Start and tooltip shadows use their `THEME_ELEV_*` values in both themes (QEMU screenshot compared with `impossibleos.co/design/?shot`)
 - [ ] Hot-reload: run `theme light` shell command → entire desktop redraws to light palette without restart; `[theme] reloaded` in serial log; run `theme dark` → reverts
 - [ ] Commit: `"desktop/theme: complete theme system -- tokens, presets, registry, migration, hot-reload"`

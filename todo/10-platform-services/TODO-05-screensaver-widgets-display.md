@@ -204,7 +204,7 @@ Screensavers is developed in its own repository and proved on Windows. This sect
 
 **Need:** screensavers-selector
 
-One place to choose a saver, see it move and change its own settings (operator, 2026-12-17). It is reached from Settings > Personalisation > Lock screen > Screen saver. The savers and their choices come from the imported program (§7), through the catalogue its `docs/farfaos-64.md` describes; the selector holds no list of its own.
+One place to choose a saver, see it move and change its own settings (operator, 2026-12-17). It is reached from Settings > Personalisation > Lock screen > Screen saver. The savers and their choices come from the imported program (§7), through the catalogue its `docs/impossible-os.md` describes; the selector holds no list of its own.
 
 - [ ] List None, Blank and every saver the catalogue names, so a saver added there appears without a change here
 - [ ] Show the chosen saver live in the small monitor picture, drawn by the saver itself, and stop it when the window is hidden or closed

@@ -240,8 +240,8 @@ Integrates TCC into `cmd.exe` for a first-class developer experience on FarfaOS 
 
 Packages the SDK for host cross-compilation and pre-installs it on the OS disk image.
 
-- [ ] Create `ImpossibleSDK/package.sh` -- assembles `impossible-os-sdk-vX.Y.Z.tar.gz` containing: `include/`, `lib/`, `examples/`, `docs/`, `cmake/FarfaOS 64.cmake` toolchain file
-- [ ] `cmake/FarfaOS 64.cmake` -- CMake toolchain: sets `CMAKE_C_COMPILER` to `x86_64-w64-mingw32-gcc`, adds `-I$(SDK)/include -L$(SDK)/lib`, targets PE subsystem
+- [ ] Create `ImpossibleSDK/package.sh` -- assembles `impossible-os-sdk-vX.Y.Z.tar.gz` containing: `include/`, `lib/`, `examples/`, `docs/`, `cmake/ImpossibleOS.cmake` toolchain file
+- [ ] `cmake/ImpossibleOS.cmake` -- CMake toolchain: sets `CMAKE_C_COMPILER` to `x86_64-w64-mingw32-gcc`, adds `-I$(SDK)/include -L$(SDK)/lib`, targets PE subsystem
 - [ ] Create `ImpossibleSDK/setup.sh` -- installs SDK to `~/.impossible-os-sdk/`, adds `impossible-cc` wrapper to PATH
 - [ ] Pre-install on disk image: `make install-sdk` (from §3) copies all headers + libs into the IXFS partition during build
 - [ ] `C:\Impossible\SDK\Examples\` -- sample projects pre-loaded: `hello_console/`, `hello_window/`, `notepad_clone/` (each with `Makefile` + source)

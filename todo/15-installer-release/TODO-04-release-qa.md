@@ -83,19 +83,19 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
   - Parse `build/test-{timestamp}.log` for `TEST <name> PASS [<ms>ms]` / `TEST <name> FAIL [<ms>ms]` lines; exit code 0 if all PASS; exit code 1 on any FAIL
 - [ ] **Test matrix** (each test emits `TEST <name> PASS|FAIL [<ms>ms]`):
 
-| Test name        | What it checks                                                                |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `kernel-init`    | Serial boot log contains all expected `[Phase N]` markers; no `[PANIC]`       |
-| `pmm-alloc-loop` | Alloc + free 1000 frames in a loop; no double-free, no leak                   |
-| `kmalloc-stress` | 500× `kmalloc` + `kfree` of random sizes (16–4096 bytes); heap intact         |
-| `fs-crud`        | Create, write 4 KiB, read back, verify hash, delete × 100 files               |
-| `registry-rw`    | Write 50 registry keys; read back; delete; verify absent                      |
-| `network-dhcp`   | DHCP lease acquired within 10 s (requires QEMU user-mode networking)          |
-| `network-dns`    | Resolve `farfaos-64.dev` via DNS (QEMU user-mode NAT)                         |
-| `network-http`   | `http_get("https://farfaos-64.dev/api/version?channel=dev", ...)` returns 200 |
-| `compositor-fps` | Render 100 compositor frames; measure via PIT tick delta; assert ≥ 60 FPS     |
-| `process-spawn`  | Spawn + exit 50 processes via `task_create`; verify all exit cleanly          |
-| `syscall-smoke`  | Call each syscall with valid args; none panic (smoke check, not coverage)     |
+| Test name        | What it checks                                                                   |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `kernel-init`    | Serial boot log contains all expected `[Phase N]` markers; no `[PANIC]`          |
+| `pmm-alloc-loop` | Alloc + free 1000 frames in a loop; no double-free, no leak                      |
+| `kmalloc-stress` | 500× `kmalloc` + `kfree` of random sizes (16–4096 bytes); heap intact            |
+| `fs-crud`        | Create, write 4 KiB, read back, verify hash, delete × 100 files                  |
+| `registry-rw`    | Write 50 registry keys; read back; delete; verify absent                         |
+| `network-dhcp`   | DHCP lease acquired within 10 s (requires QEMU user-mode networking)             |
+| `network-dns`    | Resolve `impossible-os.dev` via DNS (QEMU user-mode NAT)                         |
+| `network-http`   | `http_get("https://impossible-os.dev/api/version?channel=dev", ...)` returns 200 |
+| `compositor-fps` | Render 100 compositor frames; measure via PIT tick delta; assert ≥ 60 FPS        |
+| `process-spawn`  | Spawn + exit 50 processes via `task_create`; verify all exit cleanly             |
+| `syscall-smoke`  | Call each syscall with valid args; none panic (smoke check, not coverage)        |
 
 - [ ] **CI integration**: `scripts/run-tests.sh` is called by `.github/workflows/test.yml` on every push to `main`; workflow fails build if exit code ≠ 0; test log attached as workflow artifact
 - [ ] **Test programs**: each test is a small self-contained function in `tests/compat/regression/test_*.c`; linked into OS image for QA builds via a `regression_tests[]` table; triggered on-OS via `test run-all` shell command
@@ -129,12 +129,12 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
 
 - [ ] **VM setup**:
   ```powershell
-  New-VM -Name "FarfaOS 64-Cert" -Generation 2 -MemoryStartupBytes 2GB
-  Set-VMFirmware -VMName "FarfaOS 64-Cert" -EnableSecureBoot Off
-  New-VHD -Path "FarfaOS 64-Cert.vhdx" -SizeBytes 40GB -Dynamic
-  Add-VMHardDiskDrive -VMName "FarfaOS 64-Cert" -Path "FarfaOS 64-Cert.vhdx"
-  Add-VMDvdDrive -VMName "FarfaOS 64-Cert" -Path "impossible-os-{ver}.iso"
-  Set-VMProcessor -VMName "FarfaOS 64-Cert" -Count 2
+  New-VM -Name "ImpossibleOS-Cert" -Generation 2 -MemoryStartupBytes 2GB
+  Set-VMFirmware -VMName "ImpossibleOS-Cert" -EnableSecureBoot Off
+  New-VHD -Path "ImpossibleOS-Cert.vhdx" -SizeBytes 40GB -Dynamic
+  Add-VMHardDiskDrive -VMName "ImpossibleOS-Cert" -Path "ImpossibleOS-Cert.vhdx"
+  Add-VMDvdDrive -VMName "ImpossibleOS-Cert" -Path "impossible-os-{ver}.iso"
+  Set-VMProcessor -VMName "ImpossibleOS-Cert" -Count 2
   ```
 - [ ] **Unattended install**: attach `ci-answer.ini` (from `TODO-02 §7`); `Start-VM`; `Wait-VM -State Off -Timeout 600` (install completes + reboots)
 - [ ] **Post-install boot from VHDX**: remove ISO DVD; `Start-VM`; wait for desktop serial `[READY]`
@@ -159,13 +159,13 @@ Every stable release is gated on: automated regression tests all pass in QEMU he
 
 - [ ] **VM setup** (via `VBoxManage`):
   ```bash
-  VBoxManage createvm --name "FarfaOS 64-Cert" --ostype "Other_64" --register
-  VBoxManage modifyvm "FarfaOS 64-Cert" --memory 2048 --cpus 2 --firmware efi
-  VBoxManage modifyvm "FarfaOS 64-Cert" --nic1 bridged --bridgeadapter1 eth0
-  VBoxManage createhd --filename "FarfaOS 64-Cert.vdi" --size 40960
-  VBoxManage storagectl "FarfaOS 64-Cert" --name "SATA" --add sata
-  VBoxManage storageattach "FarfaOS 64-Cert" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "FarfaOS 64-Cert.vdi"
-  VBoxManage storageattach "FarfaOS 64-Cert" --storagectl "SATA" --port 1 --device 0 --type dvddrive --medium "impossible-os-{ver}.iso"
+  VBoxManage createvm --name "ImpossibleOS-Cert" --ostype "Other_64" --register
+  VBoxManage modifyvm "ImpossibleOS-Cert" --memory 2048 --cpus 2 --firmware efi
+  VBoxManage modifyvm "ImpossibleOS-Cert" --nic1 bridged --bridgeadapter1 eth0
+  VBoxManage createhd --filename "ImpossibleOS-Cert.vdi" --size 40960
+  VBoxManage storagectl "ImpossibleOS-Cert" --name "SATA" --add sata
+  VBoxManage storageattach "ImpossibleOS-Cert" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "ImpossibleOS-Cert.vdi"
+  VBoxManage storageattach "ImpossibleOS-Cert" --storagectl "SATA" --port 1 --device 0 --type dvddrive --medium "impossible-os-{ver}.iso"
   ```
 - [ ] **Unattended install + first-boot validation**: same flow as Hyper-V (§3) using `ci-answer.ini`
 - [ ] **Required certification tests** (all must PASS):
@@ -326,7 +326,7 @@ Two public testers of the published image (2026-12-08) ran it under KVM at 7 vCP
 - [ ] Typed-command leg: boot to the desktop, open the terminal, type `dir` and `echo demo-ok` through `scripts/qemu-input.sh` sendkey; assert the output on serial and in a screenshot.
 - [ ] Machine matrix: run the leg on KVM at 7 vCPUs and 16 GiB, TCG at 2 vCPUs, `-vga qxl` and `-vga virtio`; a leg that fails on one configuration fails the gate.
 - [ ] No placeholder controls: every visible menu entry, control and window button (minimize, maximize, close) acts, or is hidden in a release build; a scripted click pass over the shell's menus asserts it.
-- [ ] Wire the gate into `.github/workflows/farfa-release.yml` so a demo image cannot publish without it.
+- [ ] Wire the gate into `.github/workflows/release.yml` so a demo image cannot publish without it.
 - [ ] Commit: "qa: demo image functional gate, typed input and no placeholder controls"
 
 ---

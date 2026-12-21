@@ -302,11 +302,11 @@ title: "TODO-06 -- SDK Distribution & Developer Experience"
   6. Tag: `git tag sdk/v${VERSION} -m "SDK release ${VERSION}"`
   7. Push: `git push origin sdk/v${VERSION}`
   8. GitHub Release: `gh release create sdk/v${VERSION} build/impossible-os-sdk-${VERSION}.zip build/impossible-os-sdk-${VERSION}.zip.sha256 --title "FarfaOS 64 SDK v${VERSION}" --notes-file ImpossibleSDK/docs/CHANGELOG.md`
-  9. Print: `SDK v${VERSION} released → https://github.com/farfadet46/farfaos-64/releases/tag/sdk/v${VERSION}`
-- [ ] The pushed `sdk/v${VERSION}` tag triggers the versioned docs snapshot owned by D00 T10 §30; verify `github.com/farfadet46/farfaos-64/docs/sdk/v${VERSION}/` serves the reference for that tag -> XREF: `D00 T10 §30`
+  9. Print: `SDK v${VERSION} released → https://github.com/rizonesoft/impossible-os/releases/tag/sdk/v${VERSION}`
+- [ ] The pushed `sdk/v${VERSION}` tag triggers the versioned docs snapshot owned by D00 T10 §30; verify `impossibleos.co/docs/sdk/v${VERSION}/` serves the reference for that tag -> XREF: `D00 T10 §30`
 - [ ] **`sdk-update` shell command** (on-OS):
   - Read `HKLM\SYSTEM\SDK\InstalledVersion` (set by `D10T09 §9` SDK installer)
-  - Fetch `https://sdk.farfaos-64.dev/latest` → get `latest_version` string (via `SYS_PING`-equivalent HTTP GET)
+  - Fetch `https://sdk.impossible-os.dev/latest` → get `latest_version` string (via `SYS_PING`-equivalent HTTP GET)
   - If `latest_version > installed_version`: prompt `"SDK update available: {latest}. Download? [Y/n]"`
   - On yes: download ZIP, verify SHA-256, extract to `C:\Impossible\Include\` + `C:\Impossible\Bin\`, update `HKLM\SYSTEM\SDK\InstalledVersion`
 - [ ] **`HKLM\SYSTEM\SDK\InstalledVersion`**: string value e.g. `"1.2.0"`; written by SDK installer; read by `sdk-update` + `sdk-info` shell commands
@@ -320,7 +320,7 @@ title: "TODO-06 -- SDK Distribution & Developer Experience"
 
 **Needs:** owner-decision
 
-Filed 2026-11-21 from GitHub issue #5 (farfadet46/farfaos-64#5). The kernel stays GPL-3.0-only, and a program that only runs on it is not bound by it. A program that links the SDK's runtime (`libc.lib`, the Win32 import libraries and DLLs, `libixui.a`) would be, so today no closed-source app can be built against the SDK. Settle this before §8 publishes an SDK.
+Filed 2026-11-21 from GitHub issue #5 (rizonesoft/impossible-os#5). The kernel stays GPL-3.0-only, and a program that only runs on it is not bound by it. A program that links the SDK's runtime (`libc.lib`, the Win32 import libraries and DLLs, `libixui.a`) would be, so today no closed-source app can be built against the SDK. Settle this before §8 publishes an SDK.
 
 - [ ] Owner decides the runtime licence: a GPL-3.0 linking exception modelled on the GCC Runtime Library Exception, or MPL-2.0 / LGPL-3.0 for the runtime libraries only; record it with its reversal cost in `todo/answers.md`.
 - [ ] Confirm every vendored library the runtime links (`src/libs/PROVENANCE.md`) permits the chosen licence.

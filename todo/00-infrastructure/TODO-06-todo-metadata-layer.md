@@ -22,7 +22,7 @@ title: "TODO-06 -- TODO Metadata Layer and Derived Graph"
 - [`todo/TODO-00-INDEX.md`](../TODO-00-INDEX.md) -- root roadmap index; generator reads it to cross-check domain ordering
 - [`todo/*/INDEX.md`](../) -- per-domain indexes; each TODO must appear in exactly one
 - [`scripts/`](../../scripts/) -- host tooling home for the new generator/validator/query scripts
-- [`.github/workflows/farfa-ci.yml`](../../.github/workflows/farfa-ci.yml) -- CI hook goes here (§6)
+- [`.github/workflows/build.yml`](../../.github/workflows/build.yml) -- CI hook goes here (§6)
 - [`.claude/skills/validate-todo-file/SKILL.md`](../../.claude/skills/validate-todo-file/SKILL.md) -- existing structural validator; §3 extends it with graph checks it cannot do alone
 - [`.claude/skills/gap-audit-todo/SKILL.md`](../../.claude/skills/gap-audit-todo/SKILL.md) -- existing graph walker in prose; §4 gives it a machine-readable backend
 - [`.claude/settings.json`](../../.claude/settings.json) -- hook 5 blocks bare Accepted/Deferred XREFs at commit; §3 validator extends the check to cross-file XREF integrity, §6 adds a sibling PostToolUse hook for stale-line-number auto-rewrite
@@ -42,7 +42,7 @@ title: "TODO-06 -- TODO Metadata Layer and Derived Graph"
 - `scripts/todo-graph/validate.py` validator: ten checks as of close-out 2026-08-13 -- the seven this section planned (stale XREFs, dangling section refs, orphaned Implementation-Order rows, dependency cycles, test-runner bat alignment, status-transition audit (`status: done` requires every row `[x]`), `$schema` reachability) plus duplicate id (§3 hardening), duplicate resolver key (§17) and in-file anchor (§32). Same `t_pass` / `t_fail` pattern as `scripts/test-tooling.sh`. `--diff <baseline>` mode for PR comparisons.
 - `scripts/todo-graph/query.py` CLI: 16 subcommands -- the file-level twelve (`ready` / `blocked` / `blocking` / `by-domain` / `backlinks` / `deferred` / `deferred-by` / `orphans` / `stale` / `stats` / `code` / `code-by`), `render`, and the section-level readiness trio (`section-ready` / `section-blocked` / `section-blocking`). 15 of them are mirrored as MCP tools; `render` is deliberately not. Universal `--format markdown` + `--watch` mode.
 - `scripts/todo-graph/query.py render` (or sibling `render.py`): five visualization formats (mermaid / graphviz dot / ASCII tree / mermaid Gantt / markdown table) with status-colored nodes + clickable links to GitHub. `make todo-graph-render-mermaid` regenerates `docs/infrastructure/todo-graph.md` for inline GitHub viewing.
-- CI gate wired into `.github/workflows/farfa-ci.yml`: validator runs on every push / PR that touches `todo/`; stale-XREF or cycle fails the build with actionable output. PostToolUse hook auto-rewrites stale `(item: "..." at line N)` parentheticals.
+- CI gate wired into `.github/workflows/build.yml`: validator runs on every push / PR that touches `todo/`; stale-XREF or cycle fails the build with actionable output. PostToolUse hook auto-rewrites stale `(item: "..." at line N)` parentheticals.
 - Migration complete: all 232 existing TODOs carry frontmatter (~86 when §5 migrated them; the corpus has grown since); existing XREFs rewritten to use stable IDs where it shortens (`DNN TNN §N` still allowed for in-prose brevity).
 
 ## Implementation Order
@@ -415,7 +415,7 @@ Render the TODO dependency graph in formats GitHub, terminals, and external dash
   - SUBCOMMANDS now has 13 entries (12 query + 1 render). `cmd_render` uses a `"__RAW_TEXT__"` sentinel column value so `emit()` writes the rendered string verbatim instead of applying TSV/JSON/markdown translation.
 - [x] Mermaid flowchart: `flowchart TD` header + one `classDef` per status
   - (done `#d4edda/#28a745` green, active `#fff3cd/#ffc107` amber, blocked `#f8d7da/#dc3545` red, draft `#e9ecef/#6c757d` gray, superseded dashed via `stroke-dasharray:5 5`). Every node emits a
-  - `click <id> "https://github.com/farfadet46/farfaos-64/blob/main/<file_path>"` directive -- node count matches click count (regression 12b). `depends_on` + `satisfies` + `superseded_by` render as solid arrows
+  - `click <id> "https://github.com/rizonesoft/impossible-os/blob/main/<file_path>"` directive -- node count matches click count (regression 12b). `depends_on` + `satisfies` + `superseded_by` render as solid arrows
   - (labels on the non-default kinds); Accepted/Deferred stamps render as dotted `-.->` arrows with the stamp kind on the edge label.
 - [x] Graphviz dot: `digraph todo_graph { rankdir=LR; }` with `node [shape=box, style=filled]`, fill + outline colors mirror the mermaid palette, labels include `\n` + the `TODO-NN` prefix, stamp edges use `[style=dotted, label="..."]`.
   - Pipe to `dot -Tsvg > g.svg` for SVG inspection.
@@ -3769,7 +3769,7 @@ A closed section is never opened again, so an unfinished item in it happens only
     - That closes the caveat this line carried at the 2026-08-13 close-out, when all 223 post-§5 nodes were `status: active` and the behaviour was proven only by regression sub-test 9m (synthetic fixture: `status=done` foundation + `status=draft` consumer -> `ready` prints the consumer).
     - The corpus is 232 nodes as of this close-out.
 - [x] `python3 scripts/todo-graph/query.py backlinks ai-development-system` returns this TODO via its Inputs XREF. Executed 2026-04-23, re-run 2026-08-28.
-    - The row set has grown past the single `00-infrastructure todo-metadata-layer inputs` row this line recorded: it now also returns `lsp-mcp-bridge` (inputs + `sections-dep §5`) and `repository-transfer-farfadet46` (inputs), as those TODOs landed their own XREFs.
+    - The row set has grown past the single `00-infrastructure todo-metadata-layer inputs` row this line recorded: it now also returns `lsp-mcp-bridge` (inputs + `sections-dep §5`) and `repository-transfer-rizonetech` (inputs), as those TODOs landed their own XREFs.
 - [x] `python3 scripts/todo-graph/query.py blocking` exits 0. Re-run 2026-08-28: still empty.
     - §25 made the emptiness SPEAK rather than look like an answer: the verb now prints `ranked against 0 file-level depends_on edges (232 nodes, none authoring the field)` and points at `section-ready` / `section-blocked` / `section-blocking` for the 715 cross-file section dependencies the Implementation Order tables do author.
     - Covered by regression 9c (pre-migration gating) + 9n (cycle safety).

@@ -2202,6 +2202,11 @@ def check_owner_urls(facts: dict, errors: list[str]) -> None:
         if rel in allowed_files:
             continue
         for m in REPO_URL_RE.finditer(content):
+            # FarfaOS 64: links to the upstream project (project.json
+            # "upstream_owner", the repository this one is forked from) are
+            # references to that project, not stale links to this one.
+            if m.group(1).lower() == facts.get("upstream_owner", "").lower():
+                continue
             if m.group(1).lower() != facts["owner"].lower():
                 errors.append(f"{rel}:{lineno}: repository URL names owner '{m.group(1)}', "
                               f"project.json says '{facts['owner']}'")

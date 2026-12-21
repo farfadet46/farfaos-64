@@ -128,10 +128,10 @@ Built in MediaPlayer, where the items of this section are kept in `docs/os-roadm
 What is this OS's own work stays here:
 
 - [ ] **File associations** (registered at app init):
-  - [ ] `file_assoc_set(".mpg",  "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
-  - [ ] `file_assoc_set(".mpeg", "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
-  - [ ] `file_assoc_set(".avi",  "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; plays if container has MPEG-1 video track)
-  - [ ] `file_assoc_set(".mp4",  "FarfaOS 64.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; "Format not yet supported" message until H.264 phase)
+  - [ ] `file_assoc_set(".mpg",  "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
+  - [ ] `file_assoc_set(".mpeg", "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")`
+  - [ ] `file_assoc_set(".avi",  "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; plays if container has MPEG-1 video track)
+  - [ ] `file_assoc_set(".mp4",  "ImpossibleOS.VideoPlayer", "C:\\Impossible\\System32\\player.exe")` (stub; "Format not yet supported" message until H.264 phase)
 - [ ] Shown to work here on the imported copy, as §9 brings it
 - [ ] Commit: `"imports: media-player brings File Operations"`
 

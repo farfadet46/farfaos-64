@@ -18,7 +18,7 @@ file_patterns:
 > **Validated:** 2026-09-28 | validate-todo-file clean (structure / IO table / XREF / test wiring)
 > **Gap-audited:** 2026-09-28 | gap-audit + codex-gap-audit; 8 findings filed (§23 link check, new §24 versioned docs, new §25 search + accessibility, reciprocal D12 T06 §2/§8)
 
-> **Goal:** Every roadmap file under `todo/` gets real documentation, published at [github.com/farfadet46/farfaos-64/docs](https://github.com/farfadet46/farfaos-64/blob/main/docs/) and generated from Markdown in `docs/`, and no published fact (release date, repository owner, counts, design tokens, links) can drift from its source. A TODO file is the plan; its docs page is what a user, contributor or operator reads to understand what shipped.
+> **Goal:** Every roadmap file under `todo/` gets real documentation, published at [github.com/rizonesoft/impossible-os/docs](https://github.com/farfadet46/farfaos-64/blob/main/docs/) and generated from Markdown in `docs/`, and no published fact (release date, repository owner, counts, design tokens, links) can drift from its source. A TODO file is the plan; its docs page is what a user, contributor or operator reads to understand what shipped.
 
 > [!IMPORTANT]
 > **Current state (2026-09-27):** `scripts/site/build.py` builds the landing page (`gh-pages/` templates) and renders all `docs/**/*.md` into the site; `.github/workflows/pages.yml` runs `--check`, builds and deploys on every push (Pages now deploys from the workflow, not the stale `gh-pages` branch). `project.json` holds project facts; README.md carries `<!-- project:key -->` regions re-synced by `.githooks/post-commit`. Coverage is computed from `<!-- docs: covers=... -->` directives and tracked against the shrink-only baseline `docs/.coverage-baseline.json`. Lint Check 30 fails a commit on a dead doc link or anchor, a stale region, a live repo URL naming the wrong owner, a README line-count badge that disagrees with COUNT.md, a stale `include/desktop/theme_tokens.h`, or a new undocumented roadmap file. What is missing is the content: most roadmap files have no documentation page yet (see the coverage page), there is no written contract for what a docs page contains, and nothing notices when the code a page describes changes.
@@ -34,7 +34,7 @@ file_patterns:
 - `.github/workflows/pages.yml` -- check, build and deploy
 - [`scripts/lint.sh`](../../scripts/lint.sh) -- Check 30 runs `build.py --check --skip-stats`
 - [`tools/vendor/markdown_it/`](../../tools/vendor/markdown_it/) -- vendored markdown-it-py 3.0.0 (MIT), chosen over a hand-written converter per the vendor-first rule; mdurl 0.1.2 alongside
-- -> XREF: `TODO-09-repository-transfer-farfadet46.md §8` -- the move back to `farfadet46` and the public flip that made the docs site public
+- -> XREF: `TODO-09-repository-transfer-rizonetech.md §8` -- the move back to `rizonesoft` and the public flip that made the docs site public
 - -> XREF: `TODO-01-developer-tooling-stack.md` -- host tooling conventions and `scripts/test-tooling.sh`
 - [`.claude/skills/create-todo/SKILL.md`](../../.claude/skills/create-todo/SKILL.md) -- its docs-page step moves to the §3 contract (operator-gated, control plane)
 
@@ -111,7 +111,7 @@ One generator owns every published surface, so no fact is maintained in two plac
 - [x] The Pages workflow triggers on every published input (icon, brand and wallpaper assets, the theme header)
 - [x] Commit: `"site: generated docs site, project facts, coverage and drift gate"`
 
-**Test checkpoint:** `python3 scripts/site/build.py --check` prints `site: OK`; `bash scripts/lint.sh` reports no Check 30 error; the Pages workflow run for the commit is green and `https://github.com/farfadet46/farfaos-64/blob/main/docs/coverage.html` lists every roadmap file. Test on: WSL2 dev host; GitHub Actions `ubuntu-latest`.
+**Test checkpoint:** `python3 scripts/site/build.py --check` prints `site: OK`; `bash scripts/lint.sh` reports no Check 30 error; the Pages workflow run for the commit is green and `https://impossibleos.co/docs/coverage.html` lists every roadmap file. Test on: WSL2 dev host; GitHub Actions `ubuntu-latest`.
 
 > **Test runner:** host-side `python3 scripts/site/tests/test_build.py` (16 tests, wired into `scripts/test-tooling.sh`) | validation: `python3 scripts/site/build.py --check`, lint Check 30, the Pages workflow
 
@@ -212,10 +212,10 @@ Write docs pages that meet the §3 contract for the 9 roadmap files below. Read 
 - [x] Pages in `docs/infrastructure/` for the next 3 roadmap files, each with its `covers=` directive
   - `todo/00-infrastructure/TODO-07-lsp-mcp-bridge.md` (TODO-07 -- LSP to MCP Bridge): `lsp-mcp-bridge.md`
   - `todo/00-infrastructure/TODO-08-automation-hardening.md` (TODO-08 -- Automation Hardening (Skill / Hook / MCP / Codex Integration)): `automation-hardening.md`
-  - `todo/00-infrastructure/TODO-09-repository-transfer-farfadet46.md` (TODO-09 -- Repository Transfer to farfadet46): `repository-transfer.md`
+  - `todo/00-infrastructure/TODO-09-repository-transfer-rizonetech.md` (TODO-09 -- Repository Transfer to rizonetech): `repository-transfer.md`
 - [x] The seven files §2 had mapped kept their reference pages, none of which followed the §3 part order, so each gained a contract-shaped overview page linking them
   - Rewriting 13,943-word `development-tooling.md` or the transfer runbooks into the contract order would have destroyed their reference structure; the overview carries Limits, comparison and See also, and links the reference as the deep dive.
-  - `github-setup.md`: corrected the stale "`www` CNAME still targets `farfadet46.github.io`" line (a public resolver returned `farfadet46.github.io` on 2026-09-28).
+  - `github-setup.md`: corrected the stale "`www` CNAME still targets `rizonetech.github.io`" line (a public resolver returned `rizonesoft.github.io` on 2026-09-28).
 - [x] Added every new page to `docs/infrastructure/index.md` (new Roadmap Overviews table), then ran `python3 scripts/site/build.py --update-baseline` (196 to 194 entries)
 - [x] Commit: `"docs: infrastructure documentation pages"` (`dfcd162db`)
 
@@ -227,7 +227,7 @@ Write docs pages that meet the §3 contract for the 9 roadmap files below. Read 
 > - **What shipped:** nine contract-shaped overview pages in `docs/infrastructure/`, one per infrastructure roadmap file, plus a Roadmap Overviews table in the folder index.
 > - **How it integrates:** each page declares `covers=`, `sources=` and `reviewed=`, so §22's freshness check flags it when the scripts or headers it describes change.
 > - **Downstream:** the reference pages §2 mapped keep their `covers=` claims; the overviews link them rather than copying them.
-> - **Found on the way:** `github-setup.md` still said the `www` CNAME pointed at `farfadet46` (fixed); the TODO-09 validation tail asserts pre-move-back state (filed operator-gated in TODO-09 §8).
+> - **Found on the way:** `github-setup.md` still said the `www` CNAME pointed at `rizonetech` (fixed); the TODO-09 validation tail asserts pre-move-back state (filed operator-gated in TODO-09 §8).
 > - **Scope boundary:** the eight host-tools pages moved to §26.
 
 > **Verified:** 2026-09-28 | commit `dfcd162db` | 6/6 items | build OK | site: OK, 38/232 documented; tests 34646 kernel + 17 user-mode PASS; smoke PASS
@@ -1131,7 +1131,7 @@ A page that was right when written goes wrong when its code changes. Neither Win
   - Found 10 dead anchors across 1,897 checked links (`boot-menu.md`, `boot-protocol-changelog.md`, `bootstrap.md` x3, `ai-system.md` x3, `skill-authoring.md` x2), all repointed.
 - [x] Commit: `"site: sitemap, last-updated dates, external link check, OpenGraph"`
 
-**Test checkpoint:** the deployed site serves `https://github.com/farfadet46/farfaos-64/sitemap.xml` listing every docs page; each docs page footer shows its last-updated date; the link-check workflow reports a planted dead external link in a fixture and passes on the real tree. Test on: WSL2 dev host; GitHub Actions `ubuntu-latest`.
+**Test checkpoint:** the deployed site serves `https://impossibleos.co/sitemap.xml` listing every docs page; each docs page footer shows its last-updated date; the link-check workflow reports a planted dead external link in a fixture and passes on the real tree. Test on: WSL2 dev host; GitHub Actions `ubuntu-latest`.
 
 > **Test runner:** host-side `python3 scripts/site/tests/test_build.py` (classes `SitePolish` 12 cases, `LinkCheck` 17 cases against a local HTTP server) | validation: `python3 scripts/site/build.py --check`, `python3 scripts/site/linkcheck.py` (network)
 
@@ -1515,14 +1515,14 @@ Promotion of two review classes into automation under the reviewer-to-automation
 > **Spawned-by:** root
 > **Requested-by:** impossible/fonts 1797369218033099-8182a9 (Fonts D01 T01 section 4 waits on both Fonts website links)
 
-The site and `README.md` link Impossible SDK. Impossible Brand and Impossible Fonts are its siblings and get the same links. The request is Heliograph 1797363053056270-adde98; the Fonts site is `https://fonts.github.com/farfadet46/farfaos-64/`.
+The site and `README.md` link Impossible SDK. Impossible Brand and Impossible Fonts are its siblings and get the same links. The request is Heliograph 1797363053056270-adde98; the Fonts site is `https://fonts.impossibleos.co/`.
 
 - [ ] `brand_url` and `fonts_url` in `project.json`, each checked to answer before it is written
   - Test: `python3 scripts/site/linkcheck.py` reports both as reachable, and no page holds either address by hand
 - [ ] Brand and Fonts stand beside SDK in the navigation and the footer of `gh-pages/index.html` and in `gh-pages/docs-template.html`
   - Test: the site test finds the three links in both places, and the navigation fits at 320 px
 - [ ] `README.md` lists both repositories in "Programs and SDK", with the Fonts website linked beside its repository
-  - Test: in ImpossibleFonts, `python3 tools/links.py` finds `https://fonts.github.com/farfadet46/farfaos-64/` in `README.md` and `gh-pages/index.html` on `main`
+  - Test: in ImpossibleFonts, `python3 tools/links.py` finds `https://fonts.impossibleos.co/` in `README.md` and `gh-pages/index.html` on `main`
   - Test: `python3 scripts/site/build.py --check` exits 0
 - [ ] Commit: `"site: link Impossible Brand and Impossible Fonts"`
 
@@ -1576,7 +1576,7 @@ The site and `README.md` link Impossible SDK. Impossible Brand and Impossible Fo
 - [ ] `python3 scripts/site/build.py --check` -> `site: OK (... N/M TODO files documented)` with N equal to M (every roadmap file) at completion
 - [ ] `bash scripts/lint.sh` -> no Check 30 error
 - [ ] `bash scripts/test-tooling.sh --quiet` -> the site suite passes
-- [ ] The latest `GitHub Pages` run is green and `https://github.com/farfadet46/farfaos-64/blob/main/docs/` serves the current `main`
+- [ ] The latest `GitHub Pages` run is green and `https://impossibleos.co/docs/` serves the current `main`
 - [ ] `docs/.coverage-baseline.json` lists no files
 - [ ] Commit: `"00-infrastructure/TODO-10: documentation site and corpus complete"`
 

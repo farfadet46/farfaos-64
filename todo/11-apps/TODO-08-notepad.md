@@ -124,11 +124,11 @@ Built in Notepad, where the items of this section are kept in `docs/os-roadmap`.
 What is this OS's own work stays here:
 
 - [ ] Register file associations at first launch (or after OS install):
-  - [ ] `file_assoc_set(".txt",  "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".log",  "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".ini",  "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".conf", "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
-  - [ ] `file_assoc_set(".md",   "FarfaOS 64.Notepad", "C:\\Impossible\\System32\\notepad.exe")` (also targets syntax-highlight stretch in TODO-10 §7)
+  - [ ] `file_assoc_set(".txt",  "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".log",  "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".ini",  "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".conf", "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")`
+  - [ ] `file_assoc_set(".md",   "ImpossibleOS.Notepad", "C:\\Impossible\\System32\\notepad.exe")` (also targets syntax-highlight stretch in TODO-10 §7)
 - [ ] **Context menu integration**: right-click on any file in File Manager → `Open with Notepad` entry (registered via `file_assoc_register_verb("Open with Notepad", "notepad.exe %1")`)
 - [ ] Shown to work here on the imported copy, as §13 brings it
 - [ ] Commit: `"imports: notepad brings File Associations + App Registration"`

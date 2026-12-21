@@ -147,7 +147,7 @@ The bootloader verifier handles `manifest_version > 1` by refusing the boot unde
   "entries": [
     { "name": "bootloader",  "path": "\\EFI\\BOOT\\BOOTX64.EFI",            "sha256": "<64-hex>", "size_bytes": 124928,  "optional": false },
     { "name": "kernel",      "path": "\\boot\\kernel.exe",                  "sha256": "<64-hex>", "size_bytes": 5242880, "optional": false },
-    { "name": "boot_config", "path": "\\EFI\\FarfaOS 64\\boot.conf",      "sha256": "<64-hex>", "size_bytes": 512,     "optional": false }
+    { "name": "boot_config", "path": "\\EFI\\ImpossibleOS\\boot.conf",      "sha256": "<64-hex>", "size_bytes": 512,     "optional": false }
   ],
   "bootloader_sha256": "<64-hex>",
   "kernel_sha256": "<64-hex>"

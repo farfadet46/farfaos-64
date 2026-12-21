@@ -3,12 +3,12 @@ schema_version: 1
 id: office
 domain: 11-apps
 status: active
-title: "TODO-16 -- FarfaOS Office"
+title: "TODO-16 -- Rizonesoft Office"
 ---
 
-# TODO-16 -- FarfaOS Office
+# TODO-16 -- Rizonesoft Office
 
-> **Goal:** Bundle FarfaOS Office (`github.com/farfadet46/Office`, public) as a permanent app of FarfaOS 64. Office runs as an Impossible SDK program: it is built from imported source with the pinned SDK toolchain, calls the operating system only through the functions listed in the SDK's `abi/tiers.json`, and has no backend of its own on this OS. FarfaOS 64 imports its source at a pinned commit, builds it, and compares each executable it built with the hash the Office release recorded for it.
+> **Goal:** Bundle Rizonesoft Office (`github.com/rizonesoft/Office`, public) as a permanent app of FarfaOS 64. Office runs as an Impossible SDK program: it is built from imported source with the pinned SDK toolchain, calls the operating system only through the functions listed in the SDK's `abi/tiers.json`, and has no backend of its own on this OS. FarfaOS 64 imports its source at a pinned commit, builds it, and compares each executable it built with the hash the Office release recorded for it.
 
 > [!IMPORTANT]
 > **Current state:** Measured 2026-11-27. Nothing in this file is built, and Office has no code yet: its tech stack record plans C++23 with its own toolkit. Under the approved design (`impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md`), Office's toolkit is built on Impossible SDK from its first line, with `sdk.json` and `app.json` in its first program. FarfaOS 64 user mode has a C library and no C++ runtime (the SDK's `cxx` part arrives through `11-apps/TODO-15-imported-programs.md` §22). So §1 and §2 are ours now, §3 waits for Office's first program, and §4 and §5 follow.
@@ -20,7 +20,7 @@ title: "TODO-16 -- FarfaOS Office"
 
 ## Inputs
 
-- `github.com/farfadet46/Office` -- the source, its `sdk.json`, `app.json`, tech stack record and release record -- imported by §1
+- `github.com/rizonesoft/Office` -- the source, its `sdk.json`, `app.json`, tech stack record and release record -- imported by §1
 - `impossible-sdk` `docs/specs/2026-11-27-sdk-as-platform-design.md` -- the approved design: the boundary rules, the `cxx` part, the GPU tier and who builds what
 - -> XREF: `11-apps/TODO-15-imported-programs.md §1,§2,§22,§23` -- the SDK import, its parts, the `cxx` part here and the reproducible build check this file's §3 uses; one copy of each, never repeated in this file
 - -> XREF: `10-platform-services/TODO-13-program-needs.md §1,§2,§3` -- the Windows functions of tiers 0 to 2 that a CPU screen calls (§4)
@@ -34,7 +34,7 @@ title: "TODO-16 -- FarfaOS Office"
 
 ## Outcome
 
-`C:\Program Files\FarfaOS Office\` starts from the Start menu and runs the Office programs of the pinned commit, built here with the SDK toolchain from Office's own source. The SDK's check refuses a build that calls anything not on the list, and the hash of each executable equals the one the Office release recorded. A newer Office arrives by re-importing a pinned commit and passing §5.
+`C:\Program Files\Rizonesoft Office\` starts from the Start menu and runs the Office programs of the pinned commit, built here with the SDK toolchain from Office's own source. The SDK's check refuses a build that calls anything not on the list, and the hash of each executable equals the one the Office release recorded. A newer Office arrives by re-importing a pinned commit and passing §5.
 
 ---
 
@@ -114,7 +114,7 @@ Office is built from the imported tree with the pinned SDK toolchain (`toolchain
 
 **Design:** n/a -- Office draws its own interface with its own toolkit; FarfaOS 64 supplies the window, input and files it runs on
 
-- [ ] Ship Office in the image at `C:\Program Files\FarfaOS Office\` with a Start menu entry for each program
+- [ ] Ship Office in the image at `C:\Program Files\Rizonesoft Office\` with a Start menu entry for each program
 - [ ] Each program opens its window, draws its first screen and takes mouse and keyboard input
 - [ ] Open, edit, save and reopen a document, with the save atomic (a simulated power cut leaves the original intact)
 - [ ] Threaded work runs only after per-thread vector state is in place: `03-memory-concurrency/TODO-06-scheduler-enhancement.md` §16 is done and its SSE2 isolation test passes

@@ -6,7 +6,7 @@
 > 1. **`X:\Boot\history.jsonl`** -- per-boot policy decision audit, written by the kernel post-mount on every boot.
 > 2. **`X:\Boot\mutations.jsonl`** -- per-mutation entry-store change log, written by `bootcfg.py` (offline) and the future live-boot `bootcfg.exe` user-mode binary.
 >
-> Plus the **`FarfaOS 64-BootSticky`** UEFI variable: a single 256-byte cross-boot trigger record. NVRAM is exceptional-only; per-boot history goes to BlackBox.
+> Plus the **`ImpossibleOS-BootSticky`** UEFI variable: a single 256-byte cross-boot trigger record. NVRAM is exceptional-only; per-boot history goes to BlackBox.
 
 ## Why disk-first?
 
@@ -135,7 +135,7 @@ One JSON object per line. Written by every mutating subcommand of `bootcfg.py` (
 - `prior_crc` is nullable; `new_crc` is always present.
 - Failed mutations do NOT emit a record; the audit trail is post-success only.
 
-## NVRAM sticky record (`FarfaOS 64-BootSticky`)
+## NVRAM sticky record (`ImpossibleOS-BootSticky`)
 
 Single 256-byte UEFI variable, GUID `IMPOSSIBLE_OS_VENDOR_GUID = {6F35D3A4-C0E6-4A82-B5D8-7C9D2E4F8A13}`, attrs = `NV | BS | RT`.
 

@@ -4,7 +4,7 @@ QEMU is the fastest way to run FarfaOS 64. It supports UEFI boot via OVMF
 firmware and AHCI storage out of the box.
 
 > [!IMPORTANT]
-> **Running the March 2026 demo (`v26.3.18-alpha.821`)? Use 1 CPU.** In the QEMU command below, change `-smp 2` to `-smp 1`, or set 1 vCPU in virt-manager. Tested on QEMU 10.2 with KVM and with software emulation (TCG). To keep 2 CPUs instead, replace the `-device ahci` and `-device ide-hd` lines with `-device virtio-blk-pci,drive=disk,disable-modern=on`. With 2 or more CPUs and an AHCI (SATA) disk, that build stops at "Timer: sleeping 1 second" ([issue 6](https://github.com/farfadet46/farfaos-64/issues/6)). Later builds boot with several CPUs.
+> **Running the March 2026 demo (`v26.3.18-alpha.821`)? Use 1 CPU.** In the QEMU command below, change `-smp 2` to `-smp 1`, or set 1 vCPU in virt-manager. Tested on QEMU 10.2 with KVM and with software emulation (TCG). To keep 2 CPUs instead, replace the `-device ahci` and `-device ide-hd` lines with `-device virtio-blk-pci,drive=disk,disable-modern=on`. With 2 or more CPUs and an AHCI (SATA) disk, that build stops at "Timer: sleeping 1 second" ([issue 6](https://github.com/rizonesoft/impossible-os/issues/6)). Later builds boot with several CPUs.
 
 ---
 

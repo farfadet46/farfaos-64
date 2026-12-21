@@ -293,7 +293,7 @@ Privacy-first, zero-by-default telemetry. All collection requires explicit user 
   - `telemetry_record_event(type, data)` → if enabled: append JSON line to `C:\Impossible\System\Diagnostics\telemetry.log` (rotating, max 1 MiB)
   - Event types: `BOOT_TIME(ms)`, `CRASH_DUMP(anonymized_hash)`, `FEATURE_USE(feature_name)`, `HW_INFO(cpu_model, ram_gb)` -- no filenames, passwords, or user-identifying data ever
   - `telemetry_generate_report(path)` → export collected log as structured JSON
-- [ ] Upload (stretch): HTTP POST to `https://telemetry.farfaos-64.dev/api/v1/report` -- only on explicit `[Send Report]` button click; never automatic
+- [ ] Upload (stretch): HTTP POST to `https://telemetry.impossible-os.dev/api/v1/report` -- only on explicit `[Send Report]` button click; never automatic
 - [ ] `privacy.cpl` Control Panel applet:
   - Telemetry level radio group (Off / Basic / Full)
   - `[View collected data]` → opens `telemetry.log` in Notepad

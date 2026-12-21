@@ -61,7 +61,7 @@ bash scripts/test-smoke-history.sh             # cascade: 3 missing-kernel boots
 bash scripts/test.sh SUITE=boot                # boot_info, history-ring, error-screen-tier unit tests
 ```
 
-A normal boot's serial log shows no `[FAIL]` or `BOOT HALT` lines; a deliberately broken one (`error_screen_test=1` in `boot.conf`, or a deleted `\boot\kernel.exe`) shows a `[CRIT] BOOT FATAL (0xNNNNNNNN)` line, then on QEMU with a display, a rendered BSOD with an error code, a QR code linking `https://github.com/farfadet46/farfaos-64/err/<4-hex>`, and recovery steps.
+A normal boot's serial log shows no `[FAIL]` or `BOOT HALT` lines; a deliberately broken one (`error_screen_test=1` in `boot.conf`, or a deleted `\boot\kernel.exe`) shows a `[CRIT] BOOT FATAL (0xNNNNNNNN)` line, then on QEMU with a display, a rendered BSOD with an error code, a QR code linking `https://impossibleos.co/err/<4-hex>`, and recovery steps.
 
 ## What is not implemented yet?
 

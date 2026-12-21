@@ -1,7 +1,7 @@
 <!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=tools/bootcfg/bootcfg.py,tools/boot-entry-validate/validate.py,tools/bootcfg/test_bootcfg.py reviewed=2026-11-08 -->
 # bootcfg -- Boot Entry Store Editor
 
-> Host-side CLI tool that edits `\EFI\FarfaOS 64\bootentries.json`
+> Host-side CLI tool that edits `\EFI\ImpossibleOS\bootentries.json`
 > through the canonical schema validator. Owned by the [boot entry
 > editor tooling section](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#11-boot-entry-editor-tooling).
 > Live-boot subcommands (set-bootnext-hint, set-oneshot, dump-history)

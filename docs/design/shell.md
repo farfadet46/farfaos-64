@@ -3,7 +3,7 @@
 
 This page specifies the desktop shell pixel by pixel: the desktop, taskbar, Start menu, quick settings, notifications and calendar, context menus, window chrome and File Explorer. Every number is a token in [`tokens.json`](tokens.json) and a `THEME_*` constant in the generated `include/desktop/theme_tokens.h`; the token name is given in `code`. All sizes are at 100% scale and multiply by the display scale factor once DPI scaling lands.
 
-The [interactive mockup](https://github.com/farfadet46/farfaos-64/tree/main/docs/design/) is the visual reference for everything below. Each surface opens directly by URL hash (`#start`, `#quick`, `#cal`, `#ctx`, `#toast`, `#alttab`, `#snap`, `#taskview`, `#lock`, `#signin`, `#boot`, `#oobe`, `#settings`, `#osd`); add `?shot` for a deterministic render and `?theme=light` for the light theme. Those renders are the references the shell verification items compare against.
+The [interactive mockup](https://impossibleos.co/design/) is the visual reference for everything below. Each surface opens directly by URL hash (`#start`, `#quick`, `#cal`, `#ctx`, `#toast`, `#alttab`, `#snap`, `#taskview`, `#lock`, `#signin`, `#boot`, `#oobe`, `#settings`, `#osd`); add `?shot` for a deterministic render and `?theme=light` for the light theme. Those renders are the references the shell verification items compare against.
 
 ## Materials
 

@@ -34,7 +34,7 @@ The directive is an HTML comment on line 1, above the H1. `scripts/site/build.py
 
 ## How is a page kept fresh?
 
-A page that documents code declares both `sources=` and `reviewed=`. The page is stale when its sources differ between the commit that last changed the page's content and the tree being checked, which includes staged and uncommitted edits. The comparison is on content, not history, so a change that was later reverted does not count. A stale page makes lint Check 30 warn, and the [coverage page](https://github.com/farfadet46/farfaos-64/blob/main/docs/coverage.html) flags it. When you change the code, update the page in the same commit. If the page is still accurate, bump `reviewed=` instead. `python3 scripts/site/build.py --freshness` lists every page's state. The full mechanism is described in [Documentation Site](../infrastructure/documentation-site.md).
+A page that documents code declares both `sources=` and `reviewed=`. The page is stale when its sources differ between the commit that last changed the page's content and the tree being checked, which includes staged and uncommitted edits. The comparison is on content, not history, so a change that was later reverted does not count. A stale page makes lint Check 30 warn, and the [coverage page](https://impossibleos.co/docs/coverage.html) flags it. When you change the code, update the page in the same commit. If the page is still accurate, bump `reviewed=` instead. `python3 scripts/site/build.py --freshness` lists every page's state. The full mechanism is described in [Documentation Site](../infrastructure/documentation-site.md).
 
 ## Which style rules apply?
 

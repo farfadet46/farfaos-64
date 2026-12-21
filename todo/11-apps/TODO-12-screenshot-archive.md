@@ -135,7 +135,7 @@ Built in Zip, where the items of this section are kept in `docs/os-roadmap`. The
 
 **Source file:** `src/apps/archiver/zip_shell.c`
 
-- [ ] **File associations**: `file_assoc_set(".zip", "FarfaOS 64.Archiver", "C:\\Impossible\\System32\\archiver.exe")` -- double-click `.zip` → `archiver.exe {path}`
+- [ ] **File associations**: `file_assoc_set(".zip", "ImpossibleOS.Archiver", "C:\\Impossible\\System32\\archiver.exe")` -- double-click `.zip` → `archiver.exe {path}`
 - [ ] **"Extract Here" context verb**:
   - [ ] Register `"extract_here"` verb on `.zip` via `context_menu_register_verb(".zip", "Extract Here", cmd_extract_here)`
   - [ ] `cmd_extract_here(path)`: `zip_open` → `zip_extract(&z, containing_dir_of(path))` → progress dialog → `notify_send("Extracted to {dir}", ...)`

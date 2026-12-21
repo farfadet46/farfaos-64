@@ -89,7 +89,7 @@ Built in FTP, where the items of this section are kept in `docs/os-roadmap`. The
 What is this OS's own work stays here:
 
 - [ ] **`ftp <host>`** built-in shell command:
-  - Connect with `ftp_connect(host, "anonymous", "user@farfaos-64.local")` initially; `login` subcommand prompts username/password
+  - Connect with `ftp_connect(host, "anonymous", "user@impossible-os.local")` initially; `login` subcommand prompts username/password
   - Interactive loop: print `ftp> ` prompt; read line; dispatch subcommands:
     - `ls [path]` → `ftp_list()` → print listing (parse `LIST` output: `drwxr-xr-x ... filename`)
     - `cd <dir>` → `ftp_cwd()`; update `session.cwd`

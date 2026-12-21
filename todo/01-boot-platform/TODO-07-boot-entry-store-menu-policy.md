@@ -90,11 +90,11 @@ title: "TODO-07 -- Boot Entry Store, Menu & Policy"
 
 Define the on-ESP entry store schema. The file format is the contract every later section reads or writes; getting it stable first means parser, kinds, and tooling can develop in parallel. Per-kind field details live in §10; this section pins the discriminator + envelope.
 
-- [x] Define `\EFI\FarfaOS 64\bootentries.json` (JSON-only; INI fallback dropped during design review for YAGNI).
+- [x] Define `\EFI\ImpossibleOS\bootentries.json` (JSON-only; INI fallback dropped during design review for YAGNI).
 - [x] Define entry envelope: `id`, `title`, `kind` (10-value enum), `flags` (5 bits), `timeout_override`, `sort_key`, `machine_id`, `policy_tags`. Full schema in `docs/boot/boot-entry-schema.md`.
 - [x] Pin per-kind payload field-name table in `docs/boot/boot-entry-schema.md` so §10 has a stable schema to validate against.
 - [x] Header carries `schema_version` + CRC-32 over canonical-form entries payload (corruption-only; signed-store is Branch B). Spec in `docs/boot/boot-entry-schema.md`.
-- [x] In-firmware fallback pinned: missing/invalid store synthesizes one entry matching current load path (uki under UKI, split with hardcoded `\EFI\FarfaOS 64\kernel.exe` otherwise).
+- [x] In-firmware fallback pinned: missing/invalid store synthesizes one entry matching current load path (uki under UKI, split with hardcoded `\EFI\ImpossibleOS\kernel.exe` otherwise).
 - [x] Document the JSON schema and per-kind field tables in `docs/boot/boot-entry-schema.md`.
 - [x] Forward-compat policy: stable 0..99, vendor 100..199 + reserved >=200 skip-with-warn; string-vs-numeric asymmetry documented in `docs/boot/boot-entry-schema.md`.
 - [x] Commit: `"boot: define boot entry store format"`
@@ -179,7 +179,7 @@ Two distinct layers, deterministically composed. **Firmware layer**: UEFI `BootC
 
 Wire the §3 ladder into the live boot path. Pre-EBS only -- counter mutation (§5) and `gRT->SetVariable` calls happen here while Boot Services + Runtime Services are still callable. Integration point: AFTER `boot_conf_load` and AFTER the GOP/SecureBoot read (§6), BEFORE `load_kernel()` at `src/boot/uefi/bootx64.c:~9023` -- never post-EBS, since counter mutation needs Boot Services. Sanity cap matches `BOOT_ENTRIES_MAX_TOTAL_BYTES` (16 KiB); larger files are treated as INVALID stores per the schema fallback contract -- the loader synthesizes the in-firmware fallback envelope rather than halting (a hostile or corrupt ESP cannot stop the machine just by inflating the policy file). Path-changing kinds (recovery/diagnostics/network/resume) update `boot_info.boot_path` + `boot_info.boot_reason` to the matching enum values; otherwise leave the existing values alone. `FALLBACK_STORE_INVALID` is the only ladder reason where the caller still synthesizes the fallback envelope itself (the ladder leaves `selected` empty per §3 contract).
 
-- [x] Read `\EFI\FarfaOS 64\bootentries.json` via size-probe + `AllocatePool`; pass to `boot_entries_parse()`. Oversize (>16 KiB) and short reads return EFI_NOT_FOUND so the ladder synthesizes the fallback envelope.
+- [x] Read `\EFI\ImpossibleOS\bootentries.json` via size-probe + `AllocatePool`; pass to `boot_entries_parse()`. Oversize (>16 KiB) and short reads return EFI_NOT_FOUND so the ladder synthesizes the fallback envelope.
 - [x] Parse `Boot####.OptionalData` (`IPOS\x01` tag + kebab-case id) via `gRT->GetVariable`; populate `bootcurrent_entry_id` + `bootcurrent_known`. Bounded walk + kebab grammar gate.
 - [x] Invoke `boot_policy_decide()` post-parse, pre-`load_kernel`; copy decision into `boot_info` v19 fields. `supported_kinds_mask` is mode-locked: UKI launches admit only `{UKI}`, split launches admit only `{SPLIT}`
   - (the bootloader cannot switch modes from a policy decision); later sections widen.
@@ -207,7 +207,7 @@ Wire the §3 ladder into the live boot path. Pre-EBS only -- counter mutation (�
 
 UEFI `EFI_FILE_PROTOCOL.SetInfo` rename is **not** power-fail-atomic on FAT32 -- LFN entries can span multiple directory entries, and a reset mid-rename can leave torn names, duplicates, or orphaned old names (Codex design review 2026-05-08 H finding). Counter persistence has to assume the rename can fail at any byte and design for that. The crash-tolerant protocol is: (1) `Open(new_filename, CREATE)`, (2) `Flush()` + `Close()` -- BOTH must return EFI_SUCCESS for the replacement to be considered durable, (3) only on confirmed durability, `Open(old_filename) + Delete()`. If either Flush or Close fails, step 3 is skipped and the old file is preserved (next-boot scan dedupes). A reset between (1) and (3) leaves both files; the conservative scan resolves duplicates with **lowest** `tries_left` + **highest** `tries_done` (worst-case demotion -- never silently ignore an apparent exhaustion record). This section also lands the kernel-side Phase-0 validator for the v19 selection ABI that §4 starts producing: rejects out-of-range `selection_reason` / `rejected_entries` / non-NUL-terminated id; treats `UNSET` as the explicit "no decision available" sentinel until §4 ships, then flips to fatal.
 
-- [x] Counter scan in `\EFI\FarfaOS 64\counters\`; cap at `BOOT_ENTRIES_MAX_ENTRIES`; overflow -> `counters_overflow=1`. Implemented as `policy_scan_counters()` in `bootx64.c` with conservative duplicate resolution at scan time.
+- [x] Counter scan in `\EFI\ImpossibleOS\counters\`; cap at `BOOT_ENTRIES_MAX_ENTRIES`; overflow -> `counters_overflow=1`. Implemented as `policy_scan_counters()` in `bootx64.c` with conservative duplicate resolution at scan time.
 - [x] Conservative duplicate resolution: lowest `tries_left` + highest `tries_done` wins. Implemented in `counters_insert()` helper; covers torn-rename worst-case.
 - [x] Crash-tolerant decrement: write-new + Flush() + Close(success) + delete-old (NOT atomic rename). Implemented as `policy_counter_decrement()` in `bootx64.c`; auto-mkdirs the `counters/` directory on first decrement; logs + skips on
   - read-only ESP.
@@ -447,7 +447,7 @@ Per-decision audit. Disk-first (BlackBox JSONL) -- NVRAM is exceptional-only bec
 
 - [x] Audit event-code enum + 256-byte `boot_sticky_record` (magic + version + size + CRC, offsets pinned) in `include/boot/boot_audit_codes.h`.
 - [x] Per-boot record -> `X:\Boot\history.jsonl` (append-only, 4 MiB rotated) via `boot_audit_publish()` in `src/kernel/main/boot_audit.c`. Schema in [`docs/boot/boot-history-schema.md`](../../docs/boot/boot-history-schema.md).
-- [x] `FarfaOS 64-BootSticky` (256-byte) consumed read-only by `src/boot/uefi/boot_sticky.c`; surfaced through boot_info v20; kernel acks consumed triggers post-publish via `uefi_var_set`.
+- [x] `ImpossibleOS-BootSticky` (256-byte) consumed read-only by `src/boot/uefi/boot_sticky.c`; surfaced through boot_info v20; kernel acks consumed triggers post-publish via `uefi_var_set`.
 - [x] `tools/bootcfg/bootcfg.py --mutation-log <path>` appends JSONL on every successful mutation; failed mutations emit no record. Live-boot path lands at `X:\Boot\mutations.jsonl` when the deferred user-mode bootcfg binary ships.
 - [x] NVRAM-read failure -> `boot_info.audit_degraded=1` + `BOOT_AUDIT_EVENT_AUDIT_DEGRADED` + serial WARN; ack failure -> WARN + trigger persists (idempotent retry).
 - [x] [`TODO-22 §7`](TODO-22-recovery-partition.md) recovery UI and TODO-14 boot diagnostics consume both JSONL streams (passive contract; no live wire-up needed today).
@@ -475,7 +475,7 @@ Per-decision audit. Disk-first (BlackBox JSONL) -- NVRAM is exceptional-only bec
 The §1 envelope only carries the discriminator; this section owns the per-kind validators, payload-loading paths, and the integration with neighboring TODOs that produce/consume each kind. Without this section, the schema is a paper exercise -- §1 supports a flag-based "kernel + initrd" model that cannot represent the UKI artifact already shipped in [`TODO-02 §11`](TODO-02-uefi-hardening-secureboot.md), or the resume / network / chainload cases owned by neighboring TODOs.
 
 - [x] `kind: split` validator (kernel required + ASCII + allowed-prefix + no `..`; cmdline / root / initrd[] optional). Authoritative loader: SOLE candidate, refuses fallback to ambient on miss.
-- [x] `kind: uki` schema-enforced validator: payload-absence accepted; payload-present requires `uki_path` (ASCII + Linux/FarfaOS 64 prefix + no traversal), optional `profile` 0..15, all other keys rejected as smuggled overrides.
+- [x] `kind: uki` schema-enforced validator: payload-absence accepted; payload-present requires `uki_path` (ASCII + Linux/ImpossibleOS prefix + no traversal), optional `profile` 0..15, all other keys rejected as smuggled overrides.
 - [/] `kind: chainload` stub validator (`REJ_NOT_SUPPORTED`). LoadImage/StartImage runtime path -> [`TODO-27 §1`](TODO-27-uefi-advanced.md).
 - [/] `kind: network` stub validator. HTTP/TFTP runtime + url+digest fields -> [`TODO-25 §7`](TODO-25-network-pxe-http-boot.md).
 - [/] `kind: resume` stub validator. Hibernation snapshot runtime -> [`TODO-26 §3, §5`](TODO-26-hibernation-resume-fast-startup-handoff.md).
@@ -506,12 +506,12 @@ The §1 envelope only carries the discriminator; this section owns the per-kind 
 
 Bootloader marks try-down (decrement `tries_left`); userspace marks good ONLY after a configurable health check passes. Layered ABOVE [`TODO-21 §5`](TODO-21-ab-boot-rollback.md) (slot-level `mark_boot_successful`) and [`02-kernel-core/TODO-02 §10`](../02-kernel-core/TODO-02-kernel-configuration-policy.md) (boot acceptance ledger) -- those ship the foundations; this section adds entry-level gating + configurable health checks. Linux parity (systemd-bless-boot.service after `boot-complete.target`, plus `systemd-boot-check-no-failures.service` and Fedora greenboot's required-vs-wanted model). Without this gate, a boot that reaches the kernel but fails required services / safe-mode policy / resume validation can retire the previous-kernel entry and poison rollback.
 
-- [x] Helper API `mark_entry_successful(entry_id)` writes `FarfaOS 64-MarkGood` (NV+BS+RT) with the state-bound triple from `CurBootCtr`; bootloader consume deletes the matching counter file pre-EBS.
+- [x] Helper API `mark_entry_successful(entry_id)` writes `ImpossibleOS-MarkGood` (NV+BS+RT) with the state-bound triple from `CurBootCtr`; bootloader consume deletes the matching counter file pre-EBS.
 - [x] Health-check registry in `boot_health_check.{h,c}`: required + wanted; each returns `OK` / `SOFT_FAIL` / `HARD_FAIL` / `SKIPPED`. Cap 12; duplicate-name reject; pre-scheduler registration.
 - [x] Default required checks: `desktop_ready` (`SUBSYS_DESKTOP` ready), `no_boot_err` (klog ring scan for `boot`/`BOOT` exact + `boot_*` lowercase; reporter tags excluded), `no_panic` (trivially OK since `panic_screen` halts).
 - [/] Default wanted checks: `x_mountable` shipped (`vfs_is_mounted('X')`); `network_reachable` + `no_service_crash_60s` registered as `SKIPPED` -- no NIC stack and no service supervisor yet. Follow-up items below.
 - [x] `boot_health_check_run()` fires in `boot_phase3` after `boot_audit_publish`; PASS -> `mark_entry_successful`; required SOFT/HARD/SKIPPED -> INDETERMINATE. Single-shot. Writes JSONL to `X:\Boot\health.jsonl` (4 MiB rotation).
-- [x] Per-entry `health_check_subset` envelope field (up to 8 printable-ASCII names, 23 chars each). Bootloader writes `FarfaOS 64-HealthSubset` (BS+RT); kernel intersects with registry. Absent -> full default set.
+- [x] Per-entry `health_check_subset` envelope field (up to 8 printable-ASCII names, 23 chars each). Bootloader writes `ImpossibleOS-HealthSubset` (BS+RT); kernel intersects with registry. Absent -> full default set.
 - [x] `bootcfg health <path>` host subcommand tabulates the last JSONL record (partial-line tolerant).
 - [x] Documented in [`docs/boot/boot-health.md`](../../docs/boot/boot-health.md); schema field in [`docs/boot/boot-entry-schema.md`](../../docs/boot/boot-entry-schema.md).
 - [x] Reserved-name guard in `NtSetSystemEnvironmentValueEx` blocks user-mode writes to the four kernel-owned vars (MarkGood, CurBootCtr, HealthSubset, BootSticky).
@@ -548,13 +548,13 @@ Publish the live entry list, capability bitmap, selected entry, and one-shot ove
   - Since §21: 10 of them, volatile and set or cleared every boot, via `boot_loader_vars_publish()` in `loader_vars.c`, driven by `loader_vars_report()` in `bootx64.c`.
 - [x] Consume + delete `LoaderEntryOneShot` + `LoaderConfigTimeoutOneShot`; EntryOneShot overlays `bootcurrent_entry_id`; TimeoutOneShot overrides the menu countdown with a pre-multiply overflow guard (3600s cap).
   - Since §21 the consumer is the pure `boot_loader_one_shot_consume()` in `loader_vars.c`: a value is honoured only when well formed and its delete succeeded.
-- [x] `LoaderFeatures` uses canonical systemd-boot bit positions (bit 1, 3, 4 advertised). FarfaOS 64 extensions in separate `FarfaOS 64LoaderFeaturesExt` var under our vendor GUID.
+- [x] `LoaderFeatures` uses canonical systemd-boot bit positions (bit 1, 3, 4 advertised). FarfaOS 64 extensions in separate `ImpossibleOSLoaderFeaturesExt` var under our vendor GUID.
 - [x] Every published-variable write goes through one adapter, `loader_vars_fw_set()` in `bootx64.c` (since §21); any refusal flips `boot_info.loader_vars_degraded = 1` and boot continues.
   - One-shot deletes are checked too, in `boot_loader_one_shot_consume()`; a refused one is not honoured and also marks the boot degraded.
 - [x] Compatibility documented in [`docs/boot/loader-vars.md`](../../docs/boot/loader-vars.md): bit positions, one-shot protocol, Linux tool Just-Works statement, security model.
 - [x] SMBIOS Type 1 UUID extraction via pure walker in [`include/boot/boot_smbios_parse.h`](../../include/boot/boot_smbios_parse.h); anchor + length + checksum validated; ConfigurationTable NULL-guarded; feeds `inputs->local_machine_id`.
 - [x] `boot_info` v21 ABI bump (mirror + manifest + doc-coverage allowlist): adds `loader_vars_degraded` + `_loader_vars_pad[7]`.
-- [x] Reserved-name guard in `NtSetSystemEnvironmentValueEx` extended to refuse user-mode writes to `FarfaOS 64LoaderFeaturesExt`.
+- [x] Reserved-name guard in `NtSetSystemEnvironmentValueEx` extended to refuse user-mode writes to `ImpossibleOSLoaderFeaturesExt`.
 - [x] Commit: `"boot: OS-visible loader UEFI variables"`
 
 **Test checkpoint:** Post-boot, `efivar -l | grep Loader` (or equivalent) shows all read-only vars; values match `boot_info`. Setting `LoaderEntryOneShot` to a known entry id then rebooting causes that entry to boot once, then revert to the store default. `LoaderFeatures` advertises the bits implemented. NVRAM-quota-full harness sets `loader_vars_degraded` without aborting boot. Smoke (QEMU OVMF) confirms SMBIOS Type 1 walker handles the "not-specified sentinel" cleanly (QEMU UUID is all-zero); kernel-side SMBIOS UUID test exercises the pure walker + RFC 4122 formatter via 11 unit tests in `test_smbios_parse.c`. Test on: QEMU WHPX + TCG; bare metal once a real GPT ESP and SMBIOS UUID are present.
@@ -628,7 +628,7 @@ Umbrella aggregation: per-section coverage shipped throughout §1-§16; this sec
   - Blocker owner: -> XREF: 01-boot-platform/TODO-22 §1 (item: "GPT layout: EFI (64 MiB) + Slot A ..." at line 5). The scenario needs the recovery load path and the ALL_PATHS_BAD sentinel.
 - [x] Per-entry health-gate scenario: the mark-good loop runs across two real boots (`store default` then `store saved` in the smoke matrix).
   - Every valid-store leg waits for the kernel's `health: entry marked good (id=<booted entry> ...)`, which lands just after the prompt, as a pass marker.
-  - The saved leg carries the first boot's `\EFI\FarfaOS 64\counters` onto its rebuilt fixture disk, as a second boot of the same machine has them, and must log `MarkGood consumed (id=smoke-alt, deleted 1 counter file(s))`.
+  - The saved leg carries the first boot's `\EFI\ImpossibleOS\counters` onto its rebuilt fixture disk, as a second boot of the same machine has them, and must log `MarkGood consumed (id=smoke-alt, deleted 1 counter file(s))`.
   - Before this the loader discarded that mark silently (no counter directory on the fresh disk). `policy_consume_mark_good_var()` and `health_read_mark_good()` now log every discard.
   - The saved leg also requires `smoke-alt+2-1 (first-boot bootstrap)`, proving the counter is gone. Review found the sweep counted a refused `Delete()` (`EFI_WARN_DELETE_FAILURE`) as deleted; it now counts only `EFI_SUCCESS` and logs refusals.
   - Controls: skipping the consume fails the saved leg; a refused delete fails it (counter left at `+1-2`); a gate that never passes fails the valid-store leg on its 30 s timeout.
@@ -832,7 +832,7 @@ Found by the §19 re-adversarial rounds while auditing exactly this class. §19 
   - Root cause, found by the design review: the old variable writer in `bootx64.c` wrote `EFI_VARIABLE_NON_VOLATILE`, so a value outlived its boot. systemd-boot writes these names with no `NON_VOLATILE` flag (`src/boot/export-vars.c`), and a persistent copy also leaked into a later boot by another loader, which only fills them when absent.
   - New pure publisher `boot_loader_vars_publish()` in `src/boot/uefi/loader_vars.c` (`include/boot/loader_vars.h`), shared by the loader and the kernel tests; `bootx64.c` keeps only the `SetVariable` adapter `loader_vars_fw_set()` and the inputs.
   - Each write deletes first (attributes 0, size 0), which also migrates a persistent copy an older loader left: UEFI refuses to rewrite a variable with different attributes.
-  - The 11 owned variables and their clear conditions are tabled in `docs/boot/loader-vars.md`: firmware info clears with no system table or an empty or over-256-character vendor (never truncated); both timings clear when unmeasured or 0 (systemd rejects a zero ExecUSec; the main publication clears both and the late timing call sets them once the TSC is calibrated, see section 18); `LoaderEntries` clears when nothing is visible; `FarfaOS 64LoaderFeaturesExt` follows the same rules.
+  - The 11 owned variables and their clear conditions are tabled in `docs/boot/loader-vars.md`: firmware info clears with no system table or an empty or over-256-character vendor (never truncated); both timings clear when unmeasured or 0 (systemd rejects a zero ExecUSec; the main publication clears both and the late timing call sets them once the TSC is calibrated, see section 18); `LoaderEntries` clears when nothing is visible; `ImpossibleOSLoaderFeaturesExt` follows the same rules.
   - `LoaderConfigTimeout` and `LoaderEntryDefault` are no longer written: they are persistent settings owned by `bootctl` or another loader, which this loader does not honour (bits 0 and 2 not advertised). Writing them each boot overwrote, and on a rejected store deleted, someone else's setting. Decision and reversal cost in `todo/answers.md`; §24's `d` key becomes their only writer. Superseded 2026-11-09: §24 `d` writes `LoaderEntryDefault` and §25 `t`/`T` write `LoaderConfigTimeout`; both are honoured and bits 0 and 2 are advertised (0x211F).
 - [x] Every path that leaves the loader reports or clears, through `loader_vars_report()` in `bootx64.c`.
   - The normal path, and each of the three policy allocation failures (no store facts, so the store-derived variables clear).

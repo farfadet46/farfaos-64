@@ -151,7 +151,7 @@ title: "TODO-05 -- PDF Viewer"
 
 **Source file:** registered at `pdfview_ui_init()`
 
-- [ ] `file_assoc_set(".pdf", "FarfaOS 64.PDFViewer", "C:\\Impossible\\System32\\pdfview.exe")`
+- [ ] `file_assoc_set(".pdf", "ImpossibleOS.PDFViewer", "C:\\Impossible\\System32\\pdfview.exe")`
 - [ ] Command-line: `pdfview.exe C:\path\to\file.pdf` -- open and display immediately
 - [ ] `pdfview.exe` without args → open-file dialog (`dialog_file_open()`) filtered to `*.pdf`
 - [ ] Open from File Manager double-click → `file_assoc_open()` routes to `pdfview.exe` with path arg

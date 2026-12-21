@@ -223,5 +223,5 @@ Browser is developed in its own repository and proved on Windows. This section b
 - `[★]` on a page → entry appears in bookmarks bar; click bookmark → navigates to saved URL
 
 **§8: Settings**
-- `browser://settings` URL → settings page renders; change homepage to `https://farfaos-64.dev`; new `[🏠]` button navigates there
+- `browser://settings` URL → settings page renders; change homepage to `https://impossible-os.dev`; new `[🏠]` button navigates there
 - `[Clear Browsing Data]` → `History` registry key cleared; new-tab page shows empty recently visited list

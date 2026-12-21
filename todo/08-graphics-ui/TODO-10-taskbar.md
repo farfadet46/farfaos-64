@@ -293,6 +293,6 @@ Every display gets its own taskbar, as in Windows 11 (filed when the parity inve
 - [ ] Right-click pinned cmd.exe → jump list popup appears above context menu with recent entries (after `SYS_JUMPLIST_NOTIFY` calls from cmd.exe)
 - [ ] Enable auto-hide via Settings → taskbar slides off bottom; move mouse to bottom 4 px → slides back; 500 ms idle → slides away again
 - [ ] Set alignment to "Left" → the app group moves to 12 px from the left edge; Start stays first; back to "Centre" restores
-- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `github.com/farfadet46/farfaos-64/design/?shot` render (dark and light) passes the perceptual diff of
+- [ ] Shell matches the design reference: a framebuffer capture of the running shell compared with the matching `github.com/rizonesoft/impossible-os/design/?shot` render (dark and light) passes the perceptual diff of
   - `00-infrastructure/TODO-05 §9` at default threshold
 - [ ] Commit: `"taskbar: full feature set -- window list, peek, pins, jump lists, auto-hide, customization"`
