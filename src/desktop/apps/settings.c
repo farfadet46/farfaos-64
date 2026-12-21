@@ -454,15 +454,6 @@ static int32_t setting_card(app_canvas_t *c, int32_t x, int32_t y, int32_t w, in
     return ST_CARD_H;
 }
 
-/* A compact two-column line (shortcut lists): key left, meaning right. */
-static void key_line(app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *keys, const char *what,
-                     int last)
-{
-    if (!last) app_fill(c, x + 16, y + 39, w - 32, 1, AW_BORDER);
-    app_text_fit(c, x + 20, y + 12, w / 2 - 30, keys, 14, AF_BOLD, AW_TEXT);
-    app_text_fit(c, x + w / 2, y + 12, w / 2 - 20, what, 14, 0, AW_TEXT2);
-}
-
 static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
     { "Syst\xc3\xa8me",            FI_SETTINGS },
     { "Personnalisation",          FI_IMAGE },
@@ -867,36 +858,7 @@ static int32_t page_keyboard(struct settings *st, app_canvas_t *c, int32_t x, in
     app_field_paint(c, &st->kb_field, x, y, w, 34, "Tapez ici : \xc3\xa9t\xc3\xa9, \xc3\xa7" "a, ma\xc3\xaetre, "
                     "\xe2\x82\xac, @...");
     zone(st, x, y, w, 34, Z_KBFIELD);
-    y += 34 + 24;
-
-    section(c, x, y, "Caract\xc3\xa8res sp\xc3\xa9" "ciaux");
-    y += 30;
-    app_round(c, x, y, w, 3 * 40 + 8, 6, AW_CARD);
-    key_line(c, x, y + 4, w, "^ puis voyelle",
-             "\xc3\xa2 \xc3\xaa \xc3\xae \xc3\xb4 \xc3\xbb (Maj+^ : \xc3\xa4 \xc3\xab \xc3\xaf...)", 0);
-    key_line(c, x, y + 44, w, "AltGr + touche", "@ # { } [ ] | \\ ~ \xe2\x82\xac", 0);
-    key_line(c, x, y + 84, w, "Invite de commandes", "caract\xc3\xa8res ASCII seulement", 1);
-    y += 3 * 40 + 8 + 24;
-
-    section(c, x, y, "Raccourcis utiles");
-    y += 30;
-    {
-        static const char *const keys[][2] = {
-            { "Windows", "Menu D\xc3\xa9marrer" },
-            { "Alt+F4", "Fermer la fen\xc3\xaatre" },
-            { "F10, ou Alt + lettre", "Menus de la fen\xc3\xaatre (Alt+F : Fichier...)" },
-            { "Ctrl+C, Ctrl+X, Ctrl+V", "Copier, couper, coller" },
-            { "Ctrl+Z, Ctrl+Y", "Annuler, r\xc3\xa9tablir" },
-            { "Ctrl+A", "Tout s\xc3\xa9lectionner" },
-            { "F2, F5", "Renommer, actualiser (Explorateur)" },
-            { "Ctrl+Maj+\xc3\x89" "chap", "Gestionnaire des t\xc3\xa2" "ches" },
-        };
-        int n = (int)(sizeof keys / sizeof keys[0]);
-        app_round(c, x, y, w, n * 40 + 8, 6, AW_CARD);
-        for (int i = 0; i < n; i++) key_line(c, x, y + 4 + i * 40, w, keys[i][0], keys[i][1], i == n - 1);
-        y += n * 40 + 8;
-    }
-    (void)st;
+    y += 34;
     return y;
 }
 
