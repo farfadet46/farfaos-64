@@ -303,25 +303,27 @@ static ttf_internal_t ttf_slots[FONT_MAX_SLOTS];
 static int ttf_mgr_ready = 0;
 
 /* Font file mapping: slot → filename on disk
- * Primary:  Selawik (UI), Cascadia Code (mono)
- * Fallback: Inter (UI alternative), Selawik (mono fallback) */
+ * Primary:  Inter (UI), Cascadia Code (mono)
+ * Fallback: Selawik (UI alternative), Selawik (mono fallback)
+ * FarfaOS: Inter is the UI font, its taller x-height reads better without
+ * hinting than Selawik at 12-14 px. */
 static const char *ttf_filenames[FONT_MAX_SLOTS] = {
-    "selawk.ttf",              /* FONT_UI -- Selawik Regular */
-    "selawksb.ttf",            /* FONT_UI_BOLD -- Selawik Semibold */
+    "Inter-Regular.ttf",       /* FONT_UI -- Inter Regular */
+    "Inter-Bold.ttf",          /* FONT_UI_BOLD -- Inter Bold */
     "CascadiaCode-Regular.ttf",/* FONT_MONO -- Cascadia Code Regular */
     "CascadiaCode-Bold.ttf",   /* FONT_MONO_BOLD -- Cascadia Code Bold */
-    "selawkb.ttf",             /* FONT_UI_HEAVY -- Selawik Bold */
+    "Inter-Bold.ttf",          /* FONT_UI_HEAVY -- Inter Bold */
     NULL,                      /* FONT_FLUENT_ICONS -- loaded via PMM later */
     NULL, NULL
 };
 
 /* Fallback filenames if primary not found */
 static const char *ttf_fallbacks[FONT_MAX_SLOTS] = {
-    "Inter-Regular.ttf",   /* fallback UI */
-    "Inter-Bold.ttf",      /* fallback UI bold */
+    "selawk.ttf",          /* fallback UI */
+    "selawksb.ttf",        /* fallback UI bold */
     "selawk.ttf",          /* fallback mono → UI regular */
     "selawksb.ttf",        /* fallback mono bold → UI semibold */
-    "Inter-Bold.ttf",      /* fallback UI heavy → Inter bold */
+    "selawkb.ttf",         /* fallback UI heavy → Selawik bold */
     NULL, NULL, NULL
 };
 
@@ -641,6 +643,39 @@ ttf_font_t *ttf_get(int slot, int pixel_size)
  * Fast paths: skip transparent pixels, direct-write opaque pixels.
  * Reads glyph data from atlas bitmap at (atlas_x, atlas_y).
  */
+/* FarfaOS: coverage boost for light text on a dark background. Glyph
+ * coverage is blended in sRGB space, which makes light-on-dark text look
+ * thinner and greyer than it should (no hinting either, so stems are often
+ * spread over two half-covered pixels). Light text gets its coverage raised
+ * as alpha^(1/1.45); dark text is left alone (sRGB blending already makes
+ * it heavier). Table generated with Python:
+ *   [round(255 * (a / 255) ** (1 / 1.45)) for a in range(256)] */
+static const uint8_t k_light_text_lut[256] = {
+      0,   6,   9,  12,  15,  17,  19,  21,  23,  25,  27,  29,  31,  33,  34,  36,
+     38,  39,  41,  43,  44,  46,  47,  49,  50,  51,  53,  54,  56,  57,  58,  60,
+     61,  62,  64,  65,  66,  67,  69,  70,  71,  72,  74,  75,  76,  77,  78,  79,
+     81,  82,  83,  84,  85,  86,  87,  89,  90,  91,  92,  93,  94,  95,  96,  97,
+     98,  99, 100, 101, 102, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114,
+    115, 116, 117, 118, 119, 120, 121, 121, 122, 123, 124, 125, 126, 127, 128, 129,
+    130, 131, 132, 133, 134, 135, 136, 136, 137, 138, 139, 140, 141, 142, 143, 144,
+    145, 145, 146, 147, 148, 149, 150, 151, 152, 152, 153, 154, 155, 156, 157, 158,
+    159, 159, 160, 161, 162, 163, 164, 164, 165, 166, 167, 168, 169, 169, 170, 171,
+    172, 173, 174, 174, 175, 176, 177, 178, 178, 179, 180, 181, 182, 183, 183, 184,
+    185, 186, 186, 187, 188, 189, 190, 190, 191, 192, 193, 194, 194, 195, 196, 197,
+    197, 198, 199, 200, 201, 201, 202, 203, 204, 204, 205, 206, 207, 207, 208, 209,
+    210, 210, 211, 212, 213, 213, 214, 215, 216, 216, 217, 218, 219, 219, 220, 221,
+    222, 222, 223, 224, 225, 225, 226, 227, 227, 228, 229, 230, 230, 231, 232, 232,
+    233, 234, 235, 235, 236, 237, 237, 238, 239, 240, 240, 241, 242, 242, 243, 244,
+    245, 245, 246, 247, 247, 248, 249, 249, 250, 251, 252, 252, 253, 254, 254, 255,
+};
+
+/* The table to use for a text colour, or NULL for none. */
+static const uint8_t *coverage_lut(uint32_t cr, uint32_t cg, uint32_t cb)
+{
+    uint32_t luma = (cr * 77u + cg * 150u + cb * 29u) >> 8;
+    return luma >= 128u ? k_light_text_lut : (const uint8_t *)0;
+}
+
 static void blit_cached_glyph(gfx_surface_t *s, const glyph_atlas_t *atlas,
                                const glyph_entry_t *ge,
                                int32_t x, int32_t base_y,
@@ -648,6 +683,7 @@ static void blit_cached_glyph(gfx_surface_t *s, const glyph_atlas_t *atlas,
                                gfx_color_t color)
 {
     int row;
+    const uint8_t *lut = coverage_lut(cr, cg, cb);
 
     if (!atlas || !atlas->pixels || ge->width <= 0 || ge->height <= 0)
         return;
@@ -680,6 +716,7 @@ static void blit_cached_glyph(gfx_surface_t *s, const glyph_atlas_t *atlas,
             uint32_t alpha = src_row[col];
 
             if (alpha == 0) continue;
+            if (lut) alpha = lut[alpha];
 
             if (alpha == 255) {
                 dst_row[col] = color;
@@ -785,6 +822,7 @@ int ttf_draw_char(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                             if (px < 0 || (uint32_t)px >= s->width) continue;
                             alpha = bitmap[row * width + col];
                             if (alpha == 0) continue;
+                            if (coverage_lut(cr, cg, cb)) alpha = k_light_text_lut[alpha];
                             if (alpha == 255)
                                 gfx_put_pixel(s, px, py, color);
                             else

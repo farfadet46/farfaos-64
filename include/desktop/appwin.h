@@ -26,8 +26,8 @@
 #define AW_CARD      0xFF2B2B2Bu
 #define AW_FIELD     0xFF1F1F1Fu
 #define AW_TEXT      0xFFFFFFFFu
-#define AW_TEXT2     0xFFD0D0D0u
-#define AW_TEXT3     0xFFA0A0A0u
+#define AW_TEXT2     0xFFDADADAu
+#define AW_TEXT3     0xFFB0B0B0u   /* secondary text: kept readable on AW_CARD */
 /* The accent colour can be changed in Paramètres (Personnalisation). */
 extern uint32_t aw_accent;
 #define AW_ACCENT    (aw_accent)
