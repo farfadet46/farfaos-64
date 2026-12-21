@@ -196,6 +196,13 @@ static const struct { const char *mode, *label; } fits[] = {
     { "fill", "Remplir" }, { "fit", "Ajuster" }, { "stretch", "\xc3\x89tirer" }, { "center", "Centrer" },
 };
 #define FIT_N 4
+
+/* FarfaOS: text size (accessibility). The scale lives in appwin font(),
+ * so every app canvas grows at once; saved in the registry at once. */
+static const int txt_scales[] = { 100, 125, 150, 200 };
+static const char *const txt_scale_labels[] = {
+    "Normale (100 %)", "Grande (125 %)", "Tr\xc3\xa8s grande (150 %)", "Maximum (200 %)"
+};
 #define WP_DIR "C:\\Impossible\\Web\\Wallpaper\\"
 
 struct settings {
@@ -412,13 +419,57 @@ static void section(app_canvas_t *c, int32_t x, int32_t y, const char *t)
     app_text(c, x, y, t, 15, AF_BOLD, AW_TEXT);
 }
 
+/* Width of a button() with this label. */
+static int32_t button_w(const char *label) { return app_text_w(label, 14, 0) + 36; }
+
+/* A button whose right edge is at xr; returns its left edge (for the next
+ * one, placed to its left with a gap). */
+static int32_t button_r(struct settings *st, app_canvas_t *c, int32_t xr, int32_t y, const char *label,
+                        int id, int primary, int enabled)
+{
+    int32_t bx = xr - button_w(label);
+    button(st, c, bx, y, label, id, primary, enabled);
+    return bx - 8;
+}
+
+#define ST_CARD_H 68
+
+/* A setting card (the Windows 11 pattern): optional icon, title, a line of
+ * explanation under it; the caller puts the control on the right, centred
+ * on y + ST_CARD_H / 2. desc may be NULL. Returns the card height. */
+static int32_t setting_card(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int icon,
+                            const char *title, const char *desc, int32_t right_w)
+{
+    int32_t tx = x + 20, tw;
+    app_round(c, x, y, w, ST_CARD_H, 6, AW_CARD);
+    if (icon >= 0) { app_icon_farfa(c, icon, 24, x + 18, y + (ST_CARD_H - 24) / 2); tx = x + 58; }
+    tw = w - (tx - x) - right_w - 24;
+    if (tw < 40) tw = 40;
+    if (desc) {
+        app_text_fit(c, tx, y + 15, tw, title, 14, 0, AW_TEXT);
+        app_text_fit(c, tx, y + 38, tw, desc, 12, 0, AW_TEXT3);
+    } else {
+        app_text_fit(c, tx, y + (ST_CARD_H - app_text_h(14, 0)) / 2, tw, title, 14, 0, AW_TEXT);
+    }
+    return ST_CARD_H;
+}
+
+/* A compact two-column line (shortcut lists): key left, meaning right. */
+static void key_line(app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *keys, const char *what,
+                     int last)
+{
+    if (!last) app_fill(c, x + 16, y + 39, w - 32, 1, AW_BORDER);
+    app_text_fit(c, x + 20, y + 12, w / 2 - 30, keys, 14, AF_BOLD, AW_TEXT);
+    app_text_fit(c, x + w / 2, y + 12, w / 2 - 20, what, 14, 0, AW_TEXT2);
+}
+
 static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
     { "Syst\xc3\xa8me",            FI_SETTINGS },
     { "Personnalisation",          FI_IMAGE },
     { "R\xc3\xa9seau et Internet", FI_WEB },
-    { "Heure et langue",           FI_INFO },
+    { "Date et heure",             FI_CLOCK },
+    { "Clavier",                   -1 },        /* drawn by hand: no keyboard icon in the set */
     { "Stockage",                  FI_DRIVE },
-    { "Affichage",                  FI_VIDEO },
     { "Applications",               FI_APPS },
     { "\xc3\x80 propos",           FI_INFO },
 };
@@ -436,8 +487,8 @@ static const char *const def_html_opts[]   = { "navigateur", "blocnotes", "explo
 static const char *const def_html_labels[] = { "Navigateur", "Bloc-notes", "Explorateur" };
 
 static void def_row(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w,
-                    const char *label, const char *key,
-                    const char *const *opts, const char *const *labels, int nopts, int zone)
+                    const char *label, const char *desc, const char *key,
+                    const char *const *opts, const char *const *labels, int nopts, int zone, int icon)
 {
     char v[24];
     const char *cur = labels[0];
@@ -446,9 +497,8 @@ static void def_row(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, 
     (void)farfa_get_str(key, v, sizeof v);
     for (i = 0; i < nopts; i++)
         if (!strcmp(v, opts[i])) cur = labels[i];
-    app_round(c, x, y, w, 40, 6, AW_CARD);
-    app_text(c, x + 16, y + 12, label, 15, 0, AW_TEXT);
-    button(st, c, x + w - 196, y + 5, cur, zone, 0, 1);
+    setting_card(c, x, y, w, icon, label, desc, 160);
+    button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, cur, zone, 0, 1);
 }
 
 static void def_cycle(const char *key, const char *const *opts, int nopts)
@@ -511,12 +561,19 @@ static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int3
 static int32_t page_apps(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     section(c, x, y, "Applications par d\xc3\xa9" "faut");
-    y += 30;
-    def_row(st, c, x, y, w, "Fichiers texte", "DefautTexte", def_text_opts, def_text_labels, 3, Z_DEF_TEXT);
-    y += 48;
-    def_row(st, c, x, y, w, "Images", "DefautImage", def_image_opts, def_image_labels, 2, Z_DEF_IMAGE);
-    y += 48;
-    def_row(st, c, x, y, w, "Pages Web", "DefautHtml", def_html_opts, def_html_labels, 3, Z_DEF_HTML);
+    y += 28;
+    app_text_fit(c, x, y, w, "L'application qui ouvre chaque sorte de fichier (double-clic, Ouvrir). "
+                 "Cliquez sur le bouton pour changer.", 13, 0, AW_TEXT3);
+    y += 28;
+    def_row(st, c, x, y, w, "Fichiers texte", ".txt, .md, .log, .ini, .cfg", "DefautTexte",
+            def_text_opts, def_text_labels, 3, Z_DEF_TEXT, FI_DOC);
+    y += ST_CARD_H + 8;
+    def_row(st, c, x, y, w, "Images", ".jpg, .png, .bmp", "DefautImage",
+            def_image_opts, def_image_labels, 2, Z_DEF_IMAGE, FI_IMAGE);
+    y += ST_CARD_H + 8;
+    def_row(st, c, x, y, w, "Pages web", ".html, .htm", "DefautHtml",
+            def_html_opts, def_html_labels, 3, Z_DEF_HTML, FI_WEB);
+    y += ST_CARD_H + 8;
     return y;
 }
 
@@ -613,6 +670,19 @@ static int32_t page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32
     int sel = -1;
     for (int i = 0; i < FARFA_ACCENTS; i++) if ((aw_accent | 0xFF000000u) == farfa_accents[i]) sel = i;
     if (sel >= 0) app_text(c, x + FARFA_ACCENTS * 52 + 10, y + 10, farfa_accent_names[sel], 14, 0, AW_TEXT2);
+    y += 64;
+
+    section(c, x, y, "Taille du texte");
+    y += 30;
+    {
+        int cur = app_text_scale(), idx = 0;
+        for (int i = 0; i < 4; i++)
+            if (txt_scales[i] == cur) idx = i;
+        setting_card(c, x, y, w, -1, "Texte des fen\xc3\xaatres",
+                     "Appliqu\xc3\xa9 tout de suite aux applications FarfaOS.", 200);
+        button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, txt_scale_labels[idx], Z_TXTSCALE, 0, 1);
+        y += ST_CARD_H;
+    }
     return y;
 }
 
@@ -687,12 +757,41 @@ static void fmt_offset(int m, char *o)
     o[n] = 0;
 }
 
+static void ntp_status(char *ns, uint32_t cap)
+{
+    char nb[8];
+    int nst = ntp_client_state();
+    ns[0] = 0;
+    if (nst == NTP_SYNCED) {
+        struct datetime d;
+        time_to_datetime((time_t)ntp_client_last_sync(), (int16_t)timezone_total_bias(), &d);
+        cat(ns, cap, "Mise \xc3\xa0 l'heure par Internet (NTP) le ");
+        u64s(d.day, nb); cat(ns, cap, nb); cat(ns, cap, "/");
+        u64s(d.month, nb); cat(ns, cap, nb); cat(ns, cap, " \xc3\xa0 ");
+        u64s(d.hour, nb); cat(ns, cap, nb); cat(ns, cap, ":");
+        if (d.minute < 10) cat(ns, cap, "0");
+        u64s(d.minute, nb); cat(ns, cap, nb);
+    } else if (nst == NTP_SYNCING) {
+        cat(ns, cap, "Synchronisation par Internet en cours...");
+    } else if (nst == NTP_OFFLINE) {
+        cat(ns, cap, "Pas de r\xc3\xa9seau : la mise \xc3\xa0 l'heure par Internet attend.");
+    } else {
+        cat(ns, cap, "Pas encore mise \xc3\xa0 l'heure par Internet.");
+    }
+}
+
 static int32_t page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     static const char *days[] = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
     static const char *months[] = { "janvier", "f\xc3\xa9vrier", "mars", "avril", "mai", "juin", "juillet",
                                     "ao\xc3\xbbt", "septembre", "octobre", "novembre", "d\xc3\xa9\x63\x65mbre" };
-    app_round(c, x, y, w, 128, 8, AW_CARD);
+    char ns[96];
+    int nst = ntp_client_state();
+    int can_set = time_now() > 0;
+    ntp_status(ns, sizeof ns);
+
+    /* the clock */
+    app_round(c, x, y, w, 120, 8, AW_CARD);
     time_t now = time_now_local();
     if (now > 0) {
         struct datetime dt;
@@ -705,78 +804,99 @@ static int32_t page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_
         u64s(dt.day, n); cat(d, sizeof d, n); cat(d, sizeof d, " ");
         cat(d, sizeof d, months[(dt.month + 11) % 12]); cat(d, sizeof d, " ");
         u64s(dt.year, n); cat(d, sizeof d, n);
-        app_text(c, x + 24, y + 18, t, 36, AF_BOLD, AW_TEXT);
-        app_text(c, x + 140, y + 38, d, 16, 0, AW_TEXT2);
+        app_text(c, x + 24, y + 14, t, 40, AF_BOLD, AW_TEXT);
+        app_text(c, x + 24, y + 66, d, 16, 0, AW_TEXT2);
     } else {
-        app_text(c, x + 24, y + 36, "L'horloge n'est pas encore r\xc3\xa9gl\xc3\xa9" "e.", 16, 0, AW_TEXT2);
+        app_text(c, x + 24, y + 40, "L'horloge n'est pas encore r\xc3\xa9gl\xc3\xa9" "e.", 16, 0, AW_TEXT2);
     }
+    app_text_fit(c, x + 24, y + 92, w - 48, ns, 12, 0, AW_TEXT3);
+    y += 120 + 24;
+
+    section(c, x, y, "R\xc3\xa9glage");
+    y += 30;
+    setting_card(c, x, y, w, FI_WEB, "Mettre \xc3\xa0 l'heure par Internet",
+                 "Demande l'heure \xc3\xa0 un serveur de temps (NTP).", 220);
+    button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, "Synchroniser maintenant", Z_NTP_SYNC, 1,
+             nst != NTP_SYNCING);
+    y += ST_CARD_H + 8;
     {
-        int can_set = time_now() > 0;
-        button(st, c, x + w - 300, y + 26, "-1 h", Z_CLK_HM, 0, can_set);
-        button(st, c, x + w - 224, y + 26, "+1 h", Z_CLK_HP, 0, can_set);
-        button(st, c, x + w - 300, y + 58, "-1 min", Z_CLK_MM, 0, can_set);
-        button(st, c, x + w - 224, y + 58, "+1 min", Z_CLK_MP, 0, can_set);
-        {
-            char ns[96];
-            char nb[8];
-            int nst = ntp_client_state();
-            ns[0] = 0;
-            if (nst == NTP_SYNCED) {
-                struct datetime d;
-                time_to_datetime((time_t)ntp_client_last_sync(),
-                                   (int16_t)timezone_total_bias(), &d);
-                cat(ns, sizeof ns, "NTP synchronis\xc3\xa9 le ");
-                u64s(d.day, nb); cat(ns, sizeof ns, nb); cat(ns, sizeof ns, "/");
-                u64s(d.month, nb); cat(ns, sizeof ns, nb); cat(ns, sizeof ns, " \xc3\xa0 ");
-                u64s(d.hour, nb); cat(ns, sizeof ns, nb); cat(ns, sizeof ns, ":");
-                if (d.minute < 10) cat(ns, sizeof ns, "0");
-                u64s(d.minute, nb); cat(ns, sizeof ns, nb);
-            } else if (nst == NTP_SYNCING) {
-                cat(ns, sizeof ns, "Synchronisation NTP en cours");
-            } else if (nst == NTP_OFFLINE) {
-                cat(ns, sizeof ns, "R\xc3\xa9seau hors ligne : NTP en attente");
-            } else {
-                cat(ns, sizeof ns, "NTP : pas encore synchronis\xc3\xa9");
-            }
-            app_text(c, x + 24, y + 71, "Session en cours. Au reboot : horloge RTC.", 12, 0, AW_TEXT3);
-            app_text(c, x + 24, y + 100, ns, 12, 0, AW_TEXT3);
-            button(st, c, x + w - 300, y + 94, "Synchro NTP", Z_NTP_SYNC, 0, nst != NTP_SYNCING);
-        }
+        int32_t bx;
+        setting_card(c, x, y, w, FI_CLOCK, "R\xc3\xa9gler \xc3\xa0 la main",
+                     "Valable jusqu'au prochain red\xc3\xa9marrage.", 330);
+        bx = button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, "+1 min", Z_CLK_MP, 0, can_set);
+        bx = button_r(st, c, bx, y + (ST_CARD_H - 32) / 2, "-1 min", Z_CLK_MM, 0, can_set);
+        bx = button_r(st, c, bx - 8, y + (ST_CARD_H - 32) / 2, "+1 h", Z_CLK_HP, 0, can_set);
+        (void)button_r(st, c, bx, y + (ST_CARD_H - 32) / 2, "-1 h", Z_CLK_HM, 0, can_set);
     }
-    y += 144;
+    y += ST_CARD_H + 24;
+
     section(c, x, y, "Fuseau horaire");
     y += 30;
-    int bias = timezone_total_bias();
-    char off[16];
-    fmt_offset(bias, off);
-    app_round(c, x, y, w, ST_ROW_H - 4, 6, AW_CARD);
-    button(st, c, x + 12, y + 10, " - ", Z_TZ_MINUS, 0, bias > -720);
-    app_text(c, x + 72, y + 9, off, 16, AF_BOLD, AW_TEXT);
-    const char *city = zone_city(bias);
-    if (city) app_text(c, x + 72, y + 30, city, 12, 0, AW_TEXT3);
-    button(st, c, x + 260, y + 10, " + ", Z_TZ_PLUS, 0, bias < 840);
-        app_text_fit(c, x + 320, y + 17, w - 340,
-                     "Par pas d'une demi-heure. L'heure d'été se règle "
-                     "ici aussi.", 12, 0, AW_TEXT3);
-    y += ST_ROW_H + 18;
+    {
+        int bias = timezone_total_bias();
+        char off[16];
+        const char *city = zone_city(bias);
+        int32_t bx;
+        fmt_offset(bias, off);
+        setting_card(c, x, y, w, -1, off, city ? city : "Pas de grande ville connue sur ce fuseau.", 140);
+        bx = button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, "+30 min", Z_TZ_PLUS, 0, bias < 840);
+        (void)button_r(st, c, bx, y + (ST_CARD_H - 32) / 2, "-30 min", Z_TZ_MINUS, 0, bias > -720);
+        y += ST_CARD_H + 8;
+        app_text_wrap(c, x + 4, y, w - 8,
+                      "FarfaOS ne passe pas tout seul \xc3\xa0 l'heure d'\xc3\xa9t\xc3\xa9 : "
+                      "\xc3\xa0 Paris, choisissez UTC+02:00 l'\xc3\xa9t\xc3\xa9 et UTC+01:00 l'hiver.",
+                      12, 0, AW_TEXT3, 18);
+        y += 44;
+    }
+    return y;
+}
 
+static int32_t page_keyboard(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    int lay = keyboard_get_layout();
     section(c, x, y, "Disposition du clavier");
     y += 30;
-    int lay = keyboard_get_layout();
-    radio(st, c, x, y, w, "Fran\xc3\xa7" "ais (AZERTY)", lay == KB_LAYOUT_FR, Z_KB + KB_LAYOUT_FR);
-    y += 40;
-    radio(st, c, x, y, w, "Anglais, \xc3\x89tats-Unis (QWERTY)", lay == KB_LAYOUT_US, Z_KB + KB_LAYOUT_US);
-    y += 48;
-    app_text(c, x, y + 7, "Essayez ici :", 14, 0, AW_TEXT2);
-    app_field_paint(c, &st->kb_field, x + 110, y, w - 110, 32,
-                    "été, ça, maître, €, @…");
-    zone(st, x + 110, y, w - 110, 32, Z_KBFIELD);
-    y += 44;
-    app_text_wrap(c, x, y, w,
-                  "Accents circonflexe et tréma : la touche ^ puis la voyelle. "
-                  "AltGr donne @ # { } [ ] | \\ ~ et €. "
-                  "Les applications FarfaOS re\xc3\xa7oivent les lettres accentu\xc3\xa9" "es ; l'invite de commandes, "
-                  "seulement les caract\xc3\xa8res ASCII.", 13, 0, AW_TEXT3, 18);
+    app_round(c, x, y, w, 96, 6, AW_CARD);
+    radio(st, c, x + 8, y + 8, w - 16, "Fran\xc3\xa7" "ais (AZERTY)", lay == KB_LAYOUT_FR, Z_KB + KB_LAYOUT_FR);
+    radio(st, c, x + 8, y + 52, w - 16, "Anglais, \xc3\x89tats-Unis (QWERTY)", lay == KB_LAYOUT_US,
+          Z_KB + KB_LAYOUT_US);
+    y += 96 + 24;
+
+    section(c, x, y, "Essayer");
+    y += 30;
+    app_field_paint(c, &st->kb_field, x, y, w, 34, "Tapez ici : \xc3\xa9t\xc3\xa9, \xc3\xa7" "a, ma\xc3\xaetre, "
+                    "\xe2\x82\xac, @...");
+    zone(st, x, y, w, 34, Z_KBFIELD);
+    y += 34 + 24;
+
+    section(c, x, y, "Caract\xc3\xa8res sp\xc3\xa9" "ciaux");
+    y += 30;
+    app_round(c, x, y, w, 3 * 40 + 8, 6, AW_CARD);
+    key_line(c, x, y + 4, w, "^ puis voyelle",
+             "\xc3\xa2 \xc3\xaa \xc3\xae \xc3\xb4 \xc3\xbb (Maj+^ : \xc3\xa4 \xc3\xab \xc3\xaf...)", 0);
+    key_line(c, x, y + 44, w, "AltGr + touche", "@ # { } [ ] | \\ ~ \xe2\x82\xac", 0);
+    key_line(c, x, y + 84, w, "Invite de commandes", "caract\xc3\xa8res ASCII seulement", 1);
+    y += 3 * 40 + 8 + 24;
+
+    section(c, x, y, "Raccourcis utiles");
+    y += 30;
+    {
+        static const char *const keys[][2] = {
+            { "Windows", "Menu D\xc3\xa9marrer" },
+            { "Alt+F4", "Fermer la fen\xc3\xaatre" },
+            { "F10, ou Alt + lettre", "Menus de la fen\xc3\xaatre (Alt+F : Fichier...)" },
+            { "Ctrl+C, Ctrl+X, Ctrl+V", "Copier, couper, coller" },
+            { "Ctrl+Z, Ctrl+Y", "Annuler, r\xc3\xa9tablir" },
+            { "Ctrl+A", "Tout s\xc3\xa9lectionner" },
+            { "F2, F5", "Renommer, actualiser (Explorateur)" },
+            { "Ctrl+Maj+\xc3\x89" "chap", "Gestionnaire des t\xc3\xa2" "ches" },
+        };
+        int n = (int)(sizeof keys / sizeof keys[0]);
+        app_round(c, x, y, w, n * 40 + 8, 6, AW_CARD);
+        for (int i = 0; i < n; i++) key_line(c, x, y + 4 + i * 40, w, keys[i][0], keys[i][1], i == n - 1);
+        y += n * 40 + 8;
+    }
+    (void)st;
     return y;
 }
 
@@ -825,39 +945,13 @@ static int32_t page_storage(struct settings *st, app_canvas_t *c, int32_t x, int
     section(c, x, y, "Corbeille");
     y += 30;
     int full = fo_recycle_has_items();
-    app_round(c, x, y, w, ST_ROW_H - 4, 6, AW_CARD);
-    app_text(c, x + 20, y + 16, full ? "Des \xc3\xa9l\xc3\xa9ments attendent dans la corbeille." :
-                                       "La corbeille est vide.", 14, 0, AW_TEXT);
-    button(st, c, x + w - 290, y + 10, "Ouvrir la corbeille", Z_EXPLORE_C, 0, 1);
-    button(st, c, x + w - 120, y + 10, "Vider", Z_EMPTYBIN, 0, full);
-    return y;
-}
-
-/* FarfaOS: text size (accessibility). The scale lives in appwin font(),
- * so every app canvas grows at once; saved in the registry at once. */
-static const int txt_scales[] = { 100, 125, 150, 200 };
-static const char *const txt_scale_labels[] = {
-    "Normale (100 %)", "Grande (125 %)", "Tr\xc3\xa8s grande (150 %)", "Maximum (200 %)"
-};
-
-static int32_t page_affichage(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
-{
-    int cur = app_text_scale();
-    int idx = 0, i;
-    for (i = 0; i < 4; i++)
-        if (txt_scales[i] == cur) idx = i;
-    section(c, x, y, "Taille du texte");
-    y += 30;
-    app_round(c, x, y, w, 52, 6, AW_CARD);
-    app_text(c, x + 16, y + 9, "Texte des fen\xc3\xaatres", 15, 0, AW_TEXT);
-    app_text(c, x + 16, y + 30, "Appliqué partout, immédiatement.", 12, 0, AW_TEXT3);
-    button(st, c, x + w - 270, y + 10, txt_scale_labels[idx], Z_TXTSCALE, 0, 1);
-    y += 66;
-   /* app_text_wrap(c, x, y, w,
-                  "Si le texte vous semble petit à l'écran, choisissez "
-                  "une taille supérieure. Les fenêtres gardent leur "
-                  "taille : dans les vues très remplies, certains "
-                  "libellés peuvent être tronqués.", 13, 0, AW_TEXT3, 18);*/
+    int32_t bx;
+    setting_card(c, x, y, w, full ? FI_TRASH_FULL : FI_TRASH,
+                 full ? "Des \xc3\xa9l\xc3\xa9ments attendent dans la corbeille." : "La corbeille est vide.",
+                 "Les fichiers supprim\xc3\xa9s y restent jusqu'\xc3\xa0 ce qu'on la vide.", 260);
+    bx = button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, "Vider", Z_EMPTYBIN, 0, full);
+    (void)button_r(st, c, bx, y + (ST_CARD_H - 32) / 2, "Ouvrir la corbeille", Z_EXPLORE_C, 0, 1);
+    y += ST_CARD_H;
     return y;
 }
 
@@ -916,6 +1010,14 @@ static void st_paint(int h, void *ctx)
         if (i == SETP_TIME) {
             icon_bitmap_t *b = icon_get_colored(ICON_CLOCK, 16, AW_ACCENT);
             if (b) icon_draw(&c.s, b, 26, y + 11);
+        } else if (nav[i].icon < 0) {                   /* Clavier: a small keyboard */
+            app_round(&c, 25, y + 13, 18, 12, 2, AW_ACCENT);
+            app_round(&c, 26, y + 14, 16, 10, 2, AW_SIDE);
+            for (int k = 0; k < 4; k++) {
+                app_fill(&c, 28 + k * 4, y + 16, 2, 2, AW_ACCENT);
+                app_fill(&c, 28 + k * 4, y + 19, 2, 2, AW_ACCENT);
+            }
+            app_fill(&c, 30, y + 22, 8, 1, AW_ACCENT);
         } else {
             app_icon_farfa(&c, nav[i].icon, 16, 26, y + 11);
         }
@@ -946,11 +1048,11 @@ static void st_paint(int h, void *ctx)
             case SETP_NETWORK:   end = page_network(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_TIME:      end = page_time(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_STORAGE:   end = page_storage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
-            case SETP_AFFICHAGE: end = page_affichage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_KEYBOARD:  end = page_keyboard(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_APPS:      end = page_apps(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             default:             end = page_about(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             }
-            st->content_h = end + st->scroll;
+            st->content_h = end + st->scroll + 24;          /* a margin under the last card */
             st->zdx = st->zdy = 0;
             st->zclip_x0 = 0; st->zclip_y0 = 0; st->zclip_x1 = W; st->zclip_y1 = H;
         }
