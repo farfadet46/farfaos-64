@@ -62,10 +62,15 @@ struct br_result {
     struct html_doc doc;          /* parsed on the worker */
 };
 
-/* FarfaOS: decoded <img> cache, keyed by resolved absolute URL. */
+/* FarfaOS: decoded <img> cache, keyed by resolved absolute URL. At most
+ * BR_IMG_MAX images per page are shown (the rest keep their placeholder)
+ * and at most BR_IMG_PAR downloads run at once; the next ones start when
+ * one finishes (its completion relays out the page, which kicks them). */
 #define BR_IMG_MAX 16
+#define BR_IMG_PAR 4
 struct br_img_ent {
     char    url[BR_URL_MAX];
+    uint32_t gen;             /* page (b->gen) that asked for it */
     int     busy;
     int     failed;
     int32_t nat_w, nat_h;      /* natural size once decoded */
@@ -89,6 +94,7 @@ struct browser {
     struct br_img_ent *imgq;        /* <img> cache (under lock) */
     volatile int     img_gen;       /* bumped on every cache insert */
     int              layout_img_gen;/* img_gen seen by the last layout */
+    uint64_t         img_retry_ms;  /* paint thread: retry the image kicks then (0 = none) */
     uint32_t         gen;         /* current navigation */
     int              loading;
     char             url[BR_URL_MAX];
@@ -774,24 +780,39 @@ static struct br_img_ent *img_find(struct browser *b, const char *url)
     return NULL;
 }
 
-/* Caller holds b->lock. Entry for url; when create, claim a free slot
- * (empty, else failed-idle, else any idle), clearing it. NULL if none. */
-static struct br_img_ent *img_slot(struct browser *b, const char *url, int create)
+/* Caller holds b->lock. Entry for url, re-tagged with the current page;
+ * when missing, claim a slot: empty, else an idle one left by an earlier
+ * page (failed ones first). An idle slot of the current page is never
+ * taken: a page with more images than slots would otherwise evict and
+ * re-download them in a loop. NULL if none. The evicted picture goes to
+ * *drop, for the caller to free once the lock is released. */
+static struct br_img_ent *img_slot(struct browser *b, const char *url, image_t *drop)
 {
     struct br_img_ent *e = img_find(b, url);
+    uint32_t gen = b->gen;
     int i;
-    if (e || !create || !b->imgq) return e;
+    if (e) { e->gen = gen; return e; }
+    if (!b->imgq) return NULL;
     for (i = 0; i < BR_IMG_MAX; i++)
         if (!b->imgq[i].busy && !b->imgq[i].url[0]) { e = &b->imgq[i]; break; }
     for (i = 0; i < BR_IMG_MAX && !e; i++)
-        if (!b->imgq[i].busy && b->imgq[i].failed) e = &b->imgq[i];
+        if (!b->imgq[i].busy && b->imgq[i].gen != gen && b->imgq[i].failed) e = &b->imgq[i];
     for (i = 0; i < BR_IMG_MAX && !e; i++)
-        if (!b->imgq[i].busy) e = &b->imgq[i];
+        if (!b->imgq[i].busy && b->imgq[i].gen != gen) e = &b->imgq[i];
     if (!e) return NULL;
-    image_free(&e->img);
+    *drop = e->img;
     memset(e, 0, sizeof *e);
     copy_str(e->url, sizeof e->url, url);
+    e->gen = gen;
     return e;
+}
+
+/* Caller holds b->lock. Downloads in flight. */
+static int img_busy_count(struct browser *b)
+{
+    int i, n = 0;
+    for (i = 0; b->imgq && i < BR_IMG_MAX; i++) n += b->imgq[i].busy != 0;
+    return n;
 }
 
 /* Resolve the doc's img idx against the current page URL (resolve()
@@ -821,13 +842,14 @@ static void br_img_worker(void *arg)
 {
     struct br_img_req *rq = arg;
     struct browser *b = rq->b;
-    image_t raw, scaled;
+    image_t raw, scaled, old;
     int have_scaled = 0, failed = 1;
     int32_t nat_w = 0, nat_h = 0;
     uint64_t irq;
 
     memset(&raw, 0, sizeof raw);
     memset(&scaled, 0, sizeof scaled);
+    memset(&old, 0, sizeof old);
     if (starts_ci(rq->url, "file:")) {
         char *body = NULL;
         uint32_t blen = 0;
@@ -856,23 +878,31 @@ static void br_img_worker(void *arg)
     image_free(&raw);
 
     spin_lock_irqsave(&b->lock, &irq);
-    if (!b->closed && rq->gen == b->gen) {
-        struct br_img_ent *e = img_slot(b, rq->url, 1);
-        if (e) {
+    {
+        /* The entry this job marked busy (slots holding a busy entry are
+         * never reused, so it is still there). Always clear busy, or the
+         * slot would stay taken forever once the page changed. */
+        struct br_img_ent *e = img_find(b, rq->url);
+        if (e && e->busy) {
             e->busy = 0;
-            e->failed = failed;
-            e->nat_w = nat_w;
-            e->nat_h = nat_h;
-            e->want_w = rq->w;
-            e->want_h = rq->h;
-            if (!failed && have_scaled) {
-                e->img = scaled;
-                have_scaled = 0;              /* the cache owns it now */
+            if (!b->closed && rq->gen == b->gen) {
+                e->failed = failed;
+                e->nat_w = nat_w;
+                e->nat_h = nat_h;
+                e->want_w = rq->w;
+                e->want_h = rq->h;
+                if (!failed && have_scaled) {
+                    old = e->img;             /* an earlier size, if any */
+                    e->img = scaled;
+                    have_scaled = 0;          /* the cache owns it now */
+                }
             }
-            __atomic_add_fetch(&b->img_gen, 1, __ATOMIC_RELEASE);
         }
+        /* A download slot is free: relayout kicks the images still waiting. */
+        __atomic_add_fetch(&b->img_gen, 1, __ATOMIC_RELEASE);
     }
     spin_unlock_irqrestore(&b->lock, irq);
+    image_free(&old);
     if (have_scaled) image_free(&scaled);
     if (!__atomic_load_n(&b->closed, __ATOMIC_ACQUIRE)) appwin_invalidate(b->h);
     kfree(rq);
@@ -882,36 +912,46 @@ static void br_img_worker(void *arg)
 /* Ensure a fetch/decode/scale job for url at box (w,h). Paint thread. */
 static void br_img_ensure(struct browser *b, const char *url, int32_t w, int32_t h)
 {
-    struct br_img_ent *e;
-    struct br_img_req *rq = NULL;
+    struct br_img_ent *e = NULL;
+    struct br_img_req *rq;
+    image_t drop;
+    int start = 0;
     uint64_t irq;
     if (w < 1) w = 1;
     if (h < 1) h = 1;
     if (!imgq_ensure(b)) return;
+    /* Allocated before taking the spinlock, and freed after it: the heap
+     * is not called with the lock held. */
+    rq = kmalloc(sizeof *rq);
+    if (!rq) return;
+    memset(rq, 0, sizeof *rq);
+    memset(&drop, 0, sizeof drop);
     spin_lock_irqsave(&b->lock, &irq);
     if (!b->closed) {
-        e = img_slot(b, url, 1);
+        e = img_slot(b, url, &drop);
         if (e && !e->busy && !e->failed
-            && !(e->img.pixels && e->want_w == w && e->want_h == h)) {
+            && !(e->img.pixels && e->want_w == w && e->want_h == h)
+            && img_busy_count(b) < BR_IMG_PAR) {
             e->busy = 1;
             e->want_w = w;
             e->want_h = h;
-            rq = kmalloc(sizeof *rq);
-            if (!rq) {
-                e->busy = 0;
-            } else {
-                memset(rq, 0, sizeof *rq);
-                rq->b = b;
-                rq->gen = b->gen;
-                copy_str(rq->url, sizeof rq->url, url);
-                rq->w = w;
-                rq->h = h;
-                __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
-            }
+            rq->b = b;
+            rq->gen = b->gen;
+            copy_str(rq->url, sizeof rq->url, url);
+            rq->w = w;
+            rq->h = h;
+            __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+            start = 1;
         }
     }
     spin_unlock_irqrestore(&b->lock, irq);
-    if (rq && kthread_create_detached(br_img_worker, rq, 65536u) < 0) {
+    image_free(&drop);
+    if (!start) { kfree(rq); return; }
+    if (kthread_create_detached(br_img_worker, rq, 65536u) < 0) {
+        /* The kernel task's thread table is small (THREAD_MAX) and a worker
+         * that just ended may not be reaped yet: try again shortly (br_tick)
+         * instead of leaving the image waiting for ever. */
+        b->img_retry_ms = app_now_ms() + 300;
         spin_lock_irqsave(&b->lock, &irq);
         e = img_find(b, rq->url);
         if (e && e->want_w == rq->w && e->want_h == rq->h) e->busy = 0;
@@ -1138,6 +1178,15 @@ static void br_tick(int h, void *ctx)
     struct br_result *res = b->done;
     b->done = NULL;
     spin_unlock_irqrestore(&b->lock, irq);
+    if (b->img_retry_ms) {
+        if (app_now_ms() >= b->img_retry_ms) {
+            b->img_retry_ms = 0;
+            __atomic_add_fetch(&b->img_gen, 1, __ATOMIC_RELEASE);  /* relayout kicks them */
+            appwin_invalidate(h);
+        } else {
+            wm_mark_dirty_internal();     /* keep the frames (and this tick) coming */
+        }
+    }
     if (!res) return;
     b->has_sel = 0;
     b->selecting = 0;
