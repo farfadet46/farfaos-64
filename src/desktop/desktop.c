@@ -365,7 +365,13 @@ int desktop_get_wallpaper_surface(gfx_surface_t *out)
  * the Explorer shows up here without a reboot. Items sit in a right-hand
  * column grid by default; dragging one moves it, and the position is kept
  * in HKLM\SOFTWARE\FarfaOS\Desktop (flushed to disk at once). */
-#define DESKTOP_DIR         "C:\\Users\\Default\\Bureau"
+/* The folder on disk keeps its Windows name ("Desktop"); the Explorer shows
+ * it as "Bureau". Desktop icons must read the same folder, or a file saved in
+ * the Explorer's Bureau never shows up here. */
+#define DESKTOP_DIR         "C:\\Users\\Default\\Desktop"
+/* Earlier FarfaOS builds read (and created) this folder instead: its content
+ * is moved to DESKTOP_DIR once, then the empty folder goes. */
+#define DESKTOP_OLD_DIR     "C:\\Users\\Default\\Bureau"
 #define DESKTOP_POS_SUBKEY  "SOFTWARE\\FarfaOS\\Desktop"
 #define DESKTOP_MAX_ITEMS   256
 #define DESKTOP_CELL_W      92
@@ -498,6 +504,40 @@ static void desktop_apply_saved_pos(void)
     RegCloseKey(k);
 }
 
+/* Move what an earlier build left in C:\Users\Default\Bureau into the real
+ * Desktop folder (a taken name gets " (2)"), then remove the old folder if
+ * it is empty. Runs once per boot. */
+static void desktop_migrate_old_dir(void)
+{
+    static int done;
+    struct vfs_node *d;
+    struct vfs_dirent *de;
+    char (*names)[VFS_MAX_NAME] = NULL;
+    uint32_t n = 0, i;
+    if (done) return;
+    done = 1;
+    if (!fo_exists(DESKTOP_OLD_DIR)) return;
+    d = vfs_open_listed(DESKTOP_OLD_DIR);
+    if (!d) return;
+    de = kmalloc(sizeof *de);
+    names = kmalloc(64 * VFS_MAX_NAME);
+    if (de && names)
+        for (i = 0; i < 100000 && n < 64 && vfs_readdir_entry(d, i, de) == VFS_DIR_ENTRY; i++)
+            if (!str_eq(de->name, ".") && !str_eq(de->name, "..") && !de->no_file)
+                dk_copy(names[n++], VFS_MAX_NAME, de->name);
+    vfs_close(d);
+    kfree(de);
+    for (i = 0; names && i < n; i++) {
+        char src[FO_PATH_MAX];
+        if (fo_join(DESKTOP_OLD_DIR, names[i], src) == 0 &&
+            fo_move_into(src, DESKTOP_DIR, NULL) != 0)
+            klog(LOG_WARN, "DESKTOP", "could not move '%s' to the Desktop folder", src);
+    }
+    kfree(names);
+    if (n < 64) (void)vfs_unlink(DESKTOP_OLD_DIR);      /* only goes if empty */
+    klog(LOG_INFO, "DESKTOP", "moved %u item(s) from the old Bureau folder", (uint64_t)n);
+}
+
 static void desktop_push(dk_kind_t kind, system_icon_t icon, const char *label,
                          const char *name, uint8_t is_dir)
 {
@@ -544,6 +584,7 @@ static void desktop_list_icons(void)
 
     if (!fo_exists(DESKTOP_DIR))
         (void)vfs_mkdir_listed(DESKTOP_DIR);
+    desktop_migrate_old_dir();
     dir = vfs_open_listed(DESKTOP_DIR);
     if (dir) {
         de = kmalloc(sizeof *de);
@@ -680,8 +721,12 @@ void desktop_draw_icons(void)
     uint32_t i;
     gfx_surface_t scr;
 
-    if (!s_listed || app_now_ms() - s_last_list_ms >= DESKTOP_REFRESH_MS)
+    static uint32_t seen_seq;
+    if (!s_listed || app_now_ms() - s_last_list_ms >= DESKTOP_REFRESH_MS ||
+        seen_seq != fo_change_seq()) {
+        seen_seq = fo_change_seq();
         desktop_list_icons();
+    }
 
     gfx_surface_init(&scr, fb_get_backbuffer(), sw, sh, fb_get_stride());
 

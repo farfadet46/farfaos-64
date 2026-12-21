@@ -1,13 +1,15 @@
-<!-- docs: covers=todo/06-desktop-foundation/TODO-06-desktop-icons.md sources=src/desktop/desktop.c,src/kernel/icon_store.c,include/icon_store.h,resources/icons/src reviewed=2026-12-20T19:45 order=6 -->
+<!-- docs: covers=todo/06-desktop-foundation/TODO-06-desktop-icons.md sources=src/desktop/desktop.c,src/kernel/icon_store.c,include/icon_store.h,resources/icons/src reviewed=2026-12-21T17:00 order=6 -->
 # Desktop Icons
 
 ## What is it?
 
-Desktop icons are the shortcuts on the wallpaper: This PC, the Recycle Bin, your user folder, and whatever files and shortcuts you save to the Desktop folder. This roadmap plans the whole system: an icon data model on a grid, special folder icons that are always present, icons read from the Desktop directory, selecting, dragging and renaming, `.lnk` shortcuts, icons chosen by file type, and a per-icon context menu. Today the desktop draws three fixed pictures that do nothing when clicked. Four of the seven sections are marked in progress only because they point at shared owners; no section has shipped.
+Desktop icons are the shortcuts on the wallpaper: This PC, the Recycle Bin, your user folder, and whatever files and shortcuts you save to the Desktop folder. This roadmap plans the whole system: an icon data model on a grid, special folder icons that are always present, icons read from the Desktop directory, selecting, dragging and renaming, `.lnk` shortcuts, icons chosen by file type, and a per-icon context menu. Today the desktop shows three fixed icons (Ce PC, Corbeille, Paramètres) followed by the files and folders of the Desktop folder; icons can be dragged and opened. Selection, renaming, shortcuts and a per-icon menu are still to come.
 
 ## How does it work?
 
-**Drawing today.** [`desktop.c`](../../src/desktop/desktop.c) holds a constant array of three items, Computer, Recycle Bin and Control Panel, and paints them every frame in a single column on the right edge of the screen: a 48 pixel colour icon with a 20 pixel margin and an 84 pixel cell, and a 14 pixel label with a one-pixel shadow. The Recycle Bin always shows its empty picture. There is no hit testing, selection or launch.
+**Drawing today.** [`desktop.c`](../../src/desktop/desktop.c) builds a list of items: Ce PC, Corbeille and Paramètres first, then one icon per entry of `C:\Users\Default\Desktop` (the folder the Explorer shows as « Bureau »). The list is read again every two seconds and at once after any change made through the file operations in [`fileops.c`](../../src/desktop/apps/fileops.c), so a file created, renamed or deleted in the Explorer shows up on the desktop straight away. Icons start in a column on the right edge; dragging one moves it, and its position is kept in `HKLM\SOFTWARE\FarfaOS\Desktop` and written to disk at once. Double-clicking opens the item: the Explorer for Ce PC, a folder or the Corbeille, the Paramètres window, or the program that handles the file. The Corbeille always shows its empty picture.
+
+**Old folder name.** Builds made between 2026-12-20 and 2026-12-21 read `C:\Users\Default\Bureau` instead, a folder nothing else used. On first display after an update, anything left in that folder is moved into `Desktop` and the empty folder is removed.
 
 **Icon store.** The pictures come from the kernel icon store, [`icon_store.c`](../../src/kernel/icon_store.c). Colour icons are loaded from the `icons.ires` resource pack in nine sizes from 16 to 256 pixels, and a request picks the closest size. Ten colour icons are wired up, including `ICON_DESKTOP_COMPUTER`, `ICON_RECYCLE_BIN_EMPTY`, `ICON_RECYCLE_BIN_FULL`, `ICON_CONTROL_PANEL` and the folder and file icons ([`icon_store.h`](../../include/icon_store.h)). The source folder [`resources/icons/src`](../../resources/icons/src) already has 26 SVG designs, including the user folder, network, image file and archive icons the desktop will need, but those have no icon ID yet.
 
@@ -27,14 +29,15 @@ Desktop icons are the shortcuts on the wallpaper: This PC, the Recycle Bin, your
 
 | Interface | Status |
 | --- | --- |
-| `desktop_draw_icons()` | Shipped: draws the three fixed icons |
+| `desktop_draw_icons()` | Shipped: draws the fixed icons and the Desktop folder |
+| `fo_change_seq()` | Shipped: tells the desktop that files changed |
 | `icon_get_colored()`, `icon_get()`, `icon_draw()` | Shipped: icon store lookups |
 | `icon_for_extension()` | Shipped: eight extensions |
 | Desktop icon model, `.lnk` parser, per-icon menu | Planned |
 
 ## How do I use it?
 
-It cannot be used yet beyond seeing the three icons on the desktop.
+Save a file in the Explorer's « Bureau » and it appears on the desktop. Drag an icon to place it; double-click to open it.
 
 ## What is not implemented yet?
 
@@ -46,7 +49,7 @@ It cannot be used yet beyond seeing the three icons on the desktop.
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 shows system icons chosen in Settings plus the contents of the Desktop folder, with shortcuts, file-type icons from the Registry and a full context menu. GNOME shows `~/Desktop` through an extension, uses `.desktop` launcher files as shortcuts and chooses icons by MIME type. FarfaOS 64 draws three fixed icons today. The plan follows the Windows 11 layout, but its `.lnk` files are a simpler plain-text format, so Windows shortcut files will not open as shortcuts.
+Windows 11 shows system icons chosen in Settings plus the contents of the Desktop folder, with shortcuts, file-type icons from the Registry and a full context menu. GNOME shows `~/Desktop` through an extension, uses `.desktop` launcher files as shortcuts and chooses icons by MIME type. FarfaOS 64 shows three fixed icons and the Desktop folder today. The plan follows the Windows 11 layout, but its `.lnk` files are a simpler plain-text format, so Windows shortcut files will not open as shortcuts.
 
 ## See also
 

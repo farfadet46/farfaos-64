@@ -65,6 +65,10 @@ int fo_restore(const char *name, fo_progress_t *pr);
 int fo_empty_recycle(fo_progress_t *pr);
 /* The original path of a Corbeille item into out, 0 if known. */
 int fo_recycle_origin(const char *name, char *out, uint32_t cap);
+/* A counter that moves after every change made by these functions (the
+ * desktop re-reads its folder when it does). */
+uint32_t fo_change_seq(void);
+
 /* 1 if the Corbeille holds anything (reads it). */
 int fo_recycle_has_items(void);
 /* The same, from what the last operation left (cheap: for drawing). */

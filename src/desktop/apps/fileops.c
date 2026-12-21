@@ -9,12 +9,25 @@
 #include "kernel/errno.h"
 #include "kernel/klog.h"
 #include "libc/string.h"
+#include "desktop/wm.h"
 
 #define FO_DEPTH_MAX 32
 #define FO_CHUNK     (64u * 1024u)
 #define FO_IDX_MAX   (256u * 1024u)
 
 static int s_recycle_full = -1;            /* the Corbeille holds something: last known, -1 unknown */
+
+/* Bumped after every change on disk made here; the desktop re-reads its
+ * folder when it moves. Any thread. */
+static uint32_t s_change_seq;
+
+static void changed(void)
+{
+    __atomic_add_fetch(&s_change_seq, 1, __ATOMIC_RELEASE);
+    wm_mark_dirty();                     /* the desktop icons may have to change */
+}
+
+uint32_t fo_change_seq(void) { return __atomic_load_n(&s_change_seq, __ATOMIC_ACQUIRE); }
 
 static char lc(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
 
@@ -218,7 +231,7 @@ static int copy_tree(const char *src, const char *dst, fo_progress_t *pr, int de
     return rc;
 }
 
-int fo_copy_into(const char *src, const char *dst_dir, char *made_name, fo_progress_t *pr)
+static int fo_copy_into_impl(const char *src, const char *dst_dir, char *made_name, fo_progress_t *pr)
 {
     if (!fo_exists(src)) return -ENOENT;
     if (fo_is_inside(dst_dir, src)) return -EINVAL;              /* a folder into itself */
@@ -258,7 +271,7 @@ static int delete_tree(const char *path, fo_progress_t *pr, int depth)
     return 0;
 }
 
-int fo_delete(const char *path, fo_progress_t *pr)
+static int fo_delete_impl(const char *path, fo_progress_t *pr)
 {
     if (strlen(path) <= 3) return -EINVAL;                       /* never a drive root */
     if (!fo_exists(path)) return -ENOENT;
@@ -286,7 +299,7 @@ static int move_path(const char *src, const char *dst, fo_progress_t *pr)
     return delete_tree(src, NULL, 0);
 }
 
-int fo_move_into(const char *src, const char *dst_dir, fo_progress_t *pr)
+static int fo_move_into_impl(const char *src, const char *dst_dir, fo_progress_t *pr)
 {
     if (!fo_exists(src)) return -ENOENT;
     if (fo_is_inside(dst_dir, src)) return -EINVAL;
@@ -298,7 +311,7 @@ int fo_move_into(const char *src, const char *dst_dir, fo_progress_t *pr)
     return move_path(src, dst, pr);
 }
 
-int fo_rename(const char *path, const char *new_name)
+static int fo_rename_impl(const char *path, const char *new_name)
 {
     if (!fo_valid_name(new_name)) return -EINVAL;
     char parent[FO_PATH_MAX], dst[FO_PATH_MAX];
@@ -310,7 +323,7 @@ int fo_rename(const char *path, const char *new_name)
     return vfs_rename(path, dst) == 0 ? 0 : -EIO;
 }
 
-int fo_new_folder(const char *dir, char *out_name)
+static int fo_new_folder_impl(const char *dir, char *out_name)
 {
     char path[FO_PATH_MAX];
     if (fo_free_name(dir, "Nouveau dossier", 0, out_name)) return -EEXIST;
@@ -390,7 +403,7 @@ int fo_recycle_origin(const char *name, char *out, uint32_t cap)
     return ok ? 0 : -ENOENT;
 }
 
-int fo_recycle(const char *path, fo_progress_t *pr)
+static int fo_recycle_impl(const char *path, fo_progress_t *pr)
 {
     if (strlen(path) <= 3) return -EINVAL;
     if (lc(path[0]) != 'c') return fo_delete(path, pr);         /* another drive: deleted */
@@ -424,7 +437,7 @@ static int make_dirs(const char *dir)
     return vfs_mkdir_listed(dir) ? -EIO : 0;
 }
 
-int fo_restore(const char *name, fo_progress_t *pr)
+static int fo_restore_impl(const char *name, fo_progress_t *pr)
 {
     char src[FO_PATH_MAX], origin[FO_PATH_MAX], dir[FO_PATH_MAX], nm[VFS_MAX_NAME], dst[FO_PATH_MAX];
     if (fo_join(FO_RECYCLE, name, src)) return -EINVAL;
@@ -450,7 +463,7 @@ int fo_restore(const char *name, fo_progress_t *pr)
     return rc;
 }
 
-int fo_empty_recycle(fo_progress_t *pr)
+static int fo_empty_recycle_impl(fo_progress_t *pr)
 {
     char (*names)[VFS_MAX_NAME];
     uint32_t n;
@@ -494,7 +507,7 @@ const char *fo_volume_label_shown(const char *label)
     return label;
 }
 
-int fo_new_file(const char *dir, const char *name, const char *content, char *out_name)
+static int fo_new_file_impl(const char *dir, const char *name, const char *content, char *out_name)
 {
     char path[FO_PATH_MAX];
     if (fo_free_name(dir, name, 0, out_name)) return -EEXIST;
@@ -510,4 +523,67 @@ int fo_new_file(const char *dir, const char *name, const char *content, char *ou
         if (w != (int)n) return -EIO;
     }
     return 0;
+}
+
+int fo_copy_into(const char *src, const char *dst_dir, char *made_name, fo_progress_t *pr)
+{
+    int rc = fo_copy_into_impl(src, dst_dir, made_name, pr);
+    changed();
+    return rc;
+}
+
+int fo_move_into(const char *src, const char *dst_dir, fo_progress_t *pr)
+{
+    int rc = fo_move_into_impl(src, dst_dir, pr);
+    changed();
+    return rc;
+}
+
+int fo_delete(const char *path, fo_progress_t *pr)
+{
+    int rc = fo_delete_impl(path, pr);
+    changed();
+    return rc;
+}
+
+int fo_rename(const char *path, const char *new_name)
+{
+    int rc = fo_rename_impl(path, new_name);
+    changed();
+    return rc;
+}
+
+int fo_new_folder(const char *dir, char *out_name)
+{
+    int rc = fo_new_folder_impl(dir, out_name);
+    changed();
+    return rc;
+}
+
+int fo_recycle(const char *path, fo_progress_t *pr)
+{
+    int rc = fo_recycle_impl(path, pr);
+    changed();
+    return rc;
+}
+
+int fo_restore(const char *name, fo_progress_t *pr)
+{
+    int rc = fo_restore_impl(name, pr);
+    changed();
+    return rc;
+}
+
+int fo_empty_recycle(fo_progress_t *pr)
+{
+    int rc = fo_empty_recycle_impl(pr);
+    changed();
+    return rc;
+}
+
+int fo_new_file(const char *dir, const char *name, const char *content, char *out_name)
+{
+    int rc = fo_new_file_impl(dir, name, content, out_name);
+    changed();
+    return rc;
 }
