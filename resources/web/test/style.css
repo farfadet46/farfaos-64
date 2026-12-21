@@ -1,0 +1,10 @@
+body { background-color: #f4f1ea; color: #222; }
+header { background: #2b4a6f; color: white; text-align: center; }
+header h1 { color: #ffd166; }
+nav a { color: #0b57d0; text-decoration: none; font-weight: bold; }
+.note { color: #8a4b00; font-style: italic; }
+#alerte { color: white; background-color: #c0392b; }
+.cache { display: none; }
+ul.menu li { display: inline; }
+code, .mono { font-family: Consolas, monospace; }
+@media print { body { color: red; } }

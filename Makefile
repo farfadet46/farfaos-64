@@ -1220,7 +1220,15 @@ $(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp: $(WALLPAPER_SRCS) $(WALLPAPER_
 	@touch $@
 	@echo "[ASSETS] FarfaOS wallpapers copied ($(words $(WALLPAPER_SRCS)))"
 
-sysroot-wallpapers: $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg $(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp
+# FarfaOS: the browser's HTML/CSS test page (Navigateur > Page d'accueil)
+WEBTEST_SRCS := $(wildcard resources/web/test/*)
+$(SYSROOT)/Impossible/Web/Test/.stamp: $(WEBTEST_SRCS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/Impossible/Web/Test
+	@cp $(WEBTEST_SRCS) $(SYSROOT)/Impossible/Web/Test/
+	@touch $@
+
+sysroot-wallpapers: $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg $(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp \
+                    $(SYSROOT)/Impossible/Web/Test/.stamp
 
 ## sysroot-cursors: Copy Adwaita XCursor files → sysroot
 $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp: $(CURSOR_SRCS) | $(SYSROOT)/.dirs-stamp

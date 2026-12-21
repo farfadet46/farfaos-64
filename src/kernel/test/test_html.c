@@ -2,6 +2,7 @@
  * links, lists) and layout (wrapping) with a fixed-width measure. */
 #include "kernel/test/test.h"
 #include "desktop/html.h"
+#include "desktop/css.h"
 #include "libc/string.h"
 #include "kernel/mm/heap.h"
 
@@ -143,10 +144,117 @@ static void test_html_images(void)
     html_free(&d);
 }
 
+/* The first text run containing needle, or NULL. */
+static const struct html_run *run_with(const struct html_doc *d, const char *needle)
+{
+    uint32_t nl = (uint32_t)strlen(needle);
+    for (uint32_t i = 0; i < d->nruns; i++) {
+        const struct html_run *r = &d->runs[i];
+        if (r->type != HR_TEXT || r->len < nl) continue;
+        for (uint32_t k = 0; k + nl <= r->len; k++)
+            if (!memcmp(d->pool + r->off + k, needle, nl)) return r;
+    }
+    return NULL;
+}
+
+static void test_css_engine(void)
+{
+    uint32_t c = 0;
+    TEST_ASSERT(css_color("#f00", 4, &c) && c == 0xFFFF0000u, "#rgb");
+    TEST_ASSERT(css_color("#00ff7f", 7, &c) && c == 0xFF00FF7Fu, "#rrggbb");
+    TEST_ASSERT(css_color("rgb(1, 2, 3)", 12, &c) && c == 0xFF010203u, "rgb()");
+    TEST_ASSERT(css_color("Navy", 4, &c) && c == 0xFF000080u, "named colour, any case");
+    TEST_ASSERT(css_color("transparent", 11, &c) && c == CSS_TRANSPARENT, "transparent");
+    TEST_ASSERT(!css_color("bogus", 5, &c), "not a colour");
+
+    struct css_sheet sh;
+    memset(&sh, 0, sizeof sh);
+    static const char css[] =
+        "/* c */ p { color: red } .x { color: blue } #y { color: green }"
+        " div > p { font-weight: bold } a:hover { color: pink } @media print { p { color: black } }"
+        " @media screen { .s { font-size: 2em } } p.x { color: #123456 !important }";
+    TEST_ASSERT_EQ(css_parse(&sh, css, (uint32_t)strlen(css)), 0, "sheet parses");
+    TEST_ASSERT_EQ((int)sh.nrules, 6, "unsupported (:hover) and print rules dropped");
+    struct css_elem div = { "div", "", "", 0 }, p = { "p", "y", "x s", 0 };
+    struct css_decl out[CSS_APPLY_MAX];
+    int n = css_cascade(&sh, &div, 1, &p, "color: orange", out, CSS_APPLY_MAX);
+    uint32_t col = 0;
+    int bold = 0, size = 0;
+    for (int i = 0; i < n; i++) {
+        if (out[i].prop == CSSP_COLOR) col = (uint32_t)out[i].val;
+        if (out[i].prop == CSSP_WEIGHT) bold = out[i].val;
+        if (out[i].prop == CSSP_SIZE) size = css_font_px(&out[i], 15, 15);
+    }
+    TEST_ASSERT_EQ(col, 0xFF123456u, "!important beats id, class, type and style=\"\"");
+    TEST_ASSERT_EQ(bold, 1, "child combinator matched");
+    TEST_ASSERT_EQ(size, 30, "@media screen kept, 2em of 15 px");
+    css_free(&sh);
+}
+
+static void test_html_css(void)
+{
+    struct html_doc d;
+    static const char page[] =
+        "<html><head><style>body { background: #102030; color: white }"
+        " .warn { color: #ff0000; font-weight: bold } #hide, .gone { display: none }"
+        " nav a { text-decoration: none } ul.flat li { display: inline } h2 { font-size: 20px }</style>"
+        "</head><body><p class=warn>attention</p><p id=hide>secret</p><span class=gone>no</span>"
+        "<nav><a href=/a>menu</a></nav><ul class=flat><li>un<li>deux</ul>"
+        "<h2>titre</h2><p style=\"color: rgb(0,128,0)\">vert</p><p hidden>cache</p></body></html>";
+    TEST_ASSERT_EQ(html_parse(&d, page, (uint32_t)strlen(page), 0), 0, "page with CSS parses");
+    char t[512];
+    doc_text(&d, t, sizeof t);
+    const struct html_run *r = run_with(&d, "attention");
+    TEST_ASSERT(r && r->color == 0xFFFF0000u && (r->flags & HF_BOLD), "class rule: colour and weight");
+    TEST_ASSERT(!strstr(t, "secret") && !strstr(t, "no|") && !strstr(t, "cache"),
+                "display:none and hidden content left out");
+    r = run_with(&d, "menu");
+    TEST_ASSERT(r && (r->flags & HF_LINK) && (r->flags2 & HF2_NOUNDER), "descendant rule on a link");
+    TEST_ASSERT(d.page_bg == 0xFF102030u && d.page_fg == 0xFFFFFFFFu, "body colours become the page's");
+    r = run_with(&d, "titre");
+    TEST_ASSERT(r && r->size == 20, "font-size from the sheet");
+    r = run_with(&d, "vert");
+    TEST_ASSERT(r && r->color == 0xFF008000u, "style attribute");
+    {
+        int bullets = 0;
+        for (uint32_t i = 0; i < d.nruns; i++) if (d.runs[i].type == HR_MARK) bullets++;
+        TEST_ASSERT_EQ(bullets, 0, "display:inline list items get no bullet");
+    }
+    html_free(&d);
+}
+
+static void test_html5_implied(void)
+{
+    struct html_doc d;
+    static const char page[] =
+        "<p><b>gras<p>normal<ul><li>a<li>b</ul><table><tr><td>1<td>2<tr><td>3</table>"
+        "<p>x &hearts; &rArr; &frac12; &Omega;</p>";
+    TEST_ASSERT_EQ(html_parse(&d, page, (uint32_t)strlen(page), 0), 0, "parses");
+    const struct html_run *r = run_with(&d, "normal");
+    TEST_ASSERT(r && !(r->flags & HF_BOLD), "a <p> closes the open <p> and its <b>");
+    int bullets = 0;
+    for (uint32_t i = 0; i < d.nruns; i++) if (d.runs[i].type == HR_MARK) bullets++;
+    TEST_ASSERT_EQ(bullets, 2, "an <li> closes the previous one");
+    r = run_with(&d, "x ");
+    TEST_ASSERT(r != NULL && run_with(&d, "\xe2\x99\xa5 \xe2\x87\x92 \xc2\xbd \xce\xa9") != NULL,
+                "HTML5 named references");
+    static char href[2][64];
+    static const char links[] =
+        "<link rel=stylesheet href=a.css><link rel=\"alternate stylesheet\" href=b.css>"
+        "<link rel=stylesheet media=print href=c.css><LINK REL=StyleSheet HREF='d.css'>";
+    int n = html_find_stylesheets(links, (uint32_t)strlen(links), &href[0][0], 64, 2);
+    TEST_ASSERT(n == 2 && !strcmp(href[0], "a.css") && !strcmp(href[1], "d.css"),
+                "linked sheets found, alternate and print ones skipped");
+    html_free(&d);
+}
+
 void test_register_html(void)
 {
     test_suite_register_cat("HTML parse", test_html_parse, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML layout", test_html_layout, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML hostile input", test_html_hostile, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML images", test_html_images, TEST_CAT_DESKTOP);
+    test_suite_register_cat("CSS engine", test_css_engine, TEST_CAT_DESKTOP);
+    test_suite_register_cat("HTML + CSS", test_html_css, TEST_CAT_DESKTOP);
+    test_suite_register_cat("HTML5 implied end tags", test_html5_implied, TEST_CAT_DESKTOP);
 }

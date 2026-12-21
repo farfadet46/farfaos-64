@@ -8,6 +8,7 @@
  * ============================================================================ */
 
 #include "desktop/html.h"
+#include "desktop/css.h"
 #include "kernel/mm/heap.h"
 #include "kernel/errno.h"
 #include "libc/string.h"
@@ -16,7 +17,7 @@
 #define RUNS_MAX   200000u
 #define LINKS_MAX  4096u
 #define FRAGS_MAX  400000u
-#define STACK_MAX  48
+#define STACK_MAX  160
 
 #define SZ_BODY 15
 
@@ -120,12 +121,35 @@ int html_is_latin1(const char *ct, const char *src, uint32_t len)
 
 /* ------------------------------------------------------------- the parser */
 
-struct style { uint8_t flags, size, pre; int16_t link; uint8_t tag; };
+/* One open element: its identity (for CSS selectors) and the text style
+ * inside it (inherited by its children), plus what closing it must undo. */
+struct style {
+    uint8_t  flags, size, pre, flags2;
+    int16_t  link;
+    uint8_t  tag;                 /* T_* (T_OTHER for unknown names) */
+    uint8_t  hidden;              /* display:none, visibility:hidden, hidden attr */
+    uint8_t  block;               /* laid out as a block: a break when it closes */
+    uint8_t  gap_after;           /* the break's gap, px */
+    uint8_t  centered;            /* it raised p->center */
+    uint8_t  indented;            /* it raised p->indent */
+    uint8_t  listed;              /* it raised p->list_depth */
+    uint8_t  nobullet;            /* list-style: none (for its li) */
+    uint8_t  closed_details;      /* <details> without open: only <summary> shows */
+    uint8_t  has_href;
+    uint8_t  boxed;               /* it opened an HR_BOX (block background) */
+    uint32_t color, bg;
+    char     name[12];            /* lower-case tag name */
+    char     id[24];
+    char     cls[64];
+};
 
 struct parser {
     struct html_doc *d;
     struct style st[STACK_MAX];
     int depth;
+    int overflow;             /* opens past STACK_MAX not pushed (their closes are dropped) */
+    struct css_sheet sheet;
+    struct css_elem anc[STACK_MAX];
     int pending_space;        /* collapse: a space is owed before the next word */
     int at_line_start;
     int indent;
@@ -145,6 +169,7 @@ static void add_run(struct parser *p, uint8_t type, int16_t value, uint32_t off,
     struct html_run *r = &d->runs[d->nruns++];
     struct style *s = cur(p);
     r->type = type; r->flags = s->flags; r->size = s->size; r->pre = s->pre; r->link = s->link;
+    r->flags2 = s->flags2; r->color = s->color; r->bg = s->bg;
     r->value = value; r->off = off; r->len = len;
     r->img = -1;
 }
@@ -171,7 +196,8 @@ static void emit_text(struct parser *p, const char *s, uint32_t n)
     uint32_t off = pool_add(p, s, n);
     if (p->oom) return;
     if (last && last->type == HR_TEXT && last->flags == st->flags && last->size == st->size &&
-        last->pre == st->pre && last->link == st->link && last->off + last->len == off)
+        last->pre == st->pre && last->link == st->link && last->off + last->len == off &&
+        last->flags2 == st->flags2 && last->color == st->color && last->bg == st->bg)
         last->len += n;
     else
         add_run(p, HR_TEXT, 0, off, n);
@@ -180,6 +206,7 @@ static void emit_text(struct parser *p, const char *s, uint32_t n)
 
 static void block_break(struct parser *p, int gap)
 {
+    if (cur(p)->hidden) return;
     p->pending_space = 0;
     struct html_doc *d = p->d;
     if (d->nruns && d->runs[d->nruns - 1].type == HR_PARA) {
@@ -192,6 +219,7 @@ static void block_break(struct parser *p, int gap)
 
 static void line_break(struct parser *p)
 {
+    if (cur(p)->hidden) return;
     p->pending_space = 0;
     add_run(p, HR_BREAK, 0, 0, 0);
     p->at_line_start = 1;
@@ -205,6 +233,7 @@ static void text_chunk(struct parser *p, const char *s, uint32_t n)
     char buf[512];
     uint32_t bl = 0;
     int pre = cur(p)->pre;
+    if (cur(p)->hidden) return;
     for (uint32_t i = 0; i < n; ) {
         if (bl > sizeof buf - 8) { emit_text(p, buf, bl); bl = 0; }
         char c = s[i];
@@ -249,6 +278,41 @@ static const struct { const char *n; uint16_t cp; } entities[] = {
     {"lsquo",0x2018},{"rsquo",0x2019},{"ldquo",0x201C},{"rdquo",0x201D},{"bull",0x2022},
     {"middot",0xB7},{"euro",0x20AC},{"pound",0xA3},{"times",0xD7},{"divide",0xF7},{"sect",0xA7},
     {"para",0xB6},{"rarr",0x2192},{"larr",0x2190},{"uarr",0x2191},{"darr",0x2193},{"shy",0x00AD},
+    /* FarfaOS: the rest of Latin-1 and the common HTML5 names */
+    {"iexcl",0xA1},{"cent",0xA2},{"curren",0xA4},{"yen",0xA5},{"brvbar",0xA6},{"uml",0xA8},
+    {"ordf",0xAA},{"not",0xAC},{"macr",0xAF},{"plusmn",0xB1},{"sup2",0xB2},{"sup3",0xB3},
+    {"acute",0xB4},{"micro",0xB5},{"cedil",0xB8},{"sup1",0xB9},{"ordm",0xBA},{"frac14",0xBC},
+    {"frac12",0xBD},{"frac34",0xBE},{"iquest",0xBF},{"Aacute",0xC1},{"Acirc",0xC2},{"Atilde",0xC3},
+    {"Auml",0xC4},{"Aring",0xC5},{"AElig",0xC6},{"Ecirc",0xCA},{"Euml",0xCB},{"Igrave",0xCC},
+    {"Iacute",0xCD},{"Icirc",0xCE},{"Iuml",0xCF},{"ETH",0xD0},{"Ntilde",0xD1},{"Ograve",0xD2},
+    {"Oacute",0xD3},{"Ocirc",0xD4},{"Otilde",0xD5},{"Ouml",0xD6},{"Oslash",0xD8},{"Ugrave",0xD9},
+    {"Uacute",0xDA},{"Ucirc",0xDB},{"Uuml",0xDC},{"Yacute",0xDD},{"THORN",0xDE},{"atilde",0xE3},
+    {"aring",0xE5},{"igrave",0xEC},{"eth",0xF0},{"ograve",0xF2},{"otilde",0xF5},{"oslash",0xF8},
+    {"yacute",0xFD},{"thorn",0xFE},{"yuml",0xFF},{"OElig",0x152},{"Scaron",0x160},{"scaron",0x161},
+    {"Yuml",0x178},{"fnof",0x192},{"circ",0x2C6},{"tilde",0x2DC},{"ensp",0x2002},{"emsp",0x2003},
+    {"thinsp",0x2009},{"zwnj",0x200C},{"zwj",0x200D},{"lrm",0x200E},{"rlm",0x200F},
+    {"sbquo",0x201A},{"bdquo",0x201E},{"dagger",0x2020},{"Dagger",0x2021},{"permil",0x2030},
+    {"lsaquo",0x2039},{"rsaquo",0x203A},{"prime",0x2032},{"Prime",0x2033},{"oline",0x203E},
+    {"frasl",0x2044},{"harr",0x2194},{"crarr",0x21B5},{"lArr",0x21D0},{"uArr",0x21D1},
+    {"rArr",0x21D2},{"dArr",0x21D3},{"hArr",0x21D4},{"forall",0x2200},{"part",0x2202},
+    {"exist",0x2203},{"empty",0x2205},{"nabla",0x2207},{"isin",0x2208},{"notin",0x2209},
+    {"ni",0x220B},{"prod",0x220F},{"sum",0x2211},{"minus",0x2212},{"lowast",0x2217},
+    {"radic",0x221A},{"prop",0x221D},{"infin",0x221E},{"ang",0x2220},{"and",0x2227},{"or",0x2228},
+    {"cap",0x2229},{"cup",0x222A},{"int",0x222B},{"there4",0x2234},{"sim",0x223C},{"cong",0x2245},
+    {"asymp",0x2248},{"ne",0x2260},{"equiv",0x2261},{"le",0x2264},{"ge",0x2265},{"sub",0x2282},
+    {"sup",0x2283},{"nsub",0x2284},{"sube",0x2286},{"supe",0x2287},{"oplus",0x2295},
+    {"otimes",0x2297},{"perp",0x22A5},{"sdot",0x22C5},{"lceil",0x2308},{"rceil",0x2309},
+    {"lfloor",0x230A},{"rfloor",0x230B},{"loz",0x25CA},{"spades",0x2660},{"clubs",0x2663},
+    {"hearts",0x2665},{"diams",0x2666},{"Alpha",0x391},{"Beta",0x392},{"Gamma",0x393},
+    {"Delta",0x394},{"Omega",0x3A9},{"Pi",0x3A0},{"Sigma",0x3A3},{"alpha",0x3B1},{"beta",0x3B2},
+    {"gamma",0x3B3},{"delta",0x3B4},{"epsilon",0x3B5},{"lambda",0x3BB},{"mu",0x3BC},{"pi",0x3C0},
+    {"sigma",0x3C3},{"tau",0x3C4},{"phi",0x3C6},{"omega",0x3C9},{"theta",0x3B8},
+    {"check",0x2713},{"star",0x2606},{"starf",0x2605},{"hyphen",0x2010},{"dash",0x2010},
+    {"NewLine",0x0A},{"Tab",0x09},{"colon",0x3A},{"comma",0x2C},{"period",0x2E},{"excl",0x21},
+    {"quest",0x3F},{"num",0x23},{"dollar",0x24},{"percnt",0x25},{"lpar",0x28},{"rpar",0x29},
+    {"ast",0x2A},{"plus",0x2B},{"sol",0x2F},{"semi",0x3B},{"equals",0x3D},{"commat",0x40},
+    {"lsqb",0x5B},{"bsol",0x5C},{"rsqb",0x5D},{"lowbar",0x5F},{"grave",0x60},{"lcub",0x7B},
+    {"verbar",0x7C},{"rcub",0x7D},{"half",0xBD},{"centerdot",0xB7},
 };
 
 static uint32_t decode_entity(const char *s, uint32_t n, uint32_t *cp)
@@ -273,7 +337,8 @@ static uint32_t decode_entity(const char *s, uint32_t n, uint32_t *cp)
         *cp = v;
         return i;
     }
-    while (i < n && i < 10 && ((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z'))) i++;
+    while (i < n && i < 12 && ((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z') ||
+                               (s[i] >= '0' && s[i] <= '9'))) i++;
     uint32_t nl = i - 1;
     for (unsigned k = 0; k < sizeof entities / sizeof entities[0]; k++) {
         if (strlen(entities[k].n) == nl && !strncmp(entities[k].n, s + 1, nl)) {
@@ -293,6 +358,9 @@ enum {
     T_SECTION, T_ARTICLE, T_HEADER, T_FOOTER, T_NAV, T_MAIN, T_FORM, T_FIGURE, T_FIGCAPTION,
     T_ASIDE, T_ADDRESS, T_NOSCRIPT, T_SVG, T_TEMPLATE, T_IFRAME, T_BUTTON, T_INPUT, T_SELECT,
     T_OPTION, T_TEXTAREA, T_CAPTION, T_LABEL, T_U, T_SPAN, T_FONT, T_BODY, T_HTML, T_MENU,
+    T_S, T_STRIKE, T_DEL, T_INS, T_MARK, T_SUB, T_SUP, T_Q, T_CITE, T_VAR, T_DFN, T_ABBR,
+    T_DETAILS, T_SUMMARY, T_FIELDSET, T_LEGEND, T_HGROUP, T_DIALOG, T_TBODY, T_THEAD, T_TFOOT,
+    T_WBR, T_META, T_LINK, T_BASE, T_AREA, T_COL, T_EMBED, T_PARAM, T_SOURCE, T_TRACK,
 };
 static const char *const tag_names[] = {
     "", "a", "b", "strong", "i", "em", "code", "tt", "kbd", "samp", "pre", "h1", "h2", "h3",
@@ -301,6 +369,9 @@ static const char *const tag_names[] = {
     "section", "article", "header", "footer", "nav", "main", "form", "figure", "figcaption",
     "aside", "address", "noscript", "svg", "template", "iframe", "button", "input", "select",
     "option", "textarea", "caption", "label", "u", "span", "font", "body", "html", "menu",
+    "s", "strike", "del", "ins", "mark", "sub", "sup", "q", "cite", "var", "dfn", "abbr",
+    "details", "summary", "fieldset", "legend", "hgroup", "dialog", "tbody", "thead", "tfoot",
+    "wbr", "meta", "link", "base", "area", "col", "embed", "param", "source", "track",
 };
 
 static int tag_id(const char *s, uint32_t n)
@@ -322,6 +393,8 @@ static int is_block(int t)
     case T_DL: case T_DT: case T_DD: case T_SECTION: case T_ARTICLE: case T_HEADER: case T_FOOTER:
     case T_NAV: case T_MAIN: case T_FORM: case T_FIGURE: case T_FIGCAPTION: case T_ASIDE:
     case T_ADDRESS: case T_CENTER: case T_CAPTION: case T_MENU: case T_BODY:
+    case T_DETAILS: case T_SUMMARY: case T_FIELDSET: case T_LEGEND: case T_HGROUP: case T_DIALOG:
+    case T_HTML: case T_HR:
         return 1;
     default:
         return 0;
@@ -384,21 +457,119 @@ static int get_attr(const char *a, uint32_t n, const char *name, char *out, uint
     return 0;
 }
 
-static void push_style(struct parser *p, int tag)
+static int is_void(int t)
 {
-    if (p->depth + 1 >= STACK_MAX) return;
-    p->st[p->depth + 1] = p->st[p->depth];
-    p->depth++;
-    cur(p)->tag = (uint8_t)tag;
+    switch (t) {
+    case T_BR: case T_HR: case T_IMG: case T_INPUT: case T_WBR: case T_META: case T_LINK:
+    case T_BASE: case T_AREA: case T_COL: case T_EMBED: case T_PARAM: case T_SOURCE: case T_TRACK:
+        return 1;
+    default:
+        return 0;
+    }
 }
 
-static void pop_style(struct parser *p, int tag)
+/* Push an element: it inherits the text style; identity and the undo
+ * flags start clear. 0 if the stack is full (the element is not tracked). */
+static int push_elem(struct parser *p, int tag, const char *name, uint32_t nlen)
 {
-    for (int i = p->depth; i > 0; i--)
-        if (p->st[i].tag == tag) { p->depth = i - 1; return; }
+    if (p->depth + 1 >= STACK_MAX) { p->overflow++; return 0; }
+    struct style *par = cur(p);
+    struct style *e = &p->st[p->depth + 1];
+    *e = *par;
+    e->tag = (uint8_t)tag;
+    e->block = e->gap_after = e->centered = e->indented = e->listed = 0;
+    e->nobullet = e->closed_details = e->has_href = e->boxed = 0;
+    e->bg = 0;                                   /* backgrounds do not inherit */
+    e->id[0] = e->cls[0] = 0;
+    uint32_t k = 0;
+    for (; k < nlen && k + 1 < sizeof e->name; k++) e->name[k] = lc(name[k]);
+    e->name[k] = 0;
+    p->depth++;
+    return 1;
+}
+
+/* Close the elements from the top of the stack down to index i (included),
+ * undoing what each one did when it opened. */
+static void pop_to(struct parser *p, int i)
+{
+    if (i < 1) return;
+    while (p->depth >= i) {
+        struct style *e = cur(p);
+        int block = e->block, gap = e->gap_after, centered = e->centered;
+        int indented = e->indented, listed = e->listed, boxed = e->boxed;
+        p->depth--;
+        if (boxed) { block_break(p, 0); add_run(p, HR_BOX, 0, 0, 0); }
+        if (listed && p->list_depth > 0) p->list_depth--;
+        if (indented) {
+            if (p->indent > 0) p->indent--;
+            block_break(p, 0);
+            add_run(p, HR_INDENT, (int16_t)p->indent, 0, 0);
+        }
+        if (centered) {
+            block_break(p, 0);
+            if (p->center > 0) p->center--;
+            add_run(p, HR_CENTER, (int16_t)(p->center > 0), 0, 0);
+        }
+        if (block) { block_break(p, gap); p->at_line_start = 1; }
+    }
+}
+
+/* Index of the nearest open element with tag t, looking down from the top
+ * but not past an element with one of the stop tags; 0 if none. */
+static int find_open(struct parser *p, int t, const int *stops, int nstops)
+{
+    for (int i = p->depth; i > 0; i--) {
+        if (p->st[i].tag == t) return i;
+        for (int k = 0; k < nstops; k++) if (p->st[i].tag == stops[k]) return 0;
+    }
+    return 0;
+}
+
+/* HTML5 implied end tags for an element about to open (the parts of the
+ * tree-construction rules that change what a page looks like). */
+static void implied_close(struct parser *p, int t)
+{
+    static const int button_scope[] = { T_TABLE, T_TD, T_TH, T_CAPTION, T_BUTTON, T_HTML, T_TEMPLATE };
+    static const int list_scope[]   = { T_UL, T_OL, T_MENU, T_TABLE, T_TD, T_TH };
+    static const int dl_scope[]     = { T_DL, T_TABLE, T_TD, T_TH };
+    static const int row_scope[]    = { T_TABLE };
+    static const int cell_scope[]   = { T_TR, T_TABLE };
+    int i;
+    switch (t) {
+    case T_ADDRESS: case T_ARTICLE: case T_ASIDE: case T_BLOCKQUOTE: case T_CENTER: case T_DETAILS:
+    case T_DIALOG: case T_DIV: case T_DL: case T_FIELDSET: case T_FIGCAPTION: case T_FIGURE:
+    case T_FOOTER: case T_FORM: case T_H1: case T_H2: case T_H3: case T_H4: case T_H5: case T_H6:
+    case T_HEADER: case T_HGROUP: case T_HR: case T_MAIN: case T_MENU: case T_NAV: case T_OL:
+    case T_P: case T_PRE: case T_SECTION: case T_SUMMARY: case T_TABLE: case T_UL: case T_LI:
+    case T_DD: case T_DT:
+        if (t == T_LI && (i = find_open(p, T_LI, list_scope, 6)) > 0) pop_to(p, i);
+        if ((t == T_DD || t == T_DT)) {
+            int a = find_open(p, T_DD, dl_scope, 4), b = find_open(p, T_DT, dl_scope, 4);
+            int m = a > b ? a : b;
+            if (m > 0) pop_to(p, m);
+        }
+        if ((i = find_open(p, T_P, button_scope, 7)) > 0) pop_to(p, i);
+        if (t >= T_H1 && t <= T_H6 && cur(p)->tag >= T_H1 && cur(p)->tag <= T_H6) pop_to(p, p->depth);
+        break;
+    case T_TR:
+        if ((i = find_open(p, T_TR, row_scope, 1)) > 0) pop_to(p, i);
+        break;
+    case T_TD: case T_TH: {
+        int a = find_open(p, T_TD, cell_scope, 2), b = find_open(p, T_TH, cell_scope, 2);
+        int m = a > b ? a : b;
+        if (m > 0) pop_to(p, m);
+        break;
+    }
+    case T_A:
+        if ((i = find_open(p, T_A, NULL, 0)) > 0) pop_to(p, i);
+        break;
+    default:
+        break;
+    }
 }
 
 #define IMGS_MAX 256
+
 
 static int img_dup(char **slot, const char *s)
 {
@@ -484,167 +655,313 @@ static void add_link(struct parser *p, const char *href)
 
 static void mark(struct parser *p, const char *s)
 {
+    if (cur(p)->hidden) return;
     uint32_t off = pool_add(p, s, (uint32_t)strlen(s));
-    uint8_t f = cur(p)->flags;
+    uint8_t f = cur(p)->flags, f2 = cur(p)->flags2;
     cur(p)->flags = (uint8_t)((f & ~HF_LINK) | HF_MARK);
+    cur(p)->flags2 = 0;
     int16_t l = cur(p)->link;
     cur(p)->link = -1;
     add_run(p, HR_MARK, 0, off, (uint32_t)strlen(s));
     cur(p)->flags = f;
+    cur(p)->flags2 = f2;
     cur(p)->link = l;
 }
 
-static void open_tag(struct parser *p, int t, const char *attrs, uint32_t an, int self_close)
+/* Default (user-agent) display of an element. */
+static int ua_display(int t)
 {
-    char v[600];
-    int sz = cur(p)->size;
-    if (is_block(t)) block_break(p, (t >= T_H1 && t <= T_H6) ? sz : (t == T_P || t == T_PRE ||
-                                    t == T_UL || t == T_OL || t == T_BLOCKQUOTE || t == T_TABLE) ? sz * 2 / 3 : 0);
+    if (t == T_LI) return CSS_DISPLAY_LISTITEM;
+    if (t == T_TITLE || t == T_META || t == T_LINK || t == T_BASE || t == T_AREA || t == T_PARAM ||
+        t == T_SOURCE || t == T_TRACK || t == T_DIALOG)
+        return CSS_DISPLAY_NONE;
+    return is_block(t) ? CSS_DISPLAY_BLOCK : CSS_DISPLAY_INLINE;
+}
+
+/* Gap (px) before / after a block element, from its tag and text size. */
+static int gap_before(int t, int sz)
+{
+    if (t >= T_H1 && t <= T_H6) return sz;
+    if (t == T_P || t == T_PRE || t == T_UL || t == T_OL || t == T_BLOCKQUOTE || t == T_TABLE ||
+        t == T_DL || t == T_FIGURE || t == T_FIELDSET || t == T_DETAILS)
+        return sz * 2 / 3;
+    return 0;
+}
+
+static int gap_after(int t, int sz)
+{
+    if (t >= T_H1 && t <= T_H6) return sz / 2;
+    if (t == T_P || t == T_PRE || t == T_TABLE || t == T_DL || t == T_FIGURE || t == T_FIELDSET)
+        return sz * 2 / 3;
+    if (t == T_UL || t == T_OL) return sz * 2 / 3;
+    return 0;
+}
+
+/* The user-agent text style of an element (before the page's CSS). */
+static void ua_style(struct parser *p, int t, const char *attrs, uint32_t an)
+{
+    struct style *e = cur(p);
+    char v[64];
     switch (t) {
-    case T_BR: line_break(p); return;
-    case T_HR: block_break(p, 6); add_run(p, HR_RULE, 0, 0, 0); block_break(p, 6); return;
-    case T_IMG: {
-        char srcv[600];
-        if (get_attr(attrs, an, "src", srcv, sizeof srcv) && srcv[0]) {
-            char altv[256];
-            uint32_t before;
-            int idx;
-            if (!get_attr(attrs, an, "alt", altv, sizeof altv)) altv[0] = 0;
-            block_break(p, 4);
-            idx = add_img(p, srcv, altv, img_attr_int(attrs, an, "width"),
-                          img_attr_int(attrs, an, "height"));
-            if (idx >= 0) {
-                before = p->d->nruns;
-                add_run(p, HR_IMAGE, 0, 0, 0);
-                if (p->d->nruns > before)
-                    p->d->runs[p->d->nruns - 1].img = (int16_t)idx;
-            }
-            block_break(p, 4);
-            return;
-        }
-        if (get_attr(attrs, an, "alt", v, sizeof v) && v[0]) {
-            push_style(p, T_IMG);
-            cur(p)->flags |= HF_DIM;
-            if (p->pending_space) { emit_text(p, " ", 1); p->pending_space = 0; }
-            emit_text(p, "[", 1);
-            text_chunk(p, v, (uint32_t)strlen(v));
-            emit_text(p, "]", 1);
-            pop_style(p, T_IMG);
-        }
-        return;
-    }
-    case T_INPUT:
-        if (get_attr(attrs, an, "type", v, sizeof v) && (!strcmp(v, "submit") || !strcmp(v, "button")) &&
-            get_attr(attrs, an, "value", v, sizeof v) && v[0]) {
-            push_style(p, T_INPUT);
-            cur(p)->flags |= HF_DIM;
-            emit_text(p, "[", 1);
-            text_chunk(p, v, (uint32_t)strlen(v));
-            emit_text(p, "]", 1);
-            pop_style(p, T_INPUT);
-        }
-        return;
-    default: break;
-    }
-    if (self_close) return;
-    switch (t) {
-    case T_A:
-        push_style(p, T_A);
-        if (get_attr(attrs, an, "href", v, sizeof v) && v[0] && v[0] != '#' &&
-            strncmp(v, "javascript:", 11) != 0)
-            add_link(p, v);
-        return;
-    case T_B: case T_STRONG: case T_TH: case T_DT:
-        if (t == T_TH && !p->at_line_start) { emit_text(p, "   ", 3); p->pending_space = 0; }
-        push_style(p, t); cur(p)->flags |= HF_BOLD;
-        return;
-    case T_I: case T_EM: case T_ADDRESS: case T_CAPTION: case T_FIGCAPTION:
-        push_style(p, t); cur(p)->flags |= HF_ITALIC; return;
+    case T_B: case T_STRONG: case T_TH: case T_DT: case T_SUMMARY: case T_LEGEND:
+        e->flags |= HF_BOLD; break;
+    case T_I: case T_EM: case T_ADDRESS: case T_CAPTION: case T_FIGCAPTION: case T_CITE: case T_VAR:
+    case T_DFN:
+        e->flags |= HF_ITALIC; break;
     case T_CODE: case T_TT: case T_KBD: case T_SAMP:
-        push_style(p, t); cur(p)->flags |= HF_MONO; return;
+        e->flags |= HF_MONO; break;
     case T_PRE:
-        push_style(p, t); cur(p)->flags |= HF_MONO; cur(p)->pre = 1; cur(p)->size = 13;
-        p->at_line_start = 1;
-        return;
+        e->flags |= HF_MONO; e->pre = 1; e->size = 13; break;
     case T_H1: case T_H2: case T_H3: case T_H4: case T_H5: case T_H6:
-        push_style(p, t); cur(p)->flags |= HF_BOLD; cur(p)->size = (uint8_t)heading_size(t); return;
-    case T_SMALL: push_style(p, t); if (cur(p)->size > 12) cur(p)->size -= 2; return;
-    case T_BIG: push_style(p, t); cur(p)->size += 3; return;
-    case T_CENTER:
-        push_style(p, t); p->center++; add_run(p, HR_CENTER, 1, 0, 0); return;
-    case T_UL: case T_OL: case T_MENU:
-        push_style(p, t);
-        if (p->list_depth < 15) p->list_kind[++p->list_depth] = (t == T_OL) ? 1 : 0;
-        p->indent++;
-        add_run(p, HR_INDENT, (int16_t)p->indent, 0, 0);
-        return;
-    case T_BLOCKQUOTE: case T_DD:
-        push_style(p, t); p->indent++; add_run(p, HR_INDENT, (int16_t)p->indent, 0, 0); return;
-    case T_LI: {
-        char m[16];
-        int k = p->list_kind[p->list_depth];
-        if (k > 0) {
-            int n = k, o = 0;
-            char t2[8]; int tl = 0;
-            do { t2[tl++] = (char)('0' + n % 10); n /= 10; } while (n && tl < 6);
-            while (tl) m[o++] = t2[--tl];
-            m[o++] = '.'; m[o] = 0;
-            p->list_kind[p->list_depth]++;
-        } else {
-            memcpy(m, "\xe2\x80\xa2", 4);                 /* • */
+        e->flags |= HF_BOLD; e->size = (uint8_t)heading_size(t); break;
+    case T_SMALL: case T_SUB: case T_SUP: if (e->size > 12) e->size -= 2; break;
+    case T_BIG: e->size += 3; break;
+    case T_U: case T_INS: e->flags2 |= HF2_UNDER; break;
+    case T_S: case T_STRIKE: case T_DEL: e->flags2 |= HF2_STRIKE; break;
+    case T_MARK: e->bg = 0xFFFFF59Du; e->color = 0xFF1A1A1Au; break;
+    case T_FONT:
+        if (get_attr(attrs, an, "color", v, sizeof v)) {
+            uint32_t c;
+            if (css_color(v, (uint32_t)strlen(v), &c) && c) e->color = c;
         }
-        mark(p, m);
-        p->at_line_start = 1;
-        return;
-    }
-    default:
-        if (t == T_P || t == T_DIV) {
-            if (get_attr(attrs, an, "align", v, sizeof v) && !strcmp(v, "center")) {
-                push_style(p, t); p->center++; add_run(p, HR_CENTER, 1, 0, 0);
-            }
-        }
-        if (t == T_TD) { if (!p->at_line_start) emit_text(p, "   ", 3); p->pending_space = 0; }
-        return;
+        break;
+    case T_DETAILS:
+        if (!get_attr(attrs, an, "open", v, sizeof v)) e->closed_details = 1;
+        break;
+    default: break;
     }
 }
 
-static void close_tag(struct parser *p, int t)
+/* Apply the cascaded declarations to the element on top of the stack. */
+static void apply_css(struct parser *p, int t, const struct css_decl *d, int n, int parent_size, int *display)
 {
-    switch (t) {
-    case T_UL: case T_OL: case T_MENU:
-        if (p->list_depth > 0) p->list_depth--;
-        /* fallthrough */
-    case T_BLOCKQUOTE: case T_DD:
-        if (p->indent > 0) p->indent--;
-        block_break(p, 0);
-        add_run(p, HR_INDENT, (int16_t)p->indent, 0, 0);
-        pop_style(p, t);
-        block_break(p, (t == T_UL || t == T_OL) ? cur(p)->size * 2 / 3 : 0);
-        return;
-    case T_CENTER:
-        block_break(p, 0);
-        if (p->center > 0) p->center--;
-        add_run(p, HR_CENTER, (int16_t)(p->center > 0), 0, 0);
-        pop_style(p, t);
-        return;
-    case T_P: case T_DIV: {
-        int had_center = 0;
-        for (int i = p->depth; i > 0; i--) if (p->st[i].tag == t) { had_center = 1; break; }
-        block_break(p, t == T_P ? cur(p)->size * 2 / 3 : 0);
-        if (had_center && p->center > 0) {
-            p->center--;
-            add_run(p, HR_CENTER, (int16_t)(p->center > 0), 0, 0);
-            pop_style(p, t);
+    struct style *e = cur(p);
+    for (int i = 0; i < n; i++) {
+        switch (d[i].prop) {
+        case CSSP_COLOR: if (d[i].val) e->color = (uint32_t)d[i].val; break;
+        case CSSP_BG:
+            e->bg = (uint32_t)d[i].val;
+            if (t == T_BODY || t == T_HTML) { if (d[i].val) p->d->page_bg = (uint32_t)d[i].val; e->bg = 0; }
+            break;
+        case CSSP_WEIGHT: if (d[i].val) e->flags |= HF_BOLD; else e->flags &= (uint8_t)~HF_BOLD; break;
+        case CSSP_STYLE: if (d[i].val) e->flags |= HF_ITALIC; else e->flags &= (uint8_t)~HF_ITALIC; break;
+        case CSSP_SIZE: e->size = (uint8_t)css_font_px(&d[i], parent_size, SZ_BODY); break;
+        case CSSP_MONO: if (d[i].val) e->flags |= HF_MONO; else if (!e->pre) e->flags &= (uint8_t)~HF_MONO; break;
+        case CSSP_DECO:
+            e->flags2 &= (uint8_t)~(HF2_UNDER | HF2_STRIKE | HF2_NOUNDER);
+            if (d[i].val == CSS_DECO_UNDERLINE) e->flags2 |= HF2_UNDER;
+            else if (d[i].val == CSS_DECO_STRIKE) e->flags2 |= HF2_STRIKE;
+            else e->flags2 |= HF2_NOUNDER;
+            break;
+        case CSSP_ALIGN: e->centered = (uint8_t)(d[i].val == CSS_ALIGN_CENTER ? 2 : 0); break;
+        case CSSP_DISPLAY: *display = d[i].val; break;
+        case CSSP_VISIBILITY: if (d[i].val) e->hidden = 1; break;
+        case CSSP_WHITESPACE: e->pre = (uint8_t)d[i].val; break;
+        case CSSP_LISTSTYLE: e->nobullet = (uint8_t)d[i].val; break;
+        default: break;
         }
-        return;
     }
-    default:
+    if (t == T_BODY || t == T_HTML) {
+        if (e->color) p->d->page_fg = e->color;
+    }
+}
+
+static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, const char *attrs, uint32_t an,
+                     int self_close)
+{
+    char v[600];
+    char id[24], cls[64];
+    char style[600];
+    struct css_decl decls[CSS_APPLY_MAX];
+    int nd = 0;
+
+    implied_close(p, t);
+    if (t == T_HTML || t == T_BODY) {           /* their CSS still applies (page colours) */
+        for (int i = p->depth; i > 0; i--) if (p->st[i].tag == t) return;   /* a second <body> */
+    }
+    if (!get_attr(attrs, an, "id", id, sizeof id)) id[0] = 0;
+    if (!get_attr(attrs, an, "class", cls, sizeof cls)) cls[0] = 0;
+    if (!get_attr(attrs, an, "style", style, sizeof style)) style[0] = 0;
+    {
+        int na = 0;
+        for (int i = 1; i <= p->depth && na < STACK_MAX; i++) {
+            p->anc[na].tag = p->st[i].name; p->anc[na].id = p->st[i].id;
+            p->anc[na].cls = p->st[i].cls; p->anc[na].has_href = p->st[i].has_href;
+            na++;
+        }
+        char nm[12];
+        uint32_t k = 0;
+        for (; k < nlen && k + 1 < sizeof nm; k++) nm[k] = lc(name[k]);
+        nm[k] = 0;
+        struct css_elem el = { nm, id, cls, (uint8_t)(t == T_A && get_attr(attrs, an, "href", v, sizeof v)) };
+        if (p->sheet.nrules || style[0])
+            nd = css_cascade(&p->sheet, p->anc, na, &el, style, decls, CSS_APPLY_MAX);
+    }
+    int display = ua_display(t);
+    for (int i = 0; i < nd; i++) if (decls[i].prop == CSSP_DISPLAY) display = decls[i].val;
+    if (get_attr(attrs, an, "hidden", v, sizeof v)) display = CSS_DISPLAY_NONE;
+    {
+        struct style *par = cur(p);
+        if (par->closed_details && t != T_SUMMARY) display = CSS_DISPLAY_NONE;
+    }
+
+    if (is_void(t)) {
+        if (display == CSS_DISPLAY_NONE || cur(p)->hidden) return;
+        switch (t) {
+        case T_BR: line_break(p); return;
+        case T_HR: block_break(p, 6); add_run(p, HR_RULE, 0, 0, 0); block_break(p, 6); return;
+        case T_IMG: {
+            char srcv[600];
+            if (get_attr(attrs, an, "src", srcv, sizeof srcv) && srcv[0]) {
+                char altv[256];
+                uint32_t before;
+                int idx;
+                if (!get_attr(attrs, an, "alt", altv, sizeof altv)) altv[0] = 0;
+                block_break(p, 4);
+                idx = add_img(p, srcv, altv, img_attr_int(attrs, an, "width"), img_attr_int(attrs, an, "height"));
+                if (idx >= 0) {
+                    before = p->d->nruns;
+                    add_run(p, HR_IMAGE, 0, 0, 0);
+                    if (p->d->nruns > before) p->d->runs[p->d->nruns - 1].img = (int16_t)idx;
+                }
+                block_break(p, 4);
+                return;
+            }
+            if (get_attr(attrs, an, "alt", v, sizeof v) && v[0]) {
+                uint8_t f = cur(p)->flags;
+                cur(p)->flags |= HF_DIM;
+                if (p->pending_space) { emit_text(p, " ", 1); p->pending_space = 0; }
+                emit_text(p, "[", 1);
+                text_chunk(p, v, (uint32_t)strlen(v));
+                emit_text(p, "]", 1);
+                cur(p)->flags = f;
+            }
+            return;
+        }
+        case T_INPUT:
+            if (get_attr(attrs, an, "type", v, sizeof v) && (!strcmp(v, "submit") || !strcmp(v, "button")) &&
+                get_attr(attrs, an, "value", v, sizeof v) && v[0]) {
+                uint8_t f = cur(p)->flags;
+                cur(p)->flags |= HF_DIM;
+                emit_text(p, "[", 1);
+                text_chunk(p, v, (uint32_t)strlen(v));
+                emit_text(p, "]", 1);
+                cur(p)->flags = f;
+            }
+            return;
+        default: return;
+        }
+    }
+    (void)self_close;                             /* HTML5: "<div/>" opens a div */
+
+    int block = display != CSS_DISPLAY_INLINE && display != CSS_DISPLAY_NONE;
+    int sz = cur(p)->size;
+    if (block) block_break(p, gap_before(t, sz));
+    if (!push_elem(p, t, name, nlen)) return;
+    struct style *e = cur(p);
+    memcpy(e->id, id, sizeof e->id);
+    {
+        uint32_t k = 0;
+        for (; cls[k] && k + 1 < sizeof e->cls; k++) e->cls[k] = cls[k];
+        e->cls[k] = 0;
+    }
+    if (display == CSS_DISPLAY_NONE) e->hidden = 1;
+    ua_style(p, t, attrs, an);
+    apply_css(p, t, decls, nd, sz, &display);
+    e = cur(p);
+    if (block) { e->block = 1; e->gap_after = (uint8_t)gap_after(t, e->size); }
+    if (e->hidden) return;
+    if (block && e->bg && t != T_BODY && t != T_HTML) {     /* a block background */
+        add_run(p, HR_BOX, 1, 0, 0);
+        e->boxed = 1;
+        e->bg = 0;                                  /* the box paints it, not each word */
+    }
+
+    switch (t) {
+    case T_A:
+        if (get_attr(attrs, an, "href", v, sizeof v) && v[0] && v[0] != '#' && strncmp(v, "javascript:", 11) != 0) {
+            add_link(p, v);
+            cur(p)->has_href = 1;
+        }
+        break;
+    case T_TH: case T_TD:
+        if (!p->at_line_start) emit_text(p, "   ", 3);
+        p->pending_space = 0;
+        break;
+    case T_PRE: p->at_line_start = 1; break;
+    case T_CENTER: e->centered = 2; break;
+    case T_P: case T_DIV:
+        if (get_attr(attrs, an, "align", v, sizeof v) && !strcmp(v, "center")) e->centered = 2;
+        break;
+    case T_UL: case T_OL: case T_MENU:
+        if (p->list_depth < 15) { p->list_kind[++p->list_depth] = (t == T_OL) ? 1 : 0; e->listed = 1; }
+        p->indent++;
+        e->indented = 1;
+        add_run(p, HR_INDENT, (int16_t)p->indent, 0, 0);
+        break;
+    case T_BLOCKQUOTE: case T_DD:
+        p->indent++;
+        e->indented = 1;
+        add_run(p, HR_INDENT, (int16_t)p->indent, 0, 0);
+        break;
+    case T_Q: emit_text(p, "\xc2\xab\xc2\xa0", 4); break;
+    default: break;
+    }
+    /* text-align: center (CSS or <center>) on a block */
+    if (e->centered == 2) {
+        if (block) { e->centered = 1; p->center++; add_run(p, HR_CENTER, 1, 0, 0); }
+        else e->centered = 0;
+    } else {
+        e->centered = 0;
+    }
+    if (display == CSS_DISPLAY_LISTITEM || (t == T_LI && display != CSS_DISPLAY_INLINE)) {
+        struct style *par = &p->st[p->depth - 1];
+        if (!e->nobullet && !par->nobullet) {
+            char m[16];
+            int k = p->list_kind[p->list_depth];
+            if (k > 0) {
+                int nn = k, o = 0;
+                char t2[8]; int tl = 0;
+                do { t2[tl++] = (char)('0' + nn % 10); nn /= 10; } while (nn && tl < 6);
+                while (tl) m[o++] = t2[--tl];
+                m[o++] = '.'; m[o] = 0;
+                p->list_kind[p->list_depth]++;
+            } else {
+                memcpy(m, "\xe2\x80\xa2", 4);                 /* • */
+            }
+            mark(p, m);
+        }
+        p->at_line_start = 1;
+    }
+}
+
+static void close_tag(struct parser *p, int t, const char *name, uint32_t nlen)
+{
+    int i;
+    if (t == T_BR) { line_break(p); return; }       /* </br> is a <br> */
+    if (t == T_BODY || t == T_HTML) return;         /* keep them: trailing text still belongs */
+    for (i = p->depth; i > 0; i--) {
+        if (p->st[i].tag != t) continue;
+        if (t == T_OTHER) {                           /* unknown names: compare them */
+            uint32_t k = 0;
+            while (k < nlen && k + 1 < sizeof p->st[i].name && p->st[i].name[k] == lc(name[k])) k++;
+            if (k < nlen && k + 1 < sizeof p->st[i].name) continue;
+            if (p->st[i].name[k]) continue;
+        }
         break;
     }
-    if (is_block(t)) block_break(p, (t >= T_H1 && t <= T_H6) ? cur(p)->size / 2 :
-                                    (t == T_PRE || t == T_TABLE) ? cur(p)->size * 2 / 3 : 0);
-    pop_style(p, t);
-    if (is_block(t)) p->at_line_start = 1;
+    if (i <= 0) {
+        if (p->overflow > 0) p->overflow--;          /* an element we could not track */
+        else if (t == T_P) line_break(p);           /* </p> with no <p>: an empty paragraph */
+        return;
+    }
+    if (t == T_Q && !p->st[i].hidden) {
+        int d = p->depth;
+        p->depth = i;
+        emit_text(p, "\xc2\xa0\xc2\xbb", 4);
+        p->depth = d;
+    }
+    pop_to(p, i);
 }
 
 /* Skip to the matching </name> (case-insensitive); returns the new index. */
@@ -666,7 +983,107 @@ static uint32_t skip_raw(const char *s, uint32_t n, uint32_t i, const char *name
     return n;
 }
 
+/* Copy the text of <title>..</title> (s[from..to)) into d->title. */
+static void set_title(struct html_doc *d, const char *s, uint32_t from, uint32_t to)
+{
+    uint32_t o = 0;
+    int sp = 0;
+    for (uint32_t k = from; k < to && o + 6 < sizeof d->title; k++) {
+        char c = s[k];
+        if (c == ' ' || c == '\n' || c == '\r' || c == '\t') { sp = o > 0; continue; }
+        if (sp) { d->title[o++] = ' '; sp = 0; }
+        uint32_t cp;
+        uint32_t used = c == '&' ? decode_entity(s + k, to - k, &cp) : 0;
+        if (used) {
+            o += (uint32_t)html_utf8_put(d->title + o, (uint32_t)(sizeof d->title - o), cp);
+            k += used - 1;
+        } else {
+            d->title[o++] = c;
+        }
+    }
+    d->title[o] = 0;
+}
+
+/* 1 if a media attribute value (or none) means "this screen". */
+static int media_ok(const char *m)
+{
+    uint32_t n = (uint32_t)strlen(m);
+    if (!n) return 1;
+    return find_ci(m, n, "screen") >= 0 || find_ci(m, n, "all") >= 0 ||
+           (find_ci(m, n, "print") < 0 && find_ci(m, n, "speech") < 0);
+}
+
+/* Walk the tags named `name` (lower case): cb(attrs, an, after_tag_index). */
+static void each_tag(const char *s, uint32_t n, const char *name,
+                     void (*cb)(void *u, const char *s, uint32_t n, const char *a, uint32_t an, uint32_t after),
+                     void *u)
+{
+    uint32_t nl = (uint32_t)strlen(name);
+    for (uint32_t i = 0; i + nl + 1 < n; i++) {
+        if (s[i] != '<') continue;
+        if (i + 4 <= n && !strncmp(s + i, "<!--", 4)) {               /* not inside comments */
+            uint32_t j = i + 4;
+            while (j + 3 <= n && strncmp(s + j, "-->", 3)) j++;
+            i = j + 2;
+            continue;
+        }
+        uint32_t k = 0;
+        while (k < nl && lc(s[i + 1 + k]) == name[k]) k++;
+        if (k < nl) continue;
+        char after = s[i + 1 + nl];
+        if (after != ' ' && after != '>' && after != '\t' && after != '\n' && after != '\r' && after != '/') continue;
+        uint32_t as = i + 1 + nl, j = as;
+        char q = 0;
+        while (j < n && (q || s[j] != '>')) {
+            if (q) { if (s[j] == q) q = 0; }
+            else if (s[j] == '"' || s[j] == '\'') q = s[j];
+            j++;
+        }
+        cb(u, s, n, s + as, j - as, j < n ? j + 1 : n);
+        i = j;
+    }
+}
+
+static void style_cb(void *u, const char *s, uint32_t n, const char *a, uint32_t an, uint32_t after)
+{
+    struct parser *p = u;
+    char m[128];
+    if (get_attr(a, an, "media", m, sizeof m) && !media_ok(m)) return;
+    uint32_t end;
+    (void)skip_raw(s, n, after, "style", &end);
+    if (end > after) (void)css_parse(&p->sheet, s + after, end - after);
+}
+
+struct link_acc { char *out; uint32_t cap; int max, n; };
+
+static void link_cb(void *u, const char *s, uint32_t n, const char *a, uint32_t an, uint32_t after)
+{
+    struct link_acc *la = u;
+    char rel[64], m[128];
+    (void)s; (void)n; (void)after;
+    if (la->n >= la->max) return;
+    if (!get_attr(a, an, "rel", rel, sizeof rel) || find_ci(rel, (uint32_t)strlen(rel), "stylesheet") < 0) return;
+    if (find_ci(rel, (uint32_t)strlen(rel), "alternate") >= 0) return;
+    if (get_attr(a, an, "media", m, sizeof m) && !media_ok(m)) return;
+    char *dst = la->out + (uint32_t)la->n * la->cap;
+    if (!get_attr(a, an, "href", dst, la->cap) || !dst[0]) return;
+    la->n++;
+}
+
+int html_find_stylesheets(const char *src, uint32_t len, char *out, uint32_t cap, int max)
+{
+    struct link_acc la = { out, cap, max, 0 };
+    if (!src || !out || cap < 8 || max <= 0) return 0;
+    each_tag(src, len, "link", link_cb, &la);
+    return la.n;
+}
+
 int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
+{
+    return html_parse_ex(d, s, n, plain, NULL, 0);
+}
+
+int html_parse_ex(struct html_doc *d, const char *s, uint32_t n, int plain, const char *css, uint32_t css_len)
 {
     memset(d, 0, sizeof *d);
     struct parser *p = kmalloc_zeroed(sizeof *p);
@@ -682,6 +1099,10 @@ int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
         kfree(p);
         return oom ? -ENOMEM : 0;
     }
+    /* the style sheets first: linked ones (given), then the <style> elements */
+    if (css && css_len) (void)css_parse(&p->sheet, css, css_len);
+    each_tag(s, n, "style", style_cb, p);
+
     uint32_t i = 0, text_start = 0;
     while (i < n && !p->oom) {
         if (s[i] != '<') { i++; continue; }
@@ -704,7 +1125,8 @@ int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
         }
         uint32_t ns = j;
         while (j < n && s[j] != '>' && s[j] != ' ' && s[j] != '/' && s[j] != '\t' && s[j] != '\n' && s[j] != '\r') j++;
-        int t = tag_id(s + ns, j - ns);
+        uint32_t nlen = j - ns;
+        int t = tag_id(s + ns, nlen);
         uint32_t as = j;
         char q = 0;
         while (j < n && (q || s[j] != '>')) {                        /* end of tag, quotes respected */
@@ -716,71 +1138,40 @@ int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
         int self_close = ae > as && s[ae - 1] == '/';
         i = j < n ? j + 1 : n;
         text_start = i;
-        if (closing) { close_tag(p, t); continue; }
+        if (s[ns] == '!' || s[ns] == '?') continue;                  /* doctype, processing instr. */
+        if (closing) { close_tag(p, t, s + ns, nlen); continue; }
         if (t == T_SCRIPT || t == T_STYLE || t == T_SVG || t == T_TEMPLATE || t == T_IFRAME ||
             t == T_TITLE || t == T_TEXTAREA || t == T_SELECT) {
-            if (self_close) continue;
+            if (self_close && t != T_TEXTAREA) continue;
             uint32_t body_end;
             uint32_t ni = skip_raw(s, n, i, tag_names[t], &body_end);
-            if (t == T_TITLE && !d->title[0]) {                      /* collapse spaces, decode */
-                uint32_t o = 0;
-                int sp = 0;
-                for (uint32_t k = i; k < body_end && o + 6 < sizeof d->title; k++) {
-                    char c = s[k];
-                    if (c == ' ' || c == '\n' || c == '\r' || c == '\t') { sp = o > 0; continue; }
-                    if (sp) { d->title[o++] = ' '; sp = 0; }
-                    uint32_t cp;
-                    uint32_t used = c == '&' ? decode_entity(s + k, body_end - k, &cp) : 0;
-                        if (used) {
-                            o += (uint32_t)html_utf8_put(d->title + o,
-                                                         (uint32_t)(sizeof d->title - o), cp);
-                            k += used - 1;
-                        }
-                    else d->title[o++] = c;
-                }
-                d->title[o] = 0;
-            } else if (t == T_TEXTAREA) {
-                text_chunk(p, s + i, body_end - i);
-            }
+            if (t == T_TITLE && !d->title[0]) set_title(d, s, i, body_end);
+            else if (t == T_TEXTAREA) text_chunk(p, s + i, body_end - i);
             i = ni;
             text_start = i;
             continue;
         }
-        if (t == T_HEAD) {                                           /* keep <title>, skip the rest */
+        if (t == T_HEAD) {                         /* skip it, keeping <title>; no </head>: just go on */
             uint32_t body_end;
             uint32_t ni = skip_raw(s, n, i, "head", &body_end);
+            if (body_end >= n) continue;
             int ti = find_ci(s + i, body_end - i, "<title");
-            if (ti >= 0) {
+            if (ti >= 0 && !d->title[0]) {
                 uint32_t k = i + (uint32_t)ti;
                 while (k < body_end && s[k] != '>') k++;
                 uint32_t te;
                 (void)skip_raw(s, body_end, k + 1, "title", &te);
-                uint32_t o = 0;
-                int sp = 0;
-                for (uint32_t m = k + 1; m < te && o + 6 < sizeof d->title; m++) {
-                    char c = s[m];
-                    if (c == ' ' || c == '\n' || c == '\r' || c == '\t') { sp = o > 0; continue; }
-                    if (sp) { d->title[o++] = ' '; sp = 0; }
-                    uint32_t cp;
-                    uint32_t used = c == '&' ? decode_entity(s + m, te - m, &cp) : 0;
-                        if (used) {
-                            o += (uint32_t)html_utf8_put(d->title + o,
-                                                         (uint32_t)(sizeof d->title - o), cp);
-                            m += used - 1;
-                        }
-                    else d->title[o++] = c;
-                }
-                d->title[o] = 0;
+                set_title(d, s, k + 1, te);
             }
             i = ni;
             text_start = i;
             continue;
         }
-        if (s[ns] == '!' || s[ns] == '?') continue;                  /* doctype, processing instr. */
-        open_tag(p, t, s + as, ae - as, self_close);
+        open_tag(p, t, s + ns, nlen, s + as, ae - as, self_close);
     }
     if (i > text_start && !p->oom) text_chunk(p, s + text_start, i - text_start);
     int oom = p->oom;
+    css_free(&p->sheet);
     kfree(p);
     return oom && !d->nruns ? -ENOMEM : 0;
 }
@@ -813,6 +1204,8 @@ struct lay {
     int32_t width, x, y, line_h, indent, line_first;
     int center;
     int oom;
+    uint32_t box[16];                 /* open block backgrounds: their frag index */
+    int nbox;
 };
 
 static int32_t line_height(int size) { return size + size / 2 + 2; }
@@ -860,7 +1253,8 @@ static void place(struct lay *l, const struct html_run *r, uint32_t off, uint32_
     int32_t h = line_height(r->size);
     struct html_frag *prev = d->nfrags > (uint32_t)l->line_first ? &d->frags[d->nfrags - 1] : NULL;
     if (prev && prev->off + prev->len == off && prev->flags == r->flags && prev->size == r->size &&
-        prev->link == r->link && prev->x + prev->w == l->x) {
+        prev->link == r->link && prev->x + prev->w == l->x && prev->flags2 == r->flags2 &&
+        prev->color == r->color && prev->bg == r->bg) {
         prev->len += len;                                 /* extend the fragment on this line */
         prev->w = (uint16_t)(prev->w + w);
     } else {
@@ -868,6 +1262,7 @@ static void place(struct lay *l, const struct html_run *r, uint32_t off, uint32_
         if (!f) return;
         f->x = l->x; f->w = (uint16_t)(w > 65535 ? 65535 : w); f->h = (uint16_t)h;
         f->size = r->size; f->flags = r->flags; f->link = r->link; f->off = off; f->len = len;
+        f->flags2 = r->flags2; f->color = r->color; f->bg = r->bg;
     }
     l->x += w;
     if (h > l->line_h) l->line_h = h;
@@ -990,6 +1385,27 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
             l.line_first = (int32_t)d->nfrags;
             break;
         }
+        case HR_BOX:
+            end_line(&l, 0);
+            if (r->value) {
+                struct html_frag *f = l.nbox < 16 ? new_frag(&l) : NULL;
+                if (f) {
+                    f->x = MARGIN / 2 + l.indent * INDENT_PX;
+                    f->y = l.y;
+                    f->w = (uint16_t)(l.width - MARGIN / 2 - f->x);
+                    f->flags = HF_RULE;              /* skipped by text code, like a rule */
+                    f->flags2 = HF2_BOX;
+                    f->bg = r->bg;
+                    l.box[l.nbox++] = d->nfrags - 1;
+                }
+                l.y += 6;
+            } else if (l.nbox > 0) {
+                struct html_frag *f = &d->frags[l.box[--l.nbox]];
+                l.y += 6;
+                f->h = (uint16_t)(l.y - f->y > 65535 ? 65535 : l.y - f->y);
+            }
+            l.line_first = (int32_t)d->nfrags;
+            break;
         case HR_MARK: {
             end_line(&l, 0);
             int32_t mw = measure(d->pool + r->off, r->len, r->size, r->flags);
@@ -1004,6 +1420,10 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
         }
     }
     end_line(&l, 0);
+    while (l.nbox > 0) {                           /* a box never closed: to the end */
+        struct html_frag *f = &d->frags[l.box[--l.nbox]];
+        f->h = (uint16_t)(l.y - f->y > 65535 ? 65535 : l.y - f->y);
+    }
     d->height = l.y + MARGIN;
     d->width = width;
     return l.oom ? -ENOMEM : 0;

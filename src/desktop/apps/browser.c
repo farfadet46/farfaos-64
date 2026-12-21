@@ -266,6 +266,7 @@ static const char home_bottom[] =
     "</ul><h3>Sur cet ordinateur</h3><ul>"
     "<li><a href=\"file:C:\\\">Le disque C:</a></li>"
     "<li><a href=\"file:C:\\readme.txt\">readme.txt</a></li>"
+    "<li><a href=\"file:C:\\Impossible\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
     "</ul><hr><p><small>Les sites en HTTPS (la plupart aujourd'hui) ne sont pas encore pris en charge : "
     "le navigateur propose alors de les lire \xc3\xa0 travers FrogFind.</small></p></body></html>";
 
@@ -606,6 +607,57 @@ static int dir_page(const char *path, struct html_doc *d)
     return r;
 }
 
+/* FarfaOS: the page's linked style sheets (<link rel="stylesheet">), fetched
+ * in order and joined; NULL if none. A local page may link local sheets; a
+ * remote page only remote ones (https:// is not supported yet). */
+#define BR_SHEETS_MAX   6
+#define BR_SHEET_MAX    (256u * 1024u)
+static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint32_t *out_len)
+{
+    char (*href)[BR_URL_MAX] = kmalloc(BR_SHEETS_MAX * BR_URL_MAX);
+    char *all = NULL;
+    uint32_t n_all = 0;
+    int n;
+    *out_len = 0;
+    if (!href) return NULL;
+    n = html_find_stylesheets(body, len, (char *)href, BR_URL_MAX, BR_SHEETS_MAX);
+    for (int i = 0; i < n; i++) {
+        char u[BR_URL_MAX];
+        char *txt = NULL;
+        uint32_t tl = 0;
+        struct http_response r;
+        int have_r = 0;
+        if (resolve(base, href[i], u, sizeof u)) continue;
+        if (starts_ci(u, "file:")) {
+            if (!starts_ci(base, "file:") || read_file(u + 5, &txt, &tl)) continue;
+        } else if (starts_ci(u, "http://")) {
+            if (http_get(u, &r, BR_SHEET_MAX, 8000)) continue;
+            have_r = 1;
+            if (r.status == 200) { txt = (char *)r.body; tl = r.body_len; }
+        } else {
+            continue;
+        }
+        if (txt && tl) {
+            if (tl > BR_SHEET_MAX) tl = BR_SHEET_MAX;
+            char *nb = kmalloc(n_all + tl + 2);
+            if (nb) {
+                if (all) memcpy(nb, all, n_all);
+                memcpy(nb + n_all, txt, tl);
+                n_all += tl;
+                nb[n_all++] = '\n';
+                nb[n_all] = 0;
+                kfree(all);
+                all = nb;
+            }
+        }
+        if (have_r) http_response_free(&r);
+        else kfree(txt);
+    }
+    kfree(href);
+    *out_len = n_all;
+    return all;
+}
+
 static void fetch_main(void *arg)
 {
     struct br_req *rq = arg;
@@ -637,7 +689,10 @@ static void fetch_main(void *arg)
                     char *u = html_latin1_to_utf8(body, len, &ul);
                     if (u) { kfree(body); body = u; len = ul; }
                 }
-                res->err = html_parse(&res->doc, body, len, plain);
+                uint32_t cl = 0;
+                char *css = plain ? NULL : fetch_sheets(rq->url, body, len, &cl);
+                res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
+                kfree(css);
             }
         }
         kfree(body);
@@ -663,7 +718,10 @@ static void fetch_main(void *arg)
                     u = html_latin1_to_utf8(body, len, &ul);
                     if (u) { body = u; len = ul; }
                 }
-                res->err = html_parse(&res->doc, body, len, plain);
+                uint32_t cl = 0;
+                char *css = plain ? NULL : fetch_sheets(res->final_url, body, len, &cl);
+                res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
+                kfree(css);
                 kfree(u);
             }
             http_response_free(&r);
@@ -713,7 +771,7 @@ static void navigate(struct browser *b, const char *url, int record, int user_ty
     find_clear(b);          /* matches belong to the page being left */
     set_status(b, "Chargement\xe2\x80\xa6");
     __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
-    if (kthread_create_detached(fetch_main, rq, 32768u) < 0) {
+    if (kthread_create_detached(fetch_main, rq, 65536u) < 0) {
         __atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
         kfree(rq);
         b->loading = 0;
@@ -1322,7 +1380,9 @@ static void br_paint(int h, void *ctx)
     /* page */
     app_canvas_t pg;
     int vh = view_h(b);
-    app_fill(&c, 0, BR_TOOL_H, W, vh, PAGE_BG);
+    uint32_t page_bg = b->have_doc && b->doc.page_bg ? b->doc.page_bg : PAGE_BG;
+    uint32_t page_fg = b->have_doc && b->doc.page_fg ? b->doc.page_fg : PAGE_TEXT;
+    app_fill(&c, 0, BR_TOOL_H, W, vh, page_bg);
     if (b->have_doc && !app_canvas_sub(&c, 0, BR_TOOL_H, (uint32_t)W, (uint32_t)(vh > 1 ? vh : 1), &pg)) {
         char buf[1024];
         uint32_t fm_i = 0;   /* matches are sorted like the fragments */
@@ -1331,11 +1391,13 @@ static void br_paint(int h, void *ctx)
             while (fm_i < b->nfm && b->fm_frag[fm_i] < i) fm_i++;
             int32_t y = f->y - b->scroll;
             if (y + f->h < 0 || y > vh) continue;
+            if (f->flags2 & HF2_BOX) { app_fill(&pg, f->x, y, f->w, f->h, f->bg); continue; }
             if (f->flags & HF_RULE) { app_fill(&pg, f->x, y, f->w, 1, PAGE_RULE); continue; }
             if (f->flags & HF_IMAGE) { br_paint_img(&pg, b, f, y); continue; }
             uint32_t len = f->len < sizeof buf - 1 ? f->len : sizeof buf - 1;
             memcpy(buf, b->doc.pool + f->off, len);
             buf[len] = 0;
+            if (f->bg) app_fill(&pg, f->x, y, f->w, f->h, f->bg);          /* CSS background */
             if (b->has_sel) {
                 uint32_t f1, o1, f2, o2;
                 sel_range(b, &f1, &o1, &f2, &o2);
@@ -1360,16 +1422,22 @@ static void br_paint(int h, void *ctx)
                     }
                 }
             }
-            uint32_t col = (f->flags & HF_LINK) ? PAGE_LINK : (f->flags & (HF_DIM | HF_MARK)) ? PAGE_DIM : PAGE_TEXT;
+            uint32_t col = f->color ? f->color :
+                           (f->flags & HF_LINK) ? PAGE_LINK : (f->flags & (HF_DIM | HF_MARK)) ? PAGE_DIM : page_fg;
             int af = ((f->flags & HF_BOLD) ? AF_BOLD : 0) | ((f->flags & HF_MONO) ? AF_MONO : 0);
             int ty = y + f->h - app_text_h(f->size, af) - 2;
             app_text(&pg, f->x, ty, buf, f->size, af, col);
-            if (f->flags & HF_LINK) {
+            {
                 int lead = 0;
                 while (lead < (int)len && buf[lead] == ' ') lead++;
                 int sw = lead ? measure(buf, (uint32_t)lead, f->size, f->flags) : 0;
-                app_fill(&pg, f->x + sw, y + f->h - 3, f->w - sw, 1,
-                         f->link == b->hover_link ? PAGE_LINK : 0x800B57D0u);
+                if ((f->flags & HF_LINK) && !(f->flags2 & HF2_NOUNDER))
+                    app_fill(&pg, f->x + sw, y + f->h - 3, f->w - sw, 1,
+                             f->link == b->hover_link ? col : ((col & 0x00FFFFFFu) | 0x80000000u));
+                else if (f->flags2 & HF2_UNDER)
+                    app_fill(&pg, f->x + sw, y + f->h - 3, f->w - sw, 1, col);
+                if (f->flags2 & HF2_STRIKE)
+                    app_fill(&pg, f->x + sw, ty + app_text_h(f->size, af) * 3 / 5, f->w - sw, 1, col);
             }
         }
         int ch = b->doc.height;
