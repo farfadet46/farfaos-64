@@ -211,6 +211,11 @@ struct settings {
     uint8_t      prev_buttons;
     struct zone  z[ST_ZONES];
     int          nz;
+    /* Zones are stored in window coordinates. While a page paints into its
+     * scrolled sub-canvas, zone() shifts them by (zdx, zdy) and clips them
+     * to the visible part (zclip_*), so hit() needs no per-area logic. */
+    int32_t      zdx, zdy;
+    int32_t      zclip_x0, zclip_y0, zclip_x1, zclip_y1;
     app_field_t  kb_field;
     /* thumbnails, loaded by a worker */
     image_t      thumb[ST_WP_MAX];
@@ -303,7 +308,13 @@ static void net_test_main(void *arg)
 
 static void zone(struct settings *st, int32_t x, int32_t y, int32_t w, int32_t h, int id)
 {
-    if (st->nz < ST_ZONES) st->z[st->nz++] = (struct zone){ x, y, w, h, id };
+    int32_t x0 = x + st->zdx, y0 = y + st->zdy, x1 = x0 + w, y1 = y0 + h;
+    if (x0 < st->zclip_x0) x0 = st->zclip_x0;
+    if (y0 < st->zclip_y0) y0 = st->zclip_y0;
+    if (x1 > st->zclip_x1) x1 = st->zclip_x1;
+    if (y1 > st->zclip_y1) y1 = st->zclip_y1;
+    if (x1 <= x0 || y1 <= y0) return;              /* scrolled out of view */
+    if (st->nz < ST_ZONES) st->z[st->nz++] = (struct zone){ x0, y0, x1 - x0, y1 - y0, id };
 }
 
 static int hit(const struct settings *st, int32_t x, int32_t y)
@@ -884,6 +895,8 @@ static void st_paint(int h, void *ctx)
     if (app_canvas(h, &c)) return;
     int W = (int)c.w, H = (int)c.h;
     st->nz = 0;
+    st->zdx = st->zdy = 0;
+    st->zclip_x0 = 0; st->zclip_y0 = 0; st->zclip_x1 = W; st->zclip_y1 = H;
     app_fill(&c, 0, 0, W, H, AW_BG);
     /* navigation */
     app_fill(&c, 0, 0, ST_NAV_W, H, AW_SIDE);
@@ -922,6 +935,11 @@ static void st_paint(int h, void *ctx)
         int32_t end = 0;
         if (!app_canvas_sub(&c, ST_NAV_W, ST_HEAD_H, (uint32_t)(W - ST_NAV_W),
                             (uint32_t)st->view_h, &sub)) {
+            /* page zones: sub-canvas -> window coordinates, clipped to the
+             * visible content (not under the title, not under the scrollbar) */
+            st->zdx = ST_NAV_W; st->zdy = ST_HEAD_H;
+            st->zclip_x0 = ST_NAV_W; st->zclip_y0 = ST_HEAD_H;
+            st->zclip_x1 = W - 14;   st->zclip_y1 = ST_HEAD_H + st->view_h;
             switch (st->page) {
             case SETP_SYSTEM:    end = page_system(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_PERSO:     end = page_perso(st, &sub, ST_PAD, -st->scroll, w - 14); break;
@@ -933,6 +951,8 @@ static void st_paint(int h, void *ctx)
             default:             end = page_about(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             }
             st->content_h = end + st->scroll;
+            st->zdx = st->zdy = 0;
+            st->zclip_x0 = 0; st->zclip_y0 = 0; st->zclip_x1 = W; st->zclip_y1 = H;
         }
     }
     /* ascenseur (patron Explorateur/Bloc-notes : bande de 14 px a droite) */
@@ -1062,8 +1082,7 @@ static void st_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         }
         return;
     }
-    int hv = cx < ST_NAV_W ? hit(st, cx, cy)
-                           : hit(st, cx - ST_NAV_W, cy - ST_HEAD_H);
+    int hv = hit(st, cx, cy);                       /* zones are in window coordinates */
     if (hv != st->hover) { st->hover = hv; appwin_invalidate(h); }
     if (!pressed) return;
     if (cx >= W - 14 && cy >= ST_HEAD_H && cy < ST_HEAD_H + st->view_h
