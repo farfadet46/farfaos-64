@@ -669,6 +669,15 @@ static const uint8_t k_light_text_lut[256] = {
     245, 245, 246, 247, 247, 248, 249, 249, 250, 251, 252, 252, 253, 254, 254, 255,
 };
 
+/* FarfaOS: font units -> whole pixels, rounded to nearest. Truncating
+ * each advance lost up to a pixel per character at the sizes that are not
+ * pre-rasterized (15 px headings...): spaces shrank to almost nothing
+ * (« Fuseauhoraire »). Drawing and measuring both use this. */
+static inline int px_round(float v)
+{
+    return v >= 0.0f ? (int)(v + 0.5f) : -(int)(-v + 0.5f);
+}
+
 /* The table to use for a text colour, or NULL for none. */
 static const uint8_t *coverage_lut(uint32_t cr, uint32_t cg, uint32_t cb)
 {
@@ -805,7 +814,7 @@ int ttf_draw_char(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
             stbtt_GetCodepointHMetrics(&fi->info, codepoint, &advance, &lsb);
 
             if (bitmap) {
-                int adv_px = (int)(f->scale * (float)advance);
+                int adv_px = px_round(f->scale * (float)advance);
                 /* Try to cache in LRU for next time */
                 lru_insert(lk, bitmap, width, height, xoff, yoff, adv_px);
 
@@ -833,7 +842,7 @@ int ttf_draw_char(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                 kfree(bitmap);
                 return adv_px;
             }
-            return (int)(f->scale * (float)advance);
+            return px_round(f->scale * (float)advance);
         }
     }
 }
@@ -905,7 +914,7 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                         stbtt_GetCodepointHMetrics(&fi->info, cp, &advance, &lsb);
 
                         if (bitmap) {
-                            int adv_px = (int)(f->scale * (float)advance);
+                            int adv_px = px_round(f->scale * (float)advance);
                             lru_insert(lk, bitmap, width, height, xoff, yoff, adv_px);
 
                             {
@@ -920,6 +929,7 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                                         if (px < 0 || (uint32_t)px >= s->width) continue;
                                         alpha = bitmap[row * width + col];
                                         if (alpha == 0) continue;
+                                        if (coverage_lut(cr, cg, cb)) alpha = k_light_text_lut[alpha];
                                         if (alpha == 255)
                                             gfx_put_pixel(s, px, py, color);
                                         else
@@ -930,7 +940,7 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                             kfree(bitmap);
                             cursor_x += adv_px;
                         } else {
-                            cursor_x += (int32_t)(f->scale * (float)advance);
+                            cursor_x += px_round(f->scale * (float)advance);
                         }
                     }
                 }
@@ -941,7 +951,7 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                 {
                     int kern = stbtt_GetCodepointKernAdvance(
                         &fi->info, cp, utf8_peek(text, i + step));
-                    cursor_x += (int32_t)(f->scale * (float)kern);
+                    cursor_x += px_round(f->scale * (float)kern);
                 }
             }
         }
@@ -979,6 +989,7 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                         if (px < 0 || (uint32_t)px >= s->width) continue;
                         alpha = bitmap[row * width + col];
                         if (alpha == 0) continue;
+                        if (coverage_lut(cr, cg, cb)) alpha = k_light_text_lut[alpha];
                         if (alpha == 255)
                             gfx_put_pixel(s, px, py, color);
                         else
@@ -988,12 +999,12 @@ int ttf_draw_string(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
                 kfree(bitmap);
             }
 
-            cursor_x += (int32_t)(f->scale * (float)advance);
+            cursor_x += px_round(f->scale * (float)advance);
 
             if (text[i + step]) {
                 int kern = stbtt_GetCodepointKernAdvance(
                     &fi->info, codepoint, utf8_peek(text, i + step));
-                cursor_x += (int32_t)(f->scale * (float)kern);
+                cursor_x += px_round(f->scale * (float)kern);
             }
         }
 
@@ -1028,7 +1039,7 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
                 /* Non-ASCII: need stb_truetype */
                 int advance, lsb;
                 stbtt_GetCodepointHMetrics(&fi->info, cp, &advance, &lsb);
-                total += (int)(f->scale * (float)advance);
+                total += px_round(f->scale * (float)advance);
             }
 
             /* Kerning */
@@ -1036,7 +1047,7 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
                 {
                     int kern = stbtt_GetCodepointKernAdvance(
                         &fi->info, cp, utf8_peek(text, i + step));
-                    total += (int)(f->scale * (float)kern);
+                    total += px_round(f->scale * (float)kern);
                 }
             }
         }
@@ -1054,12 +1065,12 @@ int ttf_measure_width(ttf_font_t *f, const char *text)
             int codepoint = utf8_at(text, i, &step);
 
             stbtt_GetCodepointHMetrics(&fi->info, codepoint, &advance, &lsb);
-            total += (int)(f->scale * (float)advance);
+            total += px_round(f->scale * (float)advance);
 
             if (text[i + step]) {
                 int kern = stbtt_GetCodepointKernAdvance(
                     &fi->info, codepoint, utf8_peek(text, i + step));
-                total += (int)(f->scale * (float)kern);
+                total += px_round(f->scale * (float)kern);
             }
         }
 
