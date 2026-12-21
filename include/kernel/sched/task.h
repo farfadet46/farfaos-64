@@ -2168,6 +2168,11 @@ void task_reclaim_unpublished_slot(uint32_t pid);
  * Thread shares PID and address space with parent task. */
 int kthread_create(thread_entry_t entry, void *arg, uint32_t stack_size);
 
+/* FarfaOS: the same, for a thread nobody will thread_join(). Its slot and
+ * stack are reclaimed automatically once it has exited (by the task's next
+ * kthread_create*), instead of staying taken for good. Never join it. */
+int kthread_create_detached(thread_entry_t entry, void *arg, uint32_t stack_size);
+
 /* Create a new user-mode thread within the current task.
  * Builds a ring-3 interrupt frame (CS=GDT_USER_CODE|3, SS=GDT_USER_DATA|3).
  * Allocates per-thread kernel stack (PMM, 8 KiB + guard) and user stack

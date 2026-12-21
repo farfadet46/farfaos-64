@@ -10,6 +10,7 @@
 #include "kernel/fs/vfs.h"
 #include "libc/string.h"
 #include "kernel/errno.h"
+#include "kernel/sched/task.h"
 
 static void test_fileops_paths(void)
 {
@@ -181,6 +182,32 @@ static void test_clipboard_fields(void)
     TEST_ASSERT_EQ(clipboard_text_len(), 0, "cleared");
 }
 
+/* Detached kernel threads give their slot back: far more of them than the
+ * task's THREAD_MAX slots can be started one after another. Before, every
+ * desktop worker kept its slot, and the desktop ran out after about a dozen. */
+static volatile int s_det_runs;
+static void det_worker(void *arg)
+{
+    (void)arg;
+    __atomic_add_fetch(&s_det_runs, 1, __ATOMIC_ACQ_REL);
+}
+
+static void test_kthread_detached(void)
+{
+    int i, started = 0, spin;
+    s_det_runs = 0;
+    for (i = 0; i < 3 * THREAD_MAX; i++) {
+        int before = __atomic_load_n(&s_det_runs, __ATOMIC_ACQUIRE);
+        if (kthread_create_detached(det_worker, (void *)0, 0) < 0) break;
+        started++;
+        for (spin = 0; spin < 1000 && __atomic_load_n(&s_det_runs, __ATOMIC_ACQUIRE) == before; spin++)
+            yield();
+        for (spin = 0; spin < 4; spin++) yield();      /* let it reach THREAD_DEAD */
+    }
+    TEST_ASSERT_EQ(started, 3 * THREAD_MAX, "3 x THREAD_MAX detached threads, one after another");
+    TEST_ASSERT_EQ(s_det_runs, 3 * THREAD_MAX, "every one of them ran");
+}
+
 void test_register_farfa(void)
 {
     test_suite_register_cat("FarfaOS clipboard", test_clipboard_fields, TEST_CAT_DESKTOP);
@@ -188,4 +215,5 @@ void test_register_farfa(void)
     test_suite_register_cat("FarfaOS fileops disk", test_fileops_disk, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS keyboard FR", test_keyboard_fr, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS key UTF-8", test_key_utf8, TEST_CAT_DESKTOP);
+    test_suite_register_cat("FarfaOS detached threads", test_kthread_detached, TEST_CAT_DESKTOP);
 }

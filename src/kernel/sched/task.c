@@ -5844,6 +5844,34 @@ void thread_change_end(void)
     mutex_unlock(&tasks[current_task].thread_lock);
 }
 
+/* FarfaOS: kernel threads nobody will thread_join() (the desktop's
+ * fire-and-forget workers). A kernel thread's slot and stack only come
+ * back through thread_join(), so without this every worker the desktop
+ * started kept one of the task's THREAD_MAX slots for good: after a dozen
+ * downloads, file operations or wallpaper changes no worker could start
+ * any more. Bit n set = thread n of that task is detached; its slot is
+ * reaped by the next kthread_build() of the task once it is DEAD.
+ * Read and written inside thread_change_begin/end. */
+static uint16_t kthread_detached_mask[TASK_MAX];
+static void thread_reap_kernel_slot(struct task *t, uint32_t thread_id);
+
+static void kthread_reap_detached(uint32_t task_idx)
+{
+    struct task *t = &tasks[task_idx];
+    uint16_t m = kthread_detached_mask[task_idx];
+    uint32_t tid;
+    for (tid = 1; m && tid < t->num_threads && tid < THREAD_MAX; tid++) {
+        struct thread *thr = &t->threads[tid];
+        if (!(m & (1u << tid)) || tid == current_thread)
+            continue;
+        if (__atomic_load_n(&thr->state, __ATOMIC_ACQUIRE) != THREAD_DEAD ||
+            thr->user_stack_pages != 0 || thr->teb != (void *)0)
+            continue;
+        kthread_detached_mask[task_idx] &= (uint16_t)~(1u << tid);
+        thread_reap_kernel_slot(t, tid);
+    }
+}
+
 static int kthread_build(thread_entry_t entry, void *arg, uint32_t stack_size, int suspended)
 {
     uint32_t task_idx = current_task;
@@ -5852,6 +5880,7 @@ static int kthread_build(thread_entry_t entry, void *arg, uint32_t stack_size, i
     uint8_t *stack;
     uint64_t *sp;
 
+    kthread_reap_detached(task_idx);
     for (tid = 1; tid < t->num_threads; tid++) {
         if (t->threads[tid].state == THREAD_FREE)
             break;
@@ -5995,6 +6024,17 @@ static int kthread_create_state(thread_entry_t entry, void *arg, uint32_t stack_
 int kthread_create(thread_entry_t entry, void *arg, uint32_t stack_size)
 {
     return kthread_create_state(entry, arg, stack_size, 0);
+}
+
+int kthread_create_detached(thread_entry_t entry, void *arg, uint32_t stack_size)
+{
+    int tid;
+    thread_change_begin();
+    tid = kthread_build(entry, arg, stack_size, 0);
+    if (tid > 0 && tid < THREAD_MAX)
+        kthread_detached_mask[current_task] |= (uint16_t)(1u << tid);
+    thread_change_end();
+    return tid;
 }
 
 /* ============================================================================

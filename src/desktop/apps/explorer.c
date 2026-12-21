@@ -983,7 +983,7 @@ static void start_job(struct explorer *x, int op, char (*paths)[FO_PATH_MAX], ui
     if (dst) memcpy(j->dst, dst, strlen(dst) + 1);
     x->job = j;
     __atomic_add_fetch(&x->refs, 1, __ATOMIC_ACQ_REL);
-    if (kthread_create(job_main, j, 65536u) < 0) {
+    if (kthread_create_detached(job_main, j, 65536u) < 0) {
         __atomic_sub_fetch(&x->refs, 1, __ATOMIC_ACQ_REL);
         x->job = NULL;
         kfree(j->paths);

@@ -707,7 +707,7 @@ static void navigate(struct browser *b, const char *url, int record, int user_ty
     find_clear(b);          /* matches belong to the page being left */
     set_status(b, "Chargement\xe2\x80\xa6");
     __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
-    if (kthread_create(fetch_main, rq, 32768u) < 0) {
+    if (kthread_create_detached(fetch_main, rq, 32768u) < 0) {
         __atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
         kfree(rq);
         b->loading = 0;
@@ -911,7 +911,7 @@ static void br_img_ensure(struct browser *b, const char *url, int32_t w, int32_t
         }
     }
     spin_unlock_irqrestore(&b->lock, irq);
-    if (rq && kthread_create(br_img_worker, rq, 65536u) < 0) {
+    if (rq && kthread_create_detached(br_img_worker, rq, 65536u) < 0) {
         spin_lock_irqsave(&b->lock, &irq);
         e = img_find(b, rq->url);
         if (e && e->want_w == rq->w && e->want_h == rq->h) e->busy = 0;

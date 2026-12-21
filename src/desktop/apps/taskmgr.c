@@ -616,7 +616,7 @@ void taskmgr_open(void)
     tm->refs = 1;
     event_init(&tm->wake, "taskmgr", EVENT_AUTO_RESET, 0);
     __atomic_add_fetch(&tm->refs, 1, __ATOMIC_ACQ_REL);
-    if (kthread_create(ticker_main, tm, 16384u) < 0) __atomic_sub_fetch(&tm->refs, 1, __ATOMIC_ACQ_REL);
+    if (kthread_create_detached(ticker_main, tm, 16384u) < 0) __atomic_sub_fetch(&tm->refs, 1, __ATOMIC_ACQ_REL);
     wm_raise_window(h);
     wm_focus_window(h);
 }

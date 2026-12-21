@@ -295,7 +295,7 @@ static void go_to(struct imageview *v, const char *path, int rebuild)
     v->loading = 1;
     set_status(v, "Chargement\xe2\x80\xa6");
     __atomic_add_fetch(&v->refs, 1, __ATOMIC_ACQ_REL);
-    if (kthread_create(load_main, rq, 65536u) < 0) {
+    if (kthread_create_detached(load_main, rq, 65536u) < 0) {
         put_ref(v);
         kfree(rq);
         v->loading = 0;

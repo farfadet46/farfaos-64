@@ -208,7 +208,7 @@ int desktop_set_wallpaper(const char *path, const char *mode)
     }
     farfa_set_str("Wallpaper", rq->path);           /* kept for the next start */
     farfa_set_str("WallpaperMode", mode);
-    if (kthread_create(wp_worker, rq, 65536u) < 0) { kfree(rq); s_wp_busy = 0; return -1; }
+    if (kthread_create_detached(wp_worker, rq, 65536u) < 0) { kfree(rq); s_wp_busy = 0; return -1; }
     return 0;
 }
 

@@ -547,7 +547,7 @@ static int32_t page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32
     if (!st->thumbs_started) {
         st->thumbs_started = 1;
         __atomic_add_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
-        if (kthread_create(thumbs_main, st, 32768u) < 0) {
+        if (kthread_create_detached(thumbs_main, st, 32768u) < 0) {
             __atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
             st->thumbs_ready = 1;
         }
@@ -1032,7 +1032,7 @@ static void click(struct settings *st, int id)
         st->net_busy = 1;
         st->net_result[0] = 0;
         __atomic_add_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
-        if (kthread_create(net_test_main, st, 32768u) < 0) {
+        if (kthread_create_detached(net_test_main, st, 32768u) < 0) {
             __atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
             st->net_busy = 0;
         }
