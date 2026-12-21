@@ -4,11 +4,12 @@
  * One request per connection ("Connection: close"), identity encoding,
  * Content-Length or chunked bodies, up to HTTP_MAX_REDIRECTS redirects.
  * The body is collected into a growing kmalloc buffer bounded by the
- * caller's max_body. https:// is refused with -ENOSYS until TLS lands.
+ * caller's max_body. https:// runs over kernel/net/tls.c (TLS 1.2).
  * ============================================================================ */
 
 #include "kernel/net/http.h"
 #include "kernel/net/tcp.h"
+#include "kernel/net/tls.h"
 #include "kernel/net/dns.h"
 #include "kernel/net/net.h"
 #include "kernel/errno.h"
@@ -184,6 +185,30 @@ void http_response_free(struct http_response *r)
 
 static uint64_t now_ms(void) { return uptime_ns() / 1000000ull; }
 
+/* FarfaOS: one connection, plain TCP or TLS (https://) on top of it. */
+struct conn { int tcp; struct tls_conn *tls; };
+
+static int conn_send(struct conn *c, const void *d, uint32_t n, uint64_t deadline)
+{
+    if (c->tls) return tls_send(c->tls, d, n, deadline);
+    uint64_t now = now_ms();
+    return tcp_send(c->tcp, d, n, deadline > now ? (uint32_t)(deadline - now) : 1);
+}
+
+static int conn_recv(struct conn *c, void *b, uint32_t max, uint64_t deadline)
+{
+    if (c->tls) return tls_recv(c->tls, b, max, deadline);
+    uint64_t now = now_ms();
+    return tcp_recv(c->tcp, b, max, deadline > now ? (uint32_t)(deadline - now) : 1);
+}
+
+static void conn_close(struct conn *c)
+{
+    if (c->tls) tls_close(c->tls);
+    c->tls = NULL;
+    tcp_close(c->tcp);
+}
+
 static int append(uint8_t **buf, uint32_t *len, uint32_t *cap, const uint8_t *d, uint32_t n, uint32_t limit)
 {
     if (*len + n > limit) return -E2BIG;
@@ -212,7 +237,8 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     struct url u;
     if (strlen(url) >= sizeof ubuf) return -EINVAL;
     if (url_parse(url, ubuf, sizeof ubuf, &u) != 0) return -EINVAL;
-    if (url_is_https(&u)) return -ENOSYS;
+    int https = url_is_https(&u);
+    out->tls = 0;
 
     uint32_t ip;
     uint64_t now = now_ms();
@@ -222,16 +248,22 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     now = now_ms();
     int h = tcp_connect(ip, u.port, (uint32_t)(deadline > now ? deadline - now : 1));
     if (h < 0) return h;
+    struct conn cn = { h, NULL };
+    if (https) {
+        r = tls_open(h, u.host, deadline, &cn.tls);
+        if (r) { tcp_close(h); return r; }
+        out->tls = 1;
+    }
 
     char req[1024];
     uint32_t n = 0;
 #define PUT(s) do { const char *s_ = (s); uint32_t l_ = (uint32_t)strlen(s_); \
-                    if (n + l_ >= sizeof req) { tcp_close(h); return -EINVAL; } \
+                    if (n + l_ >= sizeof req) { conn_close(&cn); return -EINVAL; } \
                     memcpy(req + n, s_, l_); n += l_; } while (0)
     PUT("GET "); PUT(*u.path ? u.path : "/");
     if (u.query) { PUT("?"); PUT(u.query); }
     PUT(" HTTP/1.1\r\nHost: "); PUT(u.host);
-    if (u.port != 80) {
+    if (u.port != (https ? 443 : 80)) {
         char pb[8]; int pl = 0; uint16_t p = u.port; char t[6]; int tl = 0;
         do { t[tl++] = (char)('0' + p % 10); p /= 10; } while (p);
         pb[pl++] = ':';
@@ -242,19 +274,19 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     PUT("\r\nUser-Agent: " HTTP_UA "\r\nAccept: */*\r\nAccept-Encoding: identity\r\n"
         "Connection: close\r\n\r\n");
 #undef PUT
-    r = tcp_send(h, req, n, 30000);
-    if (r) { tcp_close(h); return r; }
+    r = conn_send(&cn, req, n, deadline);
+    if (r) { conn_close(&cn); return r; }
 
     uint8_t *buf = NULL;
     uint32_t len = 0, cap = 0;
     int have_head = 0;
     uint8_t *tmp = kmalloc(4096);                         /* off the stack: callers may be deep */
-    if (!tmp) { tcp_close(h); return -ENOMEM; }
+    if (!tmp) { conn_close(&cn); return -ENOMEM; }
     uint32_t limit = max_body + HTTP_HEAD_MAX;
     for (;;) {
         now = now_ms();
         if (now >= deadline) { r = -ETIMEDOUT; break; }
-        int got = tcp_recv(h, tmp, 4096, (uint32_t)(deadline - now));
+        int got = conn_recv(&cn, tmp, 4096, deadline);
         if (got == 0) { r = 0; break; }                   /* server closed: end of body */
         if (got < 0) { r = got; break; }
         r = append(&buf, &len, &cap, tmp, (uint32_t)got, limit);
@@ -267,7 +299,7 @@ static int get_once(const char *url, struct http_response *out, struct http_head
         if (have_head && head->content_length >= 0 &&
             (uint64_t)len - head->head_len >= (uint64_t)head->content_length) { r = 0; break; }
     }
-    tcp_close(h);
+    conn_close(&cn);
     kfree(tmp);
     if (!r && !have_head) {
         int hr = buf ? http_parse_head((const char *)buf, len, head) : 1;

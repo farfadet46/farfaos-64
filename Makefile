@@ -431,10 +431,10 @@ AP_TRAMPOLINE_BIN := $(BUILD_DIR)/kernel/smp/ap_trampoline.bin
 AP_TRAMPOLINE_OBJ := $(BUILD_DIR)/kernel/smp/ap_trampoline.o
 
 # C sources (kernel + libc + vendored libs)
-# lz4 / miniz / mbedtls are vendored verbatim but NOT yet wired into the build:
-# the lz4 and miniz freestanding ports + build rules land via the system-logging
-# and library-layer work; mbedtls is a larger TLS port. Excluded from the
-# auto-glob until each library is ported (the work that wires a lib re-adds it).
+# lz4 / miniz / mbedtls are vendored verbatim and kept out of this auto-glob:
+# lz4 has its own block-only rule below, miniz is not wired yet, and mbedtls
+# (FarfaOS: the TLS 1.2 client behind https://) has its own rule with its
+# configuration (see MBEDTLS_OBJS).
 LIBS_DIR   := $(SRC_DIR)/libs
 # ACPICA flavor decision MUST precede C_SRCS: the filter-out below reads
 # $(ACPICA), and make evaluates these assignments top-to-bottom, so deciding
@@ -544,7 +544,22 @@ C_OBJS   := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(C_SRCS))
 LZ4_OBJ  := $(BUILD_DIR)/libs/lz4/lz4.o
 
 # All objects
-OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ)
+# FarfaOS: Mbed TLS 3.6 for https:// (TLS 1.2 client). Every library file is
+# compiled with farfa_mbedtls_config.h: the modules it leaves out compile to
+# nothing. The freestanding <string.h>, <stdint.h>... it includes come from
+# src/libs/mbedtls_port/include. Vendored code: warnings are not errors.
+MBEDTLS_DIR    := $(LIBS_DIR)/mbedtls
+MBEDTLS_PORT   := $(LIBS_DIR)/mbedtls_port/include
+MBEDTLS_INC    := -I$(MBEDTLS_PORT) -I$(MBEDTLS_DIR)/include '-DMBEDTLS_CONFIG_FILE="farfa_mbedtls_config.h"'
+MBEDTLS_SRCS   := $(wildcard $(MBEDTLS_DIR)/library/*.c)
+MBEDTLS_OBJS   := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(MBEDTLS_SRCS))
+
+$(MBEDTLS_OBJS): $(BUILD_DIR)/libs/mbedtls/%.o: $(MBEDTLS_DIR)/%.c $(MBEDTLS_PORT)/farfa_mbedtls_config.h
+	@mkdir -p $(dir $@)
+	$(CC) $(filter-out -Werror,$(KERNEL_TU_FLAGS)) $(MBEDTLS_INC) -c $< -o $@
+$(BUILD_DIR)/kernel/net/tls.o: CFLAGS += $(MBEDTLS_INC)
+
+OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS)
 
 # Generated headers — must exist before any C compilation starts (-j safe)
 GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_icon.h src/kernel/boot_splash_font_data.h $(BUILD_DIR)/boot_proto_sha.h $(BUILD_DIR)/boot_loader_identity.h $(SHIM_CA_H)

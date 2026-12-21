@@ -6,10 +6,12 @@
  * thread never waits on the network); the result is parsed there too and
  * handed back under a lock, then laid out at the window width.
  *
- * https:// is not supported yet (no TLS): the error page offers to open the
- * page through FrogFind's reader (http://frogfind.com/read.php), which
- * fetches it and serves a simplified copy over plain HTTP. Words typed in
- * the address bar that are not an address are searched with FrogFind.
+ * https:// goes through the kernel TLS 1.2 client (kernel/net/tls.h): the
+ * page is encrypted, but the site's certificate is NOT verified yet, and the
+ * browser says so (a padlock with a warning, and the status bar). A site the
+ * handshake fails with (TLS 1.3 only...) gets an error page that offers
+ * FrogFind's reader (http://frogfind.com/read.php). Words typed in the
+ * address bar that are not an address are searched with FrogFind.
  *
  * Keyboard: Ctrl+L / F6 address bar, Alt+Left / Alt+Right / Backspace
  * history, F5 reload, arrows / Page Up / Page Down / Space / Home / End
@@ -58,6 +60,7 @@ struct br_result {
     uint32_t        gen;
     int             err;          /* 0 or -errno */
     int             status;
+    int             tls;          /* fetched over https:// (encrypted, NOT verified) */
     char            final_url[BR_URL_MAX];
     struct html_doc doc;          /* parsed on the worker */
 };
@@ -97,6 +100,7 @@ struct browser {
     uint64_t         img_retry_ms;  /* paint thread: retry the image kicks then (0 = none) */
     uint32_t         gen;         /* current navigation */
     int              loading;
+    int              secure;        /* page came over https:// (encrypted, NOT verified) */
     char             url[BR_URL_MAX];
     char             back[BR_HIST][BR_URL_MAX];
     int              nback;
@@ -258,7 +262,7 @@ static const char home_top[] =
     "<p>Raccourcis : Ctrl+F chercher dans la page, Ctrl+D favori, Ctrl+H historique.</p>";
 
 static const char home_bottom[] =
-    "<h3>Sites qui marchent sans HTTPS</h3><ul>"
+    "<h3>Sites l\xc3\xa9gers</h3><ul>"
     "<li><a href=\"http://frogfind.com/\">FrogFind</a> : moteur de recherche pour navigateurs simples</li>"
     "<li><a href=\"http://68k.news/\">68k.news</a> : l'actualit\xc3\xa9 en pages l\xc3\xa9g\xc3\xa8res</li>"
     "<li><a href=\"http://info.cern.ch/\">info.cern.ch</a> : le tout premier site web</li>"
@@ -267,8 +271,10 @@ static const char home_bottom[] =
     "<li><a href=\"file:C:\\\">Le disque C:</a></li>"
     "<li><a href=\"file:C:\\readme.txt\">readme.txt</a></li>"
     "<li><a href=\"file:C:\\Impossible\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
-    "</ul><hr><p><small>Les sites en HTTPS (la plupart aujourd'hui) ne sont pas encore pris en charge : "
-    "le navigateur propose alors de les lire \xc3\xa0 travers FrogFind.</small></p></body></html>";
+    "</ul><hr><p><small>HTTPS : les pages sont chiffr\xc3\xa9" "es, mais le certificat des sites n'est pas "
+    "encore v\xc3\xa9rifi\xc3\xa9 (n'y tapez pas de mot de passe). Les sites qui n'acceptent que TLS 1.3 "
+    "ne s'ouvrent pas encore : le navigateur propose alors de les lire \xc3\xa0 travers FrogFind. "
+    "Pas de JavaScript.</small></p></body></html>";
 
 static int make_error_page(struct html_doc *d, const char *url, int err, int status)
 {
@@ -277,6 +283,8 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
     const char *what;
     switch (err) {
     case -ENOSYS: what = "Ce site utilise HTTPS, que FarfaOS ne sait pas encore chiffrer."; break;
+    case -EPROTO: what = "La connexion s\xc3\xa9" "curis\xc3\xa9" "e (HTTPS) a \xc3\xa9" "chou\xc3\xa9" "e : le site "
+                         "demande peut-\xc3\xaatre TLS 1.3, que FarfaOS ne sait pas encore faire."; break;
     case -ENETDOWN: what = "Pas de r\xc3\xa9seau : la carte r\xc3\xa9seau n'a pas encore d'adresse."; break;
     case -ENOENT: what = "Ce nom de site n'existe pas (DNS)."; break;
     case -ETIMEDOUT: what = "Le site ne r\xc3\xa9pond pas (d\xc3\xa9lai d\xc3\xa9pass\xc3\xa9)."; break;
@@ -300,7 +308,7 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
         if (*p == '<') ADD("&lt;"); else if (*p == '&') ADD("&amp;"); else page[o++] = *p;
     }
     ADD("</code></p>");
-    if (err == -ENOSYS) {
+    if (err == -ENOSYS || err == -EPROTO) {
         ADD("<p><a href=\"http://frogfind.com/read.php?a=");
         ADD(enc);
             ADD("\">Lire cette page via FrogFind</a> (version allégée"
@@ -609,7 +617,7 @@ static int dir_page(const char *path, struct html_doc *d)
 
 /* FarfaOS: the page's linked style sheets (<link rel="stylesheet">), fetched
  * in order and joined; NULL if none. A local page may link local sheets; a
- * remote page only remote ones (https:// is not supported yet). */
+ * remote page only remote ones (http:// or https://). */
 #define BR_SHEETS_MAX   6
 #define BR_SHEET_MAX    (256u * 1024u)
 static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint32_t *out_len)
@@ -630,8 +638,8 @@ static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint
         if (resolve(base, href[i], u, sizeof u)) continue;
         if (starts_ci(u, "file:")) {
             if (!starts_ci(base, "file:") || read_file(u + 5, &txt, &tl)) continue;
-        } else if (starts_ci(u, "http://")) {
-            if (http_get(u, &r, BR_SHEET_MAX, 8000)) continue;
+        } else if (starts_ci(u, "http://") || starts_ci(u, "https://")) {
+            if (http_get(u, &r, BR_SHEET_MAX, 10000)) continue;
             have_r = 1;
             if (r.status == 200) { txt = (char *)r.body; tl = r.body_len; }
         } else {
@@ -703,6 +711,7 @@ static void fetch_main(void *arg)
             res->err = e;
         } else {
             res->status = r.status;
+            res->tls = r.tls;
             copy_str(res->final_url, sizeof res->final_url, r.final_url);
             const char *ct = r.content_type;
             int plain = ct[0] && !starts_ci(ct, "text/html") && !starts_ci(ct, "application/xhtml");
@@ -771,7 +780,7 @@ static void navigate(struct browser *b, const char *url, int record, int user_ty
     find_clear(b);          /* matches belong to the page being left */
     set_status(b, "Chargement\xe2\x80\xa6");
     __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
-    if (kthread_create_detached(fetch_main, rq, 65536u) < 0) {
+    if (kthread_create_detached(fetch_main, rq, 262144u) < 0) {
         __atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
         kfree(rq);
         b->loading = 0;
@@ -1256,6 +1265,7 @@ static void br_tick(int h, void *ctx)
     b->scroll = 0;
     b->loading = 0;
     copy_str(b->url, sizeof b->url, res->final_url);
+    b->secure = !res->err && res->tls;
     find_clear(b);                        /* matches of the previous page */
     if (b->find.len) find_recompute(b);   /* keep an open search alive */
     if (!res->err) br_hist_record(b->url, b->doc.title);
@@ -1269,7 +1279,9 @@ static void br_tick(int h, void *ctx)
         copy_str(title, sizeof title, "Navigateur");
     }
     wm_set_title(h, title);
-    set_status(b, res->err ? "Erreur de chargement." : "Termin\xc3\xa9");
+    set_status(b, res->err ? "Erreur de chargement." :
+                  b->secure ? "Termin\xc3\xa9 \xe2\x80\x94 connexion chiffr\xc3\xa9" "e (HTTPS), certificat du site "
+                              "non v\xc3\xa9rifi\xc3\xa9" : "Termin\xc3\xa9");
     kfree(res);
     appwin_invalidate(h);
 }
@@ -1457,7 +1469,16 @@ static void br_paint(int h, void *ctx)
     int on[6] = { b->nback > 0, b->nfwd > 0, 1, 1, 1, s_nhist > 0 };
     for (int i = 0; i < 6; i++)
         app_button(&c, 8 + i * 34, 8, 30, 28, icons[i], NULL, b->hover_btn == i, on[i]);
-    app_field_paint(&c, &b->addr, BR_ADDR_X, 8, W - BR_ADDR_X - 12, 28, "Adresse ou recherche");
+    {
+        /* https: a padlock in orange (encrypted, certificate not verified) */
+        int lock = b->secure && !b->addr.focused;
+        app_field_paint(&c, &b->addr, BR_ADDR_X, 8, W - BR_ADDR_X - 12 - (lock ? 32 : 0), 28, "Adresse ou recherche");
+        if (lock) {
+            icon_bitmap_t *ic = icon_get_colored(ICON_LOCK, 16, 0xFFFFB020u);
+            app_round(&c, W - 12 - 28, 8, 28, 28, 4, 0xFF2A2A2Au);
+            if (ic) icon_draw(&c.s, ic, W - 12 - 22, 14);
+        }
+    }
     app_fill(&c, 0, BR_TOOL_H - 1, W, 1, AW_BORDER);
 
     /* status */

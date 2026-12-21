@@ -41,6 +41,7 @@
 /* Network (Linux values) */
 #define ENETDOWN    100  /* network is down (no address yet) */
 #define ENETUNREACH 101  /* network is unreachable */
+#define EPROTO      71   /* protocol error (FarfaOS: TLS handshake refused or broken) */
 #define ECONNRESET  104  /* connection reset by peer */
 #define ENOTCONN    107  /* transport endpoint is not connected */
 #define ETIMEDOUT   110  /* connection timed out */

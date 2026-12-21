@@ -38,11 +38,13 @@ struct http_response {
     uint32_t body_len;
     char     content_type[96];
     char     final_url[512];      /* after redirects */
+    uint8_t  tls;                 /* fetched over https:// (encrypted; certificate NOT verified) */
 };
 
 /* GET url into out. Returns 0 (any status, check out->status), or -EINVAL,
- * -ENOSYS (https), -E2BIG (body over max_body), -ENOMEM, -EIO (malformed
- * reply), -ELOOP (too many redirects), or a TCP/DNS error. */
+ * -E2BIG (body over max_body), -ENOMEM, -EIO (malformed reply), -ELOOP (too
+ * many redirects), -EPROTO (TLS handshake failed), or a TCP/DNS error.
+ * https:// goes through kernel/net/tls.h: encrypted, server NOT verified. */
 int  http_get(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms);
 void http_response_free(struct http_response *r);
 
