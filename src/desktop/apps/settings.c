@@ -639,9 +639,6 @@ static int32_t page_network(struct settings *st, app_canvas_t *c, int32_t x, int
                Z_NETTEST, 1, !st->net_busy);
     if (st->net_result[0])
         app_text_wrap(c, x, y + 46, w, st->net_result, 14, 0, AW_TEXT2, 20);
-    app_text_wrap(c, x, y + 100, w,
-                  "Le navigateur de FarfaOS ouvre les sites en http. Les sites en https "
-                  "(chiffr\xc3\xa9s) passent par FrogFind, qui les lit pour vous.", 13, 0, AW_TEXT3, 18);
     return y;
 }
 
@@ -845,11 +842,11 @@ static int32_t page_affichage(struct settings *st, app_canvas_t *c, int32_t x, i
     app_text(c, x + 16, y + 30, "Appliqué partout, immédiatement.", 12, 0, AW_TEXT3);
     button(st, c, x + w - 270, y + 10, txt_scale_labels[idx], Z_TXTSCALE, 0, 1);
     y += 66;
-    app_text_wrap(c, x, y, w,
+   /* app_text_wrap(c, x, y, w,
                   "Si le texte vous semble petit à l'écran, choisissez "
                   "une taille supérieure. Les fenêtres gardent leur "
                   "taille : dans les vues très remplies, certains "
-                  "libellés peuvent être tronqués.", 13, 0, AW_TEXT3, 18);
+                  "libellés peuvent être tronqués.", 13, 0, AW_TEXT3, 18);*/
     return y;
 }
 
@@ -875,10 +872,8 @@ static int32_t page_about(struct settings *st, app_canvas_t *c, int32_t x, int32
     row(c, x, y, w, "Code source", "github.com/farfadet46/farfaos-64"); y += ST_ROW_H + 14;
     app_text_wrap(c, x, y, w,
                   "FarfaOS 64 est un logiciel libre : vous pouvez le redistribuer et le modifier selon les "
-                  "termes de la licence GPL-3.0. Il est fourni sans aucune garantie. "
-                  "Ajouts FarfaOS : réseau TCP, "
-                  "DNS et HTTP, explorateur de fichiers, navigateur, menu D\xc3\xa9marrer, Param\xc3\xa8tres, clavier "
-                  "fran\xc3\xa7" "ais.", 13, 0, AW_TEXT3, 18);
+                  "termes de la licence GPL-3.0. Il est fourni sans aucune garantie. ",
+                  13, 0, AW_TEXT3, 18);
     return y;
 }
 
