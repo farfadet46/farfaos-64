@@ -231,7 +231,7 @@ static int append(uint8_t **buf, uint32_t *len, uint32_t *cap, const uint8_t *d,
 
 /* One request, no redirect handling. */
 static int get_once(const char *url, struct http_response *out, struct http_head *head,
-                    uint32_t max_body, uint64_t deadline)
+                    uint32_t max_body, uint64_t deadline, uint32_t flags)
 {
     char ubuf[512];
     struct url u;
@@ -239,6 +239,7 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     if (url_parse(url, ubuf, sizeof ubuf, &u) != 0) return -EINVAL;
     int https = url_is_https(&u);
     out->tls = 0;
+    out->cert = 0;
 
     uint32_t ip;
     uint64_t now = now_ms();
@@ -250,7 +251,8 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     if (h < 0) return h;
     struct conn cn = { h, NULL };
     if (https) {
-        r = tls_open(h, u.host, deadline, &cn.tls);
+        r = tls_open(h, u.host, deadline, (flags & HTTP_ALLOW_BAD_CERT) ? TLS_ALLOW_BAD_CERT : 0, &cn.tls,
+                     &out->cert);
         if (r) { tcp_close(h); return r; }
         out->tls = 1;
     }
@@ -330,6 +332,12 @@ static int get_once(const char *url, struct http_response *out, struct http_head
 
 int http_get(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms)
 {
+    return http_get_ex(url, out, max_body, timeout_ms, 0);
+}
+
+int http_get_ex(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms,
+                uint32_t flags)
+{
     if (!url || !out) return -EINVAL;
     memset(out, 0, sizeof *out);
     uint64_t deadline = now_ms() + timeout_ms;
@@ -339,7 +347,8 @@ int http_get(const char *url, struct http_response *out, uint32_t max_body, uint
     memcpy(cur, url, ul + 1);
     for (int hop = 0; hop <= HTTP_MAX_REDIRECTS; hop++) {
         struct http_head head;
-        int r = get_once(cur, out, &head, max_body, deadline);
+        int r = get_once(cur, out, &head, max_body, deadline, flags);
+        if (r == -EKEYREJECTED) memcpy(out->final_url, cur, strlen(cur) + 1);
         if (r) return r;
         int redirect = (out->status == 301 || out->status == 302 || out->status == 303 ||
                         out->status == 307 || out->status == 308) && head.location[0];

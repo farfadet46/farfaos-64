@@ -558,8 +558,18 @@ $(MBEDTLS_OBJS): $(BUILD_DIR)/libs/mbedtls/%.o: $(MBEDTLS_DIR)/%.c $(MBEDTLS_POR
 	@mkdir -p $(dir $@)
 	$(CC) $(filter-out -Werror,$(KERNEL_TU_FLAGS)) $(MBEDTLS_INC) -c $< -o $@
 $(BUILD_DIR)/kernel/net/tls.o: CFLAGS += $(MBEDTLS_INC)
+# FarfaOS: the root certificates HTTPS checks sites against (Mozilla store,
+# resources/certs/README.md), as DER in a generated C array.
+CA_ROOTS_C   := $(GENERATED)/ca_roots.c
+CA_ROOTS_OBJ := $(BUILD_DIR)/generated/ca_roots.o
+$(CA_ROOTS_C): resources/certs/mozilla-roots.pem tools/farfaos/gen_ca_roots.py
+	@mkdir -p $(dir $@)
+	@python3 tools/farfaos/gen_ca_roots.py $< $@
+$(CA_ROOTS_OBJ): $(CA_ROOTS_C)
+	@mkdir -p $(dir $@)
+	$(CC) $(KERNEL_TU_FLAGS) -c $< -o $@
 
-OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS)
+OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ)
 
 # Generated headers — must exist before any C compilation starts (-j safe)
 GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_icon.h src/kernel/boot_splash_font_data.h $(BUILD_DIR)/boot_proto_sha.h $(BUILD_DIR)/boot_loader_identity.h $(SHIM_CA_H)

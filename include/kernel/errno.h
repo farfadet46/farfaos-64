@@ -43,6 +43,7 @@
 #define ENETUNREACH 101  /* network is unreachable */
 #define EPROTO      71   /* protocol error (FarfaOS: TLS handshake refused or broken) */
 #define ECONNRESET  104  /* connection reset by peer */
+#define EKEYREJECTED 129 /* FarfaOS: an HTTPS site's certificate was refused */
 #define ENOTCONN    107  /* transport endpoint is not connected */
 #define ETIMEDOUT   110  /* connection timed out */
 #define ECONNREFUSED 111 /* connection refused */

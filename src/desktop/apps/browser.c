@@ -6,12 +6,14 @@
  * thread never waits on the network); the result is parsed there too and
  * handed back under a lock, then laid out at the window width.
  *
- * https:// goes through the kernel TLS 1.2 client (kernel/net/tls.h): the
- * page is encrypted, but the site's certificate is NOT verified yet, and the
- * browser says so (a padlock with a warning, and the status bar). A site the
- * handshake fails with (TLS 1.3 only...) gets an error page that offers
- * FrogFind's reader (http://frogfind.com/read.php). Words typed in the
- * address bar that are not an address are searched with FrogFind.
+ * https:// goes through the kernel TLS 1.3 / 1.2 client (kernel/net/tls.h),
+ * which checks the site's certificate against the built-in Mozilla roots:
+ * a green padlock when it is valid. A refused certificate gives a warning
+ * page that says why and lets the user go on anyway for that site (for this
+ * session only): the padlock is then orange. A site the handshake fails with
+ * gets an error page that offers FrogFind's reader
+ * (http://frogfind.com/read.php). Words typed in the address bar that are not
+ * an address are searched with FrogFind.
  *
  * Keyboard: Ctrl+L / F6 address bar, Alt+Left / Alt+Right / Backspace
  * history, F5 reload, arrows / Page Up / Page Down / Space / Home / End
@@ -27,6 +29,7 @@
 #include "desktop/fileops.h"
 #include "desktop/wm.h"
 #include "kernel/net/http.h"
+#include "kernel/net/tls.h"
 #include "kernel/image.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/mm/heap.h"
@@ -60,7 +63,8 @@ struct br_result {
     uint32_t        gen;
     int             err;          /* 0 or -errno */
     int             status;
-    int             tls;          /* fetched over https:// (encrypted, NOT verified) */
+    int             tls;          /* fetched over https:// */
+    uint32_t        cert;         /* TLS_CERT_* bits (0 = valid certificate) */
     char            final_url[BR_URL_MAX];
     struct html_doc doc;          /* parsed on the worker */
 };
@@ -100,7 +104,9 @@ struct browser {
     uint64_t         img_retry_ms;  /* paint thread: retry the image kicks then (0 = none) */
     uint32_t         gen;         /* current navigation */
     int              loading;
-    int              secure;        /* page came over https:// (encrypted, NOT verified) */
+    int              secure;        /* page came over https:// */
+    uint32_t         cert;          /* its TLS_CERT_* bits (0 = valid) */
+    char             warn_url[BR_URL_MAX]; /* the certificate warning shown is for this URL ("" none) */
     char             url[BR_URL_MAX];
     char             back[BR_HIST][BR_URL_MAX];
     int              nback;
@@ -182,6 +188,82 @@ static int measure(const char *s, uint32_t len, int size, int flags)
     memcpy(buf, s, len);
     buf[len] = 0;
     return app_text_w(buf, size, ((flags & HF_BOLD) ? AF_BOLD : 0) | ((flags & HF_MONO) ? AF_MONO : 0));
+}
+
+/* FarfaOS: the sites whose refused certificate the user chose to accept,
+ * for this session (all browser windows; forgotten at shutdown). */
+#define BR_CERT_OK_MAX 32
+static char s_cert_ok[BR_CERT_OK_MAX][128];
+static int s_ncert_ok;
+static DEFINE_SPINLOCK(s_cert_lock);
+
+/* The host[:port] of an http(s) URL, lower case. */
+static void url_host(const char *url, char *out, uint32_t cap)
+{
+    const char *p = strstr(url, "://");
+    uint32_t o = 0;
+    p = p ? p + 3 : url;
+    while (*p && *p != '/' && *p != '?' && *p != '#' && o + 1 < cap) {
+        char c = *p++;
+        out[o++] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
+    }
+    out[o] = 0;
+}
+
+static int cert_allowed(const char *url)
+{
+    char h[128];
+    int ok = 0;
+    uint64_t irq;
+    url_host(url, h, sizeof h);
+    spin_lock_irqsave(&s_cert_lock, &irq);
+    for (int i = 0; i < s_ncert_ok && !ok; i++) ok = !strcmp(s_cert_ok[i], h);
+    spin_unlock_irqrestore(&s_cert_lock, irq);
+    return ok;
+}
+
+static void cert_allow(const char *url)
+{
+    char h[128];
+    uint64_t irq;
+    url_host(url, h, sizeof h);
+    if (!h[0] || cert_allowed(url)) return;
+    spin_lock_irqsave(&s_cert_lock, &irq);
+    if (s_ncert_ok < BR_CERT_OK_MAX) copy_str(s_cert_ok[s_ncert_ok++], sizeof s_cert_ok[0], h);
+    spin_unlock_irqrestore(&s_cert_lock, irq);
+}
+
+static uint32_t http_flags(const char *url) { return cert_allowed(url) ? HTTP_ALLOW_BAD_CERT : 0; }
+
+/* Why a certificate was refused, in words. */
+static void cert_reason(uint32_t bits, char *out, uint32_t cap)
+{
+    out[0] = 0;
+#define WHY(b, t) do { if (bits & (b)) { if (out[0]) copy_str(out + strlen(out), cap - (uint32_t)strlen(out), " ; "); \
+                       copy_str(out + strlen(out), cap - (uint32_t)strlen(out), (t)); } } while (0)
+    WHY(TLS_CERT_UNTRUSTED, "il n'est sign\xc3\xa9 par aucune autorit\xc3\xa9 connue (certificat auto-sign\xc3\xa9 ?)");
+    WHY(TLS_CERT_NAME, "il a \xc3\xa9t\xc3\xa9 d\xc3\xa9livr\xc3\xa9 pour un autre nom de site");
+    WHY(TLS_CERT_EXPIRED, "il a expir\xc3\xa9");
+    WHY(TLS_CERT_FUTURE, "il n'est pas encore valable (ou l'horloge de l'ordinateur est fausse)");
+    WHY(TLS_CERT_OTHER, "il est mal form\xc3\xa9 ou pas fait pour un site web");
+#undef WHY
+    if (!out[0]) copy_str(out, cap, "raison inconnue");
+}
+
+static void url_decode(const char *in, char *out, uint32_t cap)
+{
+    uint32_t o = 0;
+    while (*in && o + 1 < cap) {
+        if (*in == '%' && in[1] && in[2]) {
+            int a = in[1], b2 = in[2];
+            a = (a >= 'a') ? a - 'a' + 10 : (a >= 'A') ? a - 'A' + 10 : a - '0';
+            b2 = (b2 >= 'a') ? b2 - 'a' + 10 : (b2 >= 'A') ? b2 - 'A' + 10 : b2 - '0';
+            out[o++] = (char)(a * 16 + b2);
+            in += 3;
+        } else if (*in == '+') { out[o++] = ' '; in++; }
+        else out[o++] = *in++;
+    }
+    out[o] = 0;
 }
 
 static void url_encode(const char *in, char *out, uint32_t cap)
@@ -271,18 +353,19 @@ static const char home_bottom[] =
     "<li><a href=\"file:C:\\\">Le disque C:</a></li>"
     "<li><a href=\"file:C:\\readme.txt\">readme.txt</a></li>"
     "<li><a href=\"file:C:\\Impossible\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
-    "</ul><hr><p><small>HTTPS : les pages sont chiffr\xc3\xa9" "es, mais le certificat des sites n'est pas "
-    "encore v\xc3\xa9rifi\xc3\xa9 (n'y tapez pas de mot de passe). Les sites qui n'acceptent que TLS 1.3 "
-    "ne s'ouvrent pas encore : le navigateur propose alors de les lire \xc3\xa0 travers FrogFind. "
-    "Pas de JavaScript.</small></p></body></html>";
+    "</ul><hr><p><small>HTTPS : TLS 1.3 et 1.2, certificats v\xc3\xa9rifi\xc3\xa9s avec les autorit\xc3\xa9s "
+    "racines de Mozilla (cadenas vert). Pas de JavaScript.</small></p></body></html>";
 
-static int make_error_page(struct html_doc *d, const char *url, int err, int status)
+static int make_error_page(struct html_doc *d, const char *url, int err, int status, uint32_t cert)
 {
     char page[3000];
     char enc[1100];
     const char *what;
     switch (err) {
     case -ENOSYS: what = "Ce site utilise HTTPS, que FarfaOS ne sait pas encore chiffrer."; break;
+    case -EKEYREJECTED: what = "Le certificat de ce site n'est pas valable : rien ne prouve que vous parlez au vrai "
+                               "site. Quelqu'un sur le r\xc3\xa9seau pourrait lire ou modifier ce que vous "
+                               "\xc3\xa9" "changez."; break;
     case -EPROTO: what = "La connexion s\xc3\xa9" "curis\xc3\xa9" "e (HTTPS) a \xc3\xa9" "chou\xc3\xa9" "e : le site "
                          "demande peut-\xc3\xaatre TLS 1.3, que FarfaOS ne sait pas encore faire."; break;
     case -ENETDOWN: what = "Pas de r\xc3\xa9seau : la carte r\xc3\xa9seau n'a pas encore d'adresse."; break;
@@ -308,6 +391,17 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
         if (*p == '<') ADD("&lt;"); else if (*p == '&') ADD("&amp;"); else page[o++] = *p;
     }
     ADD("</code></p>");
+    if (err == -EKEYREJECTED) {
+        char why[400];
+        cert_reason(cert, why, sizeof why);
+        ADD("<p><b>Pourquoi :</b> ");
+        ADD(why);
+        ADD(".</p><p><a href=\"" BR_HOME "\">Revenir en lieu s\xc3\xbbr</a></p>"
+            "<p><small><a href=\"about:certok?u=");
+        ADD(enc);
+        ADD("\">Continuer vers ce site quand m\xc3\xaame (non s\xc3\xa9" "curis\xc3\xa9)</a> : seulement si vous savez "
+            "pourquoi, par exemple un appareil de votre r\xc3\xa9seau. N'y tapez pas de mot de passe.</small></p>");
+    }
     if (err == -ENOSYS || err == -EPROTO) {
         ADD("<p><a href=\"http://frogfind.com/read.php?a=");
         ADD(enc);
@@ -639,7 +733,7 @@ static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint
         if (starts_ci(u, "file:")) {
             if (!starts_ci(base, "file:") || read_file(u + 5, &txt, &tl)) continue;
         } else if (starts_ci(u, "http://") || starts_ci(u, "https://")) {
-            if (http_get(u, &r, BR_SHEET_MAX, 10000)) continue;
+            if (http_get_ex(u, &r, BR_SHEET_MAX, 10000, http_flags(u))) continue;
             have_r = 1;
             if (r.status == 200) { txt = (char *)r.body; tl = r.body_len; }
         } else {
@@ -706,12 +800,17 @@ static void fetch_main(void *arg)
         kfree(body);
     } else {
         struct http_response r;
-        int e = http_get(rq->url, &r, BR_BODY_MAX, 30000);
+        int e = http_get_ex(rq->url, &r, BR_BODY_MAX, 30000, http_flags(rq->url));
         if (e) {
             res->err = e;
+            if (e == -EKEYREJECTED) {
+                res->cert = r.cert;
+                copy_str(res->final_url, sizeof res->final_url, r.final_url);
+            }
         } else {
             res->status = r.status;
             res->tls = r.tls;
+            res->cert = r.cert;
             copy_str(res->final_url, sizeof res->final_url, r.final_url);
             const char *ct = r.content_type;
             int plain = ct[0] && !starts_ci(ct, "text/html") && !starts_ci(ct, "application/xhtml");
@@ -739,7 +838,7 @@ static void fetch_main(void *arg)
     if (res->err) {
         int e = res->err;
         html_free(&res->doc);
-        make_error_page(&res->doc, rq->url, e, res->status);
+        make_error_page(&res->doc, e == -EKEYREJECTED ? res->final_url : rq->url, e, res->status, res->cert);
     }
 
     uint64_t irq;
@@ -762,6 +861,16 @@ static void set_status(struct browser *b, const char *s) { copy_str(b->status, s
  * unless user_typed or the page being left is local/built-in. */
 static void navigate(struct browser *b, const char *url, int record, int user_typed)
 {
+    if (starts_ci(url, "about:certok?u=")) {      /* "Continuer quand meme" on a certificate warning */
+        char real[BR_URL_MAX];
+        url_decode(url + 15, real, sizeof real);
+        /* only from the warning page for that very address: a page must not
+         * be able to accept a certificate for the user with a link */
+        if (!starts_ci(real, "https://") || strcmp(real, b->warn_url)) return;
+        cert_allow(real);
+        navigate(b, real, 0, 1);
+        return;
+    }
     struct br_req *rq = kmalloc(sizeof *rq);
     if (!rq) return;
     if (record && b->url[0] && strcmp(b->url, url)) {
@@ -926,7 +1035,7 @@ static void br_img_worker(void *arg)
         }
     } else {
         struct http_response r;
-        if (http_get(rq->url, &r, BR_BODY_MAX, 15000) == 0) {
+        if (http_get_ex(rq->url, &r, BR_BODY_MAX, 15000, http_flags(rq->url)) == 0) {
             if (r.status == 200 && r.body_len
                 && image_load_mem(&raw, r.body, r.body_len) == 0)
                 failed = 0;
@@ -1266,6 +1375,9 @@ static void br_tick(int h, void *ctx)
     b->loading = 0;
     copy_str(b->url, sizeof b->url, res->final_url);
     b->secure = !res->err && res->tls;
+    b->cert = res->cert;
+    if (res->err == -EKEYREJECTED) copy_str(b->warn_url, sizeof b->warn_url, res->final_url);
+    else b->warn_url[0] = 0;
     find_clear(b);                        /* matches of the previous page */
     if (b->find.len) find_recompute(b);   /* keep an open search alive */
     if (!res->err) br_hist_record(b->url, b->doc.title);
@@ -1279,9 +1391,18 @@ static void br_tick(int h, void *ctx)
         copy_str(title, sizeof title, "Navigateur");
     }
     wm_set_title(h, title);
-    set_status(b, res->err ? "Erreur de chargement." :
-                  b->secure ? "Termin\xc3\xa9 \xe2\x80\x94 connexion chiffr\xc3\xa9" "e (HTTPS), certificat du site "
-                              "non v\xc3\xa9rifi\xc3\xa9" : "Termin\xc3\xa9");
+    const char *st;
+    if (res->err == -EKEYREJECTED) st = "Certificat refus\xc3\xa9.";
+    else if (res->err) st = "Erreur de chargement.";
+    else if (!b->secure) st = "Termin\xc3\xa9";
+    else if (b->cert & TLS_CERT_BAD)
+        st = "Termin\xc3\xa9 \xe2\x80\x94 ATTENTION : certificat non valable, accept\xc3\xa9 "
+             "\xc3\xa0 votre demande (site non authentifi\xc3\xa9)";
+    else if (b->cert & TLS_CERT_NOCLOCK)
+        st = "Termin\xc3\xa9 \xe2\x80\x94 connexion s\xc3\xa9" "curis\xc3\xa9" "e ; "
+             "horloge non r\xc3\xa9gl\xc3\xa9" "e : dates du certificat non v\xc3\xa9rifi\xc3\xa9" "es";
+    else st = "Termin\xc3\xa9 \xe2\x80\x94 connexion s\xc3\xa9" "curis\xc3\xa9" "e (HTTPS, certificat valable)";
+    set_status(b, st);
     kfree(res);
     appwin_invalidate(h);
 }
@@ -1470,11 +1591,13 @@ static void br_paint(int h, void *ctx)
     for (int i = 0; i < 6; i++)
         app_button(&c, 8 + i * 34, 8, 30, 28, icons[i], NULL, b->hover_btn == i, on[i]);
     {
-        /* https: a padlock in orange (encrypted, certificate not verified) */
+        /* https: a green padlock (valid certificate) or an orange one (accepted
+         * despite a refused certificate, or dates unchecked: no clock) */
         int lock = b->secure && !b->addr.focused;
         app_field_paint(&c, &b->addr, BR_ADDR_X, 8, W - BR_ADDR_X - 12 - (lock ? 32 : 0), 28, "Adresse ou recherche");
         if (lock) {
-            icon_bitmap_t *ic = icon_get_colored(ICON_LOCK, 16, 0xFFFFB020u);
+            uint32_t lc_ = (b->cert & (TLS_CERT_BAD | TLS_CERT_NOCLOCK)) ? 0xFFFFB020u : 0xFF3DD68Cu;
+            icon_bitmap_t *ic = icon_get_colored(ICON_LOCK, 16, lc_);
             app_round(&c, W - 12 - 28, 8, 28, 28, 4, 0xFF2A2A2Au);
             if (ic) icon_draw(&c.s, ic, W - 12 - 22, 14);
         }

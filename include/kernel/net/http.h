@@ -38,14 +38,22 @@ struct http_response {
     uint32_t body_len;
     char     content_type[96];
     char     final_url[512];      /* after redirects */
-    uint8_t  tls;                 /* fetched over https:// (encrypted; certificate NOT verified) */
+    uint8_t  tls;                 /* fetched over https:// */
+    uint32_t cert;                /* https://: TLS_CERT_* bits of the last hop (0 = valid) */
 };
+
+/* http_get_ex flags */
+#define HTTP_ALLOW_BAD_CERT 0x01  /* go on despite a refused certificate (user's choice) */
 
 /* GET url into out. Returns 0 (any status, check out->status), or -EINVAL,
  * -E2BIG (body over max_body), -ENOMEM, -EIO (malformed reply), -ELOOP (too
  * many redirects), -EPROTO (TLS handshake failed), or a TCP/DNS error.
- * https:// goes through kernel/net/tls.h: encrypted, server NOT verified. */
+ * https:// goes through kernel/net/tls.h (certificates checked). */
 int  http_get(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms);
+/* The same with HTTP_* flags. A refused certificate gives -EKEYREJECTED with
+ * out->cert set (why) and out->final_url (where). */
+int  http_get_ex(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms,
+                 uint32_t flags);
 void http_response_free(struct http_response *r);
 
 /* Pure helpers (exposed for tests). */
