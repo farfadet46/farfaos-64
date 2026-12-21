@@ -888,12 +888,13 @@ void boot_phase3(void)
     /* FarfaOS: which windows open at start is a choice in Paramètres
      * (Système > Au démarrage); a test boot keeps the stock set. */
     int start_welcome = g_boot_info.config.test || farfa_get_dword("StartWelcome", 0);
-    /* FarfaOS: on a real boot the prompt is NEVER pre-opened -- no window,
-     * no cmd.exe, whatever a leftover StartTerminal registry value says.
-     * Test boots keep the stock behaviour; in real use the prompt opens
-     * on demand from Start > Terminal. (Its Settings toggle was removed
-     * with this behaviour.) */
-    int start_terminal = g_boot_info.config.test;
+    /* FarfaOS: on a normal boot the prompt is not pre-opened -- no window,
+     * no cmd.exe, whatever a leftover StartTerminal registry value says;
+     * it opens on demand from Start > Terminal. Test boots keep the stock
+     * behaviour, and `cmdline=start_terminal=1` in boot.conf asks for it
+     * too (the smoke test uses that to see the C:\> prompt). */
+    int start_terminal = g_boot_info.config.test ||
+                         boot_arg_resolved_ival("start_terminal") > 0;
     int start_gallery = g_boot_info.config.test || farfa_get_dword("StartGallery", 0);
     klog(LOG_INFO, "boot", "start windows: welcome=%d terminal=%d gallery=%d",
          (uint64_t)start_welcome, (uint64_t)start_terminal,

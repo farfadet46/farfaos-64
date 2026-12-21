@@ -59,6 +59,11 @@ static const boot_arg_desc_t k_arg_table[] = {
       0, 1, 0, (void *)0,            "downgrade unknown kernel.* keys to a warning" },
     { "heap_max_mib",      BOOT_ARG_INT,      BOOT_ARG_CLASS_NORMAL,   BOOT_ARG_PHASE0,
       0, 256, 0, (void *)0,          "kernel heap max cap in MiB (0 = registry default)" },
+    /* FarfaOS: open the command prompt (window + cmd.exe) at start. A normal
+     * boot leaves it closed; the smoke test sets it, through
+     * `cmdline=start_terminal=1`, to see the `C:\>` prompt on serial. */
+    { "start_terminal",    BOOT_ARG_BOOL,     BOOT_ARG_CLASS_NORMAL,   BOOT_ARG_PHASE2,
+      0, 1, 0, (void *)0,            "open the command prompt at start" },
 #ifdef KERNEL_TESTS
     /* Degraded-configuration fault injection (TODO-10 S27). Every automated leg
      * this repo runs boots HEALTHY, where the live CPU count equals the present

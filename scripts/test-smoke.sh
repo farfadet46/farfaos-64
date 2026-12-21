@@ -1204,9 +1204,25 @@ if [ "$LOWRES" = "1" ]; then FORCE_MODE="$LOWRES_MODE"; EXPECT_TIER="compact"; f
 # Any fixture that edits the image invalidates the smoke receipt, which
 # fingerprints the CANONICAL build image: recording one here would certify the
 # untouched image using evidence from a boot of different bytes.
+# FarfaOS: a normal boot no longer opens the command prompt (it opens on
+# demand from the taskbar), so the `C:\>` pass signal needs the prompt asked
+# for: cmdline=start_terminal=1 in a fixture boot.conf, which opens it at
+# start exactly as before. Every cmdline= the fixture writes carries that
+# token. This makes every leg a fixture boot, so no smoke receipt is
+# recorded; SMOKE_START_TERMINAL=0 boots the untouched image instead (and
+# then does not require `C:\>`).
+START_TERMINAL="${SMOKE_START_TERMINAL:-1}"
+SMOKE_CMDLINE_BASE=""
+[ "$START_TERMINAL" = "1" ] && SMOKE_CMDLINE_BASE="start_terminal=1"
+if [ "$START_TERMINAL" != "1" ]; then
+    _keep=(); for _p in "${PASS_PATTERNS_ALL[@]}"; do [ "$_p" = 'C:\>' ] || _keep+=("$_p"); done
+    PASS_PATTERNS_ALL=("${_keep[@]}")
+    _keep=(); for _p in "${BOOT_REQUIRED_STRING_SIGNALS[@]}"; do [ "$_p" = 'C:\>' ] || _keep+=("$_p"); done
+    BOOT_REQUIRED_STRING_SIGNALS=("${_keep[@]}")
+fi
 IMAGE_MODIFIED=0
 [ "$KEEP_DISK" = "1" ] && IMAGE_MODIFIED=1
-if [ "$CORRUPT_STORE" = "1" ] || [ "$VALID_STORE" = "1" ] || [ "$SHADOW_STORE" != "0" ] || [ -n "$FORCE_MODE" ] || [ "$ERROR_SCREEN" = "1" ] || [ "$EBS_FAIL" = "1" ] || [ -n "$UKI_MODE" ] || [ -n "$DEGRADE" ] || [ -n "$CRASH_TEST" ] || [ "$HHDM_WRONG" = "1" ] || [ "$PLACE_RETRY" = "1" ] \
+if [ "$START_TERMINAL" = "1" ] || [ "$CORRUPT_STORE" = "1" ] || [ "$VALID_STORE" = "1" ] || [ "$SHADOW_STORE" != "0" ] || [ -n "$FORCE_MODE" ] || [ "$ERROR_SCREEN" = "1" ] || [ "$EBS_FAIL" = "1" ] || [ -n "$UKI_MODE" ] || [ -n "$DEGRADE" ] || [ -n "$CRASH_TEST" ] || [ "$HHDM_WRONG" = "1" ] || [ "$PLACE_RETRY" = "1" ] \
    || [ "$AP_ENV_TAKEN" = "1" ] || [ -n "$AP_INJECT" ]; then
     if ! command -v mcopy >/dev/null 2>&1; then
         echo -e "${RED}SMOKE TEST FAILED: image fixtures need mtools (mcopy)${NC}"
@@ -1292,7 +1308,7 @@ if [ "$CORRUPT_STORE" = "1" ]; then
           ::EFI/ImpossibleOS/bootentries.json
     echo -e "  ${DIM}corrupt-store fixture staged into $(basename "$DISK")${NC}"
 fi
-if [ -n "$FORCE_MODE" ] || [ "$ERROR_SCREEN" = "1" ] || [ "$EBS_FAIL" = "1" ] || [ -n "$DEGRADE" ] || [ -n "$CRASH_TEST" ] \
+if [ "$START_TERMINAL" = "1" ] || [ -n "$FORCE_MODE" ] || [ "$ERROR_SCREEN" = "1" ] || [ "$EBS_FAIL" = "1" ] || [ -n "$DEGRADE" ] || [ -n "$CRASH_TEST" ] \
    || [ "$AP_ENV_TAKEN" = "1" ] || [ -n "$AP_INJECT" ]; then
     if [ -n "$AP_INJECT" ] && [ -n "$DEGRADE" ]; then
         echo -e "${RED}SMOKE TEST FAILED: ${AP_INJECT%%=*} and SMOKE_DEGRADE both own cmdline=${NC}"; exit 1
@@ -1306,11 +1322,13 @@ if [ -n "$FORCE_MODE" ] || [ "$ERROR_SCREEN" = "1" ] || [ "$EBS_FAIL" = "1" ] ||
     # Drop any existing values for the keys we set, then append ours, so the
     # fixture does not depend on which duplicate the parser happens to keep.
     sed -i -E '/^[[:space:]]*(Resolution|error_screen_test|ebs_fail_test|ap_envelope_test)[[:space:]]*=/d' "$CONF_FIXTURE"
+    sed -i -E '/^[[:space:]]*cmdline[[:space:]]*=/d' "$CONF_FIXTURE"
+    printf 'cmdline=%s\n' "$SMOKE_CMDLINE_BASE" >> "$CONF_FIXTURE"
     if [ -n "$DEGRADE" ]; then
         # The injection key is reached through cmdline=, never as a bare
         # boot.conf line (see the test_* rows in src/kernel/config.c).
         sed -i -E '/^[[:space:]]*cmdline[[:space:]]*=/d' "$CONF_FIXTURE"
-        printf 'cmdline=test_fail_%s=1\n' "$DEGRADE" >> "$CONF_FIXTURE"
+        printf 'cmdline=%s test_fail_%s=1\n' "$SMOKE_CMDLINE_BASE" "$DEGRADE" >> "$CONF_FIXTURE"
         if [ "$DEGRADE" = "fb" ]; then
             # diag keeps VPD Tier 1 drawing through the whole boot, the
             # hardest case for "nothing paints through a refused layout".
@@ -1336,7 +1354,7 @@ if [ -n "$FORCE_MODE" ] || [ "$ERROR_SCREEN" = "1" ] || [ "$EBS_FAIL" = "1" ] ||
     fi
     if [ -n "$AP_INJECT" ]; then
         sed -i -E '/^[[:space:]]*cmdline[[:space:]]*=/d' "$CONF_FIXTURE"
-        printf 'cmdline=%s\n' "$AP_INJECT" >> "$CONF_FIXTURE"
+        printf 'cmdline=%s %s\n' "$SMOKE_CMDLINE_BASE" "$AP_INJECT" >> "$CONF_FIXTURE"
     fi
     if [ -n "$CRASH_TEST" ]; then
         sed -i -E '/^[[:space:]]*crash_test[[:space:]]*=/d' "$CONF_FIXTURE"
