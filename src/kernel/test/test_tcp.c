@@ -152,8 +152,12 @@ static void test_tcp_data_in_order(void)
     TEST_ASSERT_EQ(tcp_available(h), 12, "segment after a hole dropped");
     TEST_ASSERT(ncap == 1 && be32(cap[0] + 8) == PISS + 13, "and rcv_nxt re-ACKed");
 
+    /* A read of exactly one byte returns it (it used to be taken for the
+     * internal "keep waiting" value and swallow the whole ring). */
+    TEST_ASSERT(tcp_recv(h, b, 1, 0) == 1 && b[0] == 'H', "a 1-byte read returns one byte");
+    TEST_ASSERT_EQ(tcp_available(h), 11, "and leaves the rest buffered");
     int n = tcp_recv(h, b, sizeof b, 0);
-    TEST_ASSERT(n == 12 && !memcmp(b, "Hello, world", 12), "bytes read in order");
+    TEST_ASSERT(n == 11 && !memcmp(b, "ello, world", 11), "bytes read in order");
     TEST_ASSERT_EQ(tcp_recv(h, b, sizeof b, 0), -ETIMEDOUT, "empty ring times out at once");
     end();
 }

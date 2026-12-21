@@ -494,6 +494,8 @@ int tcp_send(int h, const void *data, uint32_t len, uint32_t timeout_ms)
     return 0;
 }
 
+#define TCP_RECV_WAIT (-0x7FFF)                       /* not a count, not an errno */
+
 int tcp_recv(int h, void *buf, uint32_t max, uint32_t timeout_ms)
 {
     uint8_t *o = (uint8_t *)buf;
@@ -501,7 +503,11 @@ int tcp_recv(int h, void *buf, uint32_t max, uint32_t timeout_ms)
     for (;;) {
         struct tcp_seg out;
         out.len = 0;
-        int ret = 1;                                   /* 1 = keep waiting */
+        /* FarfaOS: the "keep waiting" marker used to be 1, which is also what a
+         * read of exactly one byte returns: such a read went round the loop,
+         * read the next byte over it, and so on until the ring was empty, then
+         * timed out (TLS reads a 1-byte ChangeCipherSpec body). */
+        int ret = TCP_RECV_WAIT;
         uint64_t irq;
         spin_lock_irqsave(&tcp_lock, &irq);
         struct tcb *c = lookup(h);
@@ -523,7 +529,7 @@ int tcp_recv(int h, void *buf, uint32_t max, uint32_t timeout_ms)
         }
         spin_unlock_irqrestore(&tcp_lock, irq);
         transmit(&out);
-        if (ret != 1) return ret;
+        if (ret != TCP_RECV_WAIT) return ret;
         if (now_ms() >= deadline) return -ETIMEDOUT;
         tcp_wait(h & 0xFF);
     }
