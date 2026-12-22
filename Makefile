@@ -446,7 +446,7 @@ else
 ACPICA ?= off
 endif
 
-C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/acpica/*' 2>/dev/null)
+C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/acpica/*' 2>/dev/null)
 ifneq ($(ACPICA),on)
 # The OS Services Layer includes ACPICA headers, so it cannot compile without
 # the vendored tree. Pruned rather than #ifdef'd: an empty TU is not the point,
@@ -558,6 +558,25 @@ $(MBEDTLS_OBJS): $(BUILD_DIR)/libs/mbedtls/%.o: $(MBEDTLS_DIR)/%.c $(MBEDTLS_POR
 	@mkdir -p $(dir $@)
 	$(CC) $(filter-out -Werror,$(KERNEL_TU_FLAGS)) $(MBEDTLS_INC) -c $< -o $@
 $(BUILD_DIR)/kernel/net/tls.o: CFLAGS += $(MBEDTLS_INC)
+# FarfaOS: Lua 5.4 for applications written in Lua (src/desktop/lua). The
+# upstream sources, unmodified, build against the small C library of
+# src/libs/lua_port (headers in include/, code in lua_port.c). Lua numbers are
+# doubles, so these files and lua_host.c are built with SSE (the scheduler
+# saves FPU/SSE state per thread). Vendored code: warnings are not errors.
+LUA_DIR      := $(LIBS_DIR)/lua
+LUA_PORT     := $(LIBS_DIR)/lua_port
+LUA_SSE      := $(filter-out -mno-mmx -mno-sse -mno-sse2,$(CFLAGS)) -msse2
+LUA_SRCS     := $(wildcard $(LUA_DIR)/*.c) $(LUA_PORT)/lua_port.c
+LUA_OBJS     := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(LUA_SRCS))
+$(LUA_OBJS): $(BUILD_DIR)/libs/%.o: $(LIBS_DIR)/%.c $(wildcard $(LUA_PORT)/include/*.h) $(KERNEL_TESTS_STAMP)
+	@mkdir -p $(dir $@)
+	$(CC) $(filter-out -Werror,$(LUA_SSE)) -I$(LUA_PORT)/include -I$(LUA_DIR) -include lua_farfa.h -c $< -o $@
+	@echo "[CC/LUA] $<"
+$(BUILD_DIR)/desktop/lua/lua_host.o: $(DESKTOP_DIR)/lua/lua_host.c $(KERNEL_TESTS_STAMP) | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(LUA_SSE) -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) \
+		-I$(LUA_PORT)/api -I$(LUA_DIR) -c $< -o $@
+	@echo "[CC/SSE] $<"
 # FarfaOS: the root certificates HTTPS checks sites against (Mozilla store,
 # resources/certs/README.md), as DER in a generated C array.
 CA_ROOTS_C   := $(GENERATED)/ca_roots.c
@@ -569,7 +588,7 @@ $(CA_ROOTS_OBJ): $(CA_ROOTS_C)
 	@mkdir -p $(dir $@)
 	$(CC) $(KERNEL_TU_FLAGS) -c $< -o $@
 
-OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ)
+OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ) $(LUA_OBJS)
 
 # Generated headers — must exist before any C compilation starts (-j safe)
 GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_icon.h src/kernel/boot_splash_font_data.h $(BUILD_DIR)/boot_proto_sha.h $(BUILD_DIR)/boot_loader_identity.h $(SHIM_CA_H)
@@ -1252,8 +1271,21 @@ $(SYSROOT)/Impossible/Web/Test/.stamp: $(WEBTEST_SRCS) | $(SYSROOT)/.dirs-stamp
 	@cp $(WEBTEST_SRCS) $(SYSROOT)/Impossible/Web/Test/
 	@touch $@
 
+# FarfaOS: the Atelier Lua's examples and the tutorial (Aide > Tutoriel)
+LUAEX_SRCS := $(wildcard resources/lua/exemples/*.lua)
+$(SYSROOT)/Impossible/Lua/Exemples/.stamp: $(LUAEX_SRCS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/Impossible/Lua/Exemples
+	@cp $(LUAEX_SRCS) $(SYSROOT)/Impossible/Lua/Exemples/
+	@touch $@
+WEBAIDE_SRCS := $(wildcard resources/web/aide/*)
+$(SYSROOT)/Impossible/Web/Aide/.stamp: $(WEBAIDE_SRCS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/Impossible/Web/Aide
+	@cp $(WEBAIDE_SRCS) $(SYSROOT)/Impossible/Web/Aide/
+	@touch $@
+
 sysroot-wallpapers: $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg $(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp \
-                    $(SYSROOT)/Impossible/Web/Test/.stamp
+                    $(SYSROOT)/Impossible/Web/Test/.stamp $(SYSROOT)/Impossible/Lua/Exemples/.stamp \
+                    $(SYSROOT)/Impossible/Web/Aide/.stamp
 
 ## sysroot-cursors: Copy Adwaita XCursor files → sysroot
 $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp: $(CURSOR_SRCS) | $(SYSROOT)/.dirs-stamp

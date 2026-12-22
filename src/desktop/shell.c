@@ -24,6 +24,7 @@
 #include "desktop/wm.h"
 #include "desktop/terminal.h"
 #include "desktop/gallery.h"
+#include "desktop/lua_host.h"
 #include "kernel/drivers/framebuffer.h"
 #include "kernel/net/net.h"
 #include "kernel/fs/vfs.h"
@@ -42,7 +43,8 @@
 
 enum {
     PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_THISPC, PA_DOCS, PA_DL, PA_PICS, PA_MUSIC,
-    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_NOTEPAD, PA_IMAGEVIEWER, PA_COUNT
+    PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_NOTEPAD, PA_IMAGEVIEWER,
+    PA_ATELIER, PA_MYAPPS, PA_COUNT
 };
 
 static const struct pin {
@@ -66,6 +68,8 @@ static const struct pin {
     { "Gestionnaire des t\xc3\xa2" "ches", FI_TASKMGR, NULL },
     { "Bloc-notes",          FI_DOC,      NULL },
     { "Visionneuse d'images", FI_IMAGE,   NULL },
+    { "Atelier Lua",         FI_LUA,      NULL },
+    { "Mes applications",    FI_LUAAPP,   NULL },
 };
 
 /* pinned on the taskbar */
@@ -85,6 +89,8 @@ static void launch(int pa)
     case PA_TASKMGR: taskmgr_open(); break;
     case PA_NOTEPAD: notepad_open(NULL); break;
     case PA_IMAGEVIEWER: imageview_open(NULL); break;
+    case PA_ATELIER: atelier_open(NULL); break;
+    case PA_MYAPPS: mesapps_open(); break;
     default: explorer_open(pins[pa].path); break;
     }
 }
@@ -286,6 +292,8 @@ void desktop_draw_taskbar(void)
             if (kind == APPK_NOTEPAD) icon = FI_DOC;
             else if (kind == APPK_TASKMGR) icon = FI_TASKMGR;
             else if (kind == APPK_IMAGEVIEW) icon = FI_IMAGE;
+            else if (kind == APPK_ATELIER) icon = FI_LUA;
+            else if (kind == APPK_MYAPPS || kind == APPK_LUAPROG) icon = FI_LUAAPP;
             app_icon_farfa(&c, icon, 24, t->x + ((int32_t)t->w - 24) / 2, ty + 10);
             count = 1;
             foc = t->win == f;
@@ -520,6 +528,14 @@ static void open_in_browser(const char *path)
 static void open_path(const char *path, int dir)
 {
     if (dir) { explorer_open(path); return; }
+    {
+        const char *e = ext_of(path);
+        if (!strcmp(e, "lua") || !strcmp(e, "LUA")) { app_recent_add(path); atelier_open(path); return; }
+        if ((e[0] | 0x20) == 'f' && (e[1] | 0x20) == 'a' && (e[2] | 0x20) == 'p' && (e[3] | 0x20) == 'p' && !e[4]) {
+            fapp_open_file(path);
+            return;
+        }
+    }
     if (is_image_path(path) && !default_app_is("DefautImage", "explorateur")) {
         app_recent_add(path); imageview_open(path); return;
     }

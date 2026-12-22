@@ -12,6 +12,7 @@ Reviewed and approved as load-bearing on 2026-07-16 (CLAUDE.md dependency gate).
 | LZ4 | 1.10.0 (`LZ4_VERSION_{MAJOR,MINOR,RELEASE}`) | https://github.com/lz4/lz4 | BSD-2-Clause | `38525b91` (2026-06-20) |
 | miniz | 11.0.2 (`MZ_VERSION`) | https://github.com/richgel999/miniz | MIT | `38525b91` (2026-06-20) |
 | Mbed TLS | 3.6.2 (`MBEDTLS_VERSION_NUMBER 0x03060200`) | https://github.com/Mbed-TLS/mbedtls | Apache-2.0 OR GPL-2.0-or-later | `38525b91` (2026-06-20) |
+| Lua | 5.4.7 (`LUA_VERSION_MAJOR/MINOR/RELEASE` in `lua.h`), tag `v5.4.7`, commit `1ab3208a1fceb12fca8f24ba57d6e13c5bff15e3` | https://github.com/lua/lua | MIT | 2026-12-22, vendored at `src/libs/lua/` (core and the base, coroutine, string, table, math and utf8 libraries, unmodified); its small C library is FarfaOS's own, `src/libs/lua_port/` |
 | cJSON | 1.7.18 (`CJSON_VERSION_{MAJOR,MINOR,PATCH}`) | https://github.com/DaveGamble/cJSON | MIT | `389812e6` (2026-03-27) |
 | ACPICA | 20260408 (`ACPI_CA_VERSION`) | https://github.com/acpica/acpica | Intel ACPI CA OR BSD-3-Clause OR GPL-2.0 (BSD arm taken) | `077d74a4` (2026-08-17), vendored at `src/kernel/acpica/` |
 | Monocypher | 4.0.2 (source header banner; no version macro) | https://monocypher.org | BSD-2-Clause OR CC0-1.0 | `99910014` (2026-06-12) |
@@ -32,6 +33,7 @@ Reviewed and approved as load-bearing on 2026-07-16 (CLAUDE.md dependency gate).
   upstream `LICENSE` file alongside the source; cJSON's MIT text lives in
   `src/libs/cjson/LICENSE`.
 - **Mbed TLS** and cJSON provide their own `LICENSE` files in-tree.
+- **Lua** ships its MIT notice at the end of `lua.h`; `src/libs/lua/LICENSE` repeats it. Only the files that FarfaOS compiles are vendored (no `lua.c`, `luac.c`, `liolib.c`, `loslib.c`, `loadlib.c` or `ldblib.c`): programs reach files and the system only through the FarfaOS functions of `src/desktop/lua/lua_host.c`.
 - **ACPICA** is TRIPLE-licensed: the Intel ACPI Component Architecture license, a BSD-3-Clause-style license, OR GPL-2.0. We take the **BSD-3-Clause arm**, which is compatible with GPL-3.0-only; the GPL-2.0 arm is NOT (see CREDITS.md). `04-drivers-hardware/TODO-03` recorded it as Apache-2.0, which was wrong and is corrected there.
 - **ACPICA** lives under `src/kernel/acpica/` rather than `src/libs/`, because the TODO that owns it specified that path and the OS Services Layer sits beside it in `src/kernel/`. It is the only vendored library outside `src/libs/`; a license sweep must cover both roots.
 - **Monocypher** is dual-licensed BSD-2-Clause OR CC0-1.0 and ships its license text as `LICENCE.md` (British spelling). A license sweep globbing `LICENSE*` will not match it; check for both spellings.

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Créer une application pour FarfaOS 64</title>
+<link rel="stylesheet" href="aide.css">
+</head>
+<body>
+<h1>Créer une application pour FarfaOS 64</h1>
+<p>Ce guide montre comment écrire votre propre application, l'essayer, puis l'installer dans <strong>Mes applications</strong> ou la donner à quelqu'un. Il se lit dans FarfaOS : <strong>Atelier Lua &gt; Aide &gt; Tutoriel</strong>.</p>
+<p>Aujourd'hui, les applications s'écrivent en <strong>Lua 5.4</strong>, un langage simple et rapide. Tout se fait dans FarfaOS, sans rien installer sur un PC. Les applications en <strong>C</strong> (compilées sur un PC, isolées du système) et en <strong>Python</strong> (MicroPython) arriveront dans des versions suivantes.</p>
+<h2>1. Votre premier programme</h2>
+<ol>
+<li>Ouvrez le menu <strong>Démarrer</strong>, puis <strong>Atelier Lua</strong>. Un programme d'exemple est déjà écrit.</li>
+<li>Appuyez sur <strong>F5</strong> (ou <strong>Programme &gt; Exécuter</strong>). Sa fenêtre s'ouvre : cliquez sur le bouton.</li>
+<li>Les <code>print(...)</code> du programme s'affichent dans la <strong>console</strong>, en bas de l'Atelier.</li>
+<li>Modifiez le texte <code>&quot;Bonjour !&quot;</code>, puis appuyez de nouveau sur <strong>F5</strong> : l'ancienne fenêtre se ferme, la nouvelle version s'ouvre.</li>
+<li><strong>Fichier &gt; Enregistrer sous...</strong> garde votre programme, par exemple dans <code>C:\Users\Default\Documents\mon-appli.lua</code>.</li>
+</ol>
+<p>Le menu <strong>Exemples</strong> de l'Atelier contient six programmes complets : Bonjour, Ardoise (dessin à la souris), Balles (animation), Horloge, Devine le nombre (menus et boîtes de dialogue) et Mémo (fichier et clic droit). Lisez-les, modifiez-les, appuyez sur F5.</p>
+<h2>2. Le manifeste : nom, identifiant, version</h2>
+<p>Les premières lignes du programme le décrivent. Ce sont des commentaires Lua (<code>--</code>) :</p>
+<pre><code class="language-lua">-- @nom: Mon application
+-- @id: mon-application
+-- @version: 1.0
+-- @auteur: Moi
+-- @description: Ce que fait mon application.
+-- @icone: icone.png
+</code></pre>
+<ul>
+<li><code>@nom</code> est le nom affiché.</li>
+<li><code>@id</code> identifie l'application : 31 caractères au plus, en minuscules sans accents, chiffres et tirets.</li>
+<li><code>@version</code> s'écrit <code>1.0</code> ou <code>1.2.3</code>.</li>
+<li><code>@icone</code>, facultatif, est une image PNG ou JPEG posée à côté du programme.</li>
+<li>Les lignes <code>@nom</code> et <code>@id</code> sont obligatoires pour créer l'application. Pour un simple essai avec F5, elles ne le sont pas.</li>
+</ul>
+<h2>3. La fenêtre et ses fonctions</h2>
+<p>Un programme ouvre une fenêtre, puis donne à FarfaOS les fonctions qu'il doit appeler :</p>
+<pre><code class="language-lua">local f = fenetre.ouvrir(&quot;Titre&quot;, 420, 240)    -- largeur et hauteur de la zone de dessin
+
+function f:dessiner()                  -- chaque fois que la fenêtre doit être redessinée
+  dessin.fond(theme().fond)
+  dessin.texte(20, 20, &quot;Bonjour&quot;, theme().texte, &quot;titre&quot;)
+end
+
+function f:souris(evt, x, y)           -- evt : &quot;appui&quot;, &quot;relache&quot;, &quot;deplace&quot; ou &quot;droit&quot;
+  if evt == &quot;appui&quot; then
+    print(&quot;clic en&quot;, x, y)
+    return true                        -- true : redessiner la fenêtre
+  end
+end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Quand FarfaOS l'appelle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f:dessiner()</code></td>
+<td>La fenêtre doit être redessinée.</td>
+</tr>
+<tr>
+<td><code>f:souris(evt, x, y)</code></td>
+<td>Un clic ou un mouvement de la souris : <code>&quot;appui&quot;</code>, <code>&quot;relache&quot;</code>, <code>&quot;deplace&quot;</code> ou <code>&quot;droit&quot;</code> (clic droit).</td>
+</tr>
+<tr>
+<td><code>f:molette(n, x, y)</code></td>
+<td>La molette tourne : <code>n &gt; 0</code> vers le bas.</td>
+</tr>
+<tr>
+<td><code>f:clavier(t)</code></td>
+<td>Une touche est appuyée. <code>t.touche</code> vaut <code>&quot;entree&quot;</code>, <code>&quot;echap&quot;</code>, <code>&quot;gauche&quot;</code>, <code>&quot;a&quot;</code>... ; <code>t.car</code> est le caractère tapé ; <code>t.ctrl</code>, <code>t.maj</code> et <code>t.alt</code> disent si ces touches sont tenues.</td>
+</tr>
+<tr>
+<td><code>f:animer()</code></td>
+<td>Environ 25 fois par seconde. Avec <code>temps.rapide(true)</code>, à chaque image de l'écran.</td>
+</tr>
+<tr>
+<td><code>f:seconde()</code></td>
+<td>Une fois par seconde (une horloge, par exemple).</td>
+</tr>
+<tr>
+<td><code>f:menu(id)</code></td>
+<td>Un élément de la barre de menus est choisi.</td>
+</tr>
+<tr>
+<td><code>f:fermeture()</code></td>
+<td>L'utilisateur ferme la fenêtre. <code>return false</code> la garde ouverte.</td>
+</tr>
+</tbody>
+</table>
+<p>Quand une fonction renvoie <code>true</code>, la fenêtre est redessinée. <code>f:redessiner()</code> demande aussi un nouveau dessin.</p>
+<p>Autres fonctions de la fenêtre :</p>
+<ul>
+<li><code>f:taille()</code> renvoie la largeur et la hauteur ;</li>
+<li><code>f:titre(&quot;...&quot;)</code> change le titre ;</li>
+<li><code>f:dimensions(l, h)</code> change la taille ;</li>
+<li><code>f:fermer()</code> ferme la fenêtre ;</li>
+<li><code>f:ouverte()</code> et <code>f:active()</code> disent si elle est encore ouverte, et si elle est au premier plan.</li>
+</ul>
+<p>Le programme s'arrête quand sa dernière fenêtre se ferme.</p>
+<h2>4. Dessiner</h2>
+<p>Les fonctions <code>dessin.*</code> ne marchent que dans <code>f:dessiner()</code>. Les coordonnées partent du coin en haut à gauche, en points.</p>
+<table>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Dessine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dessin.fond(c)</code></td>
+<td>Toute la fenêtre d'une couleur.</td>
+</tr>
+<tr>
+<td><code>dessin.rect(x, y, l, h, c)</code></td>
+<td>Un rectangle plein.</td>
+</tr>
+<tr>
+<td><code>dessin.rect_arrondi(x, y, l, h, rayon, c)</code></td>
+<td>Un rectangle aux coins arrondis.</td>
+</tr>
+<tr>
+<td><code>dessin.contour(x, y, l, h, [rayon,] c)</code></td>
+<td>Le bord d'un rectangle.</td>
+</tr>
+<tr>
+<td><code>dessin.cercle(x, y, r, c)</code></td>
+<td>Un disque de centre (x, y).</td>
+</tr>
+<tr>
+<td><code>dessin.anneau(x, y, r, epaisseur, c)</code></td>
+<td>Un cercle (le bord seulement).</td>
+</tr>
+<tr>
+<td><code>dessin.ligne(x1, y1, x2, y2, c, [epaisseur])</code></td>
+<td>Une ligne.</td>
+</tr>
+<tr>
+<td><code>dessin.texte(x, y, texte, c, [style])</code></td>
+<td>Du texte. Renvoie le x de la fin du texte.</td>
+</tr>
+<tr>
+<td><code>dessin.texte_centre(x, y, largeur, texte, c, [style])</code></td>
+<td>Du texte centré dans une largeur.</td>
+</tr>
+<tr>
+<td><code>dessin.texte_tronque(x, y, texte, largeur, c, [style])</code></td>
+<td>Du texte coupé par « … » s'il est trop long.</td>
+</tr>
+<tr>
+<td><code>dessin.texte_long(x, y, largeur, texte, c, [style])</code></td>
+<td>Un paragraphe, qui va à la ligne tout seul.</td>
+</tr>
+<tr>
+<td><code>dessin.largeur_texte(texte, [style])</code></td>
+<td>Rien : renvoie la largeur du texte.</td>
+</tr>
+<tr>
+<td><code>dessin.hauteur_police([style])</code></td>
+<td>Rien : renvoie la hauteur d'une ligne.</td>
+</tr>
+<tr>
+<td><code>dessin.bouton(x, y, l, h, texte, [style])</code></td>
+<td>Un bouton. Styles : <code>&quot;accent&quot;</code>, <code>&quot;survol&quot;</code>, <code>&quot;inactif&quot;</code>, ou plusieurs (<code>&quot;accent survol&quot;</code>).</td>
+</tr>
+<tr>
+<td><code>dessin.image(img, x, y)</code></td>
+<td>Une image (voir plus bas).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Styles de texte</strong> : <code>&quot;normale&quot;</code>, <code>&quot;grasse&quot;</code>, <code>&quot;petite&quot;</code>, <code>&quot;titre&quot;</code>, <code>&quot;grande&quot;</code>, <code>&quot;enorme&quot;</code> et <code>&quot;fixe&quot;</code> (chasse fixe, pour du code). Ils se combinent, par exemple <code>&quot;grande grasse&quot;</code>.</p>
+<p><strong>Couleurs</strong> : <code>0xRRGGBB</code> (par exemple <code>0xE53935</code> pour du rouge), ou <code>rvb(229, 57, 53)</code>. <code>rvb(r, v, b, opacite)</code> donne une couleur transparente (opacité de 0 à 255). <code>theme()</code> renvoie les couleurs de FarfaOS :</p>
+<ul>
+<li>pour les fonds : <code>fond</code>, <code>carte</code>, <code>champ</code> et <code>survol</code> ;</li>
+<li>pour le texte : <code>texte</code>, <code>texte2</code> et <code>texte3</code>, du plus visible au plus discret ;</li>
+<li>les autres : <code>accent</code>, <code>bordure</code>, <code>lien</code>, <code>erreur</code> et <code>succes</code>.</li>
+</ul>
+<p><strong>Images</strong> :</p>
+<ul>
+<li><code>image.creer(l, h, [couleur])</code> crée une image vide ;</li>
+<li><code>image.charger(&quot;images&quot;, &quot;photo.png&quot;)</code> ou <code>image.charger(&quot;C:\\...\\photo.png&quot;)</code> lit une image PNG, JPEG, BMP ou GIF.</li>
+</ul>
+<p>Une image se modifie avec <code>img:rect(x, y, l, h, c)</code>, <code>img:remplir(c)</code> et <code>img:pixel(x, y, [c])</code>. <code>img:taille()</code> renvoie ses dimensions. Voyez l'exemple Ardoise.</p>
+<h2>5. Saisie, menus et boîtes de dialogue</h2>
+<pre><code class="language-lua">local nom = champ.creer()                       -- une zone de saisie d'une ligne
+function f:dessiner()
+  nom:dessiner(20, 60, 260, 34, true)            -- true : le champ a le clavier
+end
+function f:clavier(t)
+  return nom:clavier(t)                          -- les touches vont dans le champ
+end
+-- nom:texte() lit le texte, nom:definir(&quot;...&quot;) le remplace
+</code></pre>
+<p>La barre de menus de la fenêtre se déclare ainsi :</p>
+<pre><code class="language-lua">f:menus {
+  { &quot;Partie&quot;, { &quot;Nouvelle partie\tCtrl+N&quot;, 1 }, { &quot;-&quot; }, { &quot;Quitter&quot;, 2 } },
+}
+function f:menu(id) if id == 2 then f:fermer() end end
+</code></pre>
+<p><code>&quot;-&quot;</code> ajoute une ligne de séparation. Ce qui suit <code>\t</code> s'affiche à droite (le raccourci).</p>
+<p>Les boîtes de dialogue et le menu du clic droit ne bloquent pas le programme. La réponse arrive dans la fonction qu'on leur donne :</p>
+<pre><code class="language-lua">f:message(&quot;Bravo&quot;, &quot;Vous avez gagné !&quot;)
+f:saisie(&quot;Votre nom&quot;, &quot;Comment vous appelez-vous ?&quot;, &quot;&quot;, function(reponse)
+  if reponse then print(&quot;Bonjour &quot; .. reponse) end   -- nil si Annuler
+end)
+f:menu_contextuel(x, y, { { &quot;Copier&quot;, 1 }, { &quot;Supprimer&quot;, 2 } }, function(choix)
+  print(&quot;choix&quot;, choix)                              -- nil si rien n'est choisi
+end)
+</code></pre>
+<h2>6. Fichiers, réglages, presse-papiers, temps</h2>
+<pre><code class="language-lua">fichier.ecrire(&quot;donnees&quot;, &quot;notes.txt&quot;, &quot;Bonjour&quot;)   -- le dossier de l'application
+local texte = fichier.lire(&quot;donnees&quot;, &quot;notes.txt&quot;)  -- nil et un message si absent
+for _, e in ipairs(fichier.lister(&quot;documents&quot;)) do print(e.nom, e.dossier, e.taille) end
+</code></pre>
+<p><strong>Dossiers</strong> :</p>
+<ul>
+<li><code>&quot;donnees&quot;</code> est le dossier de l'application, <code>C:\Users\Default\AppData\&lt;id&gt;</code>, créé au premier enregistrement ;</li>
+<li><code>&quot;documents&quot;</code>, <code>&quot;images&quot;</code>, <code>&quot;bureau&quot;</code>, <code>&quot;telechargements&quot;</code>, <code>&quot;musique&quot;</code> et <code>&quot;videos&quot;</code> sont les dossiers de l'utilisateur ;</li>
+<li>un chemin complet marche aussi, comme <code>&quot;C:\\Users\\Default\\Documents\\liste.txt&quot;</code>.</li>
+</ul>
+<p>D'autres fonctions existent : <code>fichier.existe</code>, <code>fichier.creer_dossier</code>, <code>fichier.supprimer</code> et <code>fichier.chemin</code> (le chemin complet).</p>
+<p><strong>Réglages</strong> : <code>reglage.ecrire(&quot;record&quot;, 12)</code> garde une valeur d'un lancement à l'autre, et <code>reglage.lire(&quot;record&quot;, 0)</code> la relit, avec 0 si elle n'existe pas encore.</p>
+<p><strong>Presse-papiers</strong> : <code>presse_papiers.copier(texte)</code> et <code>presse_papiers.coller()</code>.</p>
+<p><strong>Temps</strong> :</p>
+<ul>
+<li><code>temps.ms()</code> donne des millisecondes, pour mesurer une durée ;</li>
+<li><code>temps.date()</code> donne une table avec <code>annee</code>, <code>mois</code>, <code>jour</code>, <code>heure</code>, <code>minute</code>, <code>seconde</code> et <code>jour_semaine</code> (1 pour lundi) ;</li>
+<li><code>temps.rapide(true)</code> rend les animations fluides.</li>
+</ul>
+<p><strong>Système</strong> : <code>systeme.ecran()</code> renvoie la taille de l'écran, <code>systeme.memoire()</code> la mémoire utilisée par le programme, et <code>systeme.quitter()</code> ferme le programme.</p>
+<p>Les bibliothèques Lua habituelles sont là : <code>string</code>, <code>table</code>, <code>math</code>, <code>utf8</code> et <code>coroutine</code>. Pour la sécurité, <code>io</code>, <code>os</code> et <code>require</code> n'y sont pas : un programme passe par les fonctions de FarfaOS.</p>
+<h2>7. Quand quelque chose ne va pas</h2>
+<ul>
+<li><strong>Une erreur</strong> arrête le programme. Le message, en français, s'affiche dans la console avec son numéro de ligne, par exemple <code>ligne 12 : appel impossible d'une valeur nil (variable globale 'dessine')</code>. L'Atelier met cette ligne en évidence ; un clic sur le message y ramène aussi.</li>
+<li><strong>Programme &gt; Vérifier la syntaxe</strong> cherche les fautes sans lancer le programme.</li>
+<li><strong>Une boucle sans fin ne bloque pas FarfaOS.</strong> Une fonction qui ne rend pas la main en 3 secondes (5 au lancement) est arrêtée, avec un message.</li>
+<li><strong>Maj+F5</strong> arrête le programme.</li>
+<li>Un programme a droit à 64 Mo de mémoire au plus, et huit programmes peuvent tourner en même temps.</li>
+<li>Une application installée qui s'arrête sur une erreur affiche le message dans une petite fenêtre.</li>
+</ul>
+<h2>8. Créer l'application et l'installer</h2>
+<p>Quand le programme marche :</p>
+<ul>
+<li><strong>Programme &gt; Installer dans Mes applications</strong> le range dans <code>C:\Programmes</code>. Il apparaît alors dans <strong>Démarrer &gt; Mes applications</strong> : un clic le lance, un clic droit propose de le désinstaller.</li>
+<li><strong>Programme &gt; Créer l'application (.fapp)</strong> fabrique un paquet <code>&lt;id&gt;.fapp</code> à côté du programme. Copiez ce fichier sur un autre FarfaOS 64 : un double-clic dans l'Explorateur montre son contenu et propose de l'<strong>installer</strong> ou de l'<strong>essayer</strong>.</li>
+</ul>
+<p>N'installez que des paquets venant de quelqu'un de confiance : une application peut lire et modifier vos documents.</p>
+<p>Le format <code>.fapp</code> est celui de FarfaOS 2. Les applications Lua de FarfaOS 2 qui n'utilisent que les fonctions décrites ici marchent donc aussi.</p>
+<h3>Sur un PC (facultatif)</h3>
+<p>Vous pouvez aussi écrire le programme sur un PC avec votre éditeur préféré, puis fabriquer le paquet avec Python 3 :</p>
+<pre><code class="language-sh">python3 tools/farfaos/farfapack.py mon-appli.lua
+# écrit mon-appli.fapp (ou &lt;id&gt;.fapp) à côté du programme
+</code></pre>
+<p>Copiez ensuite le <code>.fapp</code> sur la clé ou le disque de FarfaOS, puis double-cliquez dessus.</p>
+<h2>9. La suite</h2>
+<ul>
+<li><strong>C</strong> : de vrais programmes compilés sur un PC, qui tourneront isolés du système. Si l'un plante, seul lui se fermera.</li>
+<li><strong>Python</strong> : MicroPython, avec les mêmes fonctions de fenêtre et de dessin que Lua.</li>
+</ul>
+<p>Les programmes Lua écrits aujourd'hui continueront de marcher.</p>
+</body>
+</html>

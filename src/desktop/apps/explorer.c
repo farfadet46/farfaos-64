@@ -23,6 +23,7 @@
 #include "desktop/wm.h"
 #include "desktop/desktop.h"
 #include "desktop/clipboard.h"
+#include "desktop/lua_host.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/mm/heap.h"
 #include "kernel/sched/task.h"
@@ -209,6 +210,7 @@ static system_icon_t icon_for(const struct explorer *x, const struct ex_entry *e
         return ICON_FOLDER_CLOSED;
     }
     if (ext_is(e->name, EXT_PROG)) return ICON_EXE_DEFAULT;
+    if (ext_is(e->name, "fapp")) return ICON_EXE_DEFAULT;
     if (ext_is(e->name, EXT_TEXT) || ext_is(e->name, EXT_WEB)) return ICON_TEXT_FILE;
     return ICON_FILE_DEFAULT;
 }
@@ -218,6 +220,8 @@ static const char *type_label(const struct ex_entry *e)
     if (e->type & DRIVE_FLAG) return "Disque";
     if (e->type == VFS_DIRECTORY) return "Dossier";
     if (ext_is(e->name, EXT_WEB)) return "Page web";
+    if (ext_is(e->name, "lua")) return "Programme Lua";
+    if (ext_is(e->name, "fapp")) return "Paquet d'application";
     if (ext_is(e->name, EXT_TEXT)) return "Texte";
     if (ext_is(e->name, EXT_IMAGE)) return "Image";
     if (ext_is(e->name, "exe")) return "Application";
@@ -588,6 +592,8 @@ static void open_entry(struct explorer *x, int i)
         return;
     }
     app_recent_add(p);
+    if (ext_is(e->name, "lua")) { atelier_open(p); return; }
+    if (ext_is(e->name, "fapp")) { fapp_open_file(p); return; }
     if (ext_is(e->name, EXT_TEXT)) { notepad_open(p); return; }
     if (ext_is(e->name, "png jpg jpeg bmp gif tga")) { imageview_open(p); return; }
     if (ext_is(e->name, EXT_WEB)) {

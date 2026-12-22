@@ -12,6 +12,11 @@
  * Ctrl+F, F3 (next), Ctrl+G (go to line).
  * The text is one buffer with '\n' line ends; a line table is rebuilt after
  * each change (fine for the text files this is for, up to NP_MAX bytes).
+ *
+ * FarfaOS: atelier_open() opens the same editor as the « Atelier Lua »: a
+ * Programme menu (Exécuter F5, Arrêter Maj+F5, Vérifier, Créer
+ * l'application, Installer), the examples, and a console under the text
+ * where print() writes and errors show (a click on « ligne 12 » goes there).
  * ============================================================================ */
 
 #include "desktop/appwin.h"
@@ -19,7 +24,9 @@
 #include "desktop/clipboard.h"
 #include "desktop/farfa_icons.h"
 #include "desktop/wm.h"
+#include "desktop/lua_host.h"
 #include "kernel/fs/vfs.h"
+#include "kernel/sched/spinlock.h"
 #include "kernel/mm/heap.h"
 #include "kernel/klog.h"
 #include "kernel/input.h"
@@ -43,7 +50,14 @@ struct np_op {
 enum { DLG_NONE, DLG_SAVEAS, DLG_OPEN, DLG_UNSAVED, DLG_FIND, DLG_GOTO, DLG_OVERWRITE, DLG_INFO };
 enum { AFTER_NONE, AFTER_CLOSE, AFTER_NEW, AFTER_OPEN };
 enum { CMD_NEW = 1, CMD_OPEN, CMD_SAVE, CMD_SAVEAS, CMD_CUT, CMD_COPY, CMD_PASTE, CMD_UNDO, CMD_REDO,
-       CMD_FIND, CMD_SELALL, CMD_GOTO, CMD_DELETE, CMD_FINDNEXT, CMD_NEWWIN };
+       CMD_FIND, CMD_SELALL, CMD_GOTO, CMD_DELETE, CMD_FINDNEXT, CMD_NEWWIN,
+       CMD_RUN, CMD_STOP, CMD_CHECK, CMD_PACK, CMD_INSTALL, CMD_CLEARCON, CMD_TUTO, CMD_MYAPPS,
+       CMD_EX0 = 100 };
+
+#define NP_CON_H    170          /* the Atelier's console */
+#define NP_CON_MAX  16384
+#define AT_EX_DIR   "C:\\Impossible\\Lua\\Exemples"
+#define AT_EX_MAX   12
 
 struct notepad {
     int           h;
@@ -73,6 +87,17 @@ struct notepad {
     uint64_t      last_click_ms;
     int           clicks;
     int32_t       last_click_x, last_click_y;
+    /* Atelier Lua */
+    int           atelier;
+    int           run;                    /* the running program, 0 none */
+    spinlock_t    con_lock;
+    char         *con;                    /* the console text (NP_CON_MAX) */
+    uint32_t      con_len;
+    volatile int  con_dirty, run_ended;
+    int32_t       con_scroll;             /* lines up from the end */
+    int           err_line;
+    char          ex[AT_EX_MAX][48];      /* example file names */
+    int           nex;
 };
 
 static int32_t s_cw;      /* width of a character cell (monospace font) */
@@ -366,7 +391,8 @@ static void set_title(struct notepad *np)
     uint32_t l = (uint32_t)strlen(n);
     if (l > WM_TITLE_MAX - 16) l = WM_TITLE_MAX - 16;
     memcpy(t + o, n, l); o += l;
-    memcpy(t + o, " - Bloc-notes", 14);
+    if (np->atelier) memcpy(t + o, " - Atelier Lua", 15);
+    else memcpy(t + o, " - Bloc-notes", 14);
     wm_set_title(np->h, t);
 }
 
@@ -541,9 +567,16 @@ static int32_t text_x(const struct notepad *np)
     return (int32_t)d * cellw() + 24;
 }
 
+static int con_h(const struct notepad *np)
+{
+    if (!np->atelier) return 0;
+    int H = (int)appwin_client_h(np->h);
+    return H - NP_TOOL_H - NP_STATUS_H > NP_CON_H + 80 ? NP_CON_H : 0;
+}
+
 static int visible_lines(const struct notepad *np)
 {
-    int vh = (int)appwin_client_h(np->h) - NP_TOOL_H - NP_STATUS_H;
+    int vh = (int)appwin_client_h(np->h) - NP_TOOL_H - NP_STATUS_H - con_h(np);
     return vh > 0 ? vh / NP_LINE_H : 1;
 }
 
@@ -609,6 +642,87 @@ static int tool_enabled(const struct notepad *np, int cmd)
     }
 }
 
+/* The console: the last lines of con, con_scroll lines up from the end. */
+#define CON_LINE_H 18
+static void paint_console(struct notepad *np, app_canvas_t *c, int W, int y0, int ch)
+{
+    app_fill(c, 0, y0, W, ch, 0xFF141414u);
+    app_fill(c, 0, y0, W, 1, AW_BORDER);
+    app_fill(c, 0, y0 + 1, W, 25, AW_SIDE);
+    app_text(c, 12, y0 + 5, "Console", 13, AF_BOLD, AW_TEXT2);
+    const char *st = np->run ? "programme en cours  \xc2\xb7  Maj+F5 : arr\xc3\xaater"
+                             : "F5 : ex\xc3\xa9" "cuter le programme  \xc2\xb7  ses print() s'affichent ici";
+    app_text_fit(c, 80, y0 + 5, W - 100, st, 13, 0, np->run ? AW_ACCENT : AW_TEXT3);
+    app_canvas_t cc;
+    int top = y0 + 28, hh = ch - 30;
+    if (hh <= 0 || app_canvas_sub(c, 0, top, (uint32_t)W, (uint32_t)hh, &cc)) return;
+    uint64_t fl;
+    spin_lock_irqsave(&np->con_lock, &fl);
+    uint32_t n = np->con_len;
+    int rows = hh / CON_LINE_H;
+    /* walk back over rows + con_scroll lines from the end */
+    uint32_t end = n;
+    if (end && np->con[end - 1] == '\n') end--;
+    int skip = np->con_scroll;
+    uint32_t starts[64];
+    int ns = 0;
+    uint32_t e = end;
+    while (ns < rows && ns < 64) {
+        uint32_t b = e;
+        while (b > 0 && np->con[b - 1] != '\n') b--;
+        if (skip > 0) skip--;
+        else starts[ns++] = b;
+        if (b == 0) break;
+        e = b - 1;
+    }
+    char line[256];
+    for (int i = 0; i < ns; i++) {
+        uint32_t b = starts[ns - 1 - i], k = 0;
+        for (uint32_t q = b; q < n && np->con[q] != '\n' && k < sizeof line - 5; q++) {
+            if (np->con[q] == '\t') { do line[k++] = ' '; while (k % 4 && k < sizeof line - 5); }
+            else if ((unsigned char)np->con[q] >= 32 || (np->con[q] & 0x80)) line[k++] = np->con[q];
+        }
+        line[k] = 0;
+        int err = !strncmp(line, "Erreur", 6) || !strncmp(line, "Le programme", 12);
+        app_text_fit(&cc, 12, i * CON_LINE_H + 1, W - 24, line, 13, AF_MONO, err ? 0xFFFF7B7Bu : AW_TEXT2);
+    }
+    spin_unlock_irqrestore(&np->con_lock, fl);
+    if (!n)
+        app_text(&cc, 12, 2, "(rien pour l'instant)", 13, 0, 0xFF5E5E5Eu);
+}
+
+/* The console line under client y, as its text; 0 if none. */
+static int console_line_at(struct notepad *np, int32_t cy, char *out, uint32_t cap)
+{
+    int H = (int)appwin_client_h(np->h), ch = con_h(np);
+    int top = H - NP_STATUS_H - ch + 28;
+    if (!ch || cy < top) return 0;
+    int row = (cy - top) / CON_LINE_H, rows = (ch - 30) / CON_LINE_H;
+    uint64_t fl;
+    int ok = 0;
+    spin_lock_irqsave(&np->con_lock, &fl);
+    uint32_t end = np->con_len, starts[64], e;
+    if (end && np->con[end - 1] == '\n') end--;
+    int skip = np->con_scroll, ns = 0;
+    e = end;
+    while (np->con_len && ns < rows && ns < 64) {
+        uint32_t b = e;
+        while (b > 0 && np->con[b - 1] != '\n') b--;
+        if (skip > 0) skip--;
+        else starts[ns++] = b;
+        if (b == 0) break;
+        e = b - 1;
+    }
+    if (row >= 0 && row < ns) {
+        uint32_t b = starts[ns - 1 - row], k = 0;
+        while (b + k < np->con_len && np->con[b + k] != '\n' && k + 1 < cap) { out[k] = np->con[b + k]; k++; }
+        out[k] = 0;
+        ok = 1;
+    }
+    spin_unlock_irqrestore(&np->con_lock, fl);
+    return ok;
+}
+
 static void np_paint(int h, void *ctx)
 {
     struct notepad *np = ctx;
@@ -632,7 +746,7 @@ static void np_paint(int h, void *ctx)
     app_fill(&c, 0, NP_TOOL_H - 1, W, 1, AW_BORDER);
 
     /* text */
-    int32_t tx = text_x(np), top = NP_TOOL_H, vh = H - NP_TOOL_H - NP_STATUS_H;
+    int32_t tx = text_x(np), top = NP_TOOL_H, vh = H - NP_TOOL_H - NP_STATUS_H - con_h(np);
     app_canvas_t ta;
     if (vh > 0 && !app_canvas_sub(&c, 0, top, (uint32_t)W, (uint32_t)vh, &ta)) {
         app_fill(&ta, 0, 0, tx - 8, vh, 0xFF202020u);
@@ -700,6 +814,8 @@ static void np_paint(int h, void *ctx)
             app_round(&ta, W - 10, ty + 2, 6, th - 4, 3, 0x60FFFFFFu);
         }
     }
+
+    if (con_h(np)) paint_console(np, &c, W, H - NP_STATUS_H - con_h(np), con_h(np));
 
     /* status */
     app_fill(&c, 0, H - NP_STATUS_H, W, NP_STATUS_H, AW_SIDE);
@@ -789,6 +905,7 @@ static void ask_save_as(struct notepad *np, int after)
 }
 
 static void run_after(struct notepad *np);
+static void at_new(struct notepad *np);
 
 /* Save, then do what was waiting. 0 when saved. */
 static int do_save(struct notepad *np, int after)
@@ -818,7 +935,7 @@ static void run_after(struct notepad *np)
         np->modified = 0;
         wm_close_window_if_gen(np->h, wm_get_window_generation(np->h));
     }
-    else if (a == AFTER_NEW) new_doc(np);
+    else if (a == AFTER_NEW) { if (np->atelier) at_new(np); else new_doc(np); }
     else if (a == AFTER_OPEN) {
             if (np->pending[0]) {
                 char p[FO_PATH_MAX];
@@ -893,6 +1010,230 @@ static void paste(struct notepad *np)
     kfree(t);
 }
 
+/* ------------------------------------------------------- Atelier Lua */
+
+static void con_append(struct notepad *np, const char *t, uint32_t n)
+{
+    uint64_t fl;
+    if (!np->con) return;
+    if (n > NP_CON_MAX / 2) { t += n - NP_CON_MAX / 2; n = NP_CON_MAX / 2; }
+    spin_lock_irqsave(&np->con_lock, &fl);
+    if (np->con_len + n > NP_CON_MAX) {             /* drop the oldest half, at a line end */
+        uint32_t cut = np->con_len / 2;
+        while (cut < np->con_len && np->con[cut] != '\n') cut++;
+        if (cut < np->con_len) cut++;
+        memmove(np->con, np->con + cut, np->con_len - cut);
+        np->con_len -= cut;
+    }
+    memcpy(np->con + np->con_len, t, n);
+    np->con_len += n;
+    np->con_scroll = 0;
+    spin_unlock_irqrestore(&np->con_lock, fl);
+    np->con_dirty = 1;
+}
+
+static void con_puts(struct notepad *np, const char *t) { con_append(np, t, (uint32_t)strlen(t)); }
+
+static void sk_print(void *ctx, const char *s, uint32_t n) { con_append(ctx, s, n); }
+static void sk_error(void *ctx, const char *msg, int line)
+{
+    struct notepad *np = ctx;
+    con_puts(np, "Erreur : ");
+    con_puts(np, msg);
+    con_puts(np, "\n");
+    np->err_line = line;
+}
+static void sk_ended(void *ctx) { struct notepad *np = ctx; np->run_ended = 1; np->con_dirty = 1; }
+
+static void go_line(struct notepad *np, uint32_t n)
+{
+    if (n < 1) n = 1;
+    if (n > np->nl) n = np->nl;
+    np->caret = np->ls[n - 1];
+    np->anchor = line_end(np, n - 1);
+    np->has_sel = np->anchor != np->caret;
+    np->scroll_y = (int32_t)n - 1 - visible_lines(np) / 2;
+    clamp_scroll(np);
+}
+
+static void at_stop(struct notepad *np)
+{
+    if (!np->run) return;
+    int r = np->run;
+    np->run = 0;
+    lua_app_detach(r);
+    lua_app_stop(r);
+    con_puts(np, "Le programme a \xc3\xa9t\xc3\xa9 arr\xc3\xaat\xc3\xa9.\n");
+}
+
+static void at_run(struct notepad *np)
+{
+    at_stop(np);
+    struct lua_manifest m;
+    (void)lua_manifest_parse(np->t, np->len, &m);
+    if (!m.name[0]) {
+        const char *b = doc_name(np);
+        uint32_t k = 0;
+        while (b[k] && b[k] != '.' && k + 1 < sizeof m.name) { m.name[k] = b[k]; k++; }
+        m.name[k] = 0;
+    }
+    np->err_line = 0;
+    np->run_ended = 0;
+    con_puts(np, "\xe2\x96\xb6 ");
+    con_puts(np, m.name);
+    con_puts(np, "\n");
+    lua_sink_t sk = { sk_print, sk_error, sk_ended, np };
+    char err[200];
+    int r = lua_app_start(m.name, m.id, np->t, np->len, &sk, err, sizeof err);
+    if (r < 0) { con_puts(np, "Erreur : "); con_puts(np, err); con_puts(np, "\n"); return; }
+    np->run = r;
+    if (!lua_app_running(r)) np->run = 0;
+    if (np->err_line > 0) go_line(np, (uint32_t)np->err_line);
+}
+
+static void at_check(struct notepad *np)
+{
+    char err[400];
+    int line = 0;
+    if (lua_check(np->t, np->len, err, sizeof err, &line) == 0) {
+        con_puts(np, "Syntaxe correcte : pas d'erreur trouv\xc3\xa9" "e avant l'ex\xc3\xa9" "cution.\n");
+        return;
+    }
+    con_puts(np, "Erreur : ");
+    con_puts(np, err);
+    con_puts(np, "\n");
+    if (line > 0) go_line(np, (uint32_t)line);
+}
+
+/* Build the package: 0 and *out (kmalloc'd), *m filled. */
+static int at_package(struct notepad *np, struct lua_manifest *m, uint8_t **out, uint32_t *n)
+{
+    char err[300];
+    int line = 0;
+    if (lua_check(np->t, np->len, err, sizeof err, &line)) {
+        con_puts(np, "Erreur : "); con_puts(np, err); con_puts(np, "\n");
+        if (line > 0) go_line(np, (uint32_t)line);
+        return -1;
+    }
+    (void)lua_manifest_parse(np->t, np->len, m);
+    uint8_t *icon = NULL;
+    uint32_t il = 0;
+    if (m->icon[0]) {
+        char d[FO_PATH_MAX], p[FO_PATH_MAX];
+        if (np->path[0]) {
+            fo_parent(np->path, d);
+            if (!fo_join(d, m->icon, p)) icon = lua_read_file(p, &il, 1u << 20);
+        }
+        if (!icon || il < 4 || !((icon[0] == 0x89 && icon[1] == 'P') || (icon[0] == 0xFF && icon[1] == 0xD8))) {
+            kfree(icon); icon = NULL; il = 0;
+            con_puts(np, "Ic\xc3\xb4ne introuvable (une image PNG ou JPEG \xc3\xa0 c\xc3\xb4t\xc3\xa9 du programme) : "
+                         "l'ic\xc3\xb4ne Lua sera utilis\xc3\xa9" "e.\n");
+        }
+    }
+    int r = fapp_build(m, np->t, np->len, icon, il, out, n, err, sizeof err);
+    kfree(icon);
+    if (r) { con_puts(np, "Erreur : "); con_puts(np, err); con_puts(np, "\n"); }
+    return r;
+}
+
+static void at_pack(struct notepad *np, int install)
+{
+    struct lua_manifest m;
+    uint8_t *pk;
+    uint32_t n;
+    if (at_package(np, &m, &pk, &n)) return;
+    char d[FO_PATH_MAX], name[48], p[FO_PATH_MAX];
+    if (install) {
+        struct vfs_stat st;
+        if (vfs_stat(FAPP_DIR, &st) != 0) (void)vfs_create(FAPP_DIR, VFS_DIRECTORY);
+        memcpy(d, FAPP_DIR, sizeof FAPP_DIR);
+    } else if (np->path[0]) fo_parent(np->path, d);
+    else memcpy(d, "C:\\Users\\Default\\Documents", 27);
+    uint32_t l = (uint32_t)strlen(m.id);
+    memcpy(name, m.id, l);
+    memcpy(name + l, ".fapp", 6);
+    int r = fo_join(d, name, p) ? -1 : lua_write_file(p, pk, n);
+    kfree(pk);
+    if (r) {
+        con_puts(np, "Erreur : impossible d'\xc3\xa9" "crire le paquet (disque plein ou en lecture seule ?).\n");
+        return;
+    }
+    if (install) {
+        con_puts(np, "Install\xc3\xa9" "e : \xc2\xab ");
+        con_puts(np, m.name);
+        con_puts(np, " \xc2\xbb est dans Mes applications (menu D\xc3\xa9marrer).\n");
+    } else {
+        con_puts(np, "Paquet cr\xc3\xa9\xc3\xa9 : ");
+        con_puts(np, p);
+        con_puts(np, " (\xc3\xa0 copier sur un autre FarfaOS : un double-clic l'installe).\n");
+    }
+}
+
+static void at_scan_examples(struct notepad *np)
+{
+    np->nex = 0;
+    struct vfs_node *d = vfs_open(AT_EX_DIR, VFS_O_READ);
+    if (!d) return;
+    struct vfs_dirent e;
+    for (uint32_t i = 0; i < 64 && np->nex < AT_EX_MAX; i++) {
+        if (vfs_readdir_entry(d, i, &e) != VFS_DIR_ENTRY) break;
+        uint32_t l = (uint32_t)strlen(e.name);
+        if (e.type != VFS_FILE || l < 5 || l >= sizeof np->ex[0]) continue;
+        const char *x = e.name + l - 4;
+        if ((x[0] != '.') || (x[1] | 0x20) != 'l' || (x[2] | 0x20) != 'u' || (x[3] | 0x20) != 'a') continue;
+        memcpy(np->ex[np->nex++], e.name, l + 1);
+    }
+    vfs_close(d);
+    /* sorted by name (they start with a number) */
+    for (int i = 1; i < np->nex; i++)
+        for (int j = i; j > 0 && strcmp(np->ex[j - 1], np->ex[j]) > 0; j--) {
+            char t[48];
+            memcpy(t, np->ex[j], sizeof t);
+            memcpy(np->ex[j], np->ex[j - 1], sizeof t);
+            memcpy(np->ex[j - 1], t, sizeof t);
+        }
+}
+
+static const char at_template[] =
+    "-- @nom: Mon application\n"
+    "-- @id: mon-application\n"
+    "-- @version: 1.0\n"
+    "-- @auteur: Moi\n"
+    "-- @description: Ce que fait mon application.\n"
+    "\n"
+    "local f = fenetre.ouvrir(\"Mon application\", 420, 240)\n"
+    "local clics = 0\n"
+    "\n"
+    "function f:dessiner()\n"
+    "  local t = theme()\n"
+    "  dessin.fond(t.fond)\n"
+    "  dessin.texte(24, 24, \"Bonjour !\", t.texte, \"titre\")\n"
+    "  dessin.texte(24, 70, \"Clics : \" .. clics, t.texte2)\n"
+    "  dessin.bouton(24, 120, 160, 36, \"Cliquez-moi\", \"accent\")\n"
+    "end\n"
+    "\n"
+    "function f:souris(evt, x, y)\n"
+    "  if evt == \"appui\" and x >= 24 and x < 184 and y >= 120 and y < 156 then\n"
+    "    clics = clics + 1\n"
+    "    print(\"clic n\xc2\xb0\", clics)\n"
+    "    return true            -- redessiner la fen\xc3\xaatre\n"
+    "  end\n"
+    "end\n";
+
+static void at_new(struct notepad *np)
+{
+    np->path[0] = 0;
+    reset_doc(np);
+    uint32_t n = sizeof at_template - 1;
+    if (reserve(np, n) == 0) {
+        memcpy(np->t, at_template, n);
+        np->t[n] = 0;
+        np->len = n;
+        reindex(np);
+    }
+    set_title(np);
+}
+
 static void do_cmd(struct notepad *np, int cmd)
 {
     switch (cmd) {
@@ -927,11 +1268,28 @@ static void do_cmd(struct notepad *np, int cmd)
     case CMD_FINDNEXT:
         if (np->find[0]) find_next(np, 1); else { do_cmd(np, CMD_FIND); return; }
         break;
-    case CMD_NEWWIN: notepad_open(NULL); return;
+    case CMD_NEWWIN: if (np->atelier) atelier_open(NULL); else notepad_open(NULL); return;
+    case CMD_RUN: at_run(np); break;
+    case CMD_STOP: at_stop(np); break;
+    case CMD_CHECK: at_check(np); break;
+    case CMD_PACK: at_pack(np, 0); break;
+    case CMD_INSTALL: at_pack(np, 1); break;
+    case CMD_CLEARCON: { uint64_t fl; spin_lock_irqsave(&np->con_lock, &fl); np->con_len = 0; np->con_scroll = 0;
+                         spin_unlock_irqrestore(&np->con_lock, fl); break; }
+    case CMD_TUTO: browser_open("file:C:\\Impossible\\Web\\Aide\\creer-une-application.html"); return;
+    case CMD_MYAPPS: mesapps_open(); return;
     case CMD_GOTO:
         ask(np, DLG_GOTO, "Aller \xc3\xa0 la ligne", "Le num\xc3\xa9ro de la ligne :", "Aller", "Annuler", "");
         break;
-    default: break;
+    default:
+        if (cmd >= CMD_EX0 && cmd < CMD_EX0 + np->nex) {
+            char p[FO_PATH_MAX];
+            if (fo_join(AT_EX_DIR, np->ex[cmd - CMD_EX0], p)) break;
+            memcpy(np->pending, p, sizeof p);
+            if (np->modified) ask_unsaved(np, AFTER_OPEN);
+            else { np->after = AFTER_OPEN; run_after(np); }
+        }
+        break;
     }
     ensure_caret_visible(np);
     appwin_invalidate(np->h);
@@ -1026,10 +1384,21 @@ static void np_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         if (r != APP_MENU_NONE || hv != np->menu.hover) appwin_invalidate(h);
         return;
     }
+    if (con_h(np) && cy >= H - NP_STATUS_H - con_h(np) && cy < H - NP_STATUS_H && !np->dragging && !np->drag_thumb) {
+        char line[256];
+        if (pressed && console_line_at(np, cy, line, sizeof line)) {
+            /* « ... ligne 12 : ... » : go there */
+            const char *q = strstr(line, "ligne ");
+            uint32_t n = 0;
+            if (q) for (q += 6; *q >= '0' && *q <= '9'; q++) n = n * 10 + (uint32_t)(*q - '0');
+            if (n) { go_line(np, n); ensure_caret_visible(np); appwin_invalidate(h); }
+        }
+        return;
+    }
     int hb = -1;
     if (cy >= 8 && cy < 36) for (int i = 0; i < NTOOLS; i++) if (cx >= tool_x(i) && cx < tool_x(i) + 32) hb = i;
     if (hb != np->hover_btn) { np->hover_btn = hb; appwin_invalidate(h); }
-    int vh = H - NP_TOOL_H - NP_STATUS_H, vis = visible_lines(np);
+    int vh = H - NP_TOOL_H - NP_STATUS_H - con_h(np), vis = visible_lines(np);
     if (np->drag_thumb) {
         if (!(buttons & 1)) np->drag_thumb = 0;
         else if ((int)np->nl > vis) {
@@ -1202,6 +1571,9 @@ static int np_key(int h, void *ctx, const appkey_t *k)
     case AK_TAB: insert_text(np, "\t", 1); break;
     case AK_ESC: clear_sel(np); break;
     case AK_F3: if (np->find[0]) find_next(np, 1); else do_cmd(np, CMD_FIND); break;
+    case AK_F5:
+        if (np->atelier) { do_cmd(np, shift ? CMD_STOP : CMD_RUN); return 1; }
+        break;
     case AK_CHAR: {
         char c = k->ch;
         int cc = (unsigned char)c >= 1 && (unsigned char)c <= 26;
@@ -1239,8 +1611,16 @@ static int np_key(int h, void *ctx, const appkey_t *k)
 static void np_wheel(int h, void *ctx, int32_t cx, int32_t cy, int32_t notches)
 {
     struct notepad *np = ctx;
-    (void)h; (void)cx; (void)cy;
+    (void)h; (void)cx;
     if (np->menu.open || np->dlg.open) return;
+    int H = (int)appwin_client_h(np->h);
+    if (con_h(np) && cy >= H - NP_STATUS_H - con_h(np)) {
+        np->con_scroll -= notches * 2;
+        if (np->con_scroll < 0) np->con_scroll = 0;
+        if (np->con_scroll > 2000) np->con_scroll = 2000;
+        appwin_invalidate(np->h);
+        return;
+    }
     np->scroll_y += notches * 3;
     clamp_scroll(np);
 }
@@ -1262,16 +1642,43 @@ static void np_destroyed(int h, void *ctx)
 {
     struct notepad *np = ctx;
     (void)h;
+    if (np->run) { lua_app_detach(np->run); lua_app_stop(np->run); np->run = 0; }
     undo_clear(np);
     kfree(np->undo);
     kfree(np->t);
     kfree(np->ls);
+    kfree(np->con);
     kfree(np);
+}
+
+static void np_tick(int h, void *ctx)
+{
+    struct notepad *np = ctx;
+    if (np->run_ended) {
+        np->run_ended = 0;
+        if (np->run && !lua_app_running(np->run)) np->run = 0;
+        appwin_invalidate(h);
+    }
+    if (np->run && !lua_app_running(np->run)) { np->run = 0; appwin_invalidate(h); }
+    if (np->con_dirty) {
+        np->con_dirty = 0;
+        if (np->err_line > 0 && !np->run) {
+            go_line(np, (uint32_t)np->err_line);
+            np->err_line = 0;
+            ensure_caret_visible(np);
+            wm_raise_window(h);
+            wm_focus_window(h);
+        }
+        appwin_invalidate(h);
+    }
 }
 
 /* ---- menu bar ---- */
 static const app_menubar_entry_t np_bar[] = {
     { "Fichier", 'f' }, { "\xc3\x89" "dition", 'e' }, { "Aide", 'a' },
+};
+static const app_menubar_entry_t at_bar[] = {
+    { "Fichier", 'f' }, { "\xc3\x89" "dition", 'e' }, { "Programme", 'p' }, { "Exemples", 'x' }, { "Aide", 'a' },
 };
 
 static int np_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
@@ -1307,7 +1714,29 @@ static int np_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int ma
         it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", CMD_SELALL, 1, 1, APP_ICON(ICON_CHECK), "Ctrl+A" };
         break;
     default:
-        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, 0, APP_ICON(ICON_INFO), NULL };
+        if (np->atelier && menu == 2) {
+            it[n++] = (app_menu_item_t){ "Ex\xc3\xa9" "cuter", CMD_RUN, 1, 0, APP_ICON(ICON_FORWARD), "F5" };
+            it[n++] = (app_menu_item_t){ "Arr\xc3\xaater", CMD_STOP, (uint8_t)(np->run != 0), 0, 0, "Maj+F5" };
+            it[n++] = (app_menu_item_t){ "V\xc3\xa9rifier la syntaxe", CMD_CHECK, 1, 1, APP_ICON(ICON_CHECK), NULL };
+            it[n++] = (app_menu_item_t){ "Cr\xc3\xa9" "er l'application (.fapp)", CMD_PACK, 1, 1,
+                                         APP_ICON(ICON_SAVE), NULL };
+            it[n++] = (app_menu_item_t){ "Installer dans Mes applications", CMD_INSTALL, 1, 0, 0, NULL };
+            it[n++] = (app_menu_item_t){ "Ouvrir Mes applications", CMD_MYAPPS, 1, 0, 0, NULL };
+            it[n++] = (app_menu_item_t){ "Effacer la console", CMD_CLEARCON, 1, 1, 0, NULL };
+            break;
+        }
+        if (np->atelier && menu == 3) {
+            at_scan_examples(np);
+            for (int i = 0; i < np->nex && n < max; i++)
+                it[n++] = (app_menu_item_t){ np->ex[i], CMD_EX0 + i, 1, 0, 0, NULL };
+            if (!n) it[n++] = (app_menu_item_t){ "(aucun exemple trouv\xc3\xa9)", 0, 0, 0, 0, NULL };
+            break;
+        }
+        if (np->atelier)
+            it[n++] = (app_menu_item_t){ "Tutoriel : cr\xc3\xa9" "er une application", CMD_TUTO, 1, 0,
+                                         APP_ICON(ICON_INFO), NULL };
+        it[n++] = (app_menu_item_t){ "\xc3\x80 propos de FarfaOS 64", APP_CMD_ABOUT, 1, (uint8_t)np->atelier,
+                                     APP_ICON(ICON_INFO), NULL };
         break;
     }
     return n;
@@ -1321,17 +1750,21 @@ static void np_menu_cmd(int h, void *ctx, int id)
 
 static const appwin_ops_t np_ops = {
     .paint = np_paint, .mouse = np_mouse, .key = np_key, .wheel = np_wheel,
-    .tick = NULL, .destroyed = np_destroyed, .close_request = np_close_request,
+    .tick = np_tick, .destroyed = np_destroyed, .close_request = np_close_request,
     .menu_items = np_menu_items, .menu_cmd = np_menu_cmd,
 };
 
-void notepad_open(const char *path)
+static void np_open_ex(const char *path, int atelier)
 {
     struct notepad *np = kmalloc_zeroed(sizeof *np);
     if (!np) return;
+    np->atelier = atelier;
+    np->con_lock = (spinlock_t)SPINLOCK_INIT;
+    if (atelier && !(np->con = kmalloc(NP_CON_MAX))) { kfree(np); return; }
     static int cascade;
     int32_t off = (cascade++ % 6) * 28;
-    int h = wm_create_window("Sans titre - Bloc-notes", 260 + off, 120 + off, 900, 620, WM_DEFAULT_FLAGS);
+    int h = wm_create_window(atelier ? "Atelier Lua" : "Sans titre - Bloc-notes", 260 + off, 100 + off,
+                             atelier ? 1000u : 900u, atelier ? 760u : 620u, WM_DEFAULT_FLAGS);
     if (h < 0) { kfree(np); return; }
     np->h = h;
     np->hover_btn = -1;
@@ -1339,14 +1772,20 @@ void notepad_open(const char *path)
     reset_doc(np);
     if (!np->t || !np->ls || appwin_attach(h, &np_ops, np)) {
         wm_destroy_window(h);
-        kfree(np->t); kfree(np->ls); kfree(np);
+        kfree(np->t); kfree(np->ls); kfree(np->con); kfree(np);
         return;
     }
-    appwin_set_kind(h, APPK_NOTEPAD);
-    appwin_set_menubar(h, np_bar, 3);
+    appwin_set_kind(h, atelier ? APPK_ATELIER : APPK_NOTEPAD);
+    if (atelier) appwin_set_menubar(h, at_bar, 5);
+    else appwin_set_menubar(h, np_bar, 3);
     if (path && path[0]) load_file(np, path);
+    else if (atelier) at_new(np);
     set_title(np);
     wm_raise_window(h);
     wm_focus_window(h);
-    klog(LOG_INFO, "notepad", "opened '%s'", (const char *)(path && path[0] ? path : "(new)"));
+    klog(LOG_INFO, "notepad", "opened '%s'%s", (const char *)(path && path[0] ? path : "(new)"),
+         (const char *)(atelier ? " (Atelier Lua)" : ""));
 }
+
+void notepad_open(const char *path) { np_open_ex(path, 0); }
+void atelier_open(const char *path) { np_open_ex(path, 1); }

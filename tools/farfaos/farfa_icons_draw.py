@@ -523,6 +523,6 @@ ICONS = [('files', ic_files), ('notepad', ic_notepad), ('terminal', ic_terminal)
          ('photos', ic_photos), ('media', ic_media), ('mines', ic_mines), ('g2048', ic_2048),
          ('snake', ic_snake), ('audio', ic_audio), ('video', ic_video), ('mail', ic_mail)] + \
         [('f_' + k, (lambda k: lambda im: ufolder(im, k))(k)) for k in ('desk', 'docs', 'pics', 'music', 'videos', 'dl')] + \
-        [('apps', ic_apps), ('lua', ic_lua), ('pdf', ic_pdf)]
+        [('apps', ic_apps), ('lua', ic_lua), ('pdf', ic_pdf), ('luaapp', ic_luaapp)]
 
 

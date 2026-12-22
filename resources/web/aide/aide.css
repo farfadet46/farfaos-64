@@ -1,0 +1,13 @@
+/* FarfaOS help pages (resources/web/aide) */
+body { background-color: #f6f7f9; color: #1f2328; margin: 24px 40px; }
+h1 { color: #1e3a6e; border-bottom: 2px solid #4cc2ff; }
+h2 { color: #1e3a6e; margin-top: 28px; }
+h3 { color: #333; }
+code { font-family: Consolas, monospace; background-color: #e8ebef; color: #8a2b06; }
+pre { background-color: #1f2430; color: #e6e6e6; padding: 10px; }
+pre code { background-color: #1f2430; color: #e6e6e6; }
+table { border-collapse: collapse; }
+th { background-color: #dfe6f0; text-align: left; }
+th, td { border: 1px solid #c7ced8; padding: 4px 8px; }
+a { color: #0b57d0; }
+strong { color: #111; }

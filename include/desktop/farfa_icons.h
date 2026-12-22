@@ -33,6 +33,8 @@ enum {
     FI_F_3D,
     FI_TASKMGR,
     FI_CLOCK,
+    FI_LUA,
+    FI_LUAAPP,
     FI_COUNT
 };
 

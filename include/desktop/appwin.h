@@ -217,6 +217,9 @@ int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
 #define APPK_TASKMGR  4
 #define APPK_NOTEPAD  5
 #define APPK_IMAGEVIEW 6
+#define APPK_ATELIER  7
+#define APPK_MYAPPS   8
+#define APPK_LUAPROG  9            /* a window of a Lua program */
 void appwin_set_kind(int h, int kind);
 
 /* ---- menu bar (Fichier, Édition, ...) under the title bar ----
