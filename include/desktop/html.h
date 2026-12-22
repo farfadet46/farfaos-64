@@ -9,7 +9,9 @@
  * and <head> are skipped. FarfaOS: the HTML5 implied end tags (p, li,
  * dt/dd, tr, td/th, headings, a) and the CSS of desktop/css.h (<style>,
  * style="", sheets the caller fetched) are applied: colours, backgrounds,
- * sizes, weights, underline, alignment, display:none. Both are pure (no
+ * sizes, weights, underline, alignment, display:none; and the box model
+ * (margins, padding, borders, width / max-width, centring), flexbox and grid
+ * rows, tables with shared column widths, and form fields. Both are pure (no
  * I/O), so the measuring function is passed in and tests can use a
  * fixed-width one.
  * ============================================================================ */
@@ -26,15 +28,24 @@
 #define HF_DIM     0x20       /* alt text, captions */
 #define HF_MARK    0x40       /* list bullet / number */
 #define HF_IMAGE   0x80       /* image block fragment (see doc.imgs) */
+/* (an HF2_BOX fragment's img is its box index; an HF2_FIELD fragment's img its field) */
 
 /* flags2 */
 #define HF2_UNDER   0x01      /* text-decoration: underline (not a link) */
 #define HF2_STRIKE  0x02      /* text-decoration: line-through */
 #define HF2_NOUNDER 0x04      /* a link with text-decoration: none */
-#define HF2_BOX     0x08      /* a block's background (bg), drawn under what follows */
+#define HF2_BOX     0x08      /* a block's box (bg, borders), drawn under what follows */
+#define HF2_FIELD   0x10      /* a form control */
 
 enum { HR_TEXT, HR_BREAK, HR_PARA, HR_RULE, HR_MARK, HR_INDENT, HR_CENTER, HR_IMAGE,
-       HR_BOX /* value 1: a block with background bg starts, 0: it ends */ };
+       HR_BOX,   /* value 1: a block box starts (img: its index in doc.boxes), 0: it ends */
+       HR_COLS,  /* value 1: a flex row starts, 2: a table row starts (img: index in
+                  * doc.flexes, -1 for a table row), 0: the row ends */
+       HR_COL,   /* the next item / cell of the row: value = its width (px > 0, -percent,
+                  * 0 auto), link = colspan, size = 1 if it grows (flex-grow) */
+       HR_TABLE, /* value 1: a table starts (its rows share column widths), 0: it ends */
+       HR_FIELD, /* a form control (img: index in doc.fields) */
+};
 
 struct html_run {
     uint8_t  type;            /* HR_* */
@@ -60,6 +71,50 @@ struct html_frag {
     uint32_t color, bg;       /* as in html_run */
 };
 
+/* A block box (HR_BOX): background, borders, padding, width (FarfaOS). */
+struct html_box {
+    int16_t  ml, mr;          /* horizontal margins, px */
+    int16_t  pt, pr, pb, pl;  /* padding, px */
+    int16_t  bt, br, bb, bl;  /* border widths, px */
+    int16_t  radius;
+    int16_t  width, maxw;     /* px > 0, -percent, 0 none */
+    uint8_t  auto_l, auto_r;  /* margin-left / -right: auto (centred box) */
+    uint32_t bg, bcolor;      /* 0 = none / the text colour */
+};
+
+/* A flex container (HR_COLS value 1). */
+struct html_flex {
+    uint8_t  justify, align;  /* CSS_JUST_*, CSS_ALIGNI_* */
+    uint8_t  wrap;            /* flex-wrap: wrap (or a grid) */
+    uint8_t  grid_cols;       /* a grid: this many equal columns (0 = flex) */
+    int16_t  gap;             /* px between items */
+};
+
+/* A form control (HR_FIELD), laid out as one fragment. */
+enum { HFT_TEXT = 1, HFT_PASSWORD, HFT_CHECKBOX, HFT_RADIO, HFT_SUBMIT, HFT_BUTTON, HFT_TEXTAREA,
+       HFT_SELECT, HFT_HIDDEN, HFT_RESET, HFT_IMAGE };
+struct html_field {
+    uint8_t  type;            /* HFT_* */
+    uint8_t  checked;         /* checkbox / radio */
+    uint8_t  disabled;
+    int16_t  form;            /* index in doc.forms, -1 none */
+    int16_t  cols;            /* size / cols attribute (characters), 0 = default */
+    int16_t  rows;            /* textarea rows */
+    int16_t  sel;             /* select: the chosen option */
+    int16_t  nopts;
+    char    *name;            /* heap (all of these), "" when absent */
+    char    *value;           /* the current value (text typed, button label) */
+    char    *placeholder;
+    char   **opt_label;       /* select: options (nopts of each) */
+    char   **opt_value;
+};
+
+/* A form: where and how its fields are sent. */
+struct html_form {
+    char    *action;          /* heap, "" = the page itself */
+    uint8_t  post;            /* method=post */
+};
+
 typedef int (*html_measure_fn)(const char *s, uint32_t len, int size, int flags);
 
 struct html_doc {
@@ -77,6 +132,14 @@ struct html_doc {
     struct html_frag *frags;
     uint32_t          nfrags, frags_cap;
     uint32_t          page_bg, page_fg;   /* from body / html CSS, 0 = default */
+    struct html_box  *boxes;
+    uint32_t          nboxes, boxes_cap;
+    struct html_flex *flexes;
+    uint32_t          nflexes, flexes_cap;
+    struct html_field *fields;
+    uint32_t          nfields, fields_cap;
+    struct html_form *forms;
+    uint32_t          nforms, forms_cap;
     int32_t           height; /* laid-out height */
     int32_t           width;  /* width of the last layout */
 };

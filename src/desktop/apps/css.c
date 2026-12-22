@@ -216,6 +216,70 @@ int css_font_px(const struct css_decl *d, int parent_px, int root_px)
     return px;
 }
 
+/* A length: px, pt, em, rem, %, vw (as %), a bare 0, or auto. 1 and the
+ * declaration's unit and value, or 0. */
+static int css_length(const char *s, uint32_t n, struct css_decl *d)
+{
+    trim(&s, &n);
+    if (!n) return 0;
+    if (word_is(s, n, "auto")) { d->unit = CSS_U_AUTO; d->val = 0; return 1; }
+    uint32_t i = 0;
+    int neg = 0;
+    if (s[0] == '-' || s[0] == '+') { neg = s[0] == '-'; i++; }
+    int32_t ip = 0, fp = 0, fd = 0;
+    int any = 0;
+    while (i < n && s[i] >= '0' && s[i] <= '9') {
+        ip = ip * 10 + (s[i] - '0');
+        if (ip > 100000) ip = 100000;
+        i++;
+        any = 1;
+    }
+    if (i < n && s[i] == '.') {
+        i++;
+        while (i < n && s[i] >= '0' && s[i] <= '9') { if (fd < 2) { fp = fp * 10 + (s[i] - '0'); fd++; } i++; any = 1; }
+    }
+    while (fd < 2) { fp *= 10; fd++; }
+    if (!any) return 0;
+    int32_t x100 = ip * 100 + fp;
+    if (neg) x100 = -x100;
+    const char *u = s + i;
+    uint32_t ul = n - i;
+    if (ul == 0) { if (x100) return 0; d->unit = CSS_U_PX; d->val = 0; }
+    else if (word_is(u, ul, "px")) { d->unit = CSS_U_PX; d->val = x100 / 100; }
+    else if (word_is(u, ul, "pt")) { d->unit = CSS_U_PX; d->val = x100 * 4 / 300; }
+    else if (word_is(u, ul, "em") || word_is(u, ul, "ch")) {
+        d->unit = CSS_U_EM100; d->val = word_is(u, ul, "ch") ? x100 / 2 : x100;
+    }
+    else if (word_is(u, ul, "rem")) { d->unit = CSS_U_REM100; d->val = x100; }
+    else if (word_is(u, ul, "%") || word_is(u, ul, "vw")) { d->unit = CSS_U_PCT; d->val = x100 / 100; }
+    else return 0;
+    return 1;
+}
+
+int css_len_px(const struct css_decl *d, int font_px, int root_px, int ref)
+{
+    int px;
+    switch (d->unit) {
+    case CSS_U_EM100: px = font_px * d->val / 100; break;
+    case CSS_U_REM100: px = root_px * d->val / 100; break;
+    case CSS_U_PCT: px = ref > 0 ? ref * d->val / 100 : 0; break;
+    case CSS_U_AUTO: px = 0; break;
+    default: px = d->val; break;
+    }
+    if (px > 4000) px = 4000;
+    if (px < -4000) px = -4000;
+    return px;
+}
+
+/* A border width: a length or thin / medium / thick. */
+static int border_width(const char *t, uint32_t tl, struct css_decl *d)
+{
+    if (word_is(t, tl, "thin")) { d->unit = CSS_U_PX; d->val = 1; return 1; }
+    if (word_is(t, tl, "medium")) { d->unit = CSS_U_PX; d->val = 3; return 1; }
+    if (word_is(t, tl, "thick")) { d->unit = CSS_U_PX; d->val = 5; return 1; }
+    return css_length(t, tl, d) && d->unit != CSS_U_AUTO && d->unit != CSS_U_PCT;
+}
+
 /* ------------------------------------------------------------- declarations */
 
 static int is_mono_family(const char *v, uint32_t n)
@@ -239,6 +303,208 @@ static int next_token(const char *v, uint32_t n, uint32_t *i, const char **t, ui
     *t = v + s;
     *tl = *i - s;
     return 1;
+}
+
+/* Up to four lengths of a margin / padding shorthand, as CSS spreads them
+ * (top, right, bottom, left). Returns how many were read (0 if any is bad). */
+static int four_lengths(const char *v, uint32_t vl, struct css_decl q[4])
+{
+    uint32_t i = 0, tl;
+    const char *t;
+    int k = 0;
+    while (k < 4 && next_token(v, vl, &i, &t, &tl)) {
+        memset(&q[k], 0, sizeof q[k]);
+        if (!css_length(t, tl, &q[k])) return 0;
+        k++;
+    }
+    if (k == 1) { q[1] = q[0]; q[2] = q[0]; q[3] = q[0]; }
+    else if (k == 2) { q[2] = q[0]; q[3] = q[1]; }
+    else if (k == 3) { q[3] = q[1]; }
+    return k;
+}
+
+/* The box model and flexbox properties (see one_decl). */
+static int box_decl(const char *p, uint32_t pl, const char *v, uint32_t vl, uint8_t imp,
+                    struct css_decl *out, int room)
+{
+    int n_out = 0;
+    struct css_decl d, q[4];
+    memset(&d, 0, sizeof d);
+    d.important = imp;
+#define ADD(pr, src) do { if (n_out < room) { out[n_out] = (src); out[n_out].prop = (pr); \
+    out[n_out].important = imp; n_out++; } } while (0)
+    static const char *const side[4] = { "top", "right", "bottom", "left" };
+    if (word_is(p, pl, "margin") || word_is(p, pl, "padding")) {
+        int m = p[0] == 'm' || p[0] == 'M';
+        if (four_lengths(v, vl, q))
+            for (int k = 0; k < 4; k++) {
+                if (!m && q[k].unit == CSS_U_AUTO) continue;
+                ADD((m ? CSSP_MT : CSSP_PT) + k, q[k]);
+            }
+        return n_out;
+    }
+    for (int k = 0; k < 4; k++) {
+        char nm[24];
+        uint32_t o = 0;
+        const char *a = p[0] == 'm' || p[0] == 'M' ? "margin-" : "padding-";
+        while (*a) nm[o++] = *a++;
+        for (const char *b = side[k]; *b; b++) nm[o++] = *b;
+        nm[o] = 0;
+        if (word_is(p, pl, nm)) {
+            if (css_length(v, vl, &d)) ADD((nm[0] == 'm' ? CSSP_MT : CSSP_PT) + k, d);
+            return n_out;
+        }
+    }
+    if (word_is(p, pl, "border") || word_is(p, pl, "border-top") || word_is(p, pl, "border-right") ||
+        word_is(p, pl, "border-bottom") || word_is(p, pl, "border-left")) {
+        int which = pl == 6 ? -1 : word_is(p, pl, "border-top") ? 0 : word_is(p, pl, "border-right") ? 1 :
+                    word_is(p, pl, "border-bottom") ? 2 : 3;
+        uint32_t i = 0, tl, col = 0;
+        const char *t;
+        int none = 0, got_w = 0, got_c = 0, styled = 0;
+        struct css_decl w;
+        memset(&w, 0, sizeof w);
+        while (next_token(v, vl, &i, &t, &tl)) {
+            if (word_is(t, tl, "none") || word_is(t, tl, "hidden")) none = 1;
+            else if (word_is(t, tl, "solid") || word_is(t, tl, "dashed") || word_is(t, tl, "dotted") ||
+                     word_is(t, tl, "double") || word_is(t, tl, "groove") || word_is(t, tl, "ridge") ||
+                     word_is(t, tl, "inset") || word_is(t, tl, "outset")) styled = 1;
+            else if (!got_w && border_width(t, tl, &w)) got_w = 1;
+            else if (css_color(t, tl, &col)) got_c = 1;
+        }
+        if (!got_w) { w.unit = CSS_U_PX; w.val = 3; }
+        if (none || (!styled && !got_w && !got_c)) { w.unit = CSS_U_PX; w.val = 0; }
+        if (!styled && !none) w.val = 0;              /* border-style defaults to none */
+        for (int k = 0; k < 4; k++) if (which < 0 || which == k) ADD(CSSP_BT + k, w);
+        if (got_c) { d.unit = 0; d.val = (int32_t)col; ADD(CSSP_BCOLOR, d); }
+        return n_out;
+    }
+    if (word_is(p, pl, "border-width")) {
+        uint32_t i = 0, tl;
+        const char *t;
+        int k = 0;
+        while (k < 4 && next_token(v, vl, &i, &t, &tl)) {
+            memset(&q[k], 0, sizeof q[k]);
+            if (!border_width(t, tl, &q[k])) return 0;
+            k++;
+        }
+        if (!k) return 0;
+        if (k == 1) { q[1] = q[0]; q[2] = q[0]; q[3] = q[0]; }
+        else if (k == 2) { q[2] = q[0]; q[3] = q[1]; }
+        else if (k == 3) q[3] = q[1];
+        for (k = 0; k < 4; k++) ADD(CSSP_BT + k, q[k]);
+        return n_out;
+    }
+    if (word_is(p, pl, "border-color")) {
+        uint32_t col;
+        if (css_color(v, vl, &col)) { d.val = (int32_t)col; ADD(CSSP_BCOLOR, d); }
+        return n_out;
+    }
+    if (word_is(p, pl, "border-style")) {
+        if (word_is(v, vl, "none") || word_is(v, vl, "hidden")) {
+            d.unit = CSS_U_PX; d.val = 0;
+            for (int k = 0; k < 4; k++) ADD(CSSP_BT + k, d);
+        }
+        return n_out;
+    }
+    if (word_is(p, pl, "border-radius")) {
+        uint32_t i = 0, tl;
+        const char *t;
+        if (next_token(v, vl, &i, &t, &tl) && css_length(t, tl, &d)) ADD(CSSP_RADIUS, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "width") || word_is(p, pl, "max-width")) {
+        if (css_length(v, vl, &d)) ADD(pl == 5 ? CSSP_WIDTH : CSSP_MAXW, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "justify-content")) {
+        d.val = contains_ci(v, vl, "between") ? CSS_JUST_BETWEEN :
+                (contains_ci(v, vl, "around") || contains_ci(v, vl, "evenly")) ? CSS_JUST_AROUND :
+                contains_ci(v, vl, "center") ? CSS_JUST_CENTER :
+                (contains_ci(v, vl, "end") || contains_ci(v, vl, "right")) ? CSS_JUST_END : CSS_JUST_START;
+        ADD(CSSP_JUSTIFY, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "align-items")) {
+        d.val = contains_ci(v, vl, "center") ? CSS_ALIGNI_CENTER :
+                contains_ci(v, vl, "end") ? CSS_ALIGNI_END :
+                (contains_ci(v, vl, "start") || contains_ci(v, vl, "baseline")) ? CSS_ALIGNI_START :
+                CSS_ALIGNI_STRETCH;
+        ADD(CSSP_ALIGNI, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "flex-wrap")) {
+        d.val = word_is(v, vl, "wrap") || word_is(v, vl, "wrap-reverse");
+        ADD(CSSP_WRAP, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "flex-direction")) { d.val = contains_ci(v, vl, "column"); ADD(CSSP_FDIR, d); return n_out; }
+    if (word_is(p, pl, "flex-flow")) {
+        d.val = contains_ci(v, vl, "column"); ADD(CSSP_FDIR, d);
+        d.val = contains_ci(v, vl, "wrap") && !contains_ci(v, vl, "nowrap"); ADD(CSSP_WRAP, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "gap") || word_is(p, pl, "column-gap") || word_is(p, pl, "grid-gap") ||
+        word_is(p, pl, "grid-column-gap")) {
+        uint32_t i = 0, tl;
+        const char *t;
+        if (word_is(p, pl, "gap") || word_is(p, pl, "grid-gap")) {
+            /* "row column": the column gap is the second one, if any */
+            const char *t1;
+            uint32_t l1;
+            if (!next_token(v, vl, &i, &t1, &l1)) return 0;
+            if (next_token(v, vl, &i, &t, &tl)) { t1 = t; l1 = tl; }
+            if (css_length(t1, l1, &d)) ADD(CSSP_GAP, d);
+            return n_out;
+        }
+        if (next_token(v, vl, &i, &t, &tl) && css_length(t, tl, &d)) ADD(CSSP_GAP, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "flex-grow")) { d.val = v[0] >= '1' && v[0] <= '9'; ADD(CSSP_GROW, d); return n_out; }
+    if (word_is(p, pl, "flex-basis")) {
+        if (css_length(v, vl, &d) && d.unit != CSS_U_AUTO) ADD(CSSP_BASIS, d);
+        return n_out;
+    }
+    if (word_is(p, pl, "flex")) {
+        /* "1", "1 1 0", "0 0 200px", "auto", "none" */
+        uint32_t i = 0, tl;
+        const char *t;
+        int k = 0;
+        if (word_is(v, vl, "none")) { d.val = 0; ADD(CSSP_GROW, d); return n_out; }
+        if (word_is(v, vl, "auto")) { d.val = 1; ADD(CSSP_GROW, d); return n_out; }
+        while (next_token(v, vl, &i, &t, &tl)) {
+            int unitless = 1;
+            for (uint32_t c = 0; c < tl; c++) if (!((t[c] >= '0' && t[c] <= '9') || t[c] == '.')) unitless = 0;
+            if (unitless && k < 2) {
+                if (k == 0) { d.val = t[0] >= '1' && t[0] <= '9'; ADD(CSSP_GROW, d); }
+                k++;
+            } else if (css_length(t, tl, &d) && d.unit != CSS_U_AUTO && (d.val || d.unit != CSS_U_PX)) {
+                ADD(CSSP_BASIS, d);
+            }
+        }
+        return n_out;
+    }
+    if (word_is(p, pl, "grid-template-columns")) {
+        /* how many tracks: repeat(3, 1fr) or "1fr 1fr 200px" */
+        int count = 0;
+        if (contains_ci(v, vl, "repeat(")) {
+            uint32_t i = 0;
+            while (i < vl && v[i] != '(') i++;
+            i++;
+            while (i < vl && v[i] == ' ') i++;
+            while (i < vl && v[i] >= '0' && v[i] <= '9') { count = count * 10 + (v[i] - '0'); i++; }
+            if (!count) count = 3;                  /* auto-fill / auto-fit */
+        } else {
+            uint32_t i = 0, tl;
+            const char *t;
+            while (next_token(v, vl, &i, &t, &tl)) count++;
+        }
+        if (count > 12) count = 12;
+        if (count > 0) { d.val = count; ADD(CSSP_GRIDCOLS, d); }
+        return n_out;
+    }
+#undef ADD
+    return 0;
 }
 
 /* Parse "prop: value" into out[] (a shorthand may give several); returns
@@ -320,7 +586,12 @@ static int one_decl(const char *s, uint32_t n, struct css_decl *out, int room)
     } else if (word_is(p, pl, "display")) {
         if (word_is(v, vl, "none")) PUT(CSSP_DISPLAY, CSS_DISPLAY_NONE);
         else if (word_is(v, vl, "list-item")) PUT(CSSP_DISPLAY, CSS_DISPLAY_LISTITEM);
-        else if (contains_ci(v, vl, "inline") || word_is(v, vl, "contents") || word_is(v, vl, "table-cell"))
+        else if (contains_ci(v, vl, "flex")) PUT(CSSP_DISPLAY, CSS_DISPLAY_FLEX);
+        else if (contains_ci(v, vl, "grid")) PUT(CSSP_DISPLAY, CSS_DISPLAY_GRID);
+        else if (word_is(v, vl, "table-cell")) PUT(CSSP_DISPLAY, CSS_DISPLAY_CELL);
+        else if (word_is(v, vl, "table-row")) PUT(CSSP_DISPLAY, CSS_DISPLAY_ROW);
+        else if (word_is(v, vl, "table")) PUT(CSSP_DISPLAY, CSS_DISPLAY_TABLE);
+        else if (contains_ci(v, vl, "inline") || word_is(v, vl, "contents"))
             PUT(CSSP_DISPLAY, CSS_DISPLAY_INLINE);
         else PUT(CSSP_DISPLAY, CSS_DISPLAY_BLOCK);
     } else if (word_is(p, pl, "visibility")) {
@@ -329,6 +600,8 @@ static int one_decl(const char *s, uint32_t n, struct css_decl *out, int room)
         PUT(CSSP_WHITESPACE, word_is(v, vl, "pre") || word_is(v, vl, "pre-wrap") || word_is(v, vl, "break-spaces"));
     } else if (word_is(p, pl, "list-style-type") || word_is(p, pl, "list-style")) {
         PUT(CSSP_LISTSTYLE, contains_ci(v, vl, "none"));
+    } else {
+        n_out = box_decl(p, pl, v, vl, imp, out, room);
     }
 #undef PUT
     return n_out;

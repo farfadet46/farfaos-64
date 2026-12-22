@@ -248,6 +248,79 @@ static void test_html5_implied(void)
     html_free(&d);
 }
 
+/* The fragment holding text t, or NULL. */
+static const struct html_frag *frag_with(const struct html_doc *d, const char *t)
+{
+    uint32_t l = (uint32_t)strlen(t);
+    for (uint32_t i = 0; i < d->nfrags; i++) {
+        const struct html_frag *f = &d->frags[i];
+        if (f->len == l && !memcmp(d->pool + f->off, t, l)) return f;
+    }
+    return NULL;
+}
+
+static void test_html_boxes_flex(void)
+{
+    struct html_doc d;
+    static const char page[] =
+        "<style>.bar{display:flex;justify-content:space-between}.b{padding:10px;border:2px solid red;"
+        "max-width:300px;margin:0 auto;background:#eee}.g{display:grid;grid-template-columns:repeat(2,1fr)}"
+        "</style><div class=bar><span>Logo</span><span>Menu</span></div>"
+        "<div class=b>Boite</div><div class=g><p>un</p><p>deux</p><p>trois</p></div>"
+        "<table><tr><td>a</td><td>bbbbbbbb</td></tr><tr><td>cccccc</td><td>d</td></tr></table>";
+    TEST_ASSERT_EQ(html_parse(&d, page, (uint32_t)strlen(page), 0), 0, "parses");
+    TEST_ASSERT(d.nboxes >= 1 && d.nflexes >= 2, "boxes and flex rows recorded");
+    TEST_ASSERT_EQ(html_layout(&d, 800, fixed_measure), 0, "lays out");
+    const struct html_frag *logo = frag_with(&d, "Logo"), *menu = frag_with(&d, "Menu");
+    TEST_ASSERT(logo && menu && logo->y == menu->y && menu->x > 600, "flex items side by side, space-between");
+    const struct html_frag *boite = frag_with(&d, "Boite");
+    TEST_ASSERT(boite && boite->x > 250 && boite->x < 300, "max-width box centred, text inside its padding");
+    int bx = 0;
+    for (uint32_t i = 0; i < d.nfrags; i++)
+        if ((d.frags[i].flags2 & HF2_BOX) && d.frags[i].w == 300) bx = 1;
+    TEST_ASSERT(bx, "the box is 300 px wide");
+    const struct html_frag *un = frag_with(&d, "un"), *deux = frag_with(&d, "deux"), *trois = frag_with(&d, "trois");
+    TEST_ASSERT(un && deux && trois && un->y == deux->y && trois->y > un->y && trois->x == un->x,
+                "grid: two columns, the third item on the next row");
+    const struct html_frag *a = frag_with(&d, "a"), *c = frag_with(&d, "cccccc");
+    const struct html_frag *b2 = frag_with(&d, "bbbbbbbb"), *d2 = frag_with(&d, "d");
+    TEST_ASSERT(a && c && b2 && d2 && a->x == c->x && b2->x == d2->x && b2->x > c->x + 60,
+                "table columns line up across rows");
+    for (uint32_t i = 0; i < d.nfrags; i++)
+        TEST_ASSERT(d.frags[i].x + d.frags[i].w <= 800, "nothing past the right edge");
+    html_free(&d);
+}
+
+static void test_html_forms(void)
+{
+    struct html_doc d;
+    static const char page[] =
+        "<form action=/cherche method=post><input name=q value='a b' size=10>"
+        "<input type=hidden name=k value=1><input type=checkbox name=c checked>"
+        "<select name=s><option value=x>Un</option><option value=y selected>Deux</option></select>"
+        "<textarea name=t rows=2>Texte &amp; plus</textarea><button>Chercher</button></form>"
+        "<input type=submit>";
+    TEST_ASSERT_EQ(html_parse(&d, page, (uint32_t)strlen(page), 0), 0, "parses");
+    TEST_ASSERT_EQ(d.nforms, 1, "one form");
+    TEST_ASSERT(d.forms[0].post && !strcmp(d.forms[0].action, "/cherche"), "its action and method");
+    TEST_ASSERT_EQ(d.nfields, 7, "seven fields (the hidden one too)");
+    TEST_ASSERT(d.fields[0].type == HFT_TEXT && !strcmp(d.fields[0].value, "a b") && d.fields[0].form == 0,
+                "a text field with its value, in the form");
+    TEST_ASSERT(d.fields[1].type == HFT_HIDDEN && d.fields[2].type == HFT_CHECKBOX && d.fields[2].checked,
+                "hidden and checked fields");
+    TEST_ASSERT(d.fields[3].type == HFT_SELECT && d.fields[3].nopts == 2 && d.fields[3].sel == 1 &&
+                !strcmp(d.fields[3].opt_value[1], "y") && !strcmp(d.fields[3].opt_label[0], "Un"),
+                "select options, the selected one");
+    TEST_ASSERT(d.fields[4].type == HFT_TEXTAREA && !strcmp(d.fields[4].value, "Texte & plus"), "textarea text");
+    TEST_ASSERT(d.fields[5].type == HFT_SUBMIT && !strcmp(d.fields[5].value, "Chercher"), "button label");
+    TEST_ASSERT(d.fields[6].form == -1 && !strcmp(d.fields[6].value, "Envoyer"), "outside the form, default label");
+    TEST_ASSERT_EQ(html_layout(&d, 600, fixed_measure), 0, "lays out");
+    int shown = 0;
+    for (uint32_t i = 0; i < d.nfrags; i++) if (d.frags[i].flags2 & HF2_FIELD) shown++;
+    TEST_ASSERT_EQ(shown, 6, "all but the hidden field are drawn");
+    html_free(&d);
+}
+
 void test_register_html(void)
 {
     test_suite_register_cat("HTML parse", test_html_parse, TEST_CAT_DESKTOP);
@@ -257,4 +330,6 @@ void test_register_html(void)
     test_suite_register_cat("CSS engine", test_css_engine, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML + CSS", test_html_css, TEST_CAT_DESKTOP);
     test_suite_register_cat("HTML5 implied end tags", test_html5_implied, TEST_CAT_DESKTOP);
+    test_suite_register_cat("HTML boxes, flexbox, tables", test_html_boxes_flex, TEST_CAT_DESKTOP);
+    test_suite_register_cat("HTML forms", test_html_forms, TEST_CAT_DESKTOP);
 }

@@ -21,6 +21,13 @@
  * the matches), Ctrl+D bookmarks the page, Ctrl+H lists the history.
  * Bookmarks and history persist as text files in
  * C:\Users\Default\Navigateur\ (favoris.txt, historique.txt).
+ *
+ * Forms: text fields, passwords, checkboxes, radio buttons, lists, text
+ * areas and buttons, sent with GET or POST (Enter in a field sends its form,
+ * Tab moves to the next field). Downloads: a file the browser does not show
+ * (or a link saved from its right-click menu) goes to
+ * C:\Users\Default\Downloads, with the progress in the status bar and a bar
+ * to open it once saved; the page stays.
  * ============================================================================ */
 
 #include "desktop/appwin.h"
@@ -67,6 +74,9 @@ struct br_result {
     uint32_t        cert;         /* TLS_CERT_* bits (0 = valid certificate) */
     char            final_url[BR_URL_MAX];
     struct html_doc doc;          /* parsed on the worker */
+    int             download;     /* 1: saved to Téléchargements (dl_name), -errno: failed */
+    char            dl_name[160];
+    uint32_t        dl_size;
 };
 
 /* FarfaOS: decoded <img> cache, keyed by resolved absolute URL. At most
@@ -134,9 +144,25 @@ struct browser {
     int              find_open, find_drag;
     uint32_t        *fm_frag, *fm_off;   /* match: fragment, offset in it */
     uint32_t         nfm, fm_cap, fm_cur;
+    /* form fields: the one typed into, its editor, the hovered one */
+    int              ffocus, hover_field, menu_field;
+    app_field_t      fedit;
+    /* downloads: progress of the running load (written by the worker), the
+     * address to go back to, and the bar shown once a file is saved */
+    volatile uint32_t dl_got;
+    volatile int64_t  dl_total;
+    volatile int      dl_cancel;
+    uint32_t         dl_seen;
+    uint64_t         dl_paint_ms;
+    char             dl_prev[BR_URL_MAX];
+    int              dl_prev_recorded;
+    int              dl_bar;            /* 1 saved, -1 failed */
+    char             dl_name[160];
+    uint32_t         dl_size;
+    int              hover_dl;
 };
 
-enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK, BM_FIND, BM_FAV_TOGGLE };
+enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK, BM_FIND, BM_FAV_TOGGLE, BM_SAVE_LINK };
 #define BM_FAV_BASE  100
 #define BM_HIST_BASE 200
 
@@ -147,6 +173,9 @@ struct br_req {
     uint32_t        gen;
     char            url[BR_URL_MAX];
     int             allow_file;   /* file: refused unless user-typed or local/built-in origin */
+    char           *post;         /* a form sent with POST: its body (heap), or NULL */
+    uint32_t        post_len;
+    int             force_dl;     /* save it whatever it is ("Enregistrer le lien") */
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -354,6 +383,8 @@ static const char home_bottom[] =
     "<li><a href=\"file:C:\\FarfaOS\\Web\\Aide\\creer-une-application.html\">Cr\xc3\xa9" "er une application "
     "(tutoriel)</a></li>"
     "<li><a href=\"file:C:\\FarfaOS\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
+    "<li><a href=\"file:C:\\FarfaOS\\Web\\Test\\mise-en-page.html\">Mise en page : flexbox, grille, "
+    "tableaux, formulaires</a></li>"
     "</ul><hr><p><small>HTTPS : TLS 1.3 et 1.2, certificats v\xc3\xa9rifi\xc3\xa9s avec les autorit\xc3\xa9s "
     "racines de Mozilla (cadenas vert). Pas de JavaScript.</small></p></body></html>";
 
@@ -761,6 +792,430 @@ static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint
     return all;
 }
 
+static int view_h(const struct browser *b);
+static uint32_t fmt_u32(char *out, uint32_t cap, uint32_t v);
+static void set_status(struct browser *b, const char *s);
+
+/* ------------------------------------------------------------ form fields */
+
+/* FarfaOS: <input>, <textarea>, <select>, <button> drawn on the page (light
+ * theme, like a web page), edited through b->fedit while focused. */
+
+#define FLD_BORDER  0xFF8A8A8Au
+#define FLD_BG      0xFFFFFFFFu
+#define FLD_TEXT    0xFF1A1A1Au
+#define FLD_HINT    0xFF8A8A8Au
+#define FLD_BTN     0xFFE8E8EAu
+#define FLD_ACCENT  0xFF2563EBu
+
+static int is_text_field(const struct html_field *f)
+{
+    return f->type == HFT_TEXT || f->type == HFT_PASSWORD || f->type == HFT_TEXTAREA;
+}
+
+static void fld_set_value(struct html_field *f, const char *v, uint32_t n)
+{
+    char *c = kmalloc(n + 1);
+    if (!c) return;
+    memcpy(c, v, n);
+    c[n] = 0;
+    kfree(f->value);
+    f->value = c;
+}
+
+/* The field being typed into: keep its value in step with the editor. */
+static void fld_sync(struct browser *b)
+{
+    if (b->ffocus < 0 || (uint32_t)b->ffocus >= b->doc.nfields) return;
+    fld_set_value(&b->doc.fields[b->ffocus], b->fedit.text, b->fedit.len);
+}
+
+static void fld_focus(struct browser *b, int fi)
+{
+    if (b->ffocus == fi) return;
+    fld_sync(b);
+    b->ffocus = fi;
+    if (fi >= 0) {
+        app_field_set(&b->fedit, b->doc.fields[fi].value);
+        b->fedit.focused = 1;
+        b->addr.focused = 0;
+        b->find.focused = 0;
+    }
+}
+
+/* A single-line text of a field, clipped, with its caret if focused. */
+static void fld_paint_line(app_canvas_t *pg, int32_t x, int32_t y, int32_t w, int32_t h, const char *text,
+                           uint32_t len, int masked, uint32_t caret, int focused, const char *hint)
+{
+    char buf[512];
+    uint32_t n = len < sizeof buf - 1 ? len : sizeof buf - 1;
+    if (masked) for (uint32_t i = 0; i < n; i++) buf[i] = '*';
+    else memcpy(buf, text, n);
+    buf[n] = 0;
+    app_canvas_t cl;
+    if (app_canvas_sub(pg, x + 6, y, (uint32_t)(w > 12 ? w - 12 : 1), (uint32_t)h, &cl)) return;
+    if (caret > n) caret = n;
+    int cx = measure(buf, caret, 14, 0);
+    int off = cx > w - 20 ? cx - (w - 20) : 0;
+    int ty = (h - app_text_h(14, 0)) / 2;
+    if (!n && hint && hint[0] && !focused) app_text(&cl, 0, ty, hint, 14, 0, FLD_HINT);
+    else app_text(&cl, -off, ty, buf, 14, 0, FLD_TEXT);
+    if (focused) app_fill(&cl, cx - off, 5, 1, h - 10, FLD_TEXT);
+}
+
+static void br_paint_field(app_canvas_t *pg, struct browser *b, const struct html_frag *fr, int32_t y)
+{
+    if (fr->img < 0 || (uint32_t)fr->img >= b->doc.nfields) return;
+    struct html_field *f = &b->doc.fields[fr->img];
+    int32_t x = fr->x, w = fr->w, h = fr->h - 4;
+    y += 2;
+    int focused = b->ffocus == fr->img;
+    int hover = b->hover_field == fr->img;
+    uint32_t border = focused ? FLD_ACCENT : FLD_BORDER;
+    switch (f->type) {
+    case HFT_CHECKBOX:
+        app_round(pg, x, y, 18, 18, 4, f->checked ? FLD_ACCENT : border);
+        if (!f->checked) app_round(pg, x + 1, y + 1, 16, 16, 3, FLD_BG);
+        else {
+            icon_bitmap_t *ic = icon_get_colored(ICON_CHECK, 16, 0xFFFFFFFFu);
+            if (ic) icon_draw(&pg->s, ic, x + 1, y + 1);
+        }
+        return;
+    case HFT_RADIO:
+        app_round(pg, x, y, 18, 18, 9, f->checked ? FLD_ACCENT : border);
+        app_round(pg, x + 2, y + 2, 14, 14, 7, FLD_BG);
+        if (f->checked) app_round(pg, x + 5, y + 5, 8, 8, 4, FLD_ACCENT);
+        return;
+    case HFT_SUBMIT: case HFT_BUTTON: case HFT_RESET: case HFT_IMAGE: {
+        uint32_t bg = f->disabled ? 0xFFF2F2F2u : hover ? 0xFFDADADEu : FLD_BTN;
+        app_round(pg, x, y, w, h, 5, border);
+        app_round(pg, x + 1, y + 1, w - 2, h - 2, 4, bg);
+        int tw = measure(f->value, (uint32_t)strlen(f->value), 14, 0);
+        app_text_fit(pg, x + (w - tw) / 2 > x + 6 ? x + (w - tw) / 2 : x + 6, y + (h - app_text_h(14, 0)) / 2,
+                     w - 12, f->value, 14, 0, f->disabled ? FLD_HINT : FLD_TEXT);
+        return;
+    }
+    case HFT_SELECT: {
+        app_round(pg, x, y, w, h, 4, border);
+        app_round(pg, x + 1, y + 1, w - 2, h - 2, 3, hover ? 0xFFF4F4F6u : FLD_BG);
+        const char *lab = f->nopts && f->sel >= 0 && f->sel < f->nopts ? f->opt_label[f->sel] : "";
+        app_text_fit(pg, x + 8, y + (h - app_text_h(14, 0)) / 2, w - 36, lab, 14, 0, FLD_TEXT);
+        icon_bitmap_t *ic = icon_get_colored(ICON_CHEVRON_DOWN, 16, 0xFF555555u);
+        if (ic) icon_draw(&pg->s, ic, x + w - 24, y + (h - 16) / 2);
+        return;
+    }
+    case HFT_TEXTAREA: {
+        app_round(pg, x, y, w, h, 4, border);
+        app_round(pg, x + 1, y + 1, w - 2, h - 2, 3, f->disabled ? 0xFFF2F2F2u : FLD_BG);
+        const char *t = focused ? b->fedit.text : f->value;
+        uint32_t len = focused ? b->fedit.len : (uint32_t)strlen(f->value);
+        app_canvas_t cl;
+        if (app_canvas_sub(pg, x + 6, y + 4, (uint32_t)(w - 12), (uint32_t)(h - 8), &cl)) return;
+        if (!len && f->placeholder[0] && !focused) { app_text(&cl, 0, 0, f->placeholder, 14, 0, FLD_HINT); return; }
+        /* the lines, wrapped at the box width; the caret where it falls */
+        int32_t ly = 0, lh = 18;
+        uint32_t i = 0, caret = focused ? b->fedit.caret : 0xFFFFFFFFu;
+        int32_t caret_x = 0, caret_y = 0;
+        while (i <= len) {
+            uint32_t s0 = i, last_fit = i;
+            while (i < len && t[i] != '\n') {
+                uint32_t nx = i + 1;
+                while (nx < len && ((unsigned char)t[nx] & 0xC0) == 0x80) nx++;
+                if (measure(t + s0, nx - s0, 14, 0) > w - 14 && i > s0) break;
+                i = nx;
+                last_fit = i;
+            }
+            (void)last_fit;
+            char buf[512];
+            uint32_t n = i - s0 < sizeof buf - 1 ? i - s0 : sizeof buf - 1;
+            memcpy(buf, t + s0, n);
+            buf[n] = 0;
+            app_text(&cl, 0, ly, buf, 14, 0, FLD_TEXT);
+            if (caret >= s0 && caret <= s0 + n) { caret_x = measure(buf, caret - s0, 14, 0); caret_y = ly; }
+            ly += lh;
+            if (i < len && t[i] == '\n') i++;
+            else if (i >= len) break;
+        }
+        if (focused) app_fill(&cl, caret_x, caret_y + 1, 1, lh - 2, FLD_TEXT);
+        return;
+    }
+    default: {
+        app_round(pg, x, y, w, h, 4, border);
+        app_round(pg, x + 1, y + 1, w - 2, h - 2, 3, f->disabled ? 0xFFF2F2F2u : FLD_BG);
+        if (focused)
+            fld_paint_line(pg, x, y, w, h, b->fedit.text, b->fedit.len, f->type == HFT_PASSWORD, b->fedit.caret, 1,
+                           f->placeholder);
+        else
+            fld_paint_line(pg, x, y, w, h, f->value, (uint32_t)strlen(f->value), f->type == HFT_PASSWORD, 0, 0,
+                           f->placeholder);
+        return;
+    }
+    }
+}
+
+/* The field under a client point, or -1. */
+static int field_at(struct browser *b, int32_t cx, int32_t cy)
+{
+    if (!b->have_doc || cy < BR_TOOL_H || cy >= BR_TOOL_H + view_h(b)) return -1;
+    int32_t py = cy - BR_TOOL_H + b->scroll;
+    for (uint32_t i = 0; i < b->doc.nfrags; i++) {
+        const struct html_frag *f = &b->doc.frags[i];
+        if (!(f->flags2 & HF2_FIELD)) continue;
+        if (cx >= f->x && cx < f->x + f->w && py >= f->y && py < f->y + f->h) return f->img;
+    }
+    return -1;
+}
+
+static int field_frag(struct browser *b, int fi)
+{
+    for (uint32_t i = 0; i < b->doc.nfrags; i++)
+        if ((b->doc.frags[i].flags2 & HF2_FIELD) && b->doc.frags[i].img == fi) return (int)i;
+    return -1;
+}
+
+static void q_add(char *q, uint32_t cap, uint32_t *o, const char *name, const char *value)
+{
+    char enc[1024];
+    if (*o && *o + 1 < cap) q[(*o)++] = '&';
+    url_encode(name, enc, sizeof enc);
+    for (const char *p = enc; *p && *o + 1 < cap; p++) q[(*o)++] = *p;
+    if (*o + 1 < cap) q[(*o)++] = '=';
+    url_encode(value, enc, sizeof enc);
+    for (const char *p = enc; *p && *o + 1 < cap; p++) q[(*o)++] = *p;
+    q[*o] = 0;
+}
+
+static void navigate_ex(struct browser *b, const char *url, int record, int user_typed, const char *post,
+                        uint32_t post_len, int force_dl);
+
+/* Send the form of field `via` (a submit button, or a text field on Enter). */
+static void form_submit(struct browser *b, int via)
+{
+    const struct html_doc *d = &b->doc;
+    if (via < 0 || (uint32_t)via >= d->nfields) return;
+    fld_sync(b);
+    int form = d->fields[via].form;
+    if (form < 0 || (uint32_t)form >= d->nforms) {
+        set_status(b, "Ce champ ne fait partie d'aucun formulaire.");
+        return;
+    }
+    char *q = kmalloc(8192);
+    if (!q) return;
+    uint32_t o = 0;
+    q[0] = 0;
+    for (uint32_t i = 0; i < d->nfields; i++) {
+        const struct html_field *f = &d->fields[i];
+        if (f->form != form || f->disabled || !f->name[0]) continue;
+        switch (f->type) {
+        case HFT_CHECKBOX: case HFT_RADIO: if (f->checked) q_add(q, 8192, &o, f->name, f->value); break;
+        case HFT_SELECT:
+            if (f->nopts && f->sel >= 0 && f->sel < f->nopts) q_add(q, 8192, &o, f->name, f->opt_value[f->sel]);
+            break;
+        case HFT_SUBMIT: case HFT_IMAGE: if ((int)i == via) q_add(q, 8192, &o, f->name, f->value); break;
+        case HFT_BUTTON: case HFT_RESET: break;
+        default: q_add(q, 8192, &o, f->name, f->value); break;
+        }
+    }
+    char act[BR_URL_MAX], u[BR_URL_MAX];
+    const char *a = d->forms[form].action;
+    if (!a[0]) copy_str(act, sizeof act, b->url);
+    else if (resolve(b->url, a, act, sizeof act)) {
+        kfree(q);
+        set_status(b, "Adresse du formulaire refus\xc3\xa9" "e.");
+        return;
+    }
+    if (d->forms[form].post) {
+        if (starts_ci(act, "file:") || starts_ci(act, "about:")) { kfree(q); return; }
+        set_status(b, "Envoi du formulaire\xe2\x80\xa6");
+        navigate_ex(b, act, 1, 0, q, o, 0);
+    } else {
+        /* GET: the fields replace the address's query */
+        uint32_t k = 0;
+        while (act[k] && act[k] != '?' && act[k] != '#') k++;
+        act[k] = 0;
+        copy_str(u, sizeof u, act);
+        uint32_t ul = (uint32_t)strlen(u);
+        if (ul + 2 < sizeof u) { u[ul++] = '?'; u[ul] = 0; }
+        copy_str(u + ul, sizeof u - ul, q);
+        navigate_ex(b, u, 1, 0, NULL, 0, 0);
+    }
+    kfree(q);
+}
+
+static void form_reset(struct browser *b, int via)
+{
+    int form = b->doc.fields[via].form;
+    for (uint32_t i = 0; i < b->doc.nfields; i++) {
+        struct html_field *f = &b->doc.fields[i];
+        if (f->form != form) continue;
+        if (is_text_field(f)) fld_set_value(f, "", 0);
+        if (f->type == HFT_CHECKBOX || f->type == HFT_RADIO) f->checked = 0;
+        if (f->type == HFT_SELECT) f->sel = 0;
+    }
+    if (b->ffocus >= 0) app_field_set(&b->fedit, b->doc.fields[b->ffocus].value);
+}
+
+#define BM_OPT_BASE 300
+
+/* A click on field fi. */
+static void field_click(struct browser *b, int fi, int32_t cx)
+{
+    struct html_field *f = &b->doc.fields[fi];
+    if (f->disabled) return;
+    switch (f->type) {
+    case HFT_CHECKBOX: fld_focus(b, -1); f->checked = !f->checked; break;
+    case HFT_RADIO:
+        fld_focus(b, -1);
+        for (uint32_t i = 0; i < b->doc.nfields; i++) {
+            struct html_field *o = &b->doc.fields[i];
+            if (o->type == HFT_RADIO && o->form == f->form && !strcmp(o->name, f->name)) o->checked = 0;
+        }
+        f->checked = 1;
+        break;
+    case HFT_SUBMIT: case HFT_IMAGE: fld_focus(b, -1); form_submit(b, fi); break;
+    case HFT_RESET: fld_focus(b, -1); form_reset(b, fi); break;
+    case HFT_SELECT: {
+        fld_focus(b, -1);
+        int fr = field_frag(b, fi);
+        if (fr < 0 || !f->nopts) break;
+        app_menu_item_t it[APP_MENU_MAX];
+        int n = 0;
+        for (int k = 0; k < f->nopts && n < APP_MENU_MAX; k++)
+            it[n++] = (app_menu_item_t){ f->opt_label[k], BM_OPT_BASE + k, 1, 0,
+                                         k == f->sel ? APP_ICON(ICON_CHECK) : 0, NULL };
+        b->menu_field = fi;
+        const struct html_frag *g = &b->doc.frags[fr];
+        app_menu_show(&b->menu, g->x, BR_TOOL_H + g->y + g->h - b->scroll, it, n,
+                      (int32_t)wm_get_client_width(b->h), (int32_t)appwin_client_h(b->h));
+        break;
+    }
+    case HFT_TEXT: case HFT_PASSWORD: case HFT_TEXTAREA: {
+        int was = b->ffocus == fi;
+        fld_focus(b, fi);
+        int fr = field_frag(b, fi);
+        if (fr >= 0 && f->type != HFT_TEXTAREA && was) app_field_click(&b->fedit, cx - b->doc.frags[fr].x - 6);
+        break;
+    }
+    default: break;
+    }
+}
+
+/* Keys for the focused field: 1 if used. */
+static int field_key(struct browser *b, const appkey_t *k)
+{
+    struct html_field *f = &b->doc.fields[b->ffocus];
+    if (k->code == AK_ESC) { fld_focus(b, -1); return 1; }
+    if (k->code == AK_TAB) {                          /* the next text field */
+        int from = b->ffocus;
+        uint32_t n = b->doc.nfields;
+        for (uint32_t s = 1; s <= n; s++) {
+            uint32_t i = (uint32_t)(from + (int)((k->mods & AK_MOD_SHIFT) ? n - s : s)) % n;
+            if (is_text_field(&b->doc.fields[i]) && !b->doc.fields[i].disabled && field_frag(b, (int)i) >= 0) {
+                fld_focus(b, (int)i);
+                return 1;
+            }
+        }
+        return 1;
+    }
+    if (k->code == AK_ENTER) {
+        if (f->type == HFT_TEXTAREA) {
+            appkey_t nl = *k;
+            nl.code = AK_CHAR;
+            nl.ch = '\n';
+            nl.mods = 0;
+            if (b->fedit.len + 1 < APP_FIELD_MAX) {
+                memmove(b->fedit.text + b->fedit.caret + 1, b->fedit.text + b->fedit.caret,
+                        b->fedit.len - b->fedit.caret + 1);
+                b->fedit.text[b->fedit.caret] = '\n';
+                b->fedit.len++;
+                b->fedit.caret++;
+                b->fedit.has_sel = 0;
+                b->fedit.select_all = 0;
+            }
+            (void)nl;
+            fld_sync(b);
+            return 1;
+        }
+        int via = b->ffocus;
+        for (uint32_t i = 0; i < b->doc.nfields; i++)        /* the form's first submit button */
+            if ((b->doc.fields[i].type == HFT_SUBMIT || b->doc.fields[i].type == HFT_IMAGE) &&
+                b->doc.fields[i].form == f->form) { via = (int)i; break; }
+        form_submit(b, via);
+        return 1;
+    }
+    int r = app_field_key(&b->fedit, k);
+    if (r) fld_sync(b);
+    if (r) return 1;
+    /* the field keeps the editing keys even when they do nothing (no Back on
+     * Backspace in an empty field); F5 and Ctrl shortcuts go on */
+    if (k->code == AK_F5 || k->code == AK_F3 || k->code == AK_F10) return 0;
+    if (k->code == AK_CHAR && (k->mods & AK_MOD_CTRL)) return 0;
+    return 1;
+}
+
+/* ---------------------------------------------------------------- downloads */
+
+#define BR_DL_DIR  "C:\\Users\\Default\\Downloads"
+#define BR_DL_MAX  (48u << 20)
+#define BR_DL_H    36
+
+static void fmt_bytes(uint64_t v, char *out, uint32_t cap)
+{
+    static const char *u[] = { "o", "Ko", "Mo", "Go" };
+    int i = 0;
+    uint64_t whole = v, frac = 0;
+    while (whole >= 1024 && i < 3) { frac = (whole % 1024) * 10 / 1024; whole /= 1024; i++; }
+    char t[32];
+    uint32_t o = fmt_u32(t, sizeof t, (uint32_t)whole);
+    if (i > 0 && whole < 100) { t[o++] = ','; t[o++] = (char)('0' + frac); }
+    t[o++] = ' ';
+    t[o] = 0;
+    copy_str(out, cap, t);
+    uint32_t l = (uint32_t)strlen(out);
+    copy_str(out + l, cap - l, u[i]);
+}
+
+/* A file name for a download, from its address (and its type when the
+ * address does not give one). */
+static void dl_file_name(const char *url, const char *ct, char *out, uint32_t cap)
+{
+    const char *p = url, *last = NULL;
+    const char *q = url;
+    while (*q && *q != '?' && *q != '#') q++;
+    for (const char *s = p; s < q; s++) if (*s == '/') last = s;
+    char raw[256], dec[256];
+    uint32_t n = 0;
+    if (last && last + 1 < q) {
+        for (const char *s = last + 1; s < q && n + 1 < sizeof raw; s++) raw[n++] = *s;
+    }
+    raw[n] = 0;
+    url_decode(raw, dec, sizeof dec);
+    uint32_t o = 0;
+    for (const char *s = dec; *s && o + 1 < cap; s++) {
+        char c = *s;
+        if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' ||
+            c == '|' || (unsigned char)c < 32) c = '_';
+        out[o++] = c;
+    }
+    out[o] = 0;
+    while (o && (out[o - 1] == '.' || out[o - 1] == ' ')) out[--o] = 0;
+    if (!o || !strcmp(out, "_")) {
+        copy_str(out, cap, "telechargement");
+        o = (uint32_t)strlen(out);
+    }
+    int has_ext = 0;
+    for (uint32_t i = 0; i < o; i++) if (out[i] == '.') has_ext = 1;
+    if (!has_ext && ct) {
+        static const struct { const char *ct, *ext; } m[] = {
+            { "application/pdf", ".pdf" }, { "application/zip", ".zip" }, { "text/html", ".html" },
+            { "text/plain", ".txt" }, { "image/png", ".png" }, { "image/jpeg", ".jpg" },
+            { "image/gif", ".gif" }, { "application/json", ".json" }, { "text/css", ".css" },
+        };
+        for (unsigned i = 0; i < sizeof m / sizeof m[0]; i++)
+            if (starts_ci(ct, m[i].ct)) { copy_str(out + o, cap - o, m[i].ext); break; }
+    }
+}
+
 static void fetch_main(void *arg)
 {
     struct br_req *rq = arg;
@@ -801,7 +1256,14 @@ static void fetch_main(void *arg)
         kfree(body);
     } else {
         struct http_response r;
-        int e = http_get_ex(rq->url, &r, BR_BODY_MAX, 30000, http_flags(rq->url));
+        struct http_opts o;
+        memset(&o, 0, sizeof o);
+        o.progress = &b->dl_got;
+        o.total = &b->dl_total;
+        o.cancel = &b->dl_cancel;
+        if (rq->post) { o.method = "POST"; o.body = rq->post; o.body_len = rq->post_len; }
+        int e = http_request(rq->url, &o, &r, 48u << 20, rq->force_dl ? 600000 : 120000, http_flags(rq->url));
+        if (e == -E2BIG) e = -EFBIG;
         if (e) {
             res->err = e;
             if (e == -EKEYREJECTED) {
@@ -816,7 +1278,28 @@ static void fetch_main(void *arg)
             const char *ct = r.content_type;
             int plain = ct[0] && !starts_ci(ct, "text/html") && !starts_ci(ct, "application/xhtml");
             int binary = ct[0] && !starts_ci(ct, "text/") && plain;
-            if (binary) {
+            int image = starts_ci(ct, "image/") && !starts_ci(ct, "image/svg");
+            if (image && !rq->force_dl && r.status == 200) {
+                /* an image on its own: a page that shows it */
+                char page[BR_URL_MAX + 200];
+                uint32_t po = 0;
+                const char *p1 = "<html><body style=\"background:#202020\"><center><img src=\"";
+                copy_str(page, sizeof page, p1);
+                po = (uint32_t)strlen(page);
+                for (const char *c = res->final_url; *c && po + 8 < sizeof page; c++) {
+                    if (*c == '"') { memcpy(page + po, "%22", 3); po += 3; } else page[po++] = *c;
+                }
+                copy_str(page + po, sizeof page - po, "\"></center></body></html>");
+                res->err = html_parse(&res->doc, page, (uint32_t)strlen(page), 0);
+            } else if ((binary || rq->force_dl) && r.status == 200) {
+                char name[160];
+                dl_file_name(res->final_url, ct, name, sizeof name);
+                (void)vfs_mkdir_listed(BR_DL_DIR);
+                int w = fo_new_file_bytes(BR_DL_DIR, name, r.body, r.body_len, res->dl_name);
+                res->download = w ? w : 1;
+                res->dl_size = r.body_len;
+                if (w) copy_str(res->dl_name, sizeof res->dl_name, name);
+            } else if (binary) {
                 res->err = -EINVAL;
             } else {
                 char *body = (char *)r.body;
@@ -836,6 +1319,11 @@ static void fetch_main(void *arg)
             http_response_free(&r);
         }
     }
+    if (res->err && !res->download && rq->force_dl) {
+        res->download = res->err;
+        dl_file_name(rq->url, NULL, res->dl_name, sizeof res->dl_name);
+        res->err = 0;
+    }
     if (res->err) {
         int e = res->err;
         html_free(&res->doc);
@@ -851,6 +1339,7 @@ static void fetch_main(void *arg)
     if (res) { html_free(&res->doc); kfree(res); }
     if (!__atomic_load_n(&b->closed, __ATOMIC_ACQUIRE)) appwin_invalidate(b->h);
 out:
+    kfree(rq->post);
     kfree(rq);
     put_ref(b);
 }
@@ -860,7 +1349,8 @@ static void set_status(struct browser *b, const char *s) { copy_str(b->status, s
 /* user_typed: 1 when the user entered the address explicitly (address bar,
  * Back/Forward/Home buttons, launch argument). file: navigation is refused
  * unless user_typed or the page being left is local/built-in. */
-static void navigate(struct browser *b, const char *url, int record, int user_typed)
+static void navigate_ex(struct browser *b, const char *url, int record, int user_typed, const char *post,
+                        uint32_t post_len, int force_dl)
 {
     if (starts_ci(url, "about:certok?u=")) {      /* "Continuer quand meme" on a certificate warning */
         char real[BR_URL_MAX];
@@ -869,12 +1359,30 @@ static void navigate(struct browser *b, const char *url, int record, int user_ty
          * be able to accept a certificate for the user with a link */
         if (!starts_ci(real, "https://") || strcmp(real, b->warn_url)) return;
         cert_allow(real);
-        navigate(b, real, 0, 1);
+        navigate_ex(b, real, 0, 1, NULL, 0, 0);
         return;
     }
     struct br_req *rq = kmalloc(sizeof *rq);
     if (!rq) return;
+    rq->post = NULL;
+    rq->post_len = 0;
+    rq->force_dl = force_dl;
+    if (post) {
+        rq->post = kmalloc(post_len + 1);
+        if (!rq->post) { kfree(rq); return; }
+        memcpy(rq->post, post, post_len);
+        rq->post[post_len] = 0;
+        rq->post_len = post_len;
+    }
+    copy_str(b->dl_prev, sizeof b->dl_prev, b->url);
+    b->dl_prev_recorded = 0;
+    b->dl_got = 0;
+    b->dl_total = -1;
+    b->dl_cancel = 0;
+    b->dl_seen = 0;
+    if (b->ffocus >= 0) { fld_sync(b); b->ffocus = -1; }
     if (record && b->url[0] && strcmp(b->url, url)) {
+        b->dl_prev_recorded = 1;
         if (b->nback == BR_HIST) { memmove(b->back[0], b->back[1], (BR_HIST - 1) * BR_URL_MAX); b->nback--; }
         memcpy(b->back[b->nback++], b->url, BR_URL_MAX);
         b->nfwd = 0;
@@ -892,11 +1400,17 @@ static void navigate(struct browser *b, const char *url, int record, int user_ty
     __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
     if (kthread_create_detached(fetch_main, rq, 262144u) < 0) {
         __atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+        kfree(rq->post);
         kfree(rq);
         b->loading = 0;
         set_status(b, "Impossible de lancer le chargement.");
     }
     appwin_invalidate(b->h);
+}
+
+static void navigate(struct browser *b, const char *url, int record, int user_typed)
+{
+    navigate_ex(b, url, record, user_typed, NULL, 0, 0);
 }
 
 static void go_back(struct browser *b)
@@ -923,6 +1437,7 @@ static int view_h(const struct browser *b)
 {
     int h = (int)appwin_client_h(b->h) - BR_TOOL_H - BR_STATUS_H;
     if (b->find_open) h -= BR_FIND_H;
+    if (b->dl_bar) h -= 36;
     return h;
 }
 
@@ -1364,10 +1879,43 @@ static void br_tick(int h, void *ctx)
             wm_mark_dirty_internal();     /* keep the frames (and this tick) coming */
         }
     }
-    if (!res) return;
+    if (!res) {
+        if (b->loading && b->dl_got != b->dl_seen) {            /* receiving: show the progress */
+            if (app_now_ms() - b->dl_paint_ms > 200) {
+                b->dl_seen = b->dl_got;
+                b->dl_paint_ms = app_now_ms();
+                appwin_invalidate(h);
+            } else {
+                wm_mark_dirty_internal();
+            }
+        } else if (b->loading) {
+            wm_mark_dirty_internal();
+        }
+        return;
+    }
+    if (res->download) {
+        /* a file was saved: the page stays, the address goes back to it */
+        b->loading = 0;
+        if (b->dl_prev_recorded && b->nback > 0) b->nback--;
+        copy_str(b->url, sizeof b->url, b->dl_prev);
+        if (!b->addr.focused) app_field_set(&b->addr, b->url);
+        b->dl_bar = res->download > 0 ? 1 : -1;
+        copy_str(b->dl_name, sizeof b->dl_name, res->dl_name);
+        b->dl_size = res->dl_size;
+        if (res->download > 0) set_status(b, "T\xc3\xa9l\xc3\xa9" "chargement termin\xc3\xa9.");
+        else if (res->download == -EFBIG) set_status(b, "Fichier trop gros (48 Mo au plus).");
+        else set_status(b, "Le t\xc3\xa9l\xc3\xa9" "chargement a \xc3\xa9" "chou\xc3\xa9.");
+        html_free(&res->doc);
+        kfree(res);
+        clamp_scroll(b);
+        appwin_invalidate(h);
+        return;
+    }
     b->has_sel = 0;
     b->selecting = 0;
     b->menu.open = 0;   /* a finished load closes any open menu */
+    b->ffocus = -1;
+    b->hover_field = -1;
     if (b->have_doc) html_free(&b->doc);
     memcpy(&b->doc, &res->doc, sizeof b->doc);
     b->have_doc = 1;
@@ -1503,6 +2051,33 @@ static int copy_selection(struct browser *b)
     return n != 0;
 }
 
+/* A CSS box: background (rounded corners), then its borders. */
+static void br_paint_box(app_canvas_t *pg, struct browser *b, const struct html_frag *f, int32_t y, uint32_t fg)
+{
+    const struct html_box *bx = f->img >= 0 && (uint32_t)f->img < b->doc.nboxes ? &b->doc.boxes[f->img] : NULL;
+    uint32_t bc = bx && bx->bcolor ? bx->bcolor : (fg & 0x00FFFFFFu) | 0x60000000u;
+    int r = bx ? bx->radius : 0;
+    if (r * 2 > f->h) r = f->h / 2;
+    if (r * 2 > f->w) r = f->w / 2;
+    int uniform = bx && bx->bt && bx->bt == bx->br && bx->bt == bx->bb && bx->bt == bx->bl;
+    if (r > 0 && uniform) {
+        app_round(pg, f->x, y, f->w, f->h, (uint32_t)r, bc);
+        int t = bx->bt;
+        uint32_t inner = f->bg ? f->bg : (b->doc.page_bg ? b->doc.page_bg : PAGE_BG);
+        app_round(pg, f->x + t, y + t, f->w - 2 * t, f->h - 2 * t, (uint32_t)(r > t ? r - t : 0), inner);
+        return;
+    }
+    if (f->bg) {
+        if (r > 0) app_round(pg, f->x, y, f->w, f->h, (uint32_t)r, f->bg);
+        else app_fill(pg, f->x, y, f->w, f->h, f->bg);
+    }
+    if (!bx) return;
+    if (bx->bt) app_fill(pg, f->x, y, f->w, bx->bt, bc);
+    if (bx->bb) app_fill(pg, f->x, y + f->h - bx->bb, f->w, bx->bb, bc);
+    if (bx->bl) app_fill(pg, f->x, y, bx->bl, f->h, bc);
+    if (bx->br) app_fill(pg, f->x + f->w - bx->br, y, bx->br, f->h, bc);
+}
+
 static void br_paint(int h, void *ctx)
 {
     struct browser *b = ctx;
@@ -1525,7 +2100,8 @@ static void br_paint(int h, void *ctx)
             while (fm_i < b->nfm && b->fm_frag[fm_i] < i) fm_i++;
             int32_t y = f->y - b->scroll;
             if (y + f->h < 0 || y > vh) continue;
-            if (f->flags2 & HF2_BOX) { app_fill(&pg, f->x, y, f->w, f->h, f->bg); continue; }
+            if (f->flags2 & HF2_BOX) { br_paint_box(&pg, b, f, y, page_fg); continue; }
+            if (f->flags2 & HF2_FIELD) { br_paint_field(&pg, b, f, y); continue; }
             if (f->flags & HF_RULE) { app_fill(&pg, f->x, y, f->w, 1, PAGE_RULE); continue; }
             if (f->flags & HF_IMAGE) { br_paint_img(&pg, b, f, y); continue; }
             uint32_t len = f->len < sizeof buf - 1 ? f->len : sizeof buf - 1;
@@ -1582,7 +2158,15 @@ static void br_paint(int h, void *ctx)
             app_round(&pg, W - 10, ty + 2, 6, th - 4, 3, 0x60000000u);
         }
     }
-    if (b->loading) app_fill(&c, 0, BR_TOOL_H, W, 2, AW_ACCENT);
+    if (b->loading) {
+        if (b->dl_total > 0) {
+            int64_t pw = (int64_t)W * b->dl_got / b->dl_total;
+            app_fill(&c, 0, BR_TOOL_H, W, 3, 0x40FFFFFFu);
+            app_fill(&c, 0, BR_TOOL_H, (int32_t)(pw > W ? W : pw), 3, AW_ACCENT);
+        } else {
+            app_fill(&c, 0, BR_TOOL_H, W, 2, AW_ACCENT);
+        }
+    }
 
     /* toolbar */
     app_fill(&c, 0, 0, W, BR_TOOL_H, AW_SIDE);
@@ -1612,7 +2196,52 @@ static void br_paint(int h, void *ctx)
     if (b->hover_link >= 0 && b->have_doc && (uint32_t)b->hover_link < b->doc.nlinks &&
         !resolve(b->url, b->doc.links[b->hover_link], linkbuf, sizeof linkbuf))
         st = linkbuf;
+    char prog[120];
+    if (b->loading && b->dl_got > 0 && b->hover_link < 0) {
+        char a[32], t[32];
+        fmt_bytes(b->dl_got, a, sizeof a);
+        copy_str(prog, sizeof prog, "R\xc3\xa9" "ception : ");
+        uint32_t pl = (uint32_t)strlen(prog);
+        copy_str(prog + pl, sizeof prog - pl, a);
+        if (b->dl_total > 0) {
+            fmt_bytes((uint64_t)b->dl_total, t, sizeof t);
+            pl = (uint32_t)strlen(prog);
+            copy_str(prog + pl, sizeof prog - pl, " sur ");
+            pl = (uint32_t)strlen(prog);
+            copy_str(prog + pl, sizeof prog - pl, t);
+        }
+        st = prog;
+    }
     app_text_fit(&c, 12, H - BR_STATUS_H + 4, W - 24, st, 13, 0, AW_TEXT2);
+    if (b->dl_bar) {
+        int32_t dy = H - BR_STATUS_H - (b->find_open ? BR_FIND_H : 0) - BR_DL_H;
+        app_fill(&c, 0, dy, W, BR_DL_H, AW_CARD);
+        app_fill(&c, 0, dy, W, 1, AW_BORDER);
+        icon_bitmap_t *ic = icon_get_colored(b->dl_bar > 0 ? ICON_DOWNLOAD : ICON_WARNING, 16,
+                                             b->dl_bar > 0 ? 0xFF3DD68Cu : 0xFFFFB020u);
+        if (ic) icon_draw(&c.s, ic, 12, dy + 10);
+        char line[260], sz[32];
+        copy_str(line, sizeof line, b->dl_name);
+        if (b->dl_bar > 0) {
+            fmt_bytes(b->dl_size, sz, sizeof sz);
+            uint32_t ll = (uint32_t)strlen(line);
+            copy_str(line + ll, sizeof line - ll, "  \xe2\x80\x94  ");
+            ll = (uint32_t)strlen(line);
+            copy_str(line + ll, sizeof line - ll, sz);
+            ll = (uint32_t)strlen(line);
+            copy_str(line + ll, sizeof line - ll, ", dans T\xc3\xa9l\xc3\xa9" "chargements");
+        } else {
+            uint32_t ll = (uint32_t)strlen(line);
+            copy_str(line + ll, sizeof line - ll, " : t\xc3\xa9l\xc3\xa9" "chargement impossible");
+        }
+        int32_t bx = W - 40 - 150 - 8 - 80;
+        app_text_fit(&c, 36, dy + 10, bx - 48, line, 13, 0, AW_TEXT);
+        if (b->dl_bar > 0) {
+            find_button(&c, bx, dy + 7, 80, "Ouvrir", 1);
+            find_button(&c, bx + 88, dy + 7, 150, "Ouvrir le dossier", 1);
+        }
+        app_icon(&c, ICON_CLOSE, 16, W - 30, dy + 10);
+    }
     if (b->find_open) {
         int32_t fy, fw, bx;
         find_layout(W, H, &fy, &fw, &bx);
@@ -1678,7 +2307,23 @@ static void do_menu(struct browser *b, int id)
         return;
     }
     char u[BR_URL_MAX];
+    if (id >= BM_OPT_BASE && id < BM_OPT_BASE + 64) {
+        if (b->menu_field >= 0 && (uint32_t)b->menu_field < b->doc.nfields &&
+            id - BM_OPT_BASE < b->doc.fields[b->menu_field].nopts)
+            b->doc.fields[b->menu_field].sel = (int16_t)(id - BM_OPT_BASE);
+        b->menu_field = -1;
+        appwin_invalidate(b->h);
+        return;
+    }
     switch (id) {
+    case BM_SAVE_LINK:
+        if (b->menu_link >= 0 && (uint32_t)b->menu_link < b->doc.nlinks &&
+            !resolve(b->url, b->doc.links[b->menu_link], u, sizeof u) &&
+            (starts_ci(u, "http://") || starts_ci(u, "https://"))) {
+            navigate_ex(b, u, 1, 0, NULL, 0, 1);
+            set_status(b, "T\xc3\xa9l\xc3\xa9" "chargement\xe2\x80\xa6");
+        }
+        break;
     case BM_COPY: copy_selection(b); break;
     case BM_COPY_LINK:
         if (b->menu_link >= 0 && (uint32_t)b->menu_link < b->doc.nlinks &&
@@ -1771,9 +2416,38 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     int hb = -1;
     if (cy >= 8 && cy < 36) for (int i = 0; i < 6; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
     int hl = link_at(b, cx, cy);
-    if (hb != b->hover_btn || hl != b->hover_link) {
-        b->hover_btn = hb; b->hover_link = hl;
+    int hf = field_at(b, cx, cy);
+    if (hb != b->hover_btn || hl != b->hover_link || hf != b->hover_field) {
+        b->hover_btn = hb; b->hover_link = hl; b->hover_field = hf;
         appwin_invalidate(h);
+    }
+    if (b->dl_bar && pressed) {
+        int32_t H = (int32_t)appwin_client_h(h);
+        int32_t dy = H - BR_STATUS_H - (b->find_open ? BR_FIND_H : 0) - BR_DL_H;
+        if (cy >= dy && cy < dy + BR_DL_H) {
+            int32_t bx = W - 40 - 150 - 8 - 80;
+            char p[300];
+            copy_str(p, sizeof p, BR_DL_DIR "\\");
+            uint32_t pl = (uint32_t)strlen(p);
+            copy_str(p + pl, sizeof p - pl, b->dl_name);
+            if (cx >= W - 36) { b->dl_bar = 0; clamp_scroll(b); }
+            else if (b->dl_bar > 0 && cx >= bx && cx < bx + 80) {
+                if (ends_ci(p, ".png") || ends_ci(p, ".jpg") || ends_ci(p, ".jpeg") || ends_ci(p, ".bmp") ||
+                    ends_ci(p, ".gif")) imageview_open(p);
+                else if (ends_ci(p, ".txt") || ends_ci(p, ".md") || ends_ci(p, ".lua") || ends_ci(p, ".json") ||
+                         ends_ci(p, ".css") || ends_ci(p, ".csv")) notepad_open(p);
+                else if (ends_ci(p, ".html") || ends_ci(p, ".htm")) {
+                    char u[BR_URL_MAX];
+                    copy_str(u, sizeof u, "file:");
+                    copy_str(u + 5, sizeof u - 5, p);
+                    navigate(b, u, 1, 1);
+                } else explorer_open(BR_DL_DIR);
+            } else if (b->dl_bar > 0 && cx >= bx + 88 && cx < bx + 88 + 150) {
+                explorer_open(BR_DL_DIR);
+            }
+            appwin_invalidate(h);
+            return;
+        }
     }
     int vh = view_h(b), ch = b->have_doc ? b->doc.height : 0;
     if (b->drag_thumb) {
@@ -1837,11 +2511,15 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         b->addr.focused = 0;
         b->menu_link = hl;
         br_data_ensure();
-        app_menu_item_t it[8];
+        app_menu_item_t it[10];
         int n = 0;
         it[n++] = (app_menu_item_t){ "Copier", BM_COPY, (uint8_t)b->has_sel, 0, APP_ICON(ICON_COPY), "Ctrl+C" };
-        if (hl >= 0)
+        if (hl >= 0) {
             it[n++] = (app_menu_item_t){ "Copier l'adresse du lien", BM_COPY_LINK, 1, 0, APP_ICON(ICON_LINK), NULL };
+            it[n++] = (app_menu_item_t){ "Enregistrer le lien dans T\xc3\xa9l\xc3\xa9" "chargements",
+                                         BM_SAVE_LINK, 1, 0,
+                                         APP_ICON(ICON_DOWNLOAD), NULL };
+        }
         it[n++] = (app_menu_item_t){ "Tout s\xc3\xa9lectionner", BM_SELALL, (uint8_t)(b->have_doc && b->doc.nfrags), 0,
                                       APP_ICON(ICON_CHECK), "Ctrl+A" };
         it[n++] = (app_menu_item_t){ "Rechercher dans la page…", BM_FIND,
@@ -1872,6 +2550,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     if (cy >= 8 && cy < 36 && cx >= BR_ADDR_X && cx < W - 12) {
+        if (b->ffocus >= 0) fld_focus(b, -1);
         b->addr.focused = 1;
         if (!was_focused) b->addr.select_all = 1;
         else { app_field_click(&b->addr, cx - BR_ADDR_X); b->addr_drag = 1; }
@@ -1886,6 +2565,13 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         appwin_invalidate(h);
         return;
     }
+    if (hf >= 0) {
+        b->has_sel = 0;
+        field_click(b, hf, cx);
+        appwin_invalidate(h);
+        return;
+    }
+    if (b->ffocus >= 0) fld_focus(b, -1);            /* a press elsewhere on the page */
     if (cy >= BR_TOOL_H && cy < BR_TOOL_H + vh && b->have_doc) {
         /* a press on the page starts a selection; on a link, a click without
          * dragging follows it */
@@ -1924,6 +2610,11 @@ static int br_key(int h, void *ctx, const appkey_t *k)
     if (k->code == AK_BACKSPACE && (k->mods & AK_MOD_CTRL)) { /* Ctrl+H */
         br_open_hist_menu(b, 8 + 5 * 34, BR_TOOL_H);
         return 1;
+    }
+    if (b->ffocus >= 0 && (uint32_t)b->ffocus < b->doc.nfields && !b->addr.focused && !b->find.focused) {
+        int r = field_key(b, k);
+        appwin_invalidate(h);
+        if (r) return 1;
     }
     if (b->find_open && b->find.focused) {
         if (k->code == AK_ESC) { find_close(b); return 1; }
@@ -2006,6 +2697,7 @@ static void br_destroyed(int h, void *ctx)
     spin_lock_irqsave(&b->lock, &irq);
     __atomic_store_n(&b->closed, 1, __ATOMIC_RELEASE);
     spin_unlock_irqrestore(&b->lock, irq);
+    b->dl_cancel = 1;                              /* a download in progress stops */
     put_ref(b);                                    /* a running fetch keeps it alive */
 }
 
@@ -2097,6 +2789,8 @@ void browser_open(const char *url)
     b->hover_btn = -1;
     b->hover_link = -1;
     b->press_link = -1;
+    b->ffocus = b->hover_field = b->menu_field = -1;
+    b->hover_dl = -1;
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
     br_data_ensure();
     appwin_set_kind(h, APPK_BROWSER);

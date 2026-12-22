@@ -137,6 +137,11 @@ struct style {
     uint8_t  closed_details;      /* <details> without open: only <summary> shows */
     uint8_t  has_href;
     uint8_t  boxed;               /* it opened an HR_BOX (block background) */
+    uint8_t  flexrow;             /* it opened an HR_COLS row: 1 flex, 2 table row */
+    uint8_t  table;               /* it opened an HR_TABLE */
+    uint8_t  tborder;             /* a table with border="n" (n px) */
+    uint8_t  capture;             /* a <button>: its text is the field's label */
+    int16_t  form;                /* the form fields inside belong to, -1 none */
     uint32_t color, bg;
     char     name[12];            /* lower-case tag name */
     char     id[24];
@@ -157,6 +162,7 @@ struct parser {
     int list_depth;
     int center;
     int oom;
+    int cap_field;            /* text goes to this field's value (a <button>), -1 none */
 };
 
 static struct style *cur(struct parser *p) { return &p->st[p->depth]; }
@@ -187,9 +193,12 @@ static uint32_t pool_add(struct parser *p, const char *s, uint32_t n)
 }
 
 /* Append text to the last text run if it has the same style, else start one. */
+static void field_append(struct parser *p, int fi, const char *s, uint32_t n);
+
 static void emit_text(struct parser *p, const char *s, uint32_t n)
 {
     if (!n) return;
+    if (p->cap_field >= 0) { field_append(p, p->cap_field, s, n); return; }
     struct html_doc *d = p->d;
     struct style *st = cur(p);
     struct html_run *last = d->nruns ? &d->runs[d->nruns - 1] : NULL;
@@ -479,6 +488,7 @@ static int push_elem(struct parser *p, int tag, const char *name, uint32_t nlen)
     e->tag = (uint8_t)tag;
     e->block = e->gap_after = e->centered = e->indented = e->listed = 0;
     e->nobullet = e->closed_details = e->has_href = e->boxed = 0;
+    e->flexrow = e->table = e->tborder = e->capture = 0;
     e->bg = 0;                                   /* backgrounds do not inherit */
     e->id[0] = e->cls[0] = 0;
     uint32_t k = 0;
@@ -497,7 +507,11 @@ static void pop_to(struct parser *p, int i)
         struct style *e = cur(p);
         int block = e->block, gap = e->gap_after, centered = e->centered;
         int indented = e->indented, listed = e->listed, boxed = e->boxed;
+        int flexrow = e->flexrow, table = e->table;
+        if (e->capture) p->cap_field = -1;
         p->depth--;
+        if (flexrow) add_run(p, HR_COLS, 0, 0, 0);
+        if (table) add_run(p, HR_TABLE, 0, 0, 0);
         if (boxed) { block_break(p, 0); add_run(p, HR_BOX, 0, 0, 0); }
         if (listed && p->list_depth > 0) p->list_depth--;
         if (indented) {
@@ -668,10 +682,267 @@ static void mark(struct parser *p, const char *s)
     cur(p)->link = l;
 }
 
+
+/* ------------------------------------------------- boxes, rows and forms */
+
+#define BOXES_MAX  20000u
+#define FLEXES_MAX 4000u
+#define FIELDS_MAX 1000u
+#define FORMS_MAX  200u
+#define FIELD_TEXT_MAX 2000u
+
+static int add_box(struct parser *p, const struct html_box *b)
+{
+    struct html_doc *d = p->d;
+    if (grow((void **)&d->boxes, &d->boxes_cap, d->nboxes + 1, sizeof *d->boxes, BOXES_MAX)) return -1;
+    d->boxes[d->nboxes] = *b;
+    return (int)d->nboxes++;
+}
+
+static int add_flex(struct parser *p, const struct html_flex *x)
+{
+    struct html_doc *d = p->d;
+    if (grow((void **)&d->flexes, &d->flexes_cap, d->nflexes + 1, sizeof *d->flexes, FLEXES_MAX)) return -1;
+    d->flexes[d->nflexes] = *x;
+    return (int)d->nflexes++;
+}
+
+static char *heap_str(const char *s, uint32_t n)
+{
+    char *c = kmalloc(n + 1);
+    if (!c) return NULL;
+    memcpy(c, s, n);
+    c[n] = 0;
+    return c;
+}
+
+static int add_field(struct parser *p, uint8_t type)
+{
+    struct html_doc *d = p->d;
+    if (grow((void **)&d->fields, &d->fields_cap, d->nfields + 1, sizeof *d->fields, FIELDS_MAX)) return -1;
+    struct html_field *f = &d->fields[d->nfields];
+    memset(f, 0, sizeof *f);
+    f->type = type;
+    f->form = cur(p)->form;
+    f->name = heap_str("", 0);
+    f->value = heap_str("", 0);
+    f->placeholder = heap_str("", 0);
+    if (!f->name || !f->value || !f->placeholder) {
+        kfree(f->name); kfree(f->value); kfree(f->placeholder);
+        return -1;
+    }
+    return (int)d->nfields++;
+}
+
+static void set_str(char **slot, const char *v)
+{
+    char *c = heap_str(v, (uint32_t)strlen(v));
+    if (!c) return;
+    kfree(*slot);
+    *slot = c;
+}
+
+/* Append text to a field's value (a <button> label, collapsed spaces). */
+static void field_append(struct parser *p, int fi, const char *s, uint32_t n)
+{
+    struct html_field *f = &p->d->fields[fi];
+    uint32_t l = (uint32_t)strlen(f->value);
+    if (l + n > FIELD_TEXT_MAX) return;
+    char *c = kmalloc(l + n + 1);
+    if (!c) return;
+    memcpy(c, f->value, l);
+    memcpy(c + l, s, n);
+    c[l + n] = 0;
+    kfree(f->value);
+    f->value = c;
+}
+
+static int add_form(struct parser *p, const char *action, int post)
+{
+    struct html_doc *d = p->d;
+    if (grow((void **)&d->forms, &d->forms_cap, d->nforms + 1, sizeof *d->forms, FORMS_MAX)) return -1;
+    struct html_form *fm = &d->forms[d->nforms];
+    fm->action = heap_str(action, (uint32_t)strlen(action));
+    if (!fm->action) return -1;
+    fm->post = (uint8_t)post;
+    return (int)d->nforms++;
+}
+
+/* Decode the entities of raw text (a <textarea> or an <option>) into out. */
+static uint32_t decode_entity(const char *s, uint32_t n, uint32_t *cp);
+static uint32_t decode_text(const char *s, uint32_t n, char *out, uint32_t cap, int collapse)
+{
+    uint32_t o = 0;
+    int space = 0;
+    for (uint32_t i = 0; i < n && o + 8 < cap; ) {
+        char c = s[i];
+        if (collapse && (c == ' ' || c == '\t' || c == '\n' || c == '\r')) { space = o > 0; i++; continue; }
+        if (space) { out[o++] = ' '; space = 0; }
+        if (c == '&') {
+            uint32_t cp, used = decode_entity(s + i, n - i, &cp);
+            if (used) { o += (uint32_t)html_utf8_put(out + o, cap - o, cp == 0xA0 ? ' ' : cp); i += used; continue; }
+        }
+        if (c == '\r') { i++; continue; }
+        out[o++] = c;
+        i++;
+    }
+    out[o] = 0;
+    return o;
+}
+
+static void field_run(struct parser *p, int fi)
+{
+    if (fi < 0 || cur(p)->hidden) return;
+    if (p->pending_space) { emit_text(p, " ", 1); p->pending_space = 0; }
+    uint32_t before = p->d->nruns;
+    add_run(p, HR_FIELD, 0, 0, 0);
+    if (p->d->nruns > before) p->d->runs[p->d->nruns - 1].img = (int16_t)fi;
+    p->at_line_start = 0;
+}
+
+/* <select>: its options, from the raw text between <select> and </select>. */
+static void select_options(struct parser *p, int fi, const char *s, uint32_t n)
+{
+    struct html_field *f = &p->d->fields[fi];
+    char *lab[64], *val[64];
+    int k = 0, sel = 0;
+    uint32_t i = 0;
+    while (i < n && k < 64) {
+        int at = find_ci(s + i, n - i, "<option");
+        if (at < 0) break;
+        uint32_t a = i + (uint32_t)at + 7, e = a;
+        while (e < n && s[e] != '>') e++;
+        char v[256], tx[256];
+        uint32_t te = e + 1;
+        while (te < n && s[te] != '<') te++;
+        decode_text(e + 1 < n ? s + e + 1 : s + n, te > e + 1 ? te - e - 1 : 0, tx, sizeof tx, 1);
+        if (!get_attr(s + a, e - a, "value", v, sizeof v)) memcpy(v, tx, sizeof v);
+        lab[k] = heap_str(tx, (uint32_t)strlen(tx));
+        val[k] = heap_str(v, (uint32_t)strlen(v));
+        if (!lab[k] || !val[k]) { kfree(lab[k]); kfree(val[k]); break; }
+        char dummy[8];
+        if (get_attr(s + a, e - a, "selected", dummy, sizeof dummy)) sel = k;
+        k++;
+        i = te;
+    }
+    if (k) {
+        f->opt_label = kmalloc((size_t)k * sizeof(char *));
+        f->opt_value = kmalloc((size_t)k * sizeof(char *));
+        if (!f->opt_label || !f->opt_value) {
+            kfree(f->opt_label); kfree(f->opt_value);
+            f->opt_label = f->opt_value = NULL;
+            for (int j = 0; j < k; j++) { kfree(lab[j]); kfree(val[j]); }
+            return;
+        }
+        memcpy(f->opt_label, lab, (size_t)k * sizeof(char *));
+        memcpy(f->opt_value, val, (size_t)k * sizeof(char *));
+        f->nopts = (int16_t)k;
+        f->sel = (int16_t)sel;
+    }
+}
+
+/* An <input>: a field (hidden ones too: they are sent), a run if shown. */
+static void input_field(struct parser *p, const char *attrs, uint32_t an, int shown)
+{
+    char v[600];
+    uint8_t type = HFT_TEXT;
+    if (get_attr(attrs, an, "type", v, sizeof v)) {
+        for (char *c = v; *c; c++) *c = lc(*c);
+        if (!strcmp(v, "password")) type = HFT_PASSWORD;
+        else if (!strcmp(v, "checkbox")) type = HFT_CHECKBOX;
+        else if (!strcmp(v, "radio")) type = HFT_RADIO;
+        else if (!strcmp(v, "submit")) type = HFT_SUBMIT;
+        else if (!strcmp(v, "image")) type = HFT_IMAGE;
+        else if (!strcmp(v, "button")) type = HFT_BUTTON;
+        else if (!strcmp(v, "reset")) type = HFT_RESET;
+        else if (!strcmp(v, "hidden")) type = HFT_HIDDEN;
+        else if (!strcmp(v, "file")) type = HFT_BUTTON;
+    }
+    int fi = add_field(p, type);
+    if (fi < 0) return;
+    struct html_field *f = &p->d->fields[fi];
+    if (get_attr(attrs, an, "name", v, sizeof v)) set_str(&f->name, v);
+    if (get_attr(attrs, an, "value", v, sizeof v)) set_str(&f->value, v);
+    else if (type == HFT_SUBMIT || type == HFT_IMAGE) set_str(&f->value, "Envoyer");
+    else if (type == HFT_RESET) set_str(&f->value, "R\xc3\xa9initialiser");
+    else if (type == HFT_CHECKBOX || type == HFT_RADIO) set_str(&f->value, "on");
+    if (get_attr(attrs, an, "placeholder", v, sizeof v)) set_str(&f->placeholder, v);
+    if (get_attr(attrs, an, "checked", v, sizeof v)) f->checked = 1;
+    if (get_attr(attrs, an, "disabled", v, sizeof v)) f->disabled = 1;
+    if (get_attr(attrs, an, "type", v, sizeof v) && !strcmp(v, "file")) {
+        set_str(&f->value, "Choisir un fichier");
+        f->disabled = 1;
+    }
+    f->cols = (int16_t)img_attr_int(attrs, an, "size");
+    if (shown && type != HFT_HIDDEN) field_run(p, fi);
+}
+
+/* The box model of the cascaded declarations (lengths in px at font size
+ * fs). Returns 1 if the element needs a box. mt / mb get the vertical
+ * margins when set (else they are left alone). */
+static int css_box(const struct css_decl *d, int n, int fs, struct html_box *b, int *mt, int *mb)
+{
+    int any = 0;
+    for (int i = 0; i < n; i++) {
+        int px = css_len_px(&d[i], fs, SZ_BODY, 0);
+        int pct = d[i].unit == CSS_U_PCT ? d[i].val : 0;
+        if (px < 0 && d[i].prop >= CSSP_PT && d[i].prop <= CSSP_BL) px = 0;
+        switch (d[i].prop) {
+        case CSSP_MT: if (mt) *mt = px < 0 ? 0 : px; break;
+        case CSSP_MB: if (mb) *mb = px < 0 ? 0 : px; break;
+        case CSSP_ML: b->auto_l = d[i].unit == CSS_U_AUTO; b->ml = (int16_t)px; any = 1; break;
+        case CSSP_MR: b->auto_r = d[i].unit == CSS_U_AUTO; b->mr = (int16_t)px; any = 1; break;
+        case CSSP_PT: b->pt = (int16_t)px; break;
+        case CSSP_PR: b->pr = (int16_t)px; break;
+        case CSSP_PB: b->pb = (int16_t)px; break;
+        case CSSP_PL: b->pl = (int16_t)px; break;
+        case CSSP_BT: b->bt = (int16_t)(px > 20 ? 20 : px); break;
+        case CSSP_BR: b->br = (int16_t)(px > 20 ? 20 : px); break;
+        case CSSP_BB: b->bb = (int16_t)(px > 20 ? 20 : px); break;
+        case CSSP_BL: b->bl = (int16_t)(px > 20 ? 20 : px); break;
+        case CSSP_BCOLOR: b->bcolor = (uint32_t)d[i].val; break;
+        case CSSP_RADIUS: b->radius = (int16_t)(px > 40 ? 40 : px); break;
+        case CSSP_WIDTH:
+            b->width = (int16_t)(d[i].unit == CSS_U_AUTO ? 0 : pct ? -(pct > 100 ? 100 : pct) : px);
+            break;
+        case CSSP_MAXW:
+            b->maxw = (int16_t)(d[i].unit == CSS_U_AUTO ? 0 : pct ? -(pct > 100 ? 100 : pct) : px);
+            break;
+        default: break;
+        }
+    }
+    if (b->pt || b->pr || b->pb || b->pl || b->bt || b->br || b->bb || b->bl || b->width > 0 ||
+        b->width < 0 || b->maxw || b->auto_l || b->auto_r || b->radius)
+        any = 1;
+    if (b->ml < 0) b->ml = 0;
+    if (b->mr < 0) b->mr = 0;
+    return any;
+}
+
+/* An item's width hint (HR_COL value): px > 0, -percent, 0 auto; grows. */
+static int item_hint(const struct css_decl *d, int n, int fs, int *grow)
+{
+    int hint = 0, basis = 0, have_basis = 0;
+    for (int i = 0; i < n; i++) {
+        int v = d[i].unit == CSS_U_PCT ? -(d[i].val > 100 ? 100 : d[i].val) : css_len_px(&d[i], fs, SZ_BODY, 0);
+        if (d[i].unit == CSS_U_AUTO) v = 0;
+        if (d[i].prop == CSSP_WIDTH) hint = v;
+        else if (d[i].prop == CSSP_BASIS) { basis = v; have_basis = 1; }
+        else if (d[i].prop == CSSP_GROW) *grow = d[i].val != 0;
+    }
+    if (have_basis && basis) hint = basis;
+    if (hint < -100) hint = -100;
+    if (hint > 4000) hint = 4000;
+    return hint;
+}
+
 /* Default (user-agent) display of an element. */
 static int ua_display(int t)
 {
     if (t == T_LI) return CSS_DISPLAY_LISTITEM;
+    if (t == T_TABLE) return CSS_DISPLAY_TABLE;
+    if (t == T_TR) return CSS_DISPLAY_ROW;
+    if (t == T_TD || t == T_TH) return CSS_DISPLAY_CELL;
     if (t == T_TITLE || t == T_META || t == T_LINK || t == T_BASE || t == T_AREA || t == T_PARAM ||
         t == T_SOURCE || t == T_TRACK || t == T_DIALOG)
         return CSS_DISPLAY_NONE;
@@ -806,6 +1077,7 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
     }
 
     if (is_void(t)) {
+        if (t == T_INPUT && (display == CSS_DISPLAY_NONE || cur(p)->hidden)) { input_field(p, attrs, an, 0); return; }
         if (display == CSS_DISPLAY_NONE || cur(p)->hidden) return;
         switch (t) {
         case T_BR: line_break(p); return;
@@ -839,24 +1111,51 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
             return;
         }
         case T_INPUT:
-            if (get_attr(attrs, an, "type", v, sizeof v) && (!strcmp(v, "submit") || !strcmp(v, "button")) &&
-                get_attr(attrs, an, "value", v, sizeof v) && v[0]) {
-                uint8_t f = cur(p)->flags;
-                cur(p)->flags |= HF_DIM;
-                emit_text(p, "[", 1);
-                text_chunk(p, v, (uint32_t)strlen(v));
-                emit_text(p, "]", 1);
-                cur(p)->flags = f;
-            }
+            input_field(p, attrs, an, 1);
             return;
         default: return;
         }
     }
     (void)self_close;                             /* HTML5: "<div/>" opens a div */
 
-    int block = display != CSS_DISPLAY_INLINE && display != CSS_DISPLAY_NONE;
     int sz = cur(p)->size;
-    if (block) block_break(p, gap_before(t, sz));
+    struct html_box bx;
+    memset(&bx, 0, sizeof bx);
+    int mt = -1, mb = -1;
+    int boxy = css_box(decls, nd, sz, &bx, &mt, &mb);
+    /* an item of a flex row (any child) or a cell of a table row */
+    int item = 0, grow_item = 0, hint = 0;
+    {
+        struct style *par = cur(p);
+        if (par->flexrow && !par->hidden && display != CSS_DISPLAY_NONE &&
+            (par->flexrow == 1 || display == CSS_DISPLAY_CELL)) {
+            item = 1;
+            hint = item_hint(decls, nd, sz, &grow_item);
+            if (!hint && (t == T_TD || t == T_TH) && get_attr(attrs, an, "width", v, sizeof v)) {
+                int w = 0;
+                for (int k = 0; v[k] >= '0' && v[k] <= '9' && w < 4000; k++) w = w * 10 + (v[k] - '0');
+                hint = strchr(v, '%') ? -(w > 100 ? 100 : w) : w;
+            }
+            int span = 1;
+            if (t == T_TD || t == T_TH) {
+                span = img_attr_int(attrs, an, "colspan");
+                if (span < 1) span = 1;
+                if (span > 24) span = 24;
+            }
+            uint32_t before = p->d->nruns;
+            add_run(p, HR_COL, (int16_t)hint, 0, 0);
+            if (p->d->nruns > before) {
+                p->d->runs[p->d->nruns - 1].link = (int16_t)span;
+                p->d->runs[p->d->nruns - 1].size = (uint8_t)grow_item;
+            }
+            p->at_line_start = 1;
+            p->pending_space = 0;
+            if (display == CSS_DISPLAY_INLINE || display == CSS_DISPLAY_LISTITEM) display = CSS_DISPLAY_BLOCK;
+            bx.width = bx.maxw = 0;                  /* the item's width is its column's */
+        }
+    }
+    int block = display != CSS_DISPLAY_INLINE && display != CSS_DISPLAY_NONE;
+    if (block) block_break(p, item ? 0 : mt >= 0 ? mt : gap_before(t, sz));
     if (!push_elem(p, t, name, nlen)) return;
     struct style *e = cur(p);
     memcpy(e->id, id, sizeof e->id);
@@ -869,12 +1168,94 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
     ua_style(p, t, attrs, an);
     apply_css(p, t, decls, nd, sz, &display);
     e = cur(p);
-    if (block) { e->block = 1; e->gap_after = (uint8_t)gap_after(t, e->size); }
+    if (block) {
+        int ga = item ? 0 : mb >= 0 ? mb : gap_after(t, e->size);
+        e->block = 1;
+        e->gap_after = (uint8_t)(ga > 255 ? 255 : ga);
+    }
+    if (t == T_FORM && !e->hidden) {
+        char act[600];
+        if (!get_attr(attrs, an, "action", act, sizeof act)) act[0] = 0;
+        int post = get_attr(attrs, an, "method", v, sizeof v) && (v[0] == 'p' || v[0] == 'P');
+        e->form = (int16_t)add_form(p, act, post);
+    }
     if (e->hidden) return;
-    if (block && e->bg && t != T_BODY && t != T_HTML) {     /* a block background */
+    /* table borders and cell padding (the border attribute) */
+    if (t == T_TABLE) {
+        int tb = img_attr_int(attrs, an, "border");
+        e->tborder = (uint8_t)(tb > 4 ? 4 : tb);
+        if (e->tborder && !bx.bt) { bx.bt = bx.br = bx.bb = bx.bl = e->tborder; boxy = 1; }
+        if (!bx.width && get_attr(attrs, an, "width", v, sizeof v)) {
+            int w = 0;
+            for (int k = 0; v[k] >= '0' && v[k] <= '9' && w < 4000; k++) w = w * 10 + (v[k] - '0');
+            if (w) { bx.width = (int16_t)(strchr(v, '%') ? -(w > 100 ? 100 : w) : w); boxy = 1; }
+        }
+    }
+    if ((t == T_TD || t == T_TH) && item) {
+        int tb = 0;
+        for (int k = p->depth - 1; k > 0; k--) if (p->st[k].tag == T_TABLE) { tb = p->st[k].tborder; break; }
+        if (!bx.pt && !bx.pb && !bx.pl && !bx.pr) { bx.pt = bx.pb = 2; bx.pl = bx.pr = 4; }
+        if (tb && !bx.bt && !bx.bl) { bx.bt = bx.br = bx.bb = bx.bl = 1; bx.bcolor = 0xFFB0B0B0u; }
+        boxy = 1;
+        if (t == T_TH && e->centered != 2 && !e->centered) e->centered = 2;
+    }
+    if (block && (e->bg || boxy) && t != T_BODY && t != T_HTML) {     /* a block box */
+        bx.bg = e->bg;
+        int bi = add_box(p, &bx);
+        uint32_t before = p->d->nruns;
         add_run(p, HR_BOX, 1, 0, 0);
+        if (p->d->nruns > before) p->d->runs[p->d->nruns - 1].img = (int16_t)bi;
         e->boxed = 1;
         e->bg = 0;                                  /* the box paints it, not each word */
+    }
+    /* rows: tables, table rows, flex and grid containers */
+    if (display == CSS_DISPLAY_TABLE) {
+        uint32_t before = p->d->nruns;
+        add_run(p, HR_TABLE, 1, 0, 0);
+        if (p->d->nruns > before) p->d->runs[p->d->nruns - 1].link = bx.width;
+        e->table = 1;
+    } else if (display == CSS_DISPLAY_ROW) {
+        add_run(p, HR_COLS, 2, 0, 0);
+        e->flexrow = 2;
+    } else if (display == CSS_DISPLAY_FLEX || display == CSS_DISPLAY_GRID) {
+        struct html_flex fx;
+        int column = 0;
+        memset(&fx, 0, sizeof fx);
+        if (display == CSS_DISPLAY_GRID) { fx.wrap = 1; fx.grid_cols = 1; }
+        for (int i = 0; i < nd; i++) {
+            switch (decls[i].prop) {
+            case CSSP_JUSTIFY: fx.justify = (uint8_t)decls[i].val; break;
+            case CSSP_ALIGNI: fx.align = (uint8_t)decls[i].val; break;
+            case CSSP_WRAP: if (display == CSS_DISPLAY_FLEX) fx.wrap = (uint8_t)decls[i].val; break;
+            case CSSP_FDIR: if (display == CSS_DISPLAY_FLEX) column = decls[i].val; break;
+            case CSSP_GAP: fx.gap = (int16_t)css_len_px(&decls[i], e->size, SZ_BODY, 0); break;
+            case CSSP_GRIDCOLS: if (display == CSS_DISPLAY_GRID) fx.grid_cols = (uint8_t)decls[i].val; break;
+            default: break;
+            }
+        }
+        if (fx.gap < 0) fx.gap = 0;
+        if (fx.gap > 200) fx.gap = 200;
+        if (!column) {
+            int fi = add_flex(p, &fx);
+            uint32_t before = p->d->nruns;
+            add_run(p, HR_COLS, 1, 0, 0);
+            if (p->d->nruns > before) p->d->runs[p->d->nruns - 1].img = (int16_t)fi;
+            e->flexrow = 1;
+        }
+    }
+    if (t == T_BUTTON) {
+        int fi = add_field(p, HFT_SUBMIT);
+        if (fi >= 0) {
+            if (get_attr(attrs, an, "type", v, sizeof v) && (v[0] == 'b' || v[0] == 'B'))
+                p->d->fields[fi].type = HFT_BUTTON;
+            else if (get_attr(attrs, an, "type", v, sizeof v) && (v[0] == 'r' || v[0] == 'R'))
+                p->d->fields[fi].type = HFT_RESET;
+            if (get_attr(attrs, an, "name", v, sizeof v)) set_str(&p->d->fields[fi].name, v);
+            if (get_attr(attrs, an, "disabled", v, sizeof v)) p->d->fields[fi].disabled = 1;
+            field_run(p, fi);
+            p->cap_field = fi;
+            e->capture = 1;
+        }
     }
 
     switch (t) {
@@ -885,7 +1266,7 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
         }
         break;
     case T_TH: case T_TD:
-        if (!p->at_line_start) emit_text(p, "   ", 3);
+        if (!item && !p->at_line_start) emit_text(p, "   ", 3);
         p->pending_space = 0;
         break;
     case T_PRE: p->at_line_start = 1; break;
@@ -1078,6 +1459,35 @@ int html_find_stylesheets(const char *src, uint32_t len, char *out, uint32_t cap
     return la.n;
 }
 
+/* <textarea> and <select>: fields made from their raw contents. */
+static void form_raw(struct parser *p, int t, const char *attrs, uint32_t an, const char *body, uint32_t bn)
+{
+    char v[600];
+    if (cur(p)->hidden) return;
+    int fi = add_field(p, t == T_TEXTAREA ? HFT_TEXTAREA : HFT_SELECT);
+    if (fi < 0) return;
+    struct html_field *f = &p->d->fields[fi];
+    if (get_attr(attrs, an, "name", v, sizeof v)) set_str(&f->name, v);
+    if (get_attr(attrs, an, "disabled", v, sizeof v)) f->disabled = 1;
+    if (t == T_TEXTAREA) {
+        char *tx = kmalloc(FIELD_TEXT_MAX + 16);
+        if (tx) {
+            uint32_t k = 0;
+            if (bn && body[0] == '\n') { body++; bn--; }
+            decode_text(body, bn > FIELD_TEXT_MAX ? FIELD_TEXT_MAX : bn, tx, FIELD_TEXT_MAX + 16, 0);
+            set_str(&f->value, tx);
+            kfree(tx);
+            (void)k;
+        }
+        if (get_attr(attrs, an, "placeholder", v, sizeof v)) set_str(&f->placeholder, v);
+        f->cols = (int16_t)img_attr_int(attrs, an, "cols");
+        f->rows = (int16_t)img_attr_int(attrs, an, "rows");
+    } else {
+        select_options(p, fi, body, bn);
+    }
+    field_run(p, fi);
+}
+
 int html_parse(struct html_doc *d, const char *s, uint32_t n, int plain)
 {
     return html_parse_ex(d, s, n, plain, NULL, 0);
@@ -1091,6 +1501,8 @@ int html_parse_ex(struct html_doc *d, const char *s, uint32_t n, int plain, cons
     p->d = d;
     p->st[0].size = SZ_BODY;
     p->st[0].link = -1;
+    p->st[0].form = -1;
+    p->cap_field = -1;
     p->at_line_start = 1;
     if (plain) {
         p->st[0].pre = 1; p->st[0].flags = HF_MONO; p->st[0].size = 13;
@@ -1146,7 +1558,7 @@ int html_parse_ex(struct html_doc *d, const char *s, uint32_t n, int plain, cons
             uint32_t body_end;
             uint32_t ni = skip_raw(s, n, i, tag_names[t], &body_end);
             if (t == T_TITLE && !d->title[0]) set_title(d, s, i, body_end);
-            else if (t == T_TEXTAREA) text_chunk(p, s + i, body_end - i);
+            else if (t == T_TEXTAREA || t == T_SELECT) form_raw(p, t, s + as, ae - as, s + i, body_end - i);
             i = ni;
             text_start = i;
             continue;
@@ -1188,6 +1600,17 @@ void html_free(struct html_doc *d)
     kfree(d->pool);
     kfree(d->runs);
     kfree(d->frags);
+    kfree(d->boxes);
+    kfree(d->flexes);
+    for (uint32_t i = 0; i < d->nfields; i++) {
+        struct html_field *f = &d->fields[i];
+        kfree(f->name); kfree(f->value); kfree(f->placeholder);
+        for (int k = 0; k < f->nopts; k++) { kfree(f->opt_label[k]); kfree(f->opt_value[k]); }
+        kfree(f->opt_label); kfree(f->opt_value);
+    }
+    kfree(d->fields);
+    for (uint32_t i = 0; i < d->nforms; i++) kfree(d->forms[i].action);
+    kfree(d->forms);
     memset(d, 0, sizeof *d);
 }
 
@@ -1195,6 +1618,37 @@ void html_free(struct html_doc *d)
 
 #define INDENT_PX 28
 #define MARGIN    16
+#define ROW_ITEMS 32
+#define ROWS_MAX  8
+#define TABLE_COLS 24
+#define TABLES_MAX 4
+
+/* An open row (HR_COLS): where each item goes. */
+struct lrow {
+    int      kind;                    /* 1 flex, 2 table row */
+    int      n, cur;                  /* items; the current one (-1: before the first) */
+    int32_t  x[ROW_ITEMS], w[ROW_ITEMS];
+    uint8_t  line[ROW_ITEMS];
+    int32_t  bottom[ROW_ITEMS];
+    uint32_t ffirst[ROW_ITEMS], flast[ROW_ITEMS];
+    int      line_first_item, curline;
+    int32_t  line_top, gap;
+    uint8_t  align;                   /* CSS_ALIGNI_* */
+    int32_t  save_left, save_right;
+    int      save_indent_base;
+};
+
+struct ltab {
+    int      n;
+    int32_t  x[TABLE_COLS], w[TABLE_COLS];
+};
+
+struct lbox {
+    uint32_t frag;
+    int32_t  save_left, save_right;
+    int      save_indent_base;
+    int32_t  bottom_pad;
+};
 
 struct lay {
     struct html_doc *d;
@@ -1202,13 +1656,29 @@ struct lay {
     html_img_size_fn img_size;
     void *img_user;
     int32_t width, x, y, line_h, indent, line_first;
-    int center;
+    int32_t left, right;              /* the current content edges */
+    int indent_base;                  /* indent level at the current box / column start */
+    int center;                       /* 1 centre, 2 right */
     int oom;
-    uint32_t box[16];                 /* open block backgrounds: their frag index */
-    int nbox;
+    struct lbox box[24];
+    int nbox, box_lost;
+    struct lrow *row;                 /* ROWS_MAX of them (heap) */
+    int nrow, row_lost;
+    struct ltab tab[TABLES_MAX];
+    int ntab, tab_lost;
 };
 
 static int32_t line_height(int size) { return size + size / 2 + 2; }
+
+static int32_t line_start(const struct lay *l)
+{
+    int lv = l->indent - l->indent_base;
+    if (lv < 0) lv = 0;
+    int32_t x = l->left + lv * INDENT_PX;
+    if (x > l->right - 20) x = l->right - 20;
+    if (x < l->left) x = l->left;
+    return x;
+}
 
 static void end_line(struct lay *l, int empty_too)
 {
@@ -1222,12 +1692,13 @@ static void end_line(struct lay *l, int empty_too)
         f->y = l->y + (lh - f->h);                       /* bottom-align on the line */
         if (f->x + f->w > line_w) line_w = f->x + f->w;
     }
-    if (l->center && line_w < l->width - MARGIN) {
-        int32_t shift = (l->width - MARGIN - line_w) / 2;
-        for (uint32_t i = (uint32_t)l->line_first; i < d->nfrags; i++) d->frags[i].x += shift;
+    if (l->center && line_w && line_w < l->right) {
+        int32_t shift = l->center == 2 ? l->right - line_w : (l->right - line_w) / 2;
+        for (uint32_t i = (uint32_t)l->line_first; i < d->nfrags; i++)
+            if (!(d->frags[i].flags & HF_RULE)) d->frags[i].x += shift;
     }
     l->y += lh;
-    l->x = MARGIN + l->indent * INDENT_PX;
+    l->x = line_start(l);
     l->line_h = 0;
     l->line_first = (int32_t)d->nfrags;
 }
@@ -1252,7 +1723,8 @@ static void place(struct lay *l, const struct html_run *r, uint32_t off, uint32_
     struct html_doc *d = l->d;
     int32_t h = line_height(r->size);
     struct html_frag *prev = d->nfrags > (uint32_t)l->line_first ? &d->frags[d->nfrags - 1] : NULL;
-    if (prev && prev->off + prev->len == off && prev->flags == r->flags && prev->size == r->size &&
+    if (prev && !(prev->flags2 & (HF2_FIELD | HF2_BOX)) && !(prev->flags & (HF_IMAGE | HF_RULE)) &&
+        prev->off + prev->len == off && prev->flags == r->flags && prev->size == r->size &&
         prev->link == r->link && prev->x + prev->w == l->x && prev->flags2 == r->flags2 &&
         prev->color == r->color && prev->bg == r->bg) {
         prev->len += len;                                 /* extend the fragment on this line */
@@ -1272,7 +1744,7 @@ static void lay_text(struct lay *l, const struct html_run *r)
 {
     const char *t = l->d->pool + r->off;
     uint32_t i = 0;
-    int32_t right = l->width - MARGIN;
+    int32_t right = l->right;
     while (i < r->len && !l->oom) {
         uint32_t ws = i;
         /* one word, with the spaces in front of it */
@@ -1291,7 +1763,7 @@ static void lay_text(struct lay *l, const struct html_run *r)
         }
         if (at_start && !r->pre) { ws = wstart; sw = 0; }
         /* a word wider than the line: cut it by characters */
-        if (!r->pre && ww > right - (MARGIN + l->indent * INDENT_PX) && i > wstart) {
+        if (!r->pre && ww > right - line_start(l) && i > wstart) {
             uint32_t k = wstart;
             while (k < i && !l->oom) {
                 uint32_t e = k, fit = k;
@@ -1312,6 +1784,545 @@ static void lay_text(struct lay *l, const struct html_run *r)
     }
 }
 
+/* ---- form fields ---- */
+
+static void field_size(const struct lay *l, const struct html_field *f, int32_t *w, int32_t *h)
+{
+    int cw = l->m("n", 1, 14, 0);
+    if (cw < 5) cw = 7;
+    switch (f->type) {
+    case HFT_CHECKBOX: case HFT_RADIO: *w = 18; *h = 18; return;
+    case HFT_TEXTAREA:
+        *w = (f->cols > 0 ? f->cols : 40) * cw + 16;
+        *h = (f->rows > 0 ? f->rows : 3) * 18 + 10;
+        break;
+    case HFT_SELECT: {
+        int32_t mw = 40;
+        for (int k = 0; k < f->nopts; k++) {
+            int32_t ow = l->m(f->opt_label[k], (uint32_t)strlen(f->opt_label[k]), 14, 0);
+            if (ow > mw) mw = ow;
+        }
+        *w = mw + 40;
+        *h = 28;
+        break;
+    }
+    case HFT_SUBMIT: case HFT_BUTTON: case HFT_RESET: case HFT_IMAGE:
+        *w = l->m(f->value, (uint32_t)strlen(f->value), 14, 0) + 28;
+        if (*w < 48) *w = 48;
+        *h = 30;
+        break;
+    default:
+        *w = (f->cols > 0 ? f->cols : 22) * cw + 16;
+        *h = 28;
+        break;
+    }
+    int32_t room = l->right - line_start(l);
+    if (*w > room) *w = room > 30 ? room : 30;
+    if (*w > 2000) *w = 2000;
+}
+
+static void lay_field(struct lay *l, const struct html_run *r)
+{
+    struct html_doc *d = l->d;
+    if (r->img < 0 || (uint32_t)r->img >= d->nfields) return;
+    int32_t w, h;
+    field_size(l, &d->fields[r->img], &w, &h);
+    int at_start = (uint32_t)l->line_first == d->nfrags;
+    if (!at_start && l->x + w > l->right) end_line(l, 0);
+    struct html_frag *f = new_frag(l);
+    if (!f) return;
+    f->x = l->x + (at_start ? 0 : 2);
+    f->w = (uint16_t)w;
+    f->h = (uint16_t)(h + 4);                  /* room around it on the line */
+    f->flags2 = HF2_FIELD;
+    f->img = r->img;
+    f->size = 14;
+    f->link = -1;
+    l->x = f->x + w + 4;
+    if (h + 4 > l->line_h) l->line_h = h + 4;
+}
+
+/* ---- rows: what an item needs (natural and narrowest widths) ---- */
+
+struct item_need { int32_t nat, min, extra; int hint, grow, span; };
+
+/* Measure run range [from, to) as one item: its natural (unwrapped) width
+ * and its widest unbreakable piece. */
+static void measure_runs(struct lay *l, uint32_t from, uint32_t to, struct item_need *it)
+{
+    struct html_doc *d = l->d;
+    int32_t line = 0, nat = 0, mn = 0, extra = 0;
+    int nested = 0;
+    for (uint32_t j = from; j < to; j++) {
+        const struct html_run *r = &d->runs[j];
+        switch (r->type) {
+        case HR_TEXT: {
+            const char *t = d->pool + r->off;
+            uint32_t i = 0;
+            line += l->m(t, r->len, r->size, r->flags);
+            while (i < r->len) {
+                while (i < r->len && t[i] == ' ') i++;
+                uint32_t ws = i;
+                while (i < r->len && t[i] != ' ') i++;
+                if (i > ws) {
+                    int32_t ww = l->m(t + ws, i - ws, r->size, r->flags);
+                    if (ww > 300) ww = 300;              /* long words are cut anyway */
+                    if (ww > mn) mn = ww;
+                }
+            }
+            break;
+        }
+        case HR_MARK: line += l->m(d->pool + r->off, r->len, r->size, r->flags) + 8; break;
+        case HR_COLS:                                /* a row inside: its items side by side */
+            if (r->value) { nested++; break; }
+            if (nested) nested--;
+            if (line > nat) nat = line;
+            line = 0;
+            break;
+        case HR_COL: if (nested) line += 16; break;
+        case HR_BREAK: case HR_PARA: case HR_RULE:
+            if (nested) break;
+            if (line > nat) nat = line;
+            line = 0;
+            break;
+        case HR_IMAGE: {
+            int32_t iw = 0, ih = 0;
+            if (r->img >= 0 && (uint32_t)r->img < d->nimgs) {
+                if (l->img_size) l->img_size(l->img_user, r->img, &iw, &ih);
+                if (iw <= 0 && d->img_hint_w) iw = d->img_hint_w[r->img];
+            }
+            if (iw <= 0) iw = 120;
+            if (iw > 1200) iw = 1200;
+            if (line > nat) nat = line;
+            if (iw > nat) nat = iw;
+            if ((iw < 200 ? iw : 200) > mn) mn = iw < 200 ? iw : 200;
+            line = 0;
+            break;
+        }
+        case HR_FIELD: {
+            int32_t w, h;
+            if (r->img >= 0 && (uint32_t)r->img < d->nfields) {
+                int32_t sl = l->left, sr = l->right;
+                l->left = 0; l->right = 4000;
+                field_size(l, &d->fields[r->img], &w, &h);
+                l->left = sl; l->right = sr;
+                line += w + 6;
+                if (w > mn) mn = w;
+            }
+            break;
+        }
+        case HR_BOX:
+            if (r->value && r->img >= 0 && (uint32_t)r->img < d->nboxes) {
+                const struct html_box *b = &d->boxes[r->img];
+                int32_t e = b->pl + b->pr + b->bl + b->br + b->ml + b->mr;
+                if (b->width > 0 && b->width + b->ml + b->mr > nat) nat = b->width + b->ml + b->mr;
+                if (e > extra) extra = e;
+            }
+            break;
+        default: break;
+        }
+    }
+    if (line > nat) nat = line;
+    if (nat > 4000) nat = 4000;
+    it->nat = nat + extra + 2;
+    it->min = mn + extra + 2;
+    it->extra = extra;
+}
+
+/* The items of the row opened at run i: their needs, how many, and the
+ * index of the run that closes the row. */
+static int scan_row(struct lay *l, uint32_t i, struct item_need *it, uint32_t *end)
+{
+    struct html_doc *d = l->d;
+    int n = -1, depth = 0;
+    uint32_t start = 0, j;
+    for (j = i + 1; j < d->nruns; j++) {
+        const struct html_run *r = &d->runs[j];
+        if (r->type == HR_COLS) {
+            if (r->value) { depth++; continue; }
+            if (depth) { depth--; continue; }
+            break;
+        }
+        if (r->type == HR_COL && depth == 0) {
+            if (n >= 0 && n < ROW_ITEMS) measure_runs(l, start, j, &it[n]);
+            n++;
+            if (n < ROW_ITEMS) {
+                it[n].hint = r->value;
+                it[n].span = r->link > 0 ? r->link : 1;
+                it[n].grow = r->size != 0;
+            }
+            start = j + 1;
+        }
+    }
+    if (n >= 0 && n < ROW_ITEMS) measure_runs(l, start, j, &it[n]);
+    *end = j;
+    n++;
+    return n > ROW_ITEMS ? ROW_ITEMS : n;
+}
+
+/* Widths for n items in avail px (gaps already taken out). */
+static void fit(struct item_need *it, int n, int32_t avail, int32_t *w, int stretch)
+{
+    int32_t fixed = 0, nat = 0, mn = 0;
+    int ngrow = 0, nfree = 0;
+    for (int k = 0; k < n; k++) {
+        if (it[k].hint > 0) w[k] = it[k].hint;
+        else if (it[k].hint < 0) w[k] = avail * -it[k].hint / 100;
+        else { w[k] = -1; nat += it[k].nat; mn += it[k].min; nfree++; ngrow += it[k].grow; }
+        if (w[k] >= 0) {
+            if (w[k] < it[k].min && it[k].hint > 0) w[k] = it[k].min;
+            fixed += w[k];
+        }
+    }
+    int32_t room = avail - fixed;
+    if (room < 0) {                              /* the fixed ones are too wide: scale them */
+        for (int k = 0; k < n; k++)
+            if (w[k] >= 0 && fixed) w[k] = (int32_t)((int64_t)w[k] * (avail * 3 / 4) / fixed);
+        room = avail / 4;
+    }
+    if (!nfree) return;
+    if (nat <= room) {
+        int32_t spare = room - nat;
+        for (int k = 0; k < n; k++)
+            if (w[k] < 0) {
+                w[k] = it[k].nat;
+                if (ngrow && it[k].grow) w[k] += spare / ngrow;
+                else if (!ngrow && stretch) w[k] += (int32_t)((int64_t)spare * it[k].nat / (nat ? nat : 1));
+            }
+    } else if (mn >= room) {
+        for (int k = 0; k < n; k++)
+            if (w[k] < 0) w[k] = (int32_t)((int64_t)room * it[k].min / (mn ? mn : 1));
+    } else {
+        int32_t over = nat - mn;
+        for (int k = 0; k < n; k++)
+            if (w[k] < 0)
+                w[k] = it[k].min + (int32_t)((int64_t)(room - mn) * (it[k].nat - it[k].min) / (over ? over : 1));
+    }
+    for (int k = 0; k < n; k++) if (w[k] < 8) w[k] = 8;
+}
+
+/* A table: column widths from all its rows. */
+static void open_table(struct lay *l, uint32_t i)
+{
+    struct html_doc *d = l->d;
+    if (l->ntab >= TABLES_MAX) { l->tab_lost++; return; }
+    struct ltab *t = &l->tab[l->ntab++];
+    struct item_need col[TABLE_COLS], it[ROW_ITEMS];
+    memset(col, 0, sizeof col);
+    int ncol = 0;
+    int tdepth = 0;
+    for (uint32_t j = i + 1; j < d->nruns; j++) {
+        const struct html_run *r = &d->runs[j];
+        if (r->type == HR_TABLE) {
+            if (r->value) tdepth++;
+            else if (tdepth) tdepth--;
+            else break;
+            continue;
+        }
+        if (tdepth || r->type != HR_COLS || r->value != 2) continue;
+        uint32_t end;
+        int n = scan_row(l, j, it, &end);
+        int c = 0;
+        for (int k = 0; k < n && c < TABLE_COLS; k++) {
+            int span = it[k].span;
+            if (c + span > TABLE_COLS) span = TABLE_COLS - c;
+            if (span == 1) {
+                if (it[k].nat > col[c].nat) col[c].nat = it[k].nat;
+                if (it[k].min > col[c].min) col[c].min = it[k].min;
+                if (it[k].hint && !col[c].hint) col[c].hint = it[k].hint;
+            }
+            c += span;
+        }
+        if (c > ncol) ncol = c;
+        /* spanning cells: widen the columns they cover if they need more */
+        c = 0;
+        for (int k = 0; k < n && c < TABLE_COLS; k++) {
+            int span = it[k].span;
+            if (c + span > TABLE_COLS) span = TABLE_COLS - c;
+            if (span > 1) {
+                int32_t have = 0;
+                for (int q = c; q < c + span; q++) have += col[q].nat;
+                if (have < it[k].nat)
+                    for (int q = c; q < c + span; q++) col[q].nat += (it[k].nat - have) / span;
+            }
+            c += span;
+        }
+        j = end;
+    }
+    if (ncol < 1) ncol = 1;
+    int32_t left = line_start(l), avail = l->right - left;
+    int32_t gap = 2;
+    int32_t want = d->runs[i].link;                /* the table's width: px, -percent */
+    int stretch = 0;
+    if (want < 0) { int32_t ww = avail * -want / 100; if (ww < avail) avail = ww; stretch = 1; }
+    else if (want > 0 && want < avail) { avail = want; stretch = 1; }
+    int32_t w[TABLE_COLS];
+    fit(col, ncol, avail - gap * (ncol - 1), w, stretch);
+    t->n = ncol;
+    int32_t x = left;
+    for (int c = 0; c < ncol; c++) { t->x[c] = x; t->w[c] = w[c]; x += w[c] + gap; }
+}
+
+static void place_row(struct lay *l, uint32_t i)
+{
+    struct html_doc *d = l->d;
+    const struct html_run *r = &d->runs[i];
+    end_line(l, 0);
+    if (l->nrow >= ROWS_MAX || !l->row) { l->row_lost++; return; }
+    struct lrow *w = &l->row[l->nrow++];
+    struct item_need it[ROW_ITEMS];
+    uint32_t end;
+    memset(it, 0, sizeof it);
+    w->kind = r->value;
+    w->n = scan_row(l, i, it, &end);
+    w->cur = -1;
+    w->curline = 0;
+    w->line_first_item = 0;
+    w->gap = 0;
+    w->align = CSS_ALIGNI_STRETCH;
+    w->save_left = l->left;
+    w->save_right = l->right;
+    w->save_indent_base = l->indent_base;
+    int32_t left = line_start(l), avail = l->right - left;
+    int n = w->n;
+    if (n < 1) return;
+    if (r->value == 2 && l->ntab > 0) {                   /* a table row: the table's columns */
+        const struct ltab *t = &l->tab[l->ntab - 1];
+        int c = 0;
+        for (int k = 0; k < n; k++) {
+            int span = it[k].span;
+            if (c >= t->n) { w->x[k] = t->x[t->n - 1] + t->w[t->n - 1]; w->w[k] = 8; w->line[k] = 0; continue; }
+            if (c + span > t->n) span = t->n - c;
+            w->x[k] = t->x[c];
+            w->w[k] = t->x[c + span - 1] + t->w[c + span - 1] - t->x[c];
+            w->line[k] = 0;
+            c += span;
+        }
+        return;
+    }
+    const struct html_flex *fx = (r->img >= 0 && (uint32_t)r->img < d->nflexes) ? &d->flexes[r->img] : NULL;
+    int32_t gap = fx ? fx->gap : (r->value == 2 ? 2 : 0);
+    w->gap = gap;
+    if (fx) w->align = fx->align;
+    int32_t ww[ROW_ITEMS];
+    if (fx && fx->grid_cols) {                            /* a grid: equal columns */
+        int gc = fx->grid_cols;
+        int32_t cw = (avail - gap * (gc - 1)) / gc;
+        if (cw < 40) { gc = avail / 120 > 0 ? avail / 120 : 1; cw = (avail - gap * (gc - 1)) / gc; }
+        for (int k = 0; k < n; k++) {
+            w->x[k] = left + (k % gc) * (cw + gap);
+            w->w[k] = cw;
+            w->line[k] = (uint8_t)(k / gc > 255 ? 255 : k / gc);
+        }
+        return;
+    }
+    if (fx && fx->wrap) {                                 /* wrap into lines */
+        int first = 0, line = 0;
+        while (first < n) {
+            int last = first;
+            int32_t used = 0;
+            while (last < n) {
+                int32_t iw = it[last].hint > 0 ? it[last].hint : it[last].hint < 0 ? avail * -it[last].hint / 100 :
+                             it[last].nat;
+                if (iw > avail) iw = avail;
+                if (last > first && used + gap + iw > avail) break;
+                used += (last > first ? gap : 0) + iw;
+                ww[last] = iw;
+                last++;
+            }
+            int cnt = last - first, ng = 0;
+            int32_t spare = avail - used;
+            for (int k = first; k < last; k++) ng += it[k].grow;
+            for (int k = first; k < last; k++) if (ng && it[k].grow) ww[k] += spare / ng;
+            if (ng) spare = 0;
+            int32_t x = left, step = gap;
+            if (fx->justify == CSS_JUST_CENTER) x += spare / 2;
+            else if (fx->justify == CSS_JUST_END) x += spare;
+            else if (fx->justify == CSS_JUST_BETWEEN && cnt > 1) step += spare / (cnt - 1);
+            else if (fx->justify == CSS_JUST_AROUND) { x += spare / (cnt * 2); step += spare / cnt; }
+            for (int k = first; k < last; k++) {
+                w->x[k] = x; w->w[k] = ww[k]; w->line[k] = (uint8_t)(line > 255 ? 255 : line);
+                x += ww[k] + step;
+            }
+            first = last;
+            line++;
+        }
+        return;
+    }
+    fit(it, n, avail - gap * (n - 1), ww, r->value == 2);
+    int32_t used = gap * (n - 1);
+    for (int k = 0; k < n; k++) used += ww[k];
+    int32_t spare = avail - used, x = left, step = gap;
+    if (spare < 0) spare = 0;
+    if (fx) {
+        if (fx->justify == CSS_JUST_CENTER) x += spare / 2;
+        else if (fx->justify == CSS_JUST_END) x += spare;
+        else if (fx->justify == CSS_JUST_BETWEEN && n > 1) step += spare / (n - 1);
+        else if (fx->justify == CSS_JUST_AROUND) { x += spare / (n * 2); step += spare / n; }
+    }
+    for (int k = 0; k < n; k++) { w->x[k] = x; w->w[k] = ww[k]; w->line[k] = 0; x += ww[k] + step; }
+}
+
+/* Open a row; items that would stick out on the right are pulled in. */
+static void open_row(struct lay *l, uint32_t i)
+{
+    int before = l->nrow;
+    place_row(l, i);
+    if (l->nrow <= before) return;
+    struct lrow *w = &l->row[l->nrow - 1];
+    int32_t right = w->save_right;
+    for (int k = 0; k < w->n; k++) {
+        if (w->x[k] > right - 8) w->x[k] = right - 8;
+        if (w->x[k] + w->w[k] > right) w->w[k] = right - w->x[k];
+        if (w->w[k] < 8) w->w[k] = 8;
+    }
+}
+
+static void shift_frags(struct html_doc *d, uint32_t a, uint32_t b, int32_t dy)
+{
+    for (uint32_t i = a; i < b && i < d->nfrags; i++) d->frags[i].y += dy;
+}
+
+/* The items of the current line are done: align them, stretch their boxes. */
+static void finish_line(struct lay *l, struct lrow *w, int upto)
+{
+    struct html_doc *d = l->d;
+    int32_t bottom = w->line_top;
+    for (int k = w->line_first_item; k <= upto; k++) if (w->bottom[k] > bottom) bottom = w->bottom[k];
+    for (int k = w->line_first_item; k <= upto; k++) {
+        int32_t dy = bottom - w->bottom[k];
+        if (dy > 0 && w->align == CSS_ALIGNI_CENTER) shift_frags(d, w->ffirst[k], w->flast[k], dy / 2);
+        else if (dy > 0 && w->align == CSS_ALIGNI_END) shift_frags(d, w->ffirst[k], w->flast[k], dy);
+        else if (w->align == CSS_ALIGNI_STRETCH && w->ffirst[k] < w->flast[k] && w->ffirst[k] < d->nfrags) {
+            struct html_frag *f = &d->frags[w->ffirst[k]];
+            if ((f->flags2 & HF2_BOX) && f->y <= w->line_top + 2 && bottom - f->y > f->h)
+                f->h = (uint16_t)(bottom - f->y > 65535 ? 65535 : bottom - f->y);
+        }
+    }
+    w->line_top = bottom;
+}
+
+static void next_item(struct lay *l)
+{
+    struct html_doc *d = l->d;
+    if (!l->nrow) { end_line(l, 0); return; }
+    struct lrow *w = &l->row[l->nrow - 1];
+    end_line(l, 0);
+    if (w->cur >= 0) { w->bottom[w->cur] = l->y; w->flast[w->cur] = d->nfrags; }
+    else w->line_top = l->y;
+    if (w->cur + 1 >= w->n) {                    /* more items than counted: go on in the last */
+        if (w->cur < 0) return;
+        l->y = w->bottom[w->cur];
+        return;
+    }
+    int k = ++w->cur;
+    if (k > 0 && w->line[k] != w->curline) {
+        finish_line(l, w, k - 1);
+        w->line_top += w->gap > 0 ? w->gap : 4;
+        w->curline = w->line[k];
+        w->line_first_item = k;
+    }
+    l->left = w->x[k];
+    l->right = w->x[k] + w->w[k];
+    l->indent_base = l->indent;
+    l->y = w->line_top;
+    l->x = line_start(l);
+    l->line_first = (int32_t)d->nfrags;
+    w->ffirst[k] = d->nfrags;
+    w->flast[k] = d->nfrags;
+    w->bottom[k] = l->y;
+}
+
+static void close_row(struct lay *l)
+{
+    struct html_doc *d = l->d;
+    if (l->row_lost) { l->row_lost--; return; }
+    if (!l->nrow) return;
+    struct lrow *w = &l->row[l->nrow - 1];
+    end_line(l, 0);
+    if (w->cur >= 0) {
+        if (w->cur < w->n) {
+            if (l->y > w->bottom[w->cur]) w->bottom[w->cur] = l->y;
+            w->flast[w->cur] = d->nfrags;
+        }
+        finish_line(l, w, w->cur < w->n ? w->cur : w->n - 1);
+        l->y = w->line_top;
+    }
+    l->left = w->save_left;
+    l->right = w->save_right;
+    l->indent_base = w->save_indent_base;
+    l->nrow--;
+    l->x = line_start(l);
+    l->line_first = (int32_t)d->nfrags;
+}
+
+static void open_box(struct lay *l, const struct html_run *r)
+{
+    struct html_doc *d = l->d;
+    struct html_box none;
+    memset(&none, 0, sizeof none);
+    none.pt = none.pb = 6;
+    none.bg = r->bg;
+    const struct html_box *b = (r->img >= 0 && (uint32_t)r->img < d->nboxes) ? &d->boxes[r->img] : &none;
+    end_line(l, 0);
+    if (l->nbox >= (int)(sizeof l->box / sizeof l->box[0])) { l->box_lost++; return; }
+    int32_t ol = line_start(l), orr = l->right, avail = orr - ol;
+    int32_t w = avail - b->ml - b->mr;
+    if (b->width > 0) w = b->width;
+    else if (b->width < 0) w = avail * -b->width / 100;
+    if (b->maxw > 0 && w > b->maxw) w = b->maxw;
+    else if (b->maxw < 0 && w > avail * -b->maxw / 100) w = avail * -b->maxw / 100;
+    if (w > avail) w = avail;
+    if (w < 24) w = 24 < avail ? 24 : avail;
+    int32_t x = ol + b->ml;
+    int32_t spare = avail - w - b->ml - b->mr;
+    if (spare > 0) {
+        if (b->auto_l && b->auto_r) x = ol + b->ml + spare / 2;
+        else if (b->auto_l) x = ol + b->ml + spare;
+    }
+    if (x + w > orr) x = orr - w;
+    if (x < ol) x = ol;
+    struct html_frag *f = new_frag(l);
+    if (!f) return;
+    f->x = x; f->y = l->y;
+    f->w = (uint16_t)(w > 65535 ? 65535 : w);
+    f->flags = HF_RULE;                         /* skipped by text code, like a rule */
+    f->flags2 = HF2_BOX;
+    f->bg = b->bg;
+    f->color = b->bcolor;
+    f->img = (int16_t)(b == &none ? -1 : r->img);
+    struct lbox *s = &l->box[l->nbox++];
+    s->frag = d->nfrags - 1;
+    s->save_left = l->left;
+    s->save_right = l->right;
+    s->save_indent_base = l->indent_base;
+    s->bottom_pad = b->pb + b->bb;
+    l->left = x + b->bl + b->pl;
+    l->right = x + w - b->br - b->pr;
+    if (l->right < l->left + 20) l->right = l->left + 20;
+    l->indent_base = l->indent;
+    l->y += b->bt + b->pt;
+    l->x = line_start(l);
+    l->line_first = (int32_t)d->nfrags;
+}
+
+static void close_box(struct lay *l)
+{
+    struct html_doc *d = l->d;
+    end_line(l, 0);
+    if (l->box_lost) { l->box_lost--; return; }
+    if (l->nbox <= 0) return;
+    struct lbox *s = &l->box[--l->nbox];
+    l->y += s->bottom_pad;
+    struct html_frag *f = &d->frags[s->frag];
+    f->h = (uint16_t)(l->y - f->y > 65535 ? 65535 : l->y - f->y);
+    l->left = s->save_left;
+    l->right = s->save_right;
+    l->indent_base = s->save_indent_base;
+    l->x = line_start(l);
+    l->line_first = (int32_t)d->nfrags;
+}
+
 int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
                        html_img_size_fn img_size, void *user)
 {
@@ -1319,12 +2330,16 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
     memset(&l, 0, sizeof l);
     l.d = d; l.m = measure; l.width = width < 200 ? 200 : width;
     l.img_size = img_size; l.img_user = user;
+    l.left = MARGIN; l.right = l.width - MARGIN;
     l.x = MARGIN; l.y = MARGIN;
+    l.row = kmalloc(ROWS_MAX * sizeof *l.row);
     d->nfrags = 0;
+    int32_t maxy = 0;
     for (uint32_t i = 0; i < d->nruns && !l.oom; i++) {
         const struct html_run *r = &d->runs[i];
         switch (r->type) {
         case HR_TEXT: lay_text(&l, r); break;
+        case HR_FIELD: lay_field(&l, r); break;
         case HR_BREAK: end_line(&l, 1); break;
         case HR_PARA:
             end_line(&l, 0);
@@ -1333,7 +2348,7 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
         case HR_INDENT:
             end_line(&l, 0);
             l.indent = r->value > 12 ? 12 : r->value;
-            l.x = MARGIN + l.indent * INDENT_PX;
+            l.x = line_start(&l);
             break;
         case HR_CENTER:
             end_line(&l, 0);
@@ -1343,16 +2358,16 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
             end_line(&l, 0);
             struct html_frag *f = new_frag(&l);
             if (f) {
-                f->x = MARGIN + l.indent * INDENT_PX; f->y = l.y + 4;
-                f->w = (uint16_t)(l.width - MARGIN - f->x); f->h = 1; f->flags = HF_RULE;
+                f->x = line_start(&l); f->y = l.y + 4;
+                f->w = (uint16_t)(l.right - f->x > 0 ? l.right - f->x : 1); f->h = 1; f->flags = HF_RULE;
             }
             l.y += 9;
             l.line_first = (int32_t)d->nfrags;
             break;
         }
         case HR_IMAGE: {
-            int32_t left = MARGIN + l.indent * INDENT_PX;
-            int32_t avail = l.width - MARGIN - left;
+            int32_t left = line_start(&l);
+            int32_t avail = l.right - left;
             int32_t iw = 0, ih = 0;
             end_line(&l, 0);
             if (r->img >= 0 && (uint32_t)r->img < d->nimgs) {
@@ -1371,7 +2386,7 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
             {
                 struct html_frag *f = new_frag(&l);
                 if (f) {
-                    f->x = l.center ? left + (avail - iw) / 2 : left;
+                    f->x = l.center == 1 ? left + (avail - iw) / 2 : l.center == 2 ? left + avail - iw : left;
                     f->y = l.y + 4;
                     f->w = (uint16_t)(iw > 65535 ? 65535 : iw);
                     f->h = (uint16_t)(ih > 65535 ? 65535 : ih);
@@ -1386,45 +2401,46 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
             break;
         }
         case HR_BOX:
+            if (r->value) open_box(&l, r);
+            else close_box(&l);
+            break;
+        case HR_TABLE:
             end_line(&l, 0);
-            if (r->value) {
-                struct html_frag *f = l.nbox < 16 ? new_frag(&l) : NULL;
-                if (f) {
-                    f->x = MARGIN / 2 + l.indent * INDENT_PX;
-                    f->y = l.y;
-                    f->w = (uint16_t)(l.width - MARGIN / 2 - f->x);
-                    f->flags = HF_RULE;              /* skipped by text code, like a rule */
-                    f->flags2 = HF2_BOX;
-                    f->bg = r->bg;
-                    l.box[l.nbox++] = d->nfrags - 1;
-                }
-                l.y += 6;
-            } else if (l.nbox > 0) {
-                struct html_frag *f = &d->frags[l.box[--l.nbox]];
-                l.y += 6;
-                f->h = (uint16_t)(l.y - f->y > 65535 ? 65535 : l.y - f->y);
-            }
-            l.line_first = (int32_t)d->nfrags;
+            if (r->value) open_table(&l, i);
+            else if (l.tab_lost) l.tab_lost--;
+            else if (l.ntab) l.ntab--;
+            break;
+        case HR_COLS:
+            if (r->value) open_row(&l, i);
+            else close_row(&l);
+            break;
+        case HR_COL:
+            if (l.nrow && !l.row_lost) next_item(&l);
+            else end_line(&l, 0);
             break;
         case HR_MARK: {
             end_line(&l, 0);
             int32_t mw = measure(d->pool + r->off, r->len, r->size, r->flags);
             int32_t save = l.x;
-            l.x = l.x - mw - 8 < MARGIN ? MARGIN : l.x - mw - 8;
+            l.x = l.x - mw - 8 < l.left ? l.left : l.x - mw - 8;
             place(&l, r, r->off, r->len, mw);
             l.x = save;
-            if (l.x < MARGIN + mw + 8) l.x = MARGIN + mw + 8;
+            if (l.x < l.left + mw + 8) l.x = l.left + mw + 8;
             break;
         }
         default: break;
         }
+        if (l.y > maxy) maxy = l.y;
     }
     end_line(&l, 0);
+    while (l.nrow > 0) close_row(&l);           /* rows never closed: to the end */
     while (l.nbox > 0) {                           /* a box never closed: to the end */
-        struct html_frag *f = &d->frags[l.box[--l.nbox]];
+        struct html_frag *f = &d->frags[l.box[--l.nbox].frag];
         f->h = (uint16_t)(l.y - f->y > 65535 ? 65535 : l.y - f->y);
     }
-    d->height = l.y + MARGIN;
+    if (l.y > maxy) maxy = l.y;
+    kfree(l.row);
+    d->height = maxy + MARGIN;
     d->width = width;
     return l.oom ? -ENOMEM : 0;
 }

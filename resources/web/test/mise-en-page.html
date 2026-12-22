@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mise en page : CSS, tableaux et formulaires</title>
+<style>
+  body { background: #f3f4f6; margin: 0; }
+  .barre { display: flex; justify-content: space-between; align-items: center;
+           background: #1f2937; color: white; padding: 10px 20px; }
+  .barre a { color: #e5e7eb; text-decoration: none; }
+  .logo { font-weight: bold; font-size: 20px; }
+  .menu { display: flex; gap: 18px; }
+  .page { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+  .carte { background: white; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; }
+  .grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .carte h3 { margin-top: 0; color: #1d4ed8; }
+  .deux { display: flex; gap: 16px; }
+  .cote { width: 220px; background: #e0e7ff; padding: 12px; border-radius: 6px; }
+  .principal { flex: 1; background: white; padding: 12px; border-left: 4px solid #2563eb; }
+  table.prix { border-collapse: collapse; }
+  table.prix th { background: #1f2937; color: white; }
+  .bouton { background: #2563eb; color: white; padding: 6px 14px; border-radius: 4px; }
+  footer { text-align: center; color: #6b7280; padding: 20px; }
+</style>
+</head>
+<body>
+<div class="barre">
+  <span class="logo">FarfaOS</span>
+  <nav class="menu"><a href="#">Accueil</a> <a href="#">Articles</a> <a href="#">Forum</a> <a href="#">Contact</a></nav>
+</div>
+<div class="page">
+  <h1>Mise en page moderne</h1>
+  <p>Cette page vérifie le modèle de boîte (marges, bordures, coins arrondis, largeur maximale centrée),
+  flexbox, la grille, les tableaux et les formulaires.</p>
+
+  <h2>Une grille de cartes</h2>
+  <div class="grille">
+    <div class="carte"><h3>Rapide</h3><p>Le noyau démarre en quelques secondes.</p></div>
+    <div class="carte"><h3>Sûr</h3><p>Les sites HTTPS sont vérifiés avec les autorités de Mozilla.</p></div>
+    <div class="carte"><h3>Libre</h3><p>Le code est sous licence GPL-3.0.</p></div>
+    <div class="carte"><h3>En Lua</h3><p>Créez vos applications avec l'Atelier Lua.</p></div>
+    <div class="carte"><h3>Français</h3><p>Tout est traduit, jusqu'aux messages d'erreur.</p></div>
+    <div class="carte"><h3>Léger</h3><p>Une image disque de quelques centaines de Mo.</p></div>
+  </div>
+
+  <h2>Deux colonnes</h2>
+  <div class="deux">
+    <div class="cote"><b>Menu latéral</b><ul><li>Premier</li><li>Deuxième</li><li>Troisième</li></ul></div>
+    <div class="principal"><p>La colonne principale prend toute la place restante (<code>flex: 1</code>).
+    Son texte passe à la ligne dans sa propre colonne, sans déborder sur la colonne voisine.</p></div>
+  </div>
+
+  <h2>Un tableau</h2>
+  <table class="prix" border="1" width="100%">
+    <tr><th>Offre</th><th>Disque</th><th>Mémoire</th><th>Prix</th></tr>
+    <tr><td>Découverte</td><td>256 Mo</td><td>2 Go</td><td>Gratuit</td></tr>
+    <tr><td>Bureau</td><td>1 Go</td><td>4 Go</td><td>Gratuit aussi</td></tr>
+    <tr><td colspan="3">Toutes les offres, ensemble</td><td>0 €</td></tr>
+  </table>
+
+  <h2>Un formulaire</h2>
+  <form class="carte" action="https://frogfind.com/" method="get">
+    <p>Nom : <input type="text" name="nom" placeholder="Votre nom"></p>
+    <p>Mot de passe : <input type="password" name="mdp"></p>
+    <p><input type="checkbox" name="lettre" checked> Recevoir la lettre
+       <input type="radio" name="choix" value="a" checked> Option A
+       <input type="radio" name="choix" value="b"> Option B</p>
+    <p>Pays : <select name="pays"><option value="fr">France</option><option value="be">Belgique</option>
+       <option value="ch" selected>Suisse</option><option value="ca">Canada</option></select></p>
+    <p>Message :<br><textarea name="msg" rows="3" cols="40">Bonjour !</textarea></p>
+    <p><input type="submit" value="Envoyer"> <button type="reset">Effacer</button></p>
+  </form>
+</div>
+<footer>FarfaOS 64 &mdash; page de test du navigateur</footer>
+</body>
+</html>

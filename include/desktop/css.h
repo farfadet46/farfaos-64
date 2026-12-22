@@ -14,7 +14,11 @@
  *   - properties: color, background-color / background (colour part),
  *     font-weight, font-style, font-size, font-family (monospace only),
  *     font (size and weight), text-decoration, text-align, display,
- *     visibility, white-space, list-style(-type) none.
+ *     visibility, white-space, list-style(-type) none;
+ *   - FarfaOS: margin, padding, border (widths, colour, radius), width,
+ *     max-width, and flexbox / grid basics: display flex / grid / table
+ *     parts, justify-content, align-items, flex-wrap, flex-direction, gap,
+ *     flex(-grow, -basis), grid-template-columns (how many columns).
  * Pure (no I/O, no globals): tests can drive it directly.
  * ============================================================================ */
 
@@ -25,15 +29,28 @@
 /* Properties */
 enum {
     CSSP_COLOR = 1, CSSP_BG, CSSP_WEIGHT, CSSP_STYLE, CSSP_SIZE, CSSP_MONO, CSSP_DECO,
-    CSSP_ALIGN, CSSP_DISPLAY, CSSP_VISIBILITY, CSSP_WHITESPACE, CSSP_LISTSTYLE, CSSP_COUNT
+    CSSP_ALIGN, CSSP_DISPLAY, CSSP_VISIBILITY, CSSP_WHITESPACE, CSSP_LISTSTYLE,
+    /* FarfaOS: the box model and flexbox (lengths: css_decl.unit) */
+    CSSP_MT, CSSP_MR, CSSP_MB, CSSP_ML,            /* margins (CSS_U_AUTO allowed) */
+    CSSP_PT, CSSP_PR, CSSP_PB, CSSP_PL,            /* paddings */
+    CSSP_BT, CSSP_BR, CSSP_BB, CSSP_BL,            /* border widths */
+    CSSP_BCOLOR, CSSP_RADIUS, CSSP_WIDTH, CSSP_MAXW,
+    CSSP_JUSTIFY, CSSP_ALIGNI, CSSP_WRAP, CSSP_FDIR, CSSP_GAP, CSSP_GROW, CSSP_BASIS,
+    CSSP_GRIDCOLS,                                 /* the number of grid tracks */
+    CSSP_COUNT
 };
 
 /* Values */
-enum { CSS_DISPLAY_NONE = 0, CSS_DISPLAY_BLOCK, CSS_DISPLAY_INLINE, CSS_DISPLAY_LISTITEM };
+enum { CSS_DISPLAY_NONE = 0, CSS_DISPLAY_BLOCK, CSS_DISPLAY_INLINE, CSS_DISPLAY_LISTITEM,
+       CSS_DISPLAY_FLEX, CSS_DISPLAY_GRID, CSS_DISPLAY_TABLE, CSS_DISPLAY_ROW, CSS_DISPLAY_CELL };
+/* justify-content and align-items */
+enum { CSS_JUST_START = 0, CSS_JUST_CENTER, CSS_JUST_END, CSS_JUST_BETWEEN, CSS_JUST_AROUND };
+enum { CSS_ALIGNI_STRETCH = 0, CSS_ALIGNI_START, CSS_ALIGNI_CENTER, CSS_ALIGNI_END };
 enum { CSS_ALIGN_LEFT = 0, CSS_ALIGN_CENTER, CSS_ALIGN_RIGHT };
 enum { CSS_DECO_NONE = 0, CSS_DECO_UNDERLINE = 1, CSS_DECO_STRIKE = 2 };
 /* font-size units (css_decl.unit) */
-enum { CSS_U_PX = 0, CSS_U_EM100, CSS_U_REM100 };   /* EM100: value is em x 100 */
+enum { CSS_U_PX = 0, CSS_U_EM100, CSS_U_REM100,     /* EM100: value is em x 100 */
+       CSS_U_PCT, CSS_U_AUTO };                     /* lengths only: percent, auto */
 
 #define CSS_TRANSPARENT 0x00000000u   /* a colour value meaning "no colour" */
 
@@ -102,3 +119,7 @@ int  css_color(const char *s, uint32_t len, uint32_t *out);
 
 /* Resolve a CSSP_SIZE declaration against the parent's size in px. */
 int  css_font_px(const struct css_decl *d, int parent_px, int root_px);
+/* Resolve a length declaration (margin, padding, width...) to px with the
+ * element's font size; percents against ref (when ref <= 0 they give 0),
+ * auto gives 0. Clamped to [-4000, 4000]. */
+int  css_len_px(const struct css_decl *d, int font_px, int root_px, int ref);
