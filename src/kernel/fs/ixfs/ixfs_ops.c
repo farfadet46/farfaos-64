@@ -7,6 +7,15 @@
 
 #include "ixfs_internal.h"
 #include "libc/string.h"
+#include "kernel/time.h"
+
+/* FarfaOS: file times are wall-clock Unix seconds once the clock is set
+ * (the Explorer shows « Modifié le »), seconds since boot before that. */
+static uint32_t ixfs_stamp(void)
+{
+    time_t t = time_now();
+    return t > 0 ? (uint32_t)t : (uint32_t)uptime();
+}
 
 /* --- VFS file operations --- */
 
@@ -52,7 +61,7 @@ static int ixfs_file_read(struct vfs_node *node, uint32_t offset,
         uint32_t i;
         for (i = 0; i < size; i++)
             buffer[i] = src[offset + i];
-        v->inode.i_atime = (uint32_t)uptime();
+        v->inode.i_atime = ixfs_stamp();
         ixfs_write_inode(vol, v->ino, &v->inode);
         return (int)size;
     }
@@ -108,7 +117,7 @@ static int ixfs_file_read(struct vfs_node *node, uint32_t offset,
 
     /* Update access time */
     if (bytes_read > 0) {
-        v->inode.i_atime = (uint32_t)uptime();
+        v->inode.i_atime = ixfs_stamp();
         ixfs_write_inode(vol, v->ino, &v->inode);
     }
 
@@ -198,7 +207,7 @@ static int ixfs_file_write(struct vfs_node *node, uint32_t offset,
                 dst[offset + i] = buffer[i];
             if (end > v->inode.i_size)
                 v->inode.i_size = (uint32_t)end;
-            v->inode.i_mtime = (uint32_t)uptime();
+            v->inode.i_mtime = ixfs_stamp();
             v->inode.i_atime = v->inode.i_mtime;
             if (ixfs_write_inode(vol, v->ino, &v->inode) != 0) {
                 v->inode = before;
@@ -284,7 +293,7 @@ static int ixfs_file_write(struct vfs_node *node, uint32_t offset,
     }
 
     if (bytes_written != 0u) {
-        v->inode.i_mtime = (uint32_t)uptime();
+        v->inode.i_mtime = ixfs_stamp();
         v->inode.i_atime = v->inode.i_mtime;
     }
 
@@ -893,7 +902,7 @@ static struct vfs_node *ixfs_create_node(struct vfs_node *parent, const char *na
                       : (IXFS_S_FILE | IXFS_PERM_FILE);
     new_inode.i_links = 1;
     {
-        uint32_t now = (uint32_t)uptime();
+        uint32_t now = ixfs_stamp();
         new_inode.i_ctime = now;
         new_inode.i_mtime = now;
         new_inode.i_atime = now;
@@ -1202,7 +1211,7 @@ int ixfs_rename(struct vfs_node *parent, const char *old_name,
         ixfs_hash_free(pv);
 
         /* Update parent timestamps */
-        pv->inode.i_mtime = (uint32_t)uptime();
+        pv->inode.i_mtime = ixfs_stamp();
         ixfs_write_inode(vol, pv->ino, &pv->inode);
     }
     kfree(data_buf);
@@ -1338,7 +1347,7 @@ static int ixfs_shrink(struct ixfs_volume *vol, struct ixfs_vnode *v, uint64_t n
     staged.i_extent_count = (uint8_t)ei;
     staged.i_size = new_size;
     staged.i_blocks = new_blocks;
-    staged.i_mtime = (uint32_t)uptime();
+    staged.i_mtime = ixfs_stamp();
 
     if (ixfs_write_inode(vol, v->ino, &staged) != 0 || ixfs_cache_flush(vol) != 0) {
         (void)ixfs_write_inode(vol, v->ino, &before);
@@ -1399,7 +1408,7 @@ static int ixfs_vfs_truncate(struct vfs_node *node, uint64_t new_size)
         v->inode.i_size = new_size;
     }
 
-    v->inode.i_mtime = (uint32_t)uptime();
+    v->inode.i_mtime = ixfs_stamp();
     node->size = v->inode.i_size;
     return ixfs_write_inode(vol, v->ino, &v->inode) == 0 ? 0 : -1;
 }
@@ -1430,7 +1439,7 @@ static int ixfs_vfs_set_attr(struct vfs_node *node, uint32_t attributes)
     /* Update lower 12 bits (permissions), preserve type bits */
     v->inode.i_mode = (v->inode.i_mode & IXFS_S_TYPEMASK)
                     | (uint16_t)(attributes & 0x0FFF);
-    v->inode.i_mtime = (uint32_t)uptime();
+    v->inode.i_mtime = ixfs_stamp();
     return ixfs_write_inode(v->vol, v->ino, &v->inode) == 0 ? 0 : -1;
 }
 

@@ -316,6 +316,10 @@ static void dir_add_entry(uint32_t parent_ino, const char *name,
     }
 }
 
+/* FarfaOS: every file and folder of the image is dated from the format time
+ * (SOURCE_DATE_EPOCH or now), so the Explorer shows a real « Modifié le ». */
+static uint32_t g_stamp;
+
 static uint32_t create_directory(uint32_t parent_ino, const char *name)
 {
     uint32_t ino = alloc_inode();
@@ -324,6 +328,7 @@ static uint32_t create_directory(uint32_t parent_ino, const char *name)
     memset(inode, 0, sizeof(*inode));
     inode->i_mode = IXFS_S_DIR | IXFS_PERM_DIR;
     inode->i_links = 1;
+    inode->i_ctime = inode->i_mtime = inode->i_atime = g_stamp;
 
     /* Add . and .. entries */
     dir_add_entry(ino, ".", ino);
@@ -345,6 +350,7 @@ static uint32_t create_file(uint32_t parent_ino, const char *name,
     memset(inode, 0, sizeof(*inode));
     inode->i_mode = IXFS_S_FILE | IXFS_PERM_FILE;
     inode->i_links = 1;
+    inode->i_ctime = inode->i_mtime = inode->i_atime = g_stamp;
     inode->i_size = size;
 
     if (size <= IXFS_INLINE_MAX) {
@@ -583,6 +589,7 @@ int main(int argc, char *argv[])
         for (p = (const unsigned char *)label; *p; p++)
             h = (h ^ *p) * 16777619u;
         g_sb.s_create_time = when;
+        g_stamp = (uint32_t)when;
         g_sb.s_serial = h ? h : 1u;
     }
     g_sb.s_journal_start = 1 + bitmap_blocks + checksum_blocks +
