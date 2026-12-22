@@ -52,6 +52,8 @@ int fo_new_folder(const char *dir, char *out_name);
 /* Make a file in dir named `name` (or a free variant) holding `content`
  * (NULL: empty); its name to out_name. */
 int fo_new_file(const char *dir, const char *name, const char *content, char *out_name);
+/* The same with any bytes (a download): written in 1 MiB pieces. */
+int fo_new_file_bytes(const char *dir, const char *name, const void *data, uint32_t n, char *out_name);
 /* 1 if a name can be a file name (not empty, no \ / : * ? " < > |, not . or ..). */
 int fo_valid_name(const char *name);
 

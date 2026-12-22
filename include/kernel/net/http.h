@@ -56,6 +56,19 @@ int  http_get_ex(const char *url, struct http_response *out, uint32_t max_body, 
                  uint32_t flags);
 void http_response_free(struct http_response *r);
 
+/* FarfaOS: a request with options (any of them may be zero / NULL). */
+struct http_opts {
+    const char   *method;         /* "POST", or NULL for GET */
+    const char   *body;           /* POST body */
+    uint32_t      body_len;
+    const char   *content_type;   /* of the body (default: a form, urlencoded) */
+    volatile uint32_t *progress;  /* body bytes received so far */
+    volatile int64_t  *total;     /* Content-Length, -1 unknown */
+    volatile int      *cancel;    /* set it to stop (gives -ECANCELED) */
+};
+int  http_request(const char *url, const struct http_opts *o, struct http_response *out, uint32_t max_body,
+                  uint32_t timeout_ms, uint32_t flags);
+
 /* Pure helpers (exposed for tests). */
 struct http_head {
     int      status;

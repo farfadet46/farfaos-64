@@ -525,6 +525,30 @@ static int fo_new_file_impl(const char *dir, const char *name, const char *conte
     return 0;
 }
 
+int fo_new_file_bytes(const char *dir, const char *name, const void *data, uint32_t n, char *out_name)
+{
+    char path[FO_PATH_MAX];
+    int rc = 0;
+    if (fo_free_name(dir, name, 0, out_name)) return -EEXIST;
+    if (fo_join(dir, out_name, path)) return -EINVAL;
+    if (vfs_create(path, VFS_FILE) < 0) return -EIO;
+    if (n) {
+        struct vfs_node *f = vfs_open(path, VFS_O_WRITE);
+        if (!f) return -EIO;
+        for (uint32_t off = 0; off < n && !rc; ) {
+            uint32_t chunk = n - off > (1u << 20) ? (1u << 20) : n - off;
+            int w = vfs_write(f, off, chunk, (const uint8_t *)data + off);
+            if (w != (int)chunk) rc = w < 0 ? w : -ENOSPC;
+            off += chunk;
+        }
+        vfs_flush(f);
+        vfs_close(f);
+        if (rc) (void)vfs_unlink(path);
+    }
+    changed();
+    return rc;
+}
+
 int fo_copy_into(const char *src, const char *dst_dir, char *made_name, fo_progress_t *pr)
 {
     int rc = fo_copy_into_impl(src, dst_dir, made_name, pr);

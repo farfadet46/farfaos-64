@@ -231,7 +231,7 @@ static int append(uint8_t **buf, uint32_t *len, uint32_t *cap, const uint8_t *d,
 
 /* One request, no redirect handling. */
 static int get_once(const char *url, struct http_response *out, struct http_head *head,
-                    uint32_t max_body, uint64_t deadline, uint32_t flags)
+                    uint32_t max_body, uint64_t deadline, uint32_t flags, const struct http_opts *o)
 {
     char ubuf[512];
     struct url u;
@@ -262,7 +262,8 @@ static int get_once(const char *url, struct http_response *out, struct http_head
 #define PUT(s) do { const char *s_ = (s); uint32_t l_ = (uint32_t)strlen(s_); \
                     if (n + l_ >= sizeof req) { conn_close(&cn); return -EINVAL; } \
                     memcpy(req + n, s_, l_); n += l_; } while (0)
-    PUT("GET "); PUT(*u.path ? u.path : "/");
+    int post = o && o->method && !strcmp(o->method, "POST");
+    PUT(post ? "POST " : "GET "); PUT(*u.path ? u.path : "/");
     if (u.query) { PUT("?"); PUT(u.query); }
     PUT(" HTTP/1.1\r\nHost: "); PUT(u.host);
     if (u.port != (https ? 443 : 80)) {
@@ -274,9 +275,23 @@ static int get_once(const char *url, struct http_response *out, struct http_head
         PUT(pb);
     }
     PUT("\r\nUser-Agent: " HTTP_UA "\r\nAccept: */*\r\nAccept-Encoding: identity\r\n"
-        "Connection: close\r\n\r\n");
+        "Connection: close\r\n");
+    if (post) {
+        char cl[16];
+        uint32_t v = o->body_len, cn_ = 0;
+        char t[12];
+        int tl = 0;
+        do { t[tl++] = (char)('0' + v % 10); v /= 10; } while (v);
+        while (tl) cl[cn_++] = t[--tl];
+        cl[cn_] = 0;
+        PUT("Content-Type: ");
+        PUT(o->content_type ? o->content_type : "application/x-www-form-urlencoded");
+        PUT("\r\nContent-Length: "); PUT(cl); PUT("\r\n");
+    }
+    PUT("\r\n");
 #undef PUT
     r = conn_send(&cn, req, n, deadline);
+    if (!r && post && o->body_len) r = conn_send(&cn, o->body, o->body_len, deadline);
     if (r) { conn_close(&cn); return r; }
 
     uint8_t *buf = NULL;
@@ -288,6 +303,7 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     for (;;) {
         now = now_ms();
         if (now >= deadline) { r = -ETIMEDOUT; break; }
+        if (o && o->cancel && *o->cancel) { r = -ECANCELED; break; }
         int got = conn_recv(&cn, tmp, 4096, deadline);
         if (got == 0) { r = 0; break; }                   /* server closed: end of body */
         if (got < 0) { r = got; break; }
@@ -297,6 +313,10 @@ static int get_once(const char *url, struct http_response *out, struct http_head
             int hr = http_parse_head((const char *)buf, len, head);
             if (hr < 0) { r = hr; break; }
             if (hr == 0) have_head = 1;
+        }
+        if (have_head && o && o->progress) {
+            *o->progress = len - head->head_len;
+            if (o->total) *o->total = head->content_length;
         }
         if (have_head && head->content_length >= 0 &&
             (uint64_t)len - head->head_len >= (uint64_t)head->content_length) { r = 0; break; }
@@ -330,6 +350,9 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     return 0;
 }
 
+int http_request(const char *url, const struct http_opts *o, struct http_response *out, uint32_t max_body,
+                 uint32_t timeout_ms, uint32_t flags);
+
 int http_get(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms)
 {
     return http_get_ex(url, out, max_body, timeout_ms, 0);
@@ -338,6 +361,13 @@ int http_get(const char *url, struct http_response *out, uint32_t max_body, uint
 int http_get_ex(const char *url, struct http_response *out, uint32_t max_body, uint32_t timeout_ms,
                 uint32_t flags)
 {
+    return http_request(url, NULL, out, max_body, timeout_ms, flags);
+}
+
+int http_request(const char *url, const struct http_opts *o, struct http_response *out, uint32_t max_body,
+                 uint32_t timeout_ms, uint32_t flags)
+{
+    struct http_opts get_after;                 /* a POST redirected by 301/302/303 goes on as GET */
     if (!url || !out) return -EINVAL;
     memset(out, 0, sizeof *out);
     uint64_t deadline = now_ms() + timeout_ms;
@@ -347,7 +377,7 @@ int http_get_ex(const char *url, struct http_response *out, uint32_t max_body, u
     memcpy(cur, url, ul + 1);
     for (int hop = 0; hop <= HTTP_MAX_REDIRECTS; hop++) {
         struct http_head head;
-        int r = get_once(cur, out, &head, max_body, deadline, flags);
+        int r = get_once(cur, out, &head, max_body, deadline, flags, o);
         if (r == -EKEYREJECTED) memcpy(out->final_url, cur, strlen(cur) + 1);
         if (r) return r;
         int redirect = (out->status == 301 || out->status == 302 || out->status == 303 ||
@@ -360,8 +390,16 @@ int http_get_ex(const char *url, struct http_response *out, uint32_t max_body, u
             memcpy(out->final_url, cur, strlen(cur) + 1);
             return 0;                                     /* unusable Location: keep the 3xx */
         }
+        int was = out->status;
         http_response_free(out);
         memcpy(cur, next, strlen(next) + 1);
+        if (o && o->method && was != 307 && was != 308) {
+            get_after = *o;
+            get_after.method = NULL;
+            get_after.body = NULL;
+            get_after.body_len = 0;
+            o = &get_after;
+        }
     }
     return -ELOOP;
 }
