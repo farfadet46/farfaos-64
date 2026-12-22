@@ -12,7 +12,7 @@ File associations decide which program opens a file, shortcuts are small files t
 - **File-type icons.** `icon_for_extension()` in [`icon_store.c`](../../src/kernel/icon_store.c) compares the extension against eight entries: `.exe` to the program icon, `.dll` and `.sys` to the library icon, and `.txt`, `.md`, `.log`, `.cfg` and `.ini` to the text file icon. Everything else, including an extension written without its dot or in capitals, gets the generic file icon. It chooses a picture only; it does not say which program opens the file.
 - **Registry.** `HKEY_CLASSES_ROOT` is an alias for `HKLM\SOFTWARE\Classes`, which [`registry.c`](../../src/kernel/registry.c) creates empty at boot. No association is written into it.
 - **Desktop.** The desktop draws three fixed icons, and the Recycle Bin always shows its empty picture ([`desktop.c`](../../src/desktop/desktop.c)); see [Desktop Icons](desktop-icons.md).
-- **Fonts.** The font manager loads five fixed font slots from fixed file names under `C:\Impossible\Fonts\`, with Inter as a fallback ([`gfx_text.c`](../../src/kernel/gfx/gfx_text.c)). There is no directory scan and no way to reload fonts ([`font_mgr.h`](../../include/font_mgr.h)).
+- **Fonts.** The font manager loads five fixed font slots from fixed file names under `C:\FarfaOS\Fonts\`, with Inter as a fallback ([`gfx_text.c`](../../src/kernel/gfx/gfx_text.c)). There is no directory scan and no way to reload fonts ([`font_mgr.h`](../../include/font_mgr.h)).
 - **Sounds.** There is no audio playback path and no sound files.
 
 **Planned design.**

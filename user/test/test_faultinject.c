@@ -9,7 +9,7 @@
  *   1. utest_fault_inject(FAULT_CLEAR_ALL, 0) disarms baseline state.
  *      On test=0 this returns -1; we then SKIP (exit 77) so the same
  *      binary can live in the manifest on either boot policy.
- *   2. sys_openfile("C:\\hello.txt") without any trap armed must
+ *   2. sys_openfile("C:\\FarfaOS\\Tests\\hello.txt") without any trap armed must
  *      succeed -- this is the "before" baseline.
  *   3. utest_fault_inject(FAULT_KMALLOC_NEXT, 0) arms the next kmalloc
  *      for THIS PID only (kernel-side task_current()->pid filter).
@@ -83,7 +83,7 @@ int main(void)
     /* Baseline: C:\hello.txt deploys with every sysroot build, so
      * sys_openfile without any trap armed MUST succeed. If this fails
      * the rest of the test is meaningless -- abort early. */
-    h_before = sys_openfile("C:\\hello.txt", 0);
+    h_before = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", 0);
     UTEST_ASSERT(h_before != INVALID_HANDLE_VALUE,
                  "baseline: sys_openfile(C:\\hello.txt) without trap succeeds");
     if (h_before != INVALID_HANDLE_VALUE)
@@ -102,7 +102,7 @@ int main(void)
      * the forced NULL. Contrast with the `h_before` baseline above --
      * any other return value means the trap either did not arm (gate
      * broken) or did not fire on the expected allocation site. */
-    h_after = sys_openfile("C:\\hello.txt", 0);
+    h_after = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", 0);
     UTEST_ASSERT(h_after == INVALID_HANDLE_VALUE,
                  "armed kmalloc trap: sys_openfile returns INVALID_HANDLE_VALUE");
     if (h_after != INVALID_HANDLE_VALUE)
@@ -111,7 +111,7 @@ int main(void)
     /* Disarm and prove the disarm worked -- same open must succeed. */
     UTEST_ASSERT(utest_fault_inject(FAULT_CLEAR_ALL, 0) == 0,
                  "FAULT_CLEAR_ALL disarms the trap");
-    h_clear = sys_openfile("C:\\hello.txt", 0);
+    h_clear = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", 0);
     UTEST_ASSERT(h_clear != INVALID_HANDLE_VALUE,
                  "after CLEAR_ALL: sys_openfile succeeds again");
     if (h_clear != INVALID_HANDLE_VALUE)
@@ -176,7 +176,7 @@ int main(void)
     UTEST_ASSERT(utest_fault_inject(FAULT_KMALLOC_SITE,
                                     FAULT_SITE_EXEC_ARGV_TABLE) == 0,
                  "re-arm argv-table site for the negative probe");
-    h_unrelated = sys_openfile("C:\\hello.txt", 0);
+    h_unrelated = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", 0);
     UTEST_ASSERT(h_unrelated != INVALID_HANDLE_VALUE,
                  "site-armed injection does NOT fire on an unrelated path");
     if (h_unrelated != INVALID_HANDLE_VALUE)
@@ -189,7 +189,7 @@ int main(void)
                  "ordinal arm replaces the live site arm");
     UTEST_ASSERT(utest_fault_inject(FAULT_CLEAR_ALL, 0) == 0,
                  "CLEAR_ALL disarms every selector");
-    h_final = sys_openfile("C:\\hello.txt", 0);
+    h_final = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", 0);
     UTEST_ASSERT(h_final != INVALID_HANDLE_VALUE,
                  "baseline restored after all site/ordinal arming");
     if (h_final != INVALID_HANDLE_VALUE)
@@ -226,7 +226,7 @@ int main(void)
                 sys_exit(FI_SENTINEL_ARM_FAILED);
                 for (;;) sys_yield();
             }
-            if (sys_exec("hello.exe", probe_argv, (char *const *)0) >= 0) {
+            if (sys_exec("FarfaOS\\Tests\\hello.exe", probe_argv, (char *const *)0) >= 0) {
                 /* exec reported success and RETURNED -- either it did not
                  * fail where the site said it would, or it failed after
                  * the commit point and wrongly came back. */
@@ -271,7 +271,7 @@ int main(void)
                 sys_exit(FI_SENTINEL_ARM_FAILED);
                 for (;;) sys_yield();
             }
-            (void)sys_exec("hello.exe", late_argv, (char *const *)0);
+            (void)sys_exec("FarfaOS\\Tests\\hello.exe", late_argv, (char *const *)0);
             sys_exit(FI_SENTINEL_LATE_EXEC_RETURNED);
             for (;;) sys_yield();
         }
@@ -306,7 +306,7 @@ int main(void)
          * fork, and none of that traffic may consume the arm. Without this
          * the probe would prove only that SOMETHING failed during fork --
          * which an ordinal countdown would also produce. */
-        h_between = sys_openfile("C:\\hello.txt", 0);
+        h_between = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", 0);
         UTEST_ASSERT(h_between != INVALID_HANDLE_VALUE,
                      "an armed fork site does not break unrelated allocations");
         if (h_between != INVALID_HANDLE_VALUE)

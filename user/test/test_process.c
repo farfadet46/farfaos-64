@@ -46,14 +46,14 @@
 UTEST_DEFINE_STATE();
 
 /* Literal file name for sys_exec (resolved under C:\ by the kernel). */
-#define HELLO_EXE_NAME    "hello.exe"
+#define HELLO_EXE_NAME    "FarfaOS\\Tests\\hello.exe"
 
 /* A real file that is no program: exec refuses it, and its caller runs on. */
-#define GARBAGE_IMAGE_NAME "hello.txt"
+#define GARBAGE_IMAGE_NAME "FarfaOS\\Tests\\hello.txt"
 /* A PE its loader refuses late, at its imports. */
-#define BAD_IMPORTS_IMAGE_NAME "badimp.exe"
+#define BAD_IMPORTS_IMAGE_NAME "FarfaOS\\Tests\\badimp.exe"
 /* A PE linked as a DLL: a format the loader knows, refused as not a program. */
-#define DLL_IMAGE_NAME "notprog.dll"
+#define DLL_IMAGE_NAME "FarfaOS\\Tests\\notprog.dll"
 
 /* argv entries for the oversize-refusal test. Must exceed the kernel's
  * ARG_ARGC_MAX (511 as of this writing, include/kernel/sched/task.h) -- not

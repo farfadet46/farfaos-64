@@ -54,8 +54,8 @@ void boot_media_probe(void)
      * EOF reads are skipped below). System binaries are reliably larger; small or
      * late-created files (e.g. JSON diag) would only ever short-read to UNKNOWN. */
     static const char *candidates[] = {
-        "C:\\Impossible\\System32\\cmd.exe",
-        "C:\\Impossible\\System32\\ntdll.dll",
+        "C:\\FarfaOS\\System32\\cmd.exe",
+        "C:\\FarfaOS\\System32\\ntdll.dll",
         "C:\\cmd.exe",
     };
     static uint8_t probe_buf[4096];

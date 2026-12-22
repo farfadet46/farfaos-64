@@ -47,7 +47,7 @@ On the image built on 2026-09-30 the script reported 8 files in `Logs/`, 1 in `L
 Two problems affect what you extract today:
 
 - **The volume the OS writes is not clean.** `fsck.fat -n` on the partition after one boot reports a `Tools` folder whose `.` entry was overwritten, orphaned long-name entries, a long name whose checksum no longer matches its short name, and a wrong free-cluster count. mtools then shows some files by short name only (`BOOT-T~1.JSO`) and `Diag\boot-reserved.json` is missing. These are kernel FAT32 defects, filed with a reproduction in [section 18 of the FAT32 hardening roadmap](../../todo/05-storage-filesystems/TODO-04-fat32-hardening-vfs-semantics.md#18-post-ship-follow-up-backfill-orphan-cohort-2026-07-31), next to the short-name collision behind the lost `boot-timeline.json`.
-- **`tools/ixfs-mount/extract-logs.sh` looks in the wrong place.** It mounts partition 2 through `ixfs-mount` and reads `Impossible/System/Logs`; partition 2 is now the FAT32 BlackBox volume, and logs moved there. Use `read-blackbox.sh`.
+- **`tools/ixfs-mount/extract-logs.sh` looks in the wrong place.** It mounts partition 2 through `ixfs-mount` and reads `FarfaOS/System/Logs`; partition 2 is now the FAT32 BlackBox volume, and logs moved there. Use `read-blackbox.sh`.
 
 ## How does it compare with Windows 11 and Linux?
 

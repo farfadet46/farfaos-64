@@ -33,11 +33,11 @@
  *     the version.
  *
  * FALLBACK CONTRACT (pinned here, implemented by the bootloader parser):
- *   When \EFI\ImpossibleOS\bootentries.json is missing, oversize, CRC-mismatched, or
+ *   When \EFI\FarfaOS\bootentries.json is missing, oversize, CRC-mismatched, or
  *   has schema_version > BOOT_ENTRIES_SCHEMA_VERSION, the bootloader synthesizes ONE
  *   entry that matches whatever path it currently loads:
  *     - UKI fast path active:   kind: uki   pointing at the loaded UKI image
- *     - Split-path active:      kind: split pointing at \EFI\ImpossibleOS\kernel.exe
+ *     - Split-path active:      kind: split pointing at \EFI\FarfaOS\kernel.exe
  *   No A/B reference -- the slot-metadata TODO is not yet shipped; once it lands, the
  *   A/B-and-recovery integration TODO will widen the fallback to honor active slot.
  *
@@ -97,7 +97,7 @@ _Static_assert(sizeof(unsigned int) == 4, "boot_entries.h assumes 32-bit unsigne
  */
 typedef enum {
     BOOT_ENTRY_KIND_SPLIT       = 0,    /* split-payload: kernel + initrd[] + cmdline + root */
-    BOOT_ENTRY_KIND_UKI         = 1,    /* unified PE under \EFI\Linux or \EFI\ImpossibleOS */
+    BOOT_ENTRY_KIND_UKI         = 1,    /* unified PE under \EFI\Linux or \EFI\FarfaOS */
     BOOT_ENTRY_KIND_CHAINLOAD   = 2,    /* non-IPOS UEFI app (LoadImage / StartImage) */
     BOOT_ENTRY_KIND_NETWORK     = 3,    /* HTTP / TFTP target with sha256 digest */
     BOOT_ENTRY_KIND_RESUME      = 4,    /* hibernation snapshot (hibernation TODO) */

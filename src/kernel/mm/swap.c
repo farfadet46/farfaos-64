@@ -36,7 +36,7 @@
 #include "registry.h"
 
 /* Path to the pagefile on disk */
-#define PAGEFILE_PATH  "C:\\Impossible\\System\\pagefile.sys"
+#define PAGEFILE_PATH  "C:\\FarfaOS\\System\\pagefile.sys"
 
 /* in_io[] state values (low bits = direction, high bit = priority boosted) */
 #define SWAP_IO_NONE     0x00u

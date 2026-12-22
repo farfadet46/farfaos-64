@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bootcfg -- offline boot-entry-store editor.
 
-Edits `\\EFI\\ImpossibleOS\\bootentries.json` (or any offline copy on a mounted
+Edits `\\EFI\\FarfaOS\\bootentries.json` (or any offline copy on a mounted
 ESP) using the canonical schema validator at `tools/boot-entry-validate/`.
 Every write goes through the validator before persisting; reject invalid
 stores rather than corrupting the file. Atomic CoW + fsync durability matches
@@ -111,7 +111,7 @@ def _seed_store() -> dict:
         "entries": [
             {
                 "id": "slot-a",
-                "title": "Impossible OS (slot A)",
+                "title": "FarfaOS 64 (slot A)",
                 "kind": "split",
                 "flags": ["active"],
                 "sort_key": "00-slot-a",
@@ -125,7 +125,7 @@ def _seed_store() -> dict:
             },
             {
                 "id": "slot-b",
-                "title": "Impossible OS (slot B)",
+                "title": "FarfaOS 64 (slot B)",
                 "kind": "split",
                 "flags": [],
                 "sort_key": "50-slot-b",
@@ -139,7 +139,7 @@ def _seed_store() -> dict:
             },
             {
                 "id": "recovery",
-                "title": "Impossible OS Recovery",
+                "title": "FarfaOS 64 Recovery",
                 "kind": "recovery",
                 "flags": ["active"],
                 "sort_key": "99-recovery",

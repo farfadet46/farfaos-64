@@ -26,7 +26,7 @@ Every loaded binary (the kernel image plus every PE and ELF module) registers in
 
 ## How do I use it?
 
-There is no operator-facing command yet: a panic still produces the text `C:\Impossible\System\crashdump.log`, not a binary `.dmp` file. The capture and format code is exercised by its unit tests in [`test_crashdump.c`](../../src/kernel/test/test_crashdump.c).
+There is no operator-facing command yet: a panic still produces the text `C:\FarfaOS\System\crashdump.log`, not a binary `.dmp` file. The capture and format code is exercised by its unit tests in [`test_crashdump.c`](../../src/kernel/test/test_crashdump.c).
 
 ```bash
 bash scripts/test.sh SUITE=boot   # bugcheck names, FPU/CONTEXT, module registry, MDMP structs

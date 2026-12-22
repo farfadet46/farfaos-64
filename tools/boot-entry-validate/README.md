@@ -1,6 +1,6 @@
 # tools/boot-entry-validate
 
-Host-side validator for the boot entry store (`\EFI\ImpossibleOS\bootentries.json`).
+Host-side validator for the boot entry store (`\EFI\FarfaOS\bootentries.json`).
 
 Schema spec: [`docs/boot/boot-entry-schema.md`](../../docs/boot/boot-entry-schema.md).
 C constants: [`include/boot/boot_entries.h`](../../include/boot/boot_entries.h).

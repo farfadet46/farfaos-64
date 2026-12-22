@@ -223,7 +223,7 @@ static void test_nt_io_completion(void)
     HANDLE eh = NtCreateEvent(ht, (const char *)0, EVENT_MANUAL_RESET, 1);
     HANDLE fh;
     NT_IO_COMPLETION c;
-    const char *path = "C:\\Impossible\\test_s35_iocompl.txt";
+    const char *path = "C:\\FarfaOS\\test_s35_iocompl.txt";
 
     TEST_ASSERT(eh != INVALID_HANDLE_VALUE, "an event to complete with");
     if (eh == INVALID_HANDLE_VALUE)
@@ -272,7 +272,7 @@ static int32_t test_object_refs(HANDLE h)
 static void test_nt_read_write_native(void)
 {
     HANDLE_TABLE *ht = &task_current()->handle_table;
-    const char *path = "C:\\Impossible\\test_s35_rw.txt";
+    const char *path = "C:\\FarfaOS\\test_s35_rw.txt";
     HANDLE fh, eh;
     IO_STATUS_BLOCK iosb;
     uint64_t at = 2, zero = 0, past = 100, here = FILE_USE_FILE_POINTER_POSITION;
@@ -403,7 +403,7 @@ static void test_append_worker(void *arg)
 static void test_nt_write_append_concurrent(void)
 {
     HANDLE_TABLE *ht = &task_current()->handle_table;
-    const char *path = "C:\\Impossible\\test_s35_append.txt";
+    const char *path = "C:\\FarfaOS\\test_s35_append.txt";
     static uint8_t back[2 * TEST_APPEND_CHUNKS * TEST_APPEND_CHUNK];
     uint32_t i, as = 0, bs = 0, torn = 0;
     int ta, tb;
@@ -461,8 +461,8 @@ static uint8_t test_kernel_bytes[16] = "kernel-private!";
 static void test_nt_io_user_buffer_refused(void)
 {
     HANDLE_TABLE *ht = &task_current()->handle_table;
-    const char *path = "C:\\Impossible\\test_s35_av.txt";
-    static const char dir_name[] = "C:\\Impossible\\test_s35_av_new.txt";
+    const char *path = "C:\\FarfaOS\\test_s35_av.txt";
+    static const char dir_name[] = "C:\\FarfaOS\\test_s35_av_new.txt";
     IO_STATUS_BLOCK iosb;
     FILE_OBJECT *fo;
     HANDLE fh;
@@ -518,7 +518,7 @@ static void test_nt_io_user_buffer_refused(void)
 
     {
         /* A handle out-parameter in the kernel: nothing is created. */
-        static const uint16_t dir_name_w[] = u"C:\\Impossible\\test_s35_av_new.txt";
+        static const uint16_t dir_name_w[] = u"C:\\FarfaOS\\test_s35_av_new.txt";
         static const UNICODE_STRING kname = { .Length = sizeof(dir_name_w) - 2,
                                               .MaximumLength = sizeof(dir_name_w),
                                               .Buffer = (uint16_t *)(uintptr_t)dir_name_w };
@@ -549,7 +549,7 @@ static void test_nt_io_user_buffer_refused(void)
     {
         /* By-name services: attributes or an output in the kernel are
          * refused before the file is touched. */
-        static const uint16_t wpath[] = { 'C', ':', '\\', 'I', 'm', 'p', 'o', 's', 's', 'i', 'b', 'l', 'e',
+        static const uint16_t wpath[] = { 'C', ':', '\\', 'F', 'a', 'r', 'f', 'a', 'O', 'S',
                                           '\\', 't', 'e', 's', 't', '_', 's', '3', '5', '_', 'a', 'v', '.',
                                           't', 'x', 't' };
         static UNICODE_STRING wname = { .Length = sizeof(wpath), .MaximumLength = sizeof(wpath),
@@ -585,7 +585,7 @@ static void test_nt_io_user_buffer_refused(void)
 
 static void test_nt_create_file_native(void)
 {
-    static uint16_t name_w[] = { 'C', ':', '\\', 'I', 'm', 'p', 'o', 's', 's', 'i', 'b', 'l', 'e' };
+    static uint16_t name_w[] = { 'C', ':', '\\', 'F', 'a', 'r', 'f', 'a', 'O', 'S' };
     UNICODE_STRING name = { .Length = sizeof(name_w), .MaximumLength = sizeof(name_w), .Buffer = name_w };
     OBJECT_ATTRIBUTES oa;
     IO_STATUS_BLOCK iosb;
@@ -628,7 +628,7 @@ static void test_nt_create_file_native(void)
 
 /* ---- NtQueryDirectoryFile ----------------------------------------------- */
 
-#define S35_DIR "C:\\Impossible\\test_s35_dir"
+#define S35_DIR "C:\\FarfaOS\\test_s35_dir"
 
 static void s35_ustr(UNICODE_STRING *us, uint16_t *buf, const char *s)
 {
@@ -857,7 +857,7 @@ static NTSTATUS s35_unlock(HANDLE fh, uint64_t off, uint64_t len)
 static void test_nt_lock_native(void)
 {
     HANDLE_TABLE *ht = &task_current()->handle_table;
-    const char *path = "C:\\Impossible\\test_s35_lock.txt";
+    const char *path = "C:\\FarfaOS\\test_s35_lock.txt";
     HANDLE fh;
 
     if (vfs_create(path, VFS_FILE) != 0) {
@@ -892,7 +892,7 @@ static void test_nt_lock_native(void)
  * threads listing through their own handle and their own buffer must between
  * them see every entry exactly once: a position read and advanced outside the
  * per-object query lock would list one twice and skip another. */
-#define S35_CONC_DIR   "C:\\Impossible\\test_s35_conc"
+#define S35_CONC_DIR   "C:\\FarfaOS\\test_s35_conc"
 #define S35_CONC_FILES 6u
 
 static HANDLE s35_conc_handle[2];
@@ -1938,7 +1938,7 @@ static void test_nt_create_failed_delivery_keeps_file(void)
 
 /* A batch the caller never received is not consumed: the cursor moved before
  * the copy to the caller, so a failed copy lost its entries for good. */
-#define S35_DELIVER_DIR "C:\\Impossible\\test_s35_deliver"
+#define S35_DELIVER_DIR "C:\\FarfaOS\\test_s35_deliver"
 static void test_nt_query_directory_failed_delivery(void)
 {
     char n1[16], n2[16];
@@ -2055,7 +2055,7 @@ out:
  * Duplicated handles share their FILE_OBJECT and its position. Two threads
  * that write and then read through them, with no ByteOffset, each pause after
  * choosing the position: every record lands once, and is read once. */
-#define S35_POS_FILE  "C:\\Impossible\\test_s35_pos.txt"
+#define S35_POS_FILE  "C:\\FarfaOS\\test_s35_pos.txt"
 #define S35_POS_EACH  6u
 
 static HANDLE s35_pos_handle[2];
@@ -2566,7 +2566,7 @@ out:
 static void test_nt_failed_calls_complete_event(void)
 {
     HANDLE_TABLE *ht = &task_current()->handle_table;
-    const char *path = "C:\\Impossible\\test_s35_evfail.txt";
+    const char *path = "C:\\FarfaOS\\test_s35_evfail.txt";
     uint16_t wnone[8];
     UNICODE_STRING none;
     HANDLE fh, dh, eh;
@@ -2578,7 +2578,7 @@ static void test_nt_failed_calls_complete_event(void)
         return;
     }
     fh = ob_create_file_handle(path, VFS_O_READ | VFS_O_WRITE);
-    dh = ob_create_file_handle("C:\\Impossible", VFS_O_READ);
+    dh = ob_create_file_handle("C:\\FarfaOS", VFS_O_READ);
     eh = NtCreateEvent(ht, (const char *)0, EVENT_MANUAL_RESET, 0);
     if (fh == INVALID_HANDLE_VALUE || dh == INVALID_HANDLE_VALUE || eh == INVALID_HANDLE_VALUE) {
         TEST_SKIP("no file, directory or event for the completion test");
@@ -2712,7 +2712,7 @@ static int test_stat_refused(struct vfs_node *node, struct vfs_stat *st)
 static void test_nt_query_stat_failure_fails(void)
 {
     HANDLE_TABLE *ht = &task_current()->handle_table;
-    const char *path = "C:\\Impossible\\test_s17_stat.txt";
+    const char *path = "C:\\FarfaOS\\test_s17_stat.txt";
     FILE_STANDARD_INFORMATION si;
     IO_STATUS_BLOCK iosb;
     static struct vfs_ops failing;

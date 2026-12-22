@@ -3773,13 +3773,13 @@ static PEB *peb_alloc_for_task(uint32_t pid, uintptr_t image_base,
     pp->Environment = (void *)ENV_USER_ADDR;
     {
         uint16_t *ep = env;
-        /* PATH=C:\Impossible\System32\ */
-        const char *path = "PATH=C:\\Impossible\\System32\\";
+        /* PATH=C:\FarfaOS\System32\ */
+        const char *path = "PATH=C:\\FarfaOS\\System32\\";
         while (*path)
             *ep++ = (uint16_t)(uint8_t)*path++;
         *ep++ = 0;  /* terminate this variable */
-        /* SystemRoot=C:\Impossible */
-        const char *sysroot = "SystemRoot=C:\\Impossible";
+        /* SystemRoot=C:\FarfaOS */
+        const char *sysroot = "SystemRoot=C:\\FarfaOS";
         while (*sysroot)
             *ep++ = (uint16_t)(uint8_t)*sysroot++;
         *ep++ = 0;

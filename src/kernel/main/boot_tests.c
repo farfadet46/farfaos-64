@@ -196,13 +196,13 @@ void boot_tests_run(void)
 
     /* VFS smoke test: read a known file */
     if (vfs_is_mounted('C')) {
-        struct vfs_node *f = vfs_open("C:\\hello.txt", VFS_O_READ);
+        struct vfs_node *f = vfs_open("C:\\FarfaOS\\Tests\\hello.txt", VFS_O_READ);
         if (f) {
             uint8_t buf[128];
             int n = vfs_read(f, 0, sizeof(buf) - 1, buf);
             if (n > 0) {
                 buf[n] = '\0';
-                klog(LOG_DEBUG, "TEST", "VFS read C:\\hello.txt: \"%s\"", (char *)buf);
+                klog(LOG_DEBUG, "TEST", "VFS read hello.txt: \"%s\"", (char *)buf);
             }
             vfs_close(f);
         }

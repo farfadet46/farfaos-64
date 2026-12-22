@@ -61,7 +61,7 @@ typedef struct {
  * -------------------------------------------------------------------- */
 
 /* Initialize the cursor manager.
- * Loads Xcur files from C:\Impossible\System\Cursors\.
+ * Loads Xcur files from C:\FarfaOS\System\Cursors\.
  * Falls back to an embedded arrow if VFS is unavailable. */
 void cursor_init(void);
 

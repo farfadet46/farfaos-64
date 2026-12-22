@@ -174,7 +174,7 @@ Fail-closed shape:
   touching the device -- there is no "skip verification, just write"
   path.
 - **Fail-closed post-write sha256 verification** of `EFI\BOOT\BOOTX64.EFI`,
-  `boot\kernel.exe`, and `EFI\ImpossibleOS\boot.conf`. Any missing
+  `boot\kernel.exe`, and `EFI\FarfaOS\boot.conf`. Any missing
   file or hash mismatch -> exit 1. The `Done!` banner prints only
   after every check passes.
 

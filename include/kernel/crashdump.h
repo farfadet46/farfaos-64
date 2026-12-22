@@ -209,7 +209,7 @@ typedef struct _IMPOSSIBLE_OS_INFO {
     uint64_t PhysicalMemoryKiB;
     uint32_t CpuCount;
     char     CpuBrandString[48];       /* CPUID 0x80000002-0x80000004 */
-    char     KernelPath[256];          /* "C:\\Impossible\\System32\\kernel.exe" */
+    char     KernelPath[256];          /* "C:\\FarfaOS\\System32\\kernel.exe" */
 } IMPOSSIBLE_OS_INFO;
 
 #pragma pack(pop)

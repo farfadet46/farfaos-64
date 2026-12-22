@@ -53,7 +53,7 @@ bash scripts/test-smoke-matrix.sh      # boots TCG+KVM x 1+2 CPUs; exercises thi
 
 On a live boot, serial shows the sequence in order: `MADT: N CPUs, LAPIC=0x..., IOAPIC=0x... GSI=..., M overrides, PCAT_COMPAT=N`, then `LAPIC enabled: base=0x..., ID=N, ver=0x..., maxLVT=N`, then `I/O APIC at 0x...: N entries, ISA IRQs routed to BSP (LAPIC N)`, then either `Switched to LAPIC/IOAPIC (PIC disabled)` or `LAPIC/IOAPIC active (APIC-only, no PIC)`, then a `UTS: <name> selected (...)` line naming the chosen timer backend, and finally `LAPIC timer: periodic, vec=N, ICR=N, div=1 (calibrated, N Hz target)` (or `fallback` when no tier measured a usable frequency).
 
-After a desktop boot, `X:\Perf\boot-timeline.json` (BlackBox mounted) or `C:\Impossible\System\Logs\boot-timeline.json` (fallback) holds the machine-readable per-stage timeline; its wire format is documented in [`boot-timeline.json` Wire Format](boot-timeline-schema.md).
+After a desktop boot, `X:\Perf\boot-timeline.json` (BlackBox mounted) or `C:\FarfaOS\System\Logs\boot-timeline.json` (fallback) holds the machine-readable per-stage timeline; its wire format is documented in [`boot-timeline.json` Wire Format](boot-timeline-schema.md).
 
 ## What is not implemented yet?
 

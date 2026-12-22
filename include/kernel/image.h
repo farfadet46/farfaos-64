@@ -36,7 +36,7 @@ typedef enum {
     IMAGE_FIT_TILE      /* Repeat pattern to fill canvas */
 } image_fit_t;
 
-/* Load an image from a VFS path (e.g. "C:\\Impossible\\Wallpapers\\bg.jpg").
+/* Load an image from a VFS path (e.g. "C:\\FarfaOS\\Wallpapers\\bg.jpg").
  * Returns 0 on success, -1 on failure. */
 int image_load(image_t *img, const char *path);
 

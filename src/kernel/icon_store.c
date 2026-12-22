@@ -293,7 +293,7 @@ static int load_icon_font(int variant, const char *filename)
     int offset;
     uint64_t frames;
 
-    const char *prefix = "C:\\Impossible\\Fonts\\";
+    const char *prefix = "C:\\FarfaOS\\Fonts\\";
     int pi = 0, fi = 0;
 
     /* Build path */
@@ -599,7 +599,7 @@ void icon_store_init(void)
 
     /* Load color icons from IRES file */
     {
-        int ires_result = ires_load("C:\\Impossible\\Icons\\icons.ires");
+        int ires_result = ires_load("C:\\FarfaOS\\Icons\\icons.ires");
         if (ires_result > 0) {
             klog(LOG_INFO, "ICON", "IRES loaded: icons.ires (%d icons, %d sizes)",
                    (uint64_t)ires_result, (uint64_t)ires_size_count);

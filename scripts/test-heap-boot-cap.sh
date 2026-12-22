@@ -94,7 +94,7 @@ fi
 bash "$SCRIPT_DIR/patch-boot-conf.sh" cmdline "heap_max_mib=${CAP_MIB}" test 1 test_suite mm
 
 # Verify the patched boot.conf on disk before launching QEMU.
-if ! mtype -i "${DISK}@@${EFI_OFFSET}" ::/EFI/ImpossibleOS/boot.conf | grep -q "^cmdline=heap_max_mib=${CAP_MIB}$"; then
+if ! mtype -i "${DISK}@@${EFI_OFFSET}" ::/EFI/FarfaOS/boot.conf | grep -q "^cmdline=heap_max_mib=${CAP_MIB}$"; then
     echo "test-heap-boot-cap: patched boot.conf missing cmdline=heap_max_mib=${CAP_MIB}" >&2
     exit 1
 fi

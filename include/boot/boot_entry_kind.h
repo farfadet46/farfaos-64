@@ -63,7 +63,7 @@ typedef struct {
  * embedded .linux / .cmdline / .initrd PE sections, not disk-side
  * fields, so payload-absence is accepted by the validator. When a
  * payload object IS present the validator enforces schema 4.2:
- * `uki_path` required (ASCII + \EFI\Linux\ or \EFI\ImpossibleOS\
+ * `uki_path` required (ASCII + \EFI\Linux\ or \EFI\FarfaOS\
  * prefix + no traversal), optional `profile` integer 0..15, all other
  * keys rejected as smuggled overrides on a Secure-Boot-signed UKI.
  * The decoded struct intentionally carries no fields because the

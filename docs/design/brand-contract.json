@@ -46,7 +46,7 @@
     "source": "resources/cursors/text"
    }
   ],
-  "guest_dir": "Impossible/System/Cursors",
+  "guest_dir": "FarfaOS/System/Cursors",
   "rules": {
    "all_frames_hotspot_inside": true,
    "all_frames_max_axis": 256,
@@ -64,57 +64,57 @@
   "shapes": [
    {
     "name": "default",
-    "path": "C:\\Impossible\\System\\Cursors\\default",
+    "path": "C:\\FarfaOS\\System\\Cursors\\default",
     "shape": "CURSOR_ARROW"
    },
    {
     "name": "pointer",
-    "path": "C:\\Impossible\\System\\Cursors\\pointer",
+    "path": "C:\\FarfaOS\\System\\Cursors\\pointer",
     "shape": "CURSOR_HAND"
    },
    {
     "name": "text",
-    "path": "C:\\Impossible\\System\\Cursors\\text",
+    "path": "C:\\FarfaOS\\System\\Cursors\\text",
     "shape": "CURSOR_TEXT"
    },
    {
     "name": "fleur",
-    "path": "C:\\Impossible\\System\\Cursors\\fleur",
+    "path": "C:\\FarfaOS\\System\\Cursors\\fleur",
     "shape": "CURSOR_MOVE"
    },
    {
     "name": "sb_v_double_arrow",
-    "path": "C:\\Impossible\\System\\Cursors\\sb_v_double_arrow",
+    "path": "C:\\FarfaOS\\System\\Cursors\\sb_v_double_arrow",
     "shape": "CURSOR_RESIZE_NS"
    },
    {
     "name": "sb_h_double_arrow",
-    "path": "C:\\Impossible\\System\\Cursors\\sb_h_double_arrow",
+    "path": "C:\\FarfaOS\\System\\Cursors\\sb_h_double_arrow",
     "shape": "CURSOR_RESIZE_EW"
    },
    {
     "name": "bd_double_arrow",
-    "path": "C:\\Impossible\\System\\Cursors\\bd_double_arrow",
+    "path": "C:\\FarfaOS\\System\\Cursors\\bd_double_arrow",
     "shape": "CURSOR_RESIZE_NWSE"
    },
    {
     "name": "fd_double_arrow",
-    "path": "C:\\Impossible\\System\\Cursors\\fd_double_arrow",
+    "path": "C:\\FarfaOS\\System\\Cursors\\fd_double_arrow",
     "shape": "CURSOR_RESIZE_NESW"
    },
    {
     "name": "progress",
-    "path": "C:\\Impossible\\System\\Cursors\\progress",
+    "path": "C:\\FarfaOS\\System\\Cursors\\progress",
     "shape": "CURSOR_WAIT"
    },
    {
     "name": "crosshair",
-    "path": "C:\\Impossible\\System\\Cursors\\crosshair",
+    "path": "C:\\FarfaOS\\System\\Cursors\\crosshair",
     "shape": "CURSOR_CROSSHAIR"
    },
    {
     "name": "not-allowed",
-    "path": "C:\\Impossible\\System\\Cursors\\not-allowed",
+    "path": "C:\\FarfaOS\\System\\Cursors\\not-allowed",
     "shape": "CURSOR_FORBIDDEN"
    }
   ]

@@ -28,9 +28,9 @@ typedef enum {
 
 /* Primary log directory (BlackBox X:\Logs\) with C:\ fallback.
  * Resolved at runtime by klog_disk_init(): prefers X:\Logs\ if BlackBox
- * is mounted, falls back to C:\Impossible\System\Logs\ if not. */
+ * is mounted, falls back to C:\FarfaOS\System\Logs\ if not. */
 #define KLOG_DIR_BLACKBOX  "X:\\Logs\\"
-#define KLOG_DIR_FALLBACK  "C:\\Impossible\\System\\Logs\\"
+#define KLOG_DIR_FALLBACK  "C:\\FarfaOS\\System\\Logs\\"
 
 /* Runtime-resolved log directory (set by klog_disk_init) */
 extern const char *klog_dir;

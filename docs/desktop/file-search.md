@@ -16,7 +16,7 @@ File search finds files by name without walking the whole disk each time. This r
 
 **Planned design.**
 
-1. **Index core.** A flat array of up to 65,536 entries (name, full path, type, size, modified time), filled by a walk of every mounted drive. Two buffers are swapped under a lock, so queries keep working during a rebuild. The index is cached on disk at `C:\Impossible\System\Cache\search.idx` and rebuilt by a background thread and by a 30-minute scheduled job.
+1. **Index core.** A flat array of up to 65,536 entries (name, full path, type, size, modified time), filled by a walk of every mounted drive. Two buffers are swapped under a lock, so queries keep working during a rebuild. The index is cached on disk at `C:\FarfaOS\System\Cache\search.idx` and rebuilt by a background thread and by a 30-minute scheduled job.
 2. **Query API.** Case-insensitive substring match, scored 3 for an exact name, 2 for a prefix and 1 for a substring, with programs listed first. A search syscall exposes it to user programs.
 3. **`find` command.** `find <text>` with `--type` and `--path` filters.
 4. **Start menu.** Results appear in the Start search after a 150 ms pause in typing.

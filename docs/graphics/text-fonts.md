@@ -17,7 +17,7 @@ The font manager in [`gfx_text.c`](../../src/kernel/gfx/gfx_text.c) loads fonts 
 | `FONT_MONO_BOLD` | Cascadia Code Bold | `CascadiaCode-Bold.ttf` |
 | `FONT_UI_HEAVY` | Selawik Bold | `selawkb.ttf` |
 
-Each file is read whole from `C:\Impossible\Fonts\` into physical memory (16 MB cap). A missing file falls back to a second face: Inter for the UI slots, Selawik for the monospace ones. At startup the printable ASCII characters are pre-rendered at 14, 16 and 20 pixels into per-slot atlases. Outside those sizes the two draw calls differ. `ttf_draw_char()` keeps rasterised glyphs in a 128-entry cache of small bitmaps (a glyph too large for an entry is rasterised on every call), but `ttf_draw_string()` rasterises every character of an uncached size on every draw and frees it straight away, so text at other sizes, such as the taskbar's 12 pixel window titles, is re-rendered on every repaint.
+Each file is read whole from `C:\FarfaOS\Fonts\` into physical memory (16 MB cap). A missing file falls back to a second face: Inter for the UI slots, Selawik for the monospace ones. At startup the printable ASCII characters are pre-rendered at 14, 16 and 20 pixels into per-slot atlases. Outside those sizes the two draw calls differ. `ttf_draw_char()` keeps rasterised glyphs in a 128-entry cache of small bitmaps (a glyph too large for an entry is rasterised on every call), but `ttf_draw_string()` rasterises every character of an uncached size on every draw and frees it straight away, so text at other sizes, such as the taskbar's 12 pixel window titles, is re-rendered on every repaint.
 
 Strings are treated as single bytes, not UTF-8, so only the first 256 Unicode code points can be drawn. Kerning comes from the font's kerning data; there is no shaping, no right-to-left support and no line wrapping. `ttf_get()` returns one shared object per slot and changes its pixel size on each call, so two callers asking for the same slot at different sizes share state.
 
@@ -25,7 +25,7 @@ The Command Prompt does not use this stack: it draws with the fixed 8 by 16 bitm
 
 ```mermaid
 flowchart LR
-    F[C:\Impossible\Fonts\*.ttf] --> L[load into PMM, slot table]
+    F[C:\FarfaOS\Fonts\*.ttf] --> L[load into PMM, slot table]
     L --> A[ASCII atlases 14/16/20 px]
     L --> R[stb_truetype rasterise]
     R --> C[128-entry glyph cache]
@@ -46,7 +46,7 @@ flowchart LR
 
 ## How do I use it?
 
-Every label on the desktop, taskbar and window titles goes through `ttf_draw_string()`. Fonts ship in [`resources/fonts`](../../resources/fonts) with their licence files and are copied to `C:\Impossible\Fonts\` by the build.
+Every label on the desktop, taskbar and window titles goes through `ttf_draw_string()`. Fonts ship in [`resources/fonts`](../../resources/fonts) with their licence files and are copied to `C:\FarfaOS\Fonts\` by the build.
 
 ## What is not implemented yet?
 

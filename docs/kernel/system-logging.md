@@ -3,7 +3,7 @@
 
 ## What is it?
 
-klog is the kernel log every subsystem writes through: a level (`LOG_DEBUG` to `LOG_FATAL`), a subsystem tag (`"net"`, `"fs"`, `"mm"` and so on) and a formatted message. Each entry goes to an in-memory ring buffer, serial output and the boot framebuffer and, once a filesystem is mounted, to log files under `X:\Logs\` (or `C:\Impossible\System\Logs\` when the BlackBox partition is not mounted). A related surface, ETW (Event Tracing for Windows), gives providers a structured tracing channel. klog is the primary tool for diagnosing boot failures and panics.
+klog is the kernel log every subsystem writes through: a level (`LOG_DEBUG` to `LOG_FATAL`), a subsystem tag (`"net"`, `"fs"`, `"mm"` and so on) and a formatted message. Each entry goes to an in-memory ring buffer, serial output and the boot framebuffer and, once a filesystem is mounted, to log files under `X:\Logs\` (or `C:\FarfaOS\System\Logs\` when the BlackBox partition is not mounted). A related surface, ETW (Event Tracing for Windows), gives providers a structured tracing channel. klog is the primary tool for diagnosing boot failures and panics.
 
 ## How does it work?
 

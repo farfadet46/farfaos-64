@@ -251,7 +251,7 @@ mkfs.fat --invariant -F 32 -s 1 -i "$ESP_VOLID" -n "IPOS-ESP" \
 
 # 4. Stage ESP files with deterministic mtimes.
 ESP_STAGE="$WORK_DIR/esp_stage"
-mkdir -p "$ESP_STAGE/EFI/BOOT" "$ESP_STAGE/EFI/ImpossibleOS" "$ESP_STAGE/boot" \
+mkdir -p "$ESP_STAGE/EFI/BOOT" "$ESP_STAGE/EFI/FarfaOS" "$ESP_STAGE/boot" \
          "$ESP_STAGE/IPOS"
 cp "$BL_PATH" "$ESP_STAGE/EFI/BOOT/BOOTX64.EFI"
 # Release-flavor proof: run the FULL A+B+C gate before packaging, not just the
@@ -283,7 +283,7 @@ if [[ ! "$GATED_KHASH" =~ ^[0-9a-f]{64}$ ]] || [ "$STAGED_KHASH" != "$GATED_KHAS
     err "staged kernel.exe ($STAGED_KHASH) does not match the gated digest ($GATED_KHASH) -- a concurrent rebuild raced the gate; aborting."
     exit 1
 fi
-cp "$BOOT_CONF" "$ESP_STAGE/EFI/ImpossibleOS/boot.conf"
+cp "$BOOT_CONF" "$ESP_STAGE/EFI/FarfaOS/boot.conf"
 
 # Seed the boot-entry store with the idempotent default. Running twice
 # yields a byte-identical store, so re-runs of build-image do not
@@ -291,7 +291,7 @@ cp "$BOOT_CONF" "$ESP_STAGE/EFI/ImpossibleOS/boot.conf"
 # path the bootloader's in-firmware fallback would synthesize, so a
 # seeded store and a missing store boot the same kernel.
 python3 "$REPO_ROOT/tools/bootcfg/bootcfg.py" emit-seed \
-    "$ESP_STAGE/EFI/ImpossibleOS/bootentries.json" >/dev/null
+    "$ESP_STAGE/EFI/FarfaOS/bootentries.json" >/dev/null
 
 # /IPOS/role.txt drives the boot-media role-detection feature: the
 # bootloader reads this file from both ESP and BlackBox before kernel
@@ -370,15 +370,15 @@ if [ ! -f "$SYSROOT_SRC/cmd.exe" ]; then
     exit 1
 fi
 
-# Stage a kernel.sym mirror at C:\Impossible\System\kernel.sym so the
+# Stage a kernel.sym mirror at C:\FarfaOS\System\kernel.sym so the
 # kernel's symbol-table loader has a consistent path; the Makefile recipe
 # does the same. SOURCE_DATE_EPOCH-pinned mtime keeps the staged tree
 # byte-stable across runs.
 SYSROOT_STAGE="$WORK_DIR/sysroot_stage"
 cp -a "$SYSROOT_SRC" "$SYSROOT_STAGE"
-mkdir -p "$SYSROOT_STAGE/Impossible/System/Logs/Serial"
+mkdir -p "$SYSROOT_STAGE/FarfaOS/System/Logs/Serial"
 if [ -f build/kernel.sym ]; then
-    cp build/kernel.sym "$SYSROOT_STAGE/Impossible/System/kernel.sym"
+    cp build/kernel.sym "$SYSROOT_STAGE/FarfaOS/System/kernel.sym"
 fi
 find "$SYSROOT_STAGE" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 

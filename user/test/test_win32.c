@@ -69,7 +69,7 @@ int main(void)
      * all dependent assertions on a valid handle produces exactly one
      * FAIL on regression (the open) rather than cascading through
      * read/content-match/close/double-close with false failures. */
-    HANDLE fh = CreateFileA("C:\\hello.txt",
+    HANDLE fh = CreateFileA("C:\\FarfaOS\\Tests\\hello.txt",
                             GENERIC_READ,
                             FILE_SHARE_READ,
                             (LPSECURITY_ATTRIBUTES)0,

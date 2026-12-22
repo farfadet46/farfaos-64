@@ -894,7 +894,7 @@ def _uki_bad_prefix() -> Path:
         "flags": ["active"], "sort_key": "00-u",
         "machine_id": "11111111-2222-3333-4444-555555555555",
         "policy_tags": [],
-        "payload": {"uki_path": "\\bad\\path.efi"},  # not under \EFI\Linux or \EFI\ImpossibleOS
+        "payload": {"uki_path": "\\bad\\path.efi"},  # not under \EFI\Linux or \EFI\FarfaOS
     }
     return write_tmp(data, recompute_crc=True)
 
@@ -906,7 +906,7 @@ def _uki_good() -> Path:
         "flags": ["active"], "sort_key": "00-u",
         "machine_id": "11111111-2222-3333-4444-555555555555",
         "policy_tags": [],
-        "payload": {"uki_path": "\\EFI\\ImpossibleOS\\BOOTX64.UKI.efi"},
+        "payload": {"uki_path": "\\EFI\\FarfaOS\\BOOTX64.UKI.efi"},
     }
     return write_tmp(data, recompute_crc=True)
 

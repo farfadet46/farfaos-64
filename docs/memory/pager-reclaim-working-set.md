@@ -7,7 +7,7 @@ The pager moves memory pages out to disk when RAM runs short and brings them bac
 
 ## How does it work?
 
-[`swap.c`](../../src/kernel/mm/swap.c) stores swapped pages in `C:\Impossible\System\pagefile.sys` in 4 KiB slots. `swap_init()` reads the slot count from the Registry value `HKLM\SYSTEM\Memory\SwapSlots` (capped at `SWAP_MAX_SLOTS`, 256), creates the file and preallocates it. `swap_out()` writes a page to a free slot and replaces its PTE with a swap-encoded entry (`SWAP_ENCODE_PTE()` in [`swap.h`](../../include/kernel/mm/swap.h)); `swap_in()` reads it back into a fresh frame. The victim is chosen by a clock algorithm over up to `CLOCK_MAX_PAGES` (512) registered pages (`swap_clock_register()`, `swap_clock_victim()`). The slot and clock arrays are global and unlocked.
+[`swap.c`](../../src/kernel/mm/swap.c) stores swapped pages in `C:\FarfaOS\System\pagefile.sys` in 4 KiB slots. `swap_init()` reads the slot count from the Registry value `HKLM\SYSTEM\Memory\SwapSlots` (capped at `SWAP_MAX_SLOTS`, 256), creates the file and preallocates it. `swap_out()` writes a page to a free slot and replaces its PTE with a swap-encoded entry (`SWAP_ENCODE_PTE()` in [`swap.h`](../../include/kernel/mm/swap.h)); `swap_in()` reads it back into a fresh frame. The victim is chosen by a clock algorithm over up to `CLOCK_MAX_PAGES` (512) registered pages (`swap_clock_register()`, `swap_clock_victim()`). The slot and clock arrays are global and unlocked.
 
 On a page fault the VMM tries `swap_handle_fault()` first and `mmap_handle_fault()` second ([`vmm.c`](../../src/kernel/mm/vmm.c)). Because `swap_init()` is only called from the test suite, the swap handler declines every fault in a normal boot.
 

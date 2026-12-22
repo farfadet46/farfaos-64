@@ -22,7 +22,7 @@ UTEST_DEFINE_STATE();
 
 /* sys_readfile resolves a name relative to C:\, sys_openfile a full path. */
 #define VICTIM_NAME "test_optin_victim.exe"
-#define VICTIM "C:\\test_optin_victim.exe"
+#define VICTIM "C:\\FarfaOS\\Tests\\test_optin_victim.exe"
 #define VICTIM_MAX (256u * 1024u)
 
 static unsigned char image[VICTIM_MAX];

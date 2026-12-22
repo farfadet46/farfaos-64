@@ -91,7 +91,7 @@ See **Legacy / Multiboot2-only** block below for the full retain/deprecate break
 
 | Field | Producer | First valid | Consumer | Lifetime | Owning roadmap | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| `config` (see nested table below) | bootx64 (parses `\EFI\ImpossibleOS\boot.conf`) | P0 | boot init, test runner, splash, debug paths | runtime | boot-entry-store-menu-policy | Size + offsets pinned at compile time; `config_found` gates fallbacks. |
+| `config` (see nested table below) | bootx64 (parses `\EFI\FarfaOS\boot.conf`) | P0 | boot init, test runner, splash, debug paths | runtime | boot-entry-store-menu-policy | Size + offsets pinned at compile time; `config_found` gates fallbacks. |
 
 ### UEFI Configuration Table
 

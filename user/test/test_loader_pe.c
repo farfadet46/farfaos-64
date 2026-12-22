@@ -78,7 +78,7 @@ static void pe_wide(pe_ustr *u, unsigned short *w, unsigned int cap, const char 
 }
 
 /* Characters in the last argument when the arguments fill the frame. */
-#define PE_EXACT_FIT_TAIL 3735
+#define PE_EXACT_FIT_TAIL 3719     /* 3735 less 2 qwords: argv[0] is "FarfaOS\\Tests\\..." */
 
 static volatile unsigned int s_ran = 0x5EEDu;
 
@@ -263,7 +263,7 @@ static long pe_self_exec(void)
     if (s_ran != 0x5EEDu)
         return 4;
     s_ran = 1u;
-    argv[0] = (char *)"test_loader_pe.exe";
+    argv[0] = (char *)"FarfaOS\\Tests\\test_loader_pe.exe";
     argv[1] = argv[2] = argv[3] = (char *)full;
     argv[4] = (char *)tail;
     argv[5] = (char *)0;

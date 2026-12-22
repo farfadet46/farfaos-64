@@ -383,7 +383,7 @@ m.update({
 # source file was missing), so unconditionally append it to entries[].
 m["entries"].append({
     "name":       "boot_config",
-    "path":       "\\EFI\\ImpossibleOS\\boot.conf",
+    "path":       "\\EFI\\FarfaOS\\boot.conf",
     "sha256":     os.environ["BOOT_CONF_SHA"],
     "size_bytes": int(os.environ["BOOT_CONF_SIZE"]),
     "optional":   False,

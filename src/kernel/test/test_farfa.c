@@ -60,13 +60,13 @@ static int read_file(const char *path, char *buf, uint32_t cap)
     return n;
 }
 
-#define TDIR "C:\\Impossible\\Temp\\farfa-fileops"
+#define TDIR "C:\\FarfaOS\\Temp\\farfa-fileops"
 
 static void test_fileops_disk(void)
 {
     char p[FO_PATH_MAX], q[FO_PATH_MAX], name[VFS_MAX_NAME], buf[64];
     if (!vfs_is_mounted('C') || (fo_exists(TDIR) && fo_delete(TDIR, NULL)) ||
-        vfs_mkdir_listed("C:\\Impossible\\Temp") || vfs_mkdir_listed(TDIR)) {
+        vfs_mkdir_listed("C:\\FarfaOS\\Temp") || vfs_mkdir_listed(TDIR)) {
         TEST_SKIP("no writable C: in this run");
         return;
     }

@@ -1922,7 +1922,7 @@ static void test_section_views_rundown(void)
 
 static void test_nt_section_file_backed(void)
 {
-    const char *path = "C:\\Impossible\\test_section_ssdt.txt";
+    const char *path = "C:\\FarfaOS\\test_section_ssdt.txt";
     const char payload[] = "HELLO";
     HANDLE fh, rw;
     HANDLE sh = INVALID_HANDLE_VALUE;
@@ -2008,7 +2008,7 @@ static void test_nt_section_file_backed(void)
  * writes: narrowing the position would wrap it to the file's first byte. */
 static void test_ob_file_offset_past_vfs(void)
 {
-    const char *path = "C:\\Impossible\\test_ob_offset_4g.txt";
+    const char *path = "C:\\FarfaOS\\test_ob_offset_4g.txt";
     HANDLE fh;
     HANDLE_TABLE_ENTRY *e;
     FILE_OBJECT *fo;

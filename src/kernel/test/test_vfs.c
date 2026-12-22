@@ -16,10 +16,10 @@
 static void test_vfs_file_roundtrip(void)
 {
     /* Create a test file on IXFS (root filesystem) */
-    int rc = vfs_create("C:\\Impossible\\test_unit.tmp", VFS_FILE);
+    int rc = vfs_create("C:\\FarfaOS\\test_unit.tmp", VFS_FILE);
     TEST_ASSERT(rc == 0, "vfs_create test file succeeds");
 
-    struct vfs_node *f = vfs_open("C:\\Impossible\\test_unit.tmp", 0);
+    struct vfs_node *f = vfs_open("C:\\FarfaOS\\test_unit.tmp", 0);
     TEST_ASSERT(f != NULL, "vfs_open test file returns non-NULL");
 
     if (f) {
@@ -39,29 +39,29 @@ static void test_vfs_file_roundtrip(void)
     }
 
     /* Clean up */
-    vfs_unlink("C:\\Impossible\\test_unit.tmp");
+    vfs_unlink("C:\\FarfaOS\\test_unit.tmp");
 }
 
 /* Test: open nonexistent file returns NULL */
 static void test_vfs_open_nonexistent(void)
 {
-    struct vfs_node *f = vfs_open("C:\\Impossible\\nonexistent_xyzzy.tmp", 0);
+    struct vfs_node *f = vfs_open("C:\\FarfaOS\\nonexistent_xyzzy.tmp", 0);
     TEST_ASSERT(f == NULL, "vfs_open nonexistent file returns NULL");
 }
 
 /* Test: create and delete directory */
 static void test_vfs_mkdir_rmdir(void)
 {
-    int rc = vfs_create("C:\\Impossible\\test_dir_unit", VFS_DIRECTORY);
+    int rc = vfs_create("C:\\FarfaOS\\test_dir_unit", VFS_DIRECTORY);
     TEST_ASSERT(rc == 0, "vfs_create directory succeeds");
 
     /* Verify it exists by opening */
-    struct vfs_node *d = vfs_open("C:\\Impossible\\test_dir_unit", 0);
+    struct vfs_node *d = vfs_open("C:\\FarfaOS\\test_dir_unit", 0);
     TEST_ASSERT(d != NULL, "created directory is openable");
     if (d) vfs_close(d);
 
     /* Clean up */
-    rc = vfs_unlink("C:\\Impossible\\test_dir_unit");
+    rc = vfs_unlink("C:\\FarfaOS\\test_dir_unit");
     TEST_ASSERT(rc == 0, "vfs_unlink directory succeeds");
 }
 
@@ -101,7 +101,7 @@ static void vfs_test_write_n(const char *path, uint8_t pattern, uint32_t len)
  * exactly the shorter size with no stale tail bytes. */
 static void test_vfs_o_trunc_ixfs_shrinks(void)
 {
-    const char *path = "C:\\Impossible\\test_trunc_ixfs.tmp";
+    const char *path = "C:\\FarfaOS\\test_trunc_ixfs.tmp";
 
     vfs_test_write_n(path, 0xAA, 256);
 
@@ -138,7 +138,7 @@ static void test_vfs_o_trunc_ixfs_shrinks(void)
 /* VFS_O_TRUNC without VFS_O_WRITE returns NULL on FILES. */
 static void test_vfs_o_trunc_no_write_rejected(void)
 {
-    const char *path = "C:\\Impossible\\test_trunc_no_write.tmp";
+    const char *path = "C:\\FarfaOS\\test_trunc_no_write.tmp";
     vfs_test_write_n(path, 0xCC, 16);
 
     struct vfs_node *f = vfs_open(path, VFS_O_READ | VFS_O_TRUNC);
@@ -159,7 +159,7 @@ static void test_vfs_o_trunc_no_write_rejected(void)
  * so the open succeeds and the directory is preserved. */
 static void test_vfs_o_trunc_directory_read_only_masked(void)
 {
-    const char *dir_path = "C:\\Impossible\\test_trunc_ro_dir";
+    const char *dir_path = "C:\\FarfaOS\\test_trunc_ro_dir";
     int rc = vfs_create(dir_path, VFS_DIRECTORY);
     TEST_ASSERT(rc == 0, "create test directory");
 
@@ -177,7 +177,7 @@ static void test_vfs_o_trunc_directory_read_only_masked(void)
 /* VFS_O_TRUNC on a directory is silently masked at the VFS layer. */
 static void test_vfs_o_trunc_directory_silently_masked(void)
 {
-    const char *dir_path = "C:\\Impossible\\test_trunc_dir";
+    const char *dir_path = "C:\\FarfaOS\\test_trunc_dir";
     int rc = vfs_create(dir_path, VFS_DIRECTORY);
     TEST_ASSERT(rc == 0, "create test directory");
 
@@ -243,8 +243,8 @@ static void test_vfs_o_trunc_fat32_lowercase_lfn(void)
 /* IXFS rejects vfs_rename_ex REPLACE_EXISTING explicitly. */
 static void test_vfs_rename_replace_ixfs_rejects(void)
 {
-    const char *src = "C:\\Impossible\\rn_src.tmp";
-    const char *dst = "C:\\Impossible\\rn_dst.tmp";
+    const char *src = "C:\\FarfaOS\\rn_src.tmp";
+    const char *dst = "C:\\FarfaOS\\rn_dst.tmp";
     vfs_test_write_n(src, 0xAA, 16);
     vfs_test_write_n(dst, 0xBB, 16);
 
@@ -268,8 +268,8 @@ static void test_vfs_rename_replace_ixfs_rejects(void)
 /* Legacy 2-arg vfs_rename still routes correctly through vfs_rename_ex shim. */
 static void test_vfs_rename_legacy_no_flag_ixfs(void)
 {
-    const char *src = "C:\\Impossible\\rn_legacy_src.tmp";
-    const char *dst = "C:\\Impossible\\rn_legacy_dst.tmp";
+    const char *src = "C:\\FarfaOS\\rn_legacy_src.tmp";
+    const char *dst = "C:\\FarfaOS\\rn_legacy_dst.tmp";
     vfs_test_write_n(src, 0xCD, 8);
     vfs_unlink(dst);
 
@@ -290,8 +290,8 @@ static void test_vfs_rename_legacy_no_flag_ixfs(void)
  * nothing to rotate leaves the older copy alone. */
 static void test_vfs_rotate_moves_history(void)
 {
-    const char *path = "C:\\Impossible\\rot_hist.log";
-    const char *rotated = "C:\\Impossible\\rot_hist.log.1";
+    const char *path = "C:\\FarfaOS\\rot_hist.log";
+    const char *rotated = "C:\\FarfaOS\\rot_hist.log.1";
     struct vfs_stat st;
 
     vfs_test_write_n(path, 0xAB, 4);

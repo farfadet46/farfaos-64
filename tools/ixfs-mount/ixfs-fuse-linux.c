@@ -28,7 +28,7 @@ static ixfs_vol_t *g_vol;
 
 /* --- Path resolution --- */
 
-/* Resolve a FUSE path (e.g. "/Impossible/Fonts") to an inode number.
+/* Resolve a FUSE path (e.g. "/FarfaOS/Fonts") to an inode number.
  * Returns 0 on failure. */
 static uint32_t resolve_path(const char *path)
 {

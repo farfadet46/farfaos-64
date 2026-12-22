@@ -3,7 +3,7 @@
 
 > **Owner:** [Boot Entry Store, Menu & Policy / Bootstrap and First-Install Entry Seeding](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#16-bootstrap-and-first-install-entry-seeding).
 >
-> **Scope:** Idempotent host-side / installer-side seeding of `\EFI\ImpossibleOS\bootentries.json`. The boot-entry store schema is owned by [boot-entry-schema.md](boot-entry-schema.md); this doc owns the *who-writes-it-when* contract that ships entries onto a freshly-installed ESP.
+> **Scope:** Idempotent host-side / installer-side seeding of `\EFI\FarfaOS\bootentries.json`. The boot-entry store schema is owned by [boot-entry-schema.md](boot-entry-schema.md); this doc owns the *who-writes-it-when* contract that ships entries onto a freshly-installed ESP.
 
 The bootloader cannot write `bootentries.json` -- it can only read it. Something else must put a valid store on the ESP before the first boot, or the bootloader's in-firmware fallback (`boot_entries_synthesize_fallback`) takes over with a single synthesized entry. This file pins which actor owns that write at each step of the disk-build / install / first-boot lifecycle, and the staged-vs-seeded path contract that the seeded entries depend on.
 
@@ -14,7 +14,7 @@ The bootloader cannot write `bootentries.json` -- it can only read it. Something
 | Reproducible release-image build (raw/USB)  | `scripts/release/build-image.sh`                 | YES -- calls `bootcfg.py emit-seed` after ESP staging      | Idempotent; CI re-runs do not perturb the image hash               |
 | Reproducible release-image build (VHD/VHDX) | `scripts/release/build-image.sh` -> `to-vhdx.sh` | YES (inherited from raw image)                            | Conversion preserves the seeded store byte-for-byte                |
 | Hybrid ISO build                            | `scripts/release/build-iso.sh`                   | YES (inherited from raw image)                            | El Torito + bootable USB stick path                                |
-| Installer (post-image-build)                | Future installer-release script (UNSHIPPED)      | Will call `python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/ImpossibleOS/bootentries.json` after layout | Future owner; today the release-image bake already covers it       |
+| Installer (post-image-build)                | Future installer-release script (UNSHIPPED)      | Will call `python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/FarfaOS/bootentries.json` after layout | Future owner; today the release-image bake already covers it       |
 | First boot on a fresh install               | Bootloader (`bootx64.c`)                         | NO (read-only); SYNTHESIZES single-entry fallback if absent | Recoverable but degraded -- operator sees `selection_reason=FALLBACK_STORE_INVALID` |
 | Operator edits offline                      | `tools/bootcfg/bootcfg.py`                       | YES (`add` / `remove` / `set-default` / `emit-seed`)      | Atomic CoW + fsync; validator gates every write                    |
 | Operator edits live-boot                    | Future user-mode `bootcfg.exe` (UNSHIPPED)       | Will write via UEFI runtime variable + ESP mount          | Live-boot subcommands `set-bootnext-hint` / `set-oneshot` / etc.   |
@@ -23,7 +23,7 @@ The bootloader cannot write `bootentries.json` -- it can only read it. Something
 
 ## The 3-entry default seed
 
-`python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/ImpossibleOS/bootentries.json` writes three entries with deterministic ids derived from the `(machine_id, kind, slot)` tuple. With `machine_id=""` (wildcard), the ids reduce to kind+slot strings:
+`python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/FarfaOS/bootentries.json` writes three entries with deterministic ids derived from the `(machine_id, kind, slot)` tuple. With `machine_id=""` (wildcard), the ids reduce to kind+slot strings:
 
 ```
 slot-a    kind=split,    flags=[active], sort_key=00-slot-a, root=A
@@ -91,10 +91,10 @@ The existing 1-entry fallback in `boot_entries_synthesize_fallback` covers "miss
 2. Stage ESP layout -- scripts/release/build-image.sh:
      <ESP>/EFI/BOOT/BOOTX64.EFI    (bootloader)
      <ESP>/boot/kernel.exe         (kernel)
-     <ESP>/EFI/ImpossibleOS/boot.conf
+     <ESP>/EFI/FarfaOS/boot.conf
      <ESP>/IPOS/role.txt           (media-role marker)
 3. Seed entry store -- bootcfg.py emit-seed:
-     <ESP>/EFI/ImpossibleOS/bootentries.json  (3-entry slot-a/slot-b/recovery)
+     <ESP>/EFI/FarfaOS/bootentries.json  (3-entry slot-a/slot-b/recovery)
 4. (Optional) Stage manifest -- when --manifest passed:
      <ESP>/IPOS/manifest.json
 5. Write filesystem to image -- mformat / mcopy into the raw image
@@ -108,7 +108,7 @@ The existing 1-entry fallback in `boot_entries_synthesize_fallback` covers "miss
 2. Operator runs installer on target hardware
 3. Installer partitions the disk -- creates ESP + slot-A + slot-B + recovery partitions
 4. Installer copies image files onto each partition
-5. Installer calls python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/ImpossibleOS/bootentries.json
+5. Installer calls python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/FarfaOS/bootentries.json
      producing the 3-entry default
 6. Installer reboots
 7. Bootloader reads bootentries.json (seeded) -- selects slot-A by sort_key
@@ -119,7 +119,7 @@ The existing 1-entry fallback in `boot_entries_synthesize_fallback` covers "miss
 
 | Failure                                    | Symptom                                              | Recovery                                              |
 | ------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------- |
-| Image build ran but emit-seed skipped      | Bootloader synthesizes 1-entry fallback; audit shows `selection_reason=FALLBACK_STORE_INVALID` | Operator runs `python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/ImpossibleOS/bootentries.json` after boot |
+| Image build ran but emit-seed skipped      | Bootloader synthesizes 1-entry fallback; audit shows `selection_reason=FALLBACK_STORE_INVALID` | Operator runs `python3 tools/bootcfg/bootcfg.py emit-seed <mounted-esp>/EFI/FarfaOS/bootentries.json` after boot |
 | Seed kernel path drifted from staged path  | `load_kernel()` returns `EFI_NOT_FOUND`; failure screen | Re-stage kernel at `\boot\kernel.exe` OR re-seed with the new path |
 | Store corrupt (CRC mismatch / oversized)   | Parser rejects; bootloader synthesizes fallback      | Same as above                                         |
 | Operator removed `bootentries.json`        | Bootloader synthesizes fallback                      | `bootcfg.py emit-seed`                                |

@@ -84,7 +84,7 @@ static void test_parser_valid_minimal(void)
         "\"flags\":[\"active\"],\"sort_key\":\"00\","
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1010,7 +1010,7 @@ static void test_parser_version_field(void)
         "\"flags\":[\"active\"],\"sort_key\":\"00\",\"machine_id\":\"\","
         "\"policy_tags\":[],";
     static const char TAIL[] =
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}]}";
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}]}";
     static const struct { const char *field; int ok; const char *want; } T[] = {
         { "",                                   1, "" },
         { "\"version\":\"6.2~rc1^git.A-b\",",   1, "6.2~rc1^git.A-b" },
@@ -1077,7 +1077,7 @@ static void test_parser_health_subset_valid(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":[\"desktop_ready\",\"no_panic\"],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1102,7 +1102,7 @@ static void test_parser_health_subset_absent_accepted(void)
         "\"flags\":[\"active\"],\"sort_key\":\"00\","
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1122,7 +1122,7 @@ static void test_parser_health_subset_rejects_non_array(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":\"not-an-array\","
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1142,7 +1142,7 @@ static void test_parser_health_subset_rejects_overflow(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":[\"n1\",\"n2\",\"n3\",\"n4\",\"n5\",\"n6\",\"n7\",\"n8\",\"n9\"],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1161,7 +1161,7 @@ static void test_parser_health_subset_rejects_empty_name(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":[\"\"],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1181,7 +1181,7 @@ static void test_parser_health_subset_rejects_oversize_name(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":[\"aaaaaaaaaaaaaaaaaaaaaaaa\"],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1203,7 +1203,7 @@ static void test_parser_health_subset_rejects_backslash_in_name(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":[\"bad\\u0001ctrl\"],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -1222,7 +1222,7 @@ static void test_parser_health_subset_rejects_trailing_comma(void)
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
         "\"health_check_subset\":[\"desktop_ready\",],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "]}";
     unsigned int n = load_fixture(JSON);
     TEST_SCRATCH_KBUF(rbuf, sizeof(boot_entries_parse_result_t));
@@ -2218,7 +2218,7 @@ static unsigned int build_store_of_size(unsigned char *buf, unsigned int target)
         "\"flags\":[\"active\"],\"sort_key\":\"00\","
         "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
         "\"policy_tags\":[],"
-        "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+        "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
         "],";
     static const char TAIL[] = "\"crc32\":\"0x00000000\"}";
     const unsigned int head_len = (unsigned int)sizeof(HEAD) - 1u;

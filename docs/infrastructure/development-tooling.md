@@ -812,7 +812,7 @@ graph LR
     A["llvm-nm-19 -n kernel.exe"] --> B["kernel.map (text)"]
     B --> C["convert_symmap.py"]
     C --> D["kernel.sym (KSYM binary)"]
-    D --> E["Copied to C:\\Impossible\\System\\kernel.sym"]
+    D --> E["Copied to C:\\FarfaOS\\System\\kernel.sym"]
     E --> F["symtab_init() loads at boot"]
     F --> G["symtab_resolve() -- O(log n) binary search"]
 ```
@@ -1009,10 +1009,10 @@ In normal operation Claude Code launches the bridge as a subprocess via the `lsp
 | `os-logo`            | `resources/icons/color/*.png`          | `include/os_logo.h` (BGRA C array)    |
 | `bsod-icon`          | `resources/icons/bsod/bsod_icon.png`   | `include/bsod_icon.h`                 |
 | `boot-font`          | Font data                              | `include/boot_splash_font_data.h`     |
-| `sysroot-fonts`      | `resources/fonts/*.ttf` (11 files)     | `sysroot/Impossible/Fonts/`           |
-| `sysroot-wallpapers` | `resources/backgrounds/background.jpg` | `sysroot/Impossible/Wallpapers/`      |
-| `sysroot-cursors`    | `resources/cursors/` (Adwaita XCursor) | `sysroot/Impossible/System/Cursors/`  |
-| `sysroot-icons`      | `resources/icons/color/`               | `sysroot/Impossible/Icons/icons.ires` |
+| `sysroot-fonts`      | `resources/fonts/*.ttf` (11 files)     | `sysroot/FarfaOS/Fonts/`           |
+| `sysroot-wallpapers` | `resources/backgrounds/background.jpg` | `sysroot/FarfaOS/Wallpapers/`      |
+| `sysroot-cursors`    | `resources/cursors/` (Adwaita XCursor) | `sysroot/FarfaOS/System/Cursors/`  |
+| `sysroot-icons`      | `resources/icons/color/`               | `sysroot/FarfaOS/Icons/icons.ires` |
 
 > [!NOTE]
 > Cursors are Adwaita XCursor format (not BMP) -- the kernel's cursor driver reads XCursor natively. Icon packing uses the `irespack` host tool to create IRES bundles.

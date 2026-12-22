@@ -15,7 +15,7 @@ static void test_mmap_file(void)
         return;
     }
 
-    struct vfs_node *f = vfs_open("C:\\hello.txt", VFS_O_READ);
+    struct vfs_node *f = vfs_open("C:\\FarfaOS\\Tests\\hello.txt", VFS_O_READ);
     if (!f) {
         TEST_SKIP("hello.txt not found");
         return;

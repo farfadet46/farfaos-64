@@ -138,7 +138,7 @@ int main(void)
      * FAIL (the open) instead of cascading through read + compare +
      * close with false failures. Same pattern the Codex adversarial
      * round required (M1). */
-    HANDLE fh = sys_openfile("C:\\hello.txt", U_OPEN_READ);
+    HANDLE fh = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", U_OPEN_READ);
     UTEST_ASSERT(fh != INVALID_HANDLE_VALUE,
                  "sys_openfile(\"C:\\\\hello.txt\") returns valid HANDLE");
 
@@ -421,7 +421,8 @@ int main(void)
          * end. FILE_DIRECTORY_INFORMATION keeps its name at byte 64. */
         {
             /* The open's ObjectName and the FileName are both UTF-16. */
-            static unsigned short dir_w[] = { 'C', ':', '\\' };
+            static unsigned short dir_w[] = { 'C', ':', '\\', 'F', 'a', 'r', 'f', 'a', 'O', 'S', '\\',
+                                              'T', 'e', 's', 't', 's' };
             static unsigned short pat_w[] = { 'H', 'E', 'L', 'L', 'O', '.', 'T', 'X', 'T' };
             struct { unsigned short len, max; unsigned int pad; unsigned long long buf; }
                 dir_us = { sizeof(dir_w), sizeof(dir_w), 0, NT_ARG(dir_w) },
@@ -435,7 +436,7 @@ int main(void)
             long long st = (long long)nt_syscall(SSDT_NtOpenFile, NT_ARG(&dhg[1]), 0x80000000ULL, NT_ARG(&oa),
                                                  NT_ARG(&dblk[1]), 1ULL, 1ULL);
             dh = dhg[1];
-            UTEST_ASSERT(st == 0 && dh != 0, "NtOpenFile with six arguments opens C:\\ as a directory");
+            UTEST_ASSERT(st == 0 && dh != 0, "NtOpenFile with six arguments opens C:\\FarfaOS\\Tests as a directory");
             UTEST_ASSERT((dblk[1] & 0xFFFFFFFFULL) == 0 && dblk[2] == 1ULL,
                          "and its status block says STATUS_SUCCESS and FILE_OPENED");
             UTEST_ASSERT(dblk[0] == 0x5A5A5A5A5A5A5A5AULL && dblk[3] == 0xA5A5A5A5A5A5A5A5ULL &&
@@ -580,7 +581,7 @@ int main(void)
      * loss of read-reject coverage. The subsequent read-reject
      * assertion then proves ob_file.c:144's `!(fo->access & VFS_O_READ)`
      * branch is still honoured. */
-    HANDLE wh = sys_openfile("C:\\hello.txt", U_OPEN_WRITE);
+    HANDLE wh = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", U_OPEN_WRITE);
     UTEST_ASSERT(wh != INVALID_HANDLE_VALUE,
                  "sys_openfile(\"C:\\\\hello.txt\", WRITE-only) succeeds "
                  "(if this FAILs, update the test fixture -- open policy changed)");

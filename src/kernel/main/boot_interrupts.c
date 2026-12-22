@@ -280,7 +280,7 @@ void boot_phase1(void)
         /* name + full_path */
         {
             const char *n = "kernel.exe";
-            const char *fp = "C:\\Impossible\\System32\\kernel.exe";
+            const char *fp = "C:\\FarfaOS\\System32\\kernel.exe";
             uint32_t ni = 0;
             while (n[ni] && ni < EXEC_MODULE_NAME_MAX - 1) {
                 kmod.name[ni] = n[ni]; ni++;

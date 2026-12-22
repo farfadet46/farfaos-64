@@ -124,8 +124,8 @@ void kusd_init(void)
     g_kusd->ImageNumberLow  = 0x8664;
     g_kusd->ImageNumberHigh = 0x8664;
 
-    /* NtSystemRoot: L"C:\\Impossible" */
-    kusd_set_system_root(g_kusd->NtSystemRoot, "C:\\Impossible", 260);
+    /* NtSystemRoot: L"C:\\FarfaOS" */
+    kusd_set_system_root(g_kusd->NtSystemRoot, "C:\\FarfaOS", 260);
 
     /* Large page: 2 MiB on x86-64 */
     g_kusd->LargePageMinimum = 0x200000;

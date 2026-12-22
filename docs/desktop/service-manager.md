@@ -10,7 +10,7 @@ A service manager starts background programs at boot, watches them, restarts the
 **Today.** Background work runs as kernel code, started directly by the boot sequence, not as managed services. Some of what the roadmap would provide already exists in other forms:
 
 - **Default user.** There is no account record, but the environment block already describes one user: `USERNAME` is `Default`, and `USERPROFILE`, `APPDATA` and `LOCALAPPDATA` point under `C:\Users\Default` ([`env.c`](../../src/kernel/env.c)). The Registry creates `HKU\Default`, and `HKEY_CURRENT_USER` resolves to it ([`registry.c`](../../src/kernel/registry.c)).
-- **Machine facts.** `COMPUTERNAME` comes from `HKLM\SYSTEM\ComputerName\ActiveComputerName`, defaulting to `IMPOSSIBLE-PC`; `TEMP` is `C:\Temp`; the system folders are `C:\Impossible` and `C:\Impossible\System32` ([`env.h`](../../include/kernel/env.h)). A future `GetComputerNameA` or `GetTempPathA` should read these rather than define new values.
+- **Machine facts.** `COMPUTERNAME` comes from `HKLM\SYSTEM\ComputerName\ActiveComputerName`, defaulting to `IMPOSSIBLE-PC`; `TEMP` is `C:\Temp`; the system folders are `C:\FarfaOS` and `C:\FarfaOS\System32` ([`env.h`](../../include/kernel/env.h)). A future `GetComputerNameA` or `GetTempPathA` should read these rather than define new values.
 - **Registry flushing.** The compositor loop calls `registry_flush()` on every pass, which saves changed hives once `C:` is mounted ([`compositor.c`](../../src/kernel/main/compositor.c)). That is the job the planned `registryd` daemon would take over.
 - **Deferred work.** Kernel work queues exist (`workqueue_create()`, `workqueue_enqueue()`, [`workqueue.h`](../../include/kernel/sched/workqueue.h)), and are the natural home for a service monitor.
 

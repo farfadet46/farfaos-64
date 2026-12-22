@@ -72,7 +72,7 @@ PARK_RE = re.compile(r"^\[PANIC\] secondary panic on CPU apic=0x([0-9A-F]+) park
                      r"logical CPU 0x([0-9A-F]+) owns the crash$")
 STOP_RE = re.compile(r"^\s*Stop code:\s+(\S+)\s*$")
 RECORD_RE = re.compile(r"Previous crash evidence found \(STOP 0x([0-9a-f]+) rip=0x[0-9a-f]+\)")
-DUMP = r"Crash dump saved to C:\Impossible\System\crashdump.log"
+DUMP = r"Crash dump saved to C:\FarfaOS\System\crashdump.log"
 FORBIDDEN = ("never reached the ordering point", "needs a second online CPU")
 # A report's header, then at most the "  at <file>" line, then its CPU line.
 REPORT_SPAN = 3

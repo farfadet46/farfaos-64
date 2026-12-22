@@ -25,7 +25,7 @@
 # `#` starts a line comment. Blank lines ignored.
 #
 # Example (disabled by default; uncomment when a test needs it):
-# C:\Impossible\Temp\dll-cache
+# C:\FarfaOS\Temp\dll-cache
 # HKLM\SOFTWARE\ImpossibleOS\NetworkState
 
 # (no entries today -- the §9-§15 test binaries live inside their

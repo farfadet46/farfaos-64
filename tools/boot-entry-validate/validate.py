@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot Entry Store host validator.
 
-Validates `\\EFI\\ImpossibleOS\\bootentries.json` (or an offline copy) against the schema
+Validates `\\EFI\\FarfaOS\\bootentries.json` (or an offline copy) against the schema
 defined in docs/boot/boot-entry-schema.md. Constants here mirror include/boot/boot_entries.h;
 they MUST stay in sync. A drift detector is filed as a follow-up under tools/ + tests CI.
 
@@ -96,7 +96,7 @@ VALID_TEST_SUITES = frozenset({
 VALID_NETWORK_SCHEMES = frozenset({"http", "https", "tftp"})
 
 # UKI path prefix policy (per docs/boot/boot-entry-schema.md kind: uki).
-UKI_PATH_PREFIXES = ("\\EFI\\Linux\\", "\\EFI\\ImpossibleOS\\")
+UKI_PATH_PREFIXES = ("\\EFI\\Linux\\", "\\EFI\\FarfaOS\\")
 
 # RFC 4122 UUID textual form (8-4-4-4-12 hex).
 _VERSION_RE = re.compile(r"[A-Za-z0-9.~^_+-]*")

@@ -400,7 +400,7 @@ close:
         buf[pos++] = '\n';
     }
 
-    /* Write to X:\Perf\ (BlackBox) or C:\Impossible\System\Logs\ (fallback).
+    /* Write to X:\Perf\ (BlackBox) or C:\FarfaOS\System\Logs\ (fallback).
      * Path moved from X:\Boot\ when FPDT entries joined the timeline so
      * the file lives next to boot-profile.log under the perf dump tree. */
     char tl_path[64];

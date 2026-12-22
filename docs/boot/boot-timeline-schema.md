@@ -12,7 +12,7 @@
 ## File location
 
 - **BlackBox present:** `X:\Perf\boot-timeline.json` (next to `boot-profile.log` under the perf dump tree).
-- **Fallback (no BlackBox partition):** `<klog_dir>\boot-timeline.json` (typically `C:\Impossible\System\Logs\`).
+- **Fallback (no BlackBox partition):** `<klog_dir>\boot-timeline.json` (typically `C:\FarfaOS\System\Logs\`).
 - **When emission proceeds**, written with a single create + truncate (`O_WRITE | O_CREATE | O_TRUNC`), so a successful write never leaves stale tail bytes from a longer prior timeline.
 - **Freshness caveat:** the create + truncate happens only *after* the emit preconditions below pass and serialization begins. A boot that hits a no-write precondition leaves the **previous** boot's `boot-timeline.json` on disk unchanged -- the file is not guaranteed to reflect the current boot. Consumers MUST correlate it with a current-boot marker (the BlackBox boot sequence or `boot-profile.log` mtime) before treating it as live.
 - **Write-failure recovery (best-effort):** if the truncating open succeeds but the `vfs_write` is short or fails, the `O_TRUNC` has already destroyed the prior file, so the writer **attempts** to re-truncate to **zero length** ("no data this boot"). This recovery is best-effort: if the recovery open itself fails, a **malformed partial JSON prefix** can remain on disk. Consumers MUST therefore validate that the top-level array parses, and treat **both** an empty file and an unparseable file as no-data for this boot -- distinct from a stale prior-boot file.

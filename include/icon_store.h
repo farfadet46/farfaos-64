@@ -146,7 +146,7 @@ typedef struct icon_bitmap {
 /* ---- API ---- */
 
 /* Initialize the icon store: load Fluent icon fonts from
- * C:\Impossible\Fonts\ and color icons from C:\Impossible\System\icons.ires.
+ * C:\FarfaOS\Fonts\ and color icons from C:\FarfaOS\System\icons.ires.
  * Call after ttf_mgr_init() and VFS are ready. */
 void icon_store_init(void);
 

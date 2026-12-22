@@ -56,7 +56,7 @@ enum { CMD_NEW = 1, CMD_OPEN, CMD_SAVE, CMD_SAVEAS, CMD_CUT, CMD_COPY, CMD_PASTE
 
 #define NP_CON_H    170          /* the Atelier's console */
 #define NP_CON_MAX  16384
-#define AT_EX_DIR   "C:\\Impossible\\Lua\\Exemples"
+#define AT_EX_DIR   "C:\\FarfaOS\\Lua\\Exemples"
 #define AT_EX_MAX   12
 
 struct notepad {
@@ -1276,7 +1276,7 @@ static void do_cmd(struct notepad *np, int cmd)
     case CMD_INSTALL: at_pack(np, 1); break;
     case CMD_CLEARCON: { uint64_t fl; spin_lock_irqsave(&np->con_lock, &fl); np->con_len = 0; np->con_scroll = 0;
                          spin_unlock_irqrestore(&np->con_lock, fl); break; }
-    case CMD_TUTO: browser_open("file:C:\\Impossible\\Web\\Aide\\creer-une-application.html"); return;
+    case CMD_TUTO: browser_open("file:C:\\FarfaOS\\Web\\Aide\\creer-une-application.html"); return;
     case CMD_MYAPPS: mesapps_open(); return;
     case CMD_GOTO:
         ask(np, DLG_GOTO, "Aller \xc3\xa0 la ligne", "Le num\xc3\xa9ro de la ligne :", "Aller", "Annuler", "");

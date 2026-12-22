@@ -161,7 +161,7 @@ static const uint8_t k_ci_test_image[16] = {
 static void ci_fill_image(ci_image_info_t *img)
 {
     memset(img, 0, sizeof(*img));
-    img->path   = "C:\\Impossible\\test.exe";
+    img->path   = "C:\\FarfaOS\\test.exe";
     img->type   = CI_IMAGE_USER;
     img->loader = CI_LOADER_ELF;
     img->data   = k_ci_test_image;

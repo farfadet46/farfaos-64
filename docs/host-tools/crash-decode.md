@@ -12,7 +12,7 @@
 - **A compact emergency block, on serial only**: `[PANIC] <description>`, an `at <file>` line, then `RIP= CS= ERR=`, `CR2= CR3=`, and two lines of general registers as hexadecimal. An early crash may leave only this.
 - **The full block, on the crash screen and mirrored to serial** (every `printk()` line goes to both, see [`src/kernel/printk.c`](../../src/kernel/printk.c)): `Stop code:`, `Description:`, `Source:`, `Error code:`, `RIP:`, `CR2:`, then `--- Register Dump ---` with every general register, RFLAGS, CR2, CR3, CS and SS, and `--- Stack Trace ---` with each frame already symbolised as `#N  address  name+0xoffset`.
 
-At panic time the kernel also tries to save a text dump to `C:\Impossible\System\crashdump.log`. The crash record it preserves lives in a reserved page of RAM, like Linux's `ramoops`, and survives only a warm reset of the same machine (see [`include/kernel/panic.h`](../../include/kernel/panic.h)). The next boot restores it, logs `[PANIC] Previous crash evidence found (STOP ... rip=...)`, and writes it as `X:\Crash\last-panic.txt` on the BlackBox partition (or `C:\Impossible\System\Logs\` without BlackBox). Relaunching QEMU or power-cycling loses the record, so a `last-panic.txt` without that log line on the same boot belongs to an older crash. A user-mode crash writes a JSON report under `X:\Crash\WER\` ([`src/kernel/wer.c`](../../src/kernel/wer.c)). The minidump layout in [`include/kernel/crashdump.h`](../../include/kernel/crashdump.h) is the planned binary format, covered on [Crash Dump Generation](../kernel/crash-dump-generation.md).
+At panic time the kernel also tries to save a text dump to `C:\FarfaOS\System\crashdump.log`. The crash record it preserves lives in a reserved page of RAM, like Linux's `ramoops`, and survives only a warm reset of the same machine (see [`include/kernel/panic.h`](../../include/kernel/panic.h)). The next boot restores it, logs `[PANIC] Previous crash evidence found (STOP ... rip=...)`, and writes it as `X:\Crash\last-panic.txt` on the BlackBox partition (or `C:\FarfaOS\System\Logs\` without BlackBox). Relaunching QEMU or power-cycling loses the record, so a `last-panic.txt` without that log line on the same boot belongs to an older crash. A user-mode crash writes a JSON report under `X:\Crash\WER\` ([`src/kernel/wer.c`](../../src/kernel/wer.c)). The minidump layout in [`include/kernel/crashdump.h`](../../include/kernel/crashdump.h) is the planned binary format, covered on [Crash Dump Generation](../kernel/crash-dump-generation.md).
 
 **Planned design.**
 
@@ -36,7 +36,7 @@ flowchart LR
 | --- | --- |
 | Serial `[PANIC]` block | Shipped |
 | Full `Stop code:` block with symbolised stack trace, on screen and serial | Shipped |
-| `C:\Impossible\System\crashdump.log` at panic time; `X:\Crash\last-panic.txt` on the next boot | Shipped |
+| `C:\FarfaOS\System\crashdump.log` at panic time; `X:\Crash\last-panic.txt` on the next boot | Shipped |
 | `X:\Crash\WER\` JSON reports for user-mode crashes | Shipped |
 | `crash-decode <serial.log>` | Planned in section 1 |
 | `crash-decode --rip ... --cr2 ... --err ...` | Planned in section 1 |

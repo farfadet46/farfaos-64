@@ -31,7 +31,7 @@ static nls_published_t s_loaded;
 
 #define NLS_INVARIANT_LCID  0x007Fu   /* LOCALE_INVARIANT */
 #define NLS_PAGE_SIZE       4096u
-#define NLS_TABLE_PATH      "C:\\Impossible\\System\\NLS\\invariant.nls"
+#define NLS_TABLE_PATH      "C:\\FarfaOS\\System\\NLS\\invariant.nls"
 
 /* ---- Compiled invariant CTYPE1 classification (ASCII + Latin-1) ----------- */
 /* Best-effort C1 flags for U+0000..U+00FF, served when no CTYPE1 chunk covers

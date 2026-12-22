@@ -27,7 +27,7 @@ BSP_REPORT = ["", "", "[PANIC] CRASH_TEST: Deliberate panic racing a second CPU"
 AP_REPORT = ["", "", "[PANIC] (unavailable: no guarded read in this context)",
              "  at (unavailable: no guarded read in this context)", "  on CPU apic=0x1",
              "  RIP=0x226E82 CS=0x8 ERR=0x0"]
-DUMP = r"    Crash dump saved to C:\Impossible\System\crashdump.log"
+DUMP = r"    Crash dump saved to C:\FarfaOS\System\crashdump.log"
 
 
 def park(loser: int, owner: int) -> str:

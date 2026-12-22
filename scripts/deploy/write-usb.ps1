@@ -120,7 +120,7 @@ Write-Host ''
 $Required = @(
     'EFI/BOOT/BOOTX64.EFI',
     'boot/kernel.exe',
-    'EFI/ImpossibleOS/boot.conf'
+    'EFI/FarfaOS/boot.conf'
 )
 
 # Resolve mtype.exe (mtools port). Required for source-ESP hash extraction

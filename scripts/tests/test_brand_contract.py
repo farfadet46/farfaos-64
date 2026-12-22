@@ -302,8 +302,8 @@ class ContractGeneration(unittest.TestCase):
         refused(self, self.root, "CURSOR_FORBIDDEN")
 
     def test_a_kernel_only_directory_change_is_refused(self):
-        edit(self.root, "src/kernel/drivers/cursor.c", '"C:\\\\Impossible\\\\System\\\\Cursors\\\\text"',
-             '"C:\\\\Impossible\\\\Cursors\\\\text"')
+        edit(self.root, "src/kernel/drivers/cursor.c", '"C:\\\\FarfaOS\\\\System\\\\Cursors\\\\text"',
+             '"C:\\\\FarfaOS\\\\Cursors\\\\text"')
         refused(self, self.root, "CURSOR_TEXT", "CURSOR_GUEST_DIR")
 
     def cursor_src(self, name: str) -> None:
@@ -371,8 +371,8 @@ class ContractGeneration(unittest.TestCase):
             ("tools/irespack.c", "    uint32_t magic;         /* 0x53455249 = \"IRES\" */\n",
              "    uint32_t magic;         /* 0x53455249 = \"IRES\" */\n    uint16_t extra;\n", "define ires_header_t differently"),
             ("tools/irespack.c", "supported_sizes[] = {", "supported_sizes[10] = {", "supported_sizes must be unique, ascending"),
-            ("Makefile", "CURSOR_GUEST_DIR := Impossible/System/Cursors\n",
-             "CURSOR_GUEST_DIR := Impossible/System/Cursors\nCURSOR_SRCS += resources/cursors/COPYING\n", "CURSOR_SRCS must be assigned"),
+            ("Makefile", "CURSOR_GUEST_DIR := FarfaOS/System/Cursors\n",
+             "CURSOR_GUEST_DIR := FarfaOS/System/Cursors\nCURSOR_SRCS += resources/cursors/COPYING\n", "CURSOR_SRCS must be assigned"),
         ]
         for rel, old, new, needle in cases:
             original = (self.root / rel).read_text()
@@ -413,8 +413,8 @@ class ContractGeneration(unittest.TestCase):
              "#define IRES_COLOR_COUNT    (ICON_COLOR_COUNT - ICON_MONO_COUNT - 1)", "IRES_COLOR_COUNT must equal"),
             ("tools/irespack.c", "#define SIZE_COUNT (sizeof(supported_sizes) / sizeof(supported_sizes[0]))",
              "#if 0\n#define SIZE_COUNT (sizeof(supported_sizes) / sizeof(supported_sizes[0]))\n#endif", "SIZE_COUNT"),
-            ("Makefile", "CURSOR_GUEST_DIR := Impossible/System/Cursors",
-             "ifeq ($(NEVER),yes)\nCURSOR_GUEST_DIR := Impossible/System/Cursors\nendif", "inside a Make conditional"),
+            ("Makefile", "CURSOR_GUEST_DIR := FarfaOS/System/Cursors",
+             "ifeq ($(NEVER),yes)\nCURSOR_GUEST_DIR := FarfaOS/System/Cursors\nendif", "inside a Make conditional"),
         ]
         for rel, old, new, needle in cases:
             original = (self.root / rel).read_text()
@@ -817,7 +817,7 @@ class ContractGeneration(unittest.TestCase):
         # P2: sysroot-icons Makefile recipe propagates packer failure and never copies stale build/icons.ires.
         mk_build = self.tmp / "mk_fail_build"
         (mk_build / "tools").mkdir(parents=True, exist_ok=True)
-        (mk_build / "sysroot/Impossible/Icons").mkdir(parents=True, exist_ok=True)
+        (mk_build / "sysroot/FarfaOS/Icons").mkdir(parents=True, exist_ok=True)
         (mk_build / "sysroot/.dirs-stamp").write_text("")
         (mk_build / "icons.ires").write_bytes(b"STALE")
         fake_pack = mk_build / "tools/irespack"
@@ -825,11 +825,11 @@ class ContractGeneration(unittest.TestCase):
         fake_pack.chmod(0o755)
         r = subprocess.run(
             ["make", "-s", "-o", "host-tools", f"BUILD_DIR={mk_build}", f"ICON_SRCS={ROOT / 'resources/icons/src/computer.svg'}",
-             f"{mk_build}/sysroot/Impossible/Icons/icons.ires"],
+             f"{mk_build}/sysroot/FarfaOS/Icons/icons.ires"],
             cwd=ROOT, capture_output=True, text=True, timeout=60,
         )
         self.assertNotEqual(r.returncode, 0, "sysroot-icons must fail when irespack exits non-zero")
-        self.assertFalse((mk_build / "sysroot/Impossible/Icons/icons.ires").exists(), "stale icons.ires was copied")
+        self.assertFalse((mk_build / "sysroot/FarfaOS/Icons/icons.ires").exists(), "stale icons.ires was copied")
 
     def test_reversed_order_parallel_compiler_failure_cancels_stalled_first_sibling(self):
         # P2: When the first launched compiler stalls and a later compiler fails immediately,
@@ -1284,8 +1284,8 @@ class ContractGeneration(unittest.TestCase):
             self.assertEqual(third["cursors"]["rules"]["max_axis"], 64)
 
     def test_a_padded_make_value_is_refused(self):
-        edit(self.root, "Makefile", "CURSOR_GUEST_DIR := Impossible/System/Cursors\n",
-             "CURSOR_GUEST_DIR := Impossible/System/Cursors  \n")
+        edit(self.root, "Makefile", "CURSOR_GUEST_DIR := FarfaOS/System/Cursors\n",
+             "CURSOR_GUEST_DIR := FarfaOS/System/Cursors  \n")
         refused(self, self.root, "CURSOR_GUEST_DIR must be one word")
 
     def test_missing_brand_artifacts_fail_the_gate_and_the_dispatch(self):
@@ -1469,9 +1469,9 @@ class ContractGeneration(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, (out + err).decode(errors="replace"))
         expected = sorted([f["name"] for f in generate(ROOT)["cursors"]["files"]] + [".stamp"])
         make()
-        self.assertEqual(sorted(os.listdir(build / "sysroot/Impossible/System/Cursors")), expected)
+        self.assertEqual(sorted(os.listdir(build / "sysroot/FarfaOS/System/Cursors")), expected)
         make("CURSOR_GUEST_DIR=Impossible/Cursors2")       # existing sysroot, old stamp present
-        self.assertEqual(sorted(os.listdir(build / "sysroot/Impossible/Cursors2")), expected)
+        self.assertEqual(sorted(os.listdir(build / "sysroot/FarfaOS/Cursors2")), expected)
 
     def test_a_missing_input_names_its_path(self):
         (self.root / "tools/irespack.c").unlink()

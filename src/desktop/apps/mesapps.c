@@ -230,7 +230,7 @@ static void ma_cmd(struct mesapps *m, int cmd)
         m->dlg_kind = MD_INSTALL_PATH;
         break;
     case MC_REFRESH: ma_scan(m); m->status[0] = 0; break;
-    case MC_TUTO: browser_open("file:C:\\Impossible\\Web\\Aide\\creer-une-application.html"); return;
+    case MC_TUTO: browser_open("file:C:\\FarfaOS\\Web\\Aide\\creer-une-application.html"); return;
     default: break;
     }
     appwin_invalidate(m->h);

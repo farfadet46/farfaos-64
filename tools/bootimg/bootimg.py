@@ -102,7 +102,7 @@ MANIFEST_SHA256_HEX_LEN = 64
 REQUIRED_ARTIFACT_PATHS = {
     "bootloader":  "/EFI/BOOT/BOOTX64.EFI",
     "kernel":      "/boot/kernel.exe",
-    "boot_config": "/EFI/ImpossibleOS/boot.conf",
+    "boot_config": "/EFI/FarfaOS/boot.conf",
 }
 
 

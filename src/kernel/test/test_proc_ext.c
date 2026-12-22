@@ -171,10 +171,10 @@ static void test_task_cwd_set_get_roundtrip(void)
 {
     char out[TASK_CWD_MAX];
     cwd_fixture_reset();
-    TEST_ASSERT_EQ(task_set_cwd(&s_cwd_fixture, "C:\\Impossible\\System32"), 0,
+    TEST_ASSERT_EQ(task_set_cwd(&s_cwd_fixture, "C:\\FarfaOS\\System32"), 0,
                    "set_cwd accepts an in-range path");
     task_get_cwd(&s_cwd_fixture, out, sizeof(out));
-    TEST_ASSERT(pe_streq(out, "C:\\Impossible\\System32"),
+    TEST_ASSERT(pe_streq(out, "C:\\FarfaOS\\System32"),
                 "get_cwd returns exactly what set_cwd stored");
 }
 

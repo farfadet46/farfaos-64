@@ -191,7 +191,7 @@ fi
 # Source-image ESP starts at LBA 2048 (1 MiB) for build-image.sh outputs
 # and the legacy Makefile system-disk pipeline; both share byte-offset
 # 1048576 so @@1048576 works for either layout.
-for esp_path in "EFI/BOOT/BOOTX64.EFI" "boot/kernel.exe" "EFI/ImpossibleOS/boot.conf"; do
+for esp_path in "EFI/BOOT/BOOTX64.EFI" "boot/kernel.exe" "EFI/FarfaOS/boot.conf"; do
     sha="$(MTOOLS_SKIP_CHECK=1 mtype -i "$DISK_IMG@@1048576" "::$esp_path" 2>/dev/null \
              | sha256sum | awk '{print $1}')"
     if [ -z "$sha" ] || [ "$sha" = "$EMPTY_SHA" ]; then
@@ -265,7 +265,7 @@ verify_failures=0
 if [ -b "$EFI_PART" ]; then
     MOUNT_DIR=$(mktemp -d)
     if mount -t vfat "$EFI_PART" "$MOUNT_DIR" 2>/dev/null; then
-        for esp_path in "EFI/BOOT/BOOTX64.EFI" "boot/kernel.exe" "EFI/ImpossibleOS/boot.conf"; do
+        for esp_path in "EFI/BOOT/BOOTX64.EFI" "boot/kernel.exe" "EFI/FarfaOS/boot.conf"; do
             usb_file="$MOUNT_DIR/$esp_path"
             if [ ! -f "$usb_file" ]; then
                 echo -e "  ${RED}*${NC} $esp_path not present on USB"

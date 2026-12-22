@@ -1012,6 +1012,14 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
             }
             file = vfs_open(resolved, VFS_O_READ);
             opened = 1;
+        } else if (strchr(filename, '\\') || strchr(filename, ':')) {
+            /* FarfaOS: a path ("FarfaOS\\Tests\\hello.exe" or "C:\\..."),
+             * resolved the same way as for an unveiled task. */
+            file = (struct vfs_node *)0;
+            if (vfs_resolve_path("C:\\", filename, resolved, sizeof(resolved)) == 0) {
+                file = vfs_open(resolved, VFS_O_READ);
+                opened = 1;
+            }
         } else {
             file = vfs_finddir(root, filename);
         }

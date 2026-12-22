@@ -8,7 +8,7 @@
  *   - Source file + line
  *   - Full register dump
  *   - Stack trace via RBP chain walk
- *   - Crash dump to C:\Impossible\System\crashdump.log
+ *   - Crash dump to C:\FarfaOS\System\crashdump.log
  *   - Auto-restart countdown (configurable via Registry)
  *
  * The blue screen uses direct framebuffer rendering (no compositor)
@@ -1556,20 +1556,20 @@ static int write_crash_dump(struct interrupt_frame *frame, uint32_t ctx,
 
     /* Ensure the directory exists and write the crash dump */
     {
-        struct vfs_node *sys_dir = vfs_open("C:\\Impossible\\System", VFS_O_READ);
+        struct vfs_node *sys_dir = vfs_open("C:\\FarfaOS\\System", VFS_O_READ);
         if (sys_dir) {
             vfs_close(sys_dir);
         }
     }
 
-    vfs_create("C:\\Impossible\\System\\crashdump.log", 1);
+    vfs_create("C:\\FarfaOS\\System\\crashdump.log", 1);
     {
         /* TRUNC: a shorter record must not leave the previous dump's tail
          * spliced onto this one (the klog.c 2026-06 stale-bytes class).
          * Success requires the full write AND a durable flush -- the BSOD
          * "saved" line must not vouch for bytes still in a cache. */
         struct vfs_node *dump_file = vfs_open(
-            "C:\\Impossible\\System\\crashdump.log",
+            "C:\\FarfaOS\\System\\crashdump.log",
             VFS_O_WRITE | VFS_O_TRUNC);
         if (dump_file) {
             int wrote = vfs_write(dump_file, 0, pos,
@@ -2891,7 +2891,7 @@ void panic_evidence_write_blackbox(void)
 
     extern int klog_using_blackbox;
     const char *path = klog_using_blackbox ? "X:\\Crash\\last-panic.txt"
-                                           : "C:\\Impossible\\System\\Logs\\last-panic.txt";
+                                           : "C:\\FarfaOS\\System\\Logs\\last-panic.txt";
     struct vfs_node *f = vfs_open(path, VFS_O_WRITE | VFS_O_CREATE | VFS_O_TRUNC);
     if (f) {
         int wrote = vfs_write(f, 0, pos, (const uint8_t *)b);
@@ -3784,7 +3784,7 @@ static void panic_screen_impl(struct interrupt_frame *frame, uint64_t error_code
     {
         fb_set_color(PANIC_DIM_COLOR, PANIC_BG_COLOR);
         if (dump_written)
-            printk("\n    Crash dump saved to C:\\Impossible\\System\\crashdump.log\n");
+            printk("\n    Crash dump saved to C:\\FarfaOS\\System\\crashdump.log\n");
         else if (vfs_is_mounted('C'))
             printk("\n    Crash dump write FAILED (see serial/klog persist for the record)\n");
     }

@@ -26,7 +26,7 @@ There is no HTTP code, no certificate store and no `wget` or `curl`.
 Then the secure half:
 
 5. The Mbed TLS kernel port: memory through `kmalloc`, randomness through the kernel generator, and a transport that sends over the kernel socket layer.
-6. A certificate store loaded from `C:\Impossible\System\Certs\ca-bundle.crt`, planned as the Mozilla root bundle of about 130 authorities. That bundle is MPL-2.0 data, so adding it needs its own provenance and credits entries.
+6. A certificate store loaded from `C:\FarfaOS\System\Certs\ca-bundle.crt`, planned as the Mozilla root bundle of about 130 authorities. That bundle is MPL-2.0 data, so adding it needs its own provenance and credits entries.
 7. `https_get()` and `https_post()` with TLS 1.2 and 1.3 and full certificate chain and host name checks.
 8. A keep-alive pool of up to eight connections per host, reused across requests and closed after 30 idle seconds.
 
@@ -53,7 +53,7 @@ flowchart LR
 | `http_get(url, buf, max)`, `http_post(url, ct, body, blen, buf, max)` | Plain HTTP requests |
 | `https_get()`, `https_post()` | The same over TLS |
 | `wget`, `curl` | Command-line downloads |
-| `C:\Impossible\System\Certs\ca-bundle.crt` | Trusted root certificates |
+| `C:\FarfaOS\System\Certs\ca-bundle.crt` | Trusted root certificates |
 
 These are kernel functions first. User programs will reach HTTP through the socket system calls from [DNS Resolver and Sockets](dns-sockets.md), not through new system calls.
 

@@ -4,7 +4,7 @@
 # Reads the ESP partition (FAT32 at LBA 2048) read-only via mtools and
 # checks:
 #   1. Required files present: EFI/BOOT/BOOTX64.EFI, boot/kernel.exe,
-#      EFI/ImpossibleOS/boot.conf
+#      EFI/FarfaOS/boot.conf
 #   2. Each file's sha256 matches the expected value
 #   3. Volume label is IPOS-ESP
 #
@@ -79,7 +79,7 @@ fi
 declare -A REQUIRED
 REQUIRED["EFI/BOOT/BOOTX64.EFI"]="$ESP_BOOTLOADER_SRC"
 REQUIRED["boot/kernel.exe"]="build/kernel.exe"
-REQUIRED["EFI/ImpossibleOS/boot.conf"]="resources/boot/boot.conf"
+REQUIRED["EFI/FarfaOS/boot.conf"]="resources/boot/boot.conf"
 
 # Manifest hash expectations -- keyed by ESP path-on-disk, populated ONLY from
 # required-named entries (bootloader / kernel / boot_config). Pulling shas by
@@ -96,7 +96,7 @@ if [ -n "$MANIFEST" ]; then
     declare -A REQUIRED_NAME_PATH=(
         [bootloader]="EFI/BOOT/BOOTX64.EFI"
         [kernel]="boot/kernel.exe"
-        [boot_config]="EFI/ImpossibleOS/boot.conf"
+        [boot_config]="EFI/FarfaOS/boot.conf"
     )
     # Extract required-named entries from the manifest. Capture to a file so a
     # python-side error is observable (process substitution swallows non-zero

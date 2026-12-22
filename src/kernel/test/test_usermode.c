@@ -41,6 +41,7 @@
 
 #include "kernel/types.h"
 #include "kernel/klog.h"
+#include "libc/string.h"
 #include "kernel/boot_info.h"
 #include "kernel/mm/heap.h"
 #include "kernel/mm/pmm.h"
@@ -988,6 +989,8 @@ static int u_type_attr_known(const char *val)
  * ".exe" suffix (derived in u_derive_test_name below). Both roots use
  * backslash separators to match the Win32-native path convention. */
 #define UTEST_SCRATCH_ROOT_L1 "C:\\Temp"
+/* FarfaOS: where the test binaries and their manifests are. */
+#define UTEST_BIN_DIR "C:\\FarfaOS\\Tests\\"
 #define UTEST_SCRATCH_ROOT_L2 "C:\\Temp\\utest"
 #define UTEST_REG_ROOT_L1     "SOFTWARE"
 #define UTEST_REG_ROOT_L2     "SOFTWARE\\ImpossibleOS"
@@ -1315,7 +1318,7 @@ static int u_isolation_reap(const char *test_name)
  * attacker or a typo; either way reject.
  *
  * Without this guard the raw prefix check authorizes
- * `C:\Impossible\..\hello.txt` because the VFS walker resolves real
+ * `C:\FarfaOS\..\hello.txt` because the VFS walker resolves real
  * `..` entries in IXFS directories, so the delete escapes outside the
  * allowed subtree. The prefix match alone is not a containment
  * primitive; we have to ban the characters that let the walker leave
@@ -1346,7 +1349,7 @@ static void u_cleanup_manifest_apply(void)
     if (!vfs_is_mounted('C'))
         return;
 
-    f = vfs_open("C:\\tests\\usermode-cleanup.manifest", VFS_O_READ);
+    f = vfs_open(UTEST_BIN_DIR "usermode-cleanup.manifest", VFS_O_READ);
     if (!f)
         return;  /* absent = normal */
 
@@ -1404,13 +1407,13 @@ static void u_cleanup_manifest_apply(void)
         if (line_start[0] == 'C' && line_start[1] == ':' &&
             line_start[2] == '\\') {
             /* Guard: cleanup manifest C:\ entries must live under
-             * `C:\Impossible\` or the per-test scratch root so a typo
+             * `C:\FarfaOS\` or the per-test scratch root so a typo
              * / malicious manifest cannot wipe hello.txt or cmd.exe
              * during a test boot. The per-test scratch at
              * `C:\Temp\utest\<stem>` is already scrubbed automatically
              * -- the cleanup manifest is for state OUTSIDE that root
              * (docs say DLL cache, etc.), which lives in
-             * `C:\Impossible\` on this OS. */
+             * `C:\FarfaOS\` on this OS. */
             if (!(line_start[3] == 'I' && line_start[4] == 'm' &&
                   line_start[5] == 'p' && line_start[6] == 'o' &&
                   line_start[7] == 's' && line_start[8] == 's' &&
@@ -1418,12 +1421,12 @@ static void u_cleanup_manifest_apply(void)
                   line_start[11] == 'l' && line_start[12] == 'e' &&
                   line_start[13] == '\\')) {
                 klog(LOG_WARN, "UTEST",
-                     "cleanup manifest: rejecting C:\\ entry outside C:\\Impossible\\ -- '%s'",
+                     "cleanup manifest: rejecting C:\\ entry outside C:\\FarfaOS\\ -- '%s'",
                      line_start);
                 continue;
             }
             /* Reject `..` components -- a path like
-             * `C:\Impossible\..\hello.txt` passes the prefix gate but
+             * `C:\FarfaOS\..\hello.txt` passes the prefix gate but
              * the VFS walker would escape outside the subtree. Codex
              * H3, 2026-04-20. */
             if (u_path_has_traversal(line_start)) {
@@ -1867,7 +1870,7 @@ static int u_manifest_load(struct manifest_state *ms, struct plan_state *ps)
 
     u_manifest_reset(ms);
 
-    f = vfs_open("C:\\tests\\usermode.manifest", VFS_O_READ);
+    f = vfs_open(UTEST_BIN_DIR "usermode.manifest", VFS_O_READ);
     if (!f)
         return 0;  /* absent is normal */
 
@@ -8613,13 +8616,13 @@ static int u_digest_binary(const char *name, uint8_t *scratch,
                            uint8_t out[SHA256_DIGEST_LEN],
                            uint64_t *out_bytes)
 {
-    char path[VFS_MAX_NAME + 4];
+    char path[VFS_MAX_NAME + sizeof UTEST_BIN_DIR];
     struct vfs_node *f;
     struct sha256_ctx ctx;
     uint64_t size, done = 0;
-    uint32_t ni = 0, pi = 3;
+    uint32_t ni = 0, pi = sizeof UTEST_BIN_DIR - 1;
 
-    path[0] = 'C'; path[1] = ':'; path[2] = '\\';
+    memcpy(path, UTEST_BIN_DIR, sizeof UTEST_BIN_DIR - 1);
     while (name[ni] && ni + 1u < VFS_MAX_NAME && pi + 1u < sizeof(path))
         path[pi++] = name[ni++];
     path[pi] = '\0';
@@ -9151,11 +9154,11 @@ static void u_spawn_one(const char *name_copy, const char *path,
  * but the two must not disagree about what is reachable. */
 static int u_binary_present(const char *name)
 {
-    char path[VFS_MAX_NAME + 4];
+    char path[VFS_MAX_NAME + sizeof UTEST_BIN_DIR];
     struct vfs_node *f;
-    uint32_t ni = 0, pi = 3;
+    uint32_t ni = 0, pi = sizeof UTEST_BIN_DIR - 1;
 
-    path[0] = 'C'; path[1] = ':'; path[2] = '\\';
+    memcpy(path, UTEST_BIN_DIR, sizeof UTEST_BIN_DIR - 1);
     while (name[ni] && ni + 1u < VFS_MAX_NAME && pi + 1u < sizeof(path))
         path[pi++] = name[ni++];
     path[pi] = '\0';
@@ -9175,7 +9178,7 @@ static void u_run_one(const char *name, utest_type_t type,
                       const struct u_klog_decls *klog_decls)
 {
     char name_copy[VFS_MAX_NAME];
-    char path[VFS_MAX_NAME + 4];
+    char path[VFS_MAX_NAME + sizeof UTEST_BIN_DIR];
     char stem[VFS_MAX_NAME];
     /* Sized by the derivation that bounds the records this string rides
      * in, so widening a reason literal and overrunning the buffer are the
@@ -9217,9 +9220,9 @@ static void u_run_one(const char *name, utest_type_t type,
         name_copy[ni] = name[ni];
     name_copy[ni] = '\0';
 
-    /* Build C:\<name>. */
-    path[0] = 'C'; path[1] = ':'; path[2] = '\\';
-    pi = 3;
+    /* Build C:\FarfaOS\Tests\<name>. */
+    memcpy(path, UTEST_BIN_DIR, sizeof UTEST_BIN_DIR - 1);
+    pi = sizeof UTEST_BIN_DIR - 1;
     for (ni = 0; name_copy[ni] && pi < sizeof(path) - 1; ni++)
         path[pi++] = name_copy[ni];
     path[pi] = '\0';
@@ -9867,9 +9870,13 @@ static void u_run_plan(void)
         return;
     }
 
+    /* FarfaOS: the test binaries live in C:\FarfaOS\Tests, out of the user's
+     * way, not in the root of C:. */
     root = vfs_get_drive_root('C');
+    if (root) root = vfs_finddir(root, "FarfaOS");
+    if (root) root = vfs_finddir(root, "Tests");
     if (!root || !root->ops || !root->ops->readdir_entry) {
-        klog(LOG_DEBUG, "UTEST", "C:\\ root has no readdir -- skipping");
+        klog(LOG_DEBUG, "UTEST", "C:\\FarfaOS\\Tests has no readdir -- skipping");
         return;
     }
 

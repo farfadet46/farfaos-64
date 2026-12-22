@@ -64,7 +64,7 @@ void boot_progress_poll(void);
 /* Write boot timeline. Path resolution: primary is
  * `X:\Perf\boot-timeline.json` when the BlackBox partition is mounted
  * (klog_using_blackbox);
- * fallback is `C:\Impossible\System\Logs\boot-timeline.json` if BlackBox
+ * fallback is `C:\FarfaOS\System\Logs\boot-timeline.json` if BlackBox
  * is unavailable. JSON array of records: FPDT firmware-phase entries
  * first (source="fpdt", unreliable=true on zero/garbage records), then
  * bootloader+kernel TSC steps (source="tsc"). Each record carries

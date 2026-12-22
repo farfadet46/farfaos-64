@@ -58,13 +58,13 @@ const BOOT_ERROR_PAGES = {
         screen: 'The error screen shows "Kernel load failed" and the serial log prints either the authoritative path that missed or the default paths searched.',
         checks: [
             'Check the serial log for "authoritative SPLIT path" to see if a configured boot entry named a specific kernel path on the boot device.',
-            'For ambient boots without an authoritative entry path, verify one of these paths exists on the boot volume or intended fallback volume: \\boot\\kernel.exe, \\kernel.exe, or \\EFI\\ImpossibleOS\\kernel.exe.',
+            'For ambient boots without an authoritative entry path, verify one of these paths exists on the boot volume or intended fallback volume: \\boot\\kernel.exe, \\kernel.exe, or \\EFI\\FarfaOS\\kernel.exe.',
             'Confirm the firmware is booting the intended EFI System Partition; authoritative entries and staged payloads require the kernel on the boot device.'
         ],
         recovery: [
             'Mount the volume that holds your FarfaOS 64 kernel from another OS.',
             'If a SPLIT or SAFE boot entry named a specific path, restore the kernel image at that exact path on the boot device or correct the selected boot entry.',
-            'For ambient boots, restore a fresh kernel.exe at the path and volume your installation updates (ambient search checks \\boot\\kernel.exe, then \\kernel.exe, then \\EFI\\ImpossibleOS\\kernel.exe, and a copy on the boot device takes precedence over other volumes), or rebuild the boot media if the file is already present.'
+            'For ambient boots, restore a fresh kernel.exe at the path and volume your installation updates (ambient search checks \\boot\\kernel.exe, then \\kernel.exe, then \\EFI\\FarfaOS\\kernel.exe, and a copy on the boot device takes precedence over other volumes), or rebuild the boot media if the file is already present.'
         ]
     },
     '0004': {
@@ -444,7 +444,7 @@ const BOOT_ERROR_PAGES = {
     '001a': {
         symbol: 'BOOT_ERR_STORE_REJECTED',
         title: 'The boot entry store could not be used',
-        summary: 'The file EFI/ImpossibleOS/bootentries.json exists but could not be read or failed validation, so the machine started its fallback entry. This is not a fatal error: the machine still boots, and your saved selection is ignored until the file is fixed.',
+        summary: 'The file EFI/FarfaOS/bootentries.json exists but could not be read or failed validation, so the machine started its fallback entry. This is not a fatal error: the machine still boots, and your saved selection is ignored until the file is fixed.',
         stage: 'Boot entry selection',
         screen: 'An advisory notice appears for eight seconds with the reason and, when known, the line and column in the file. Serial shows the same.',
         checks: [

@@ -61,7 +61,7 @@ static void test_split_full_payload(void)
 {
     boot_entry_decoded_t dec;
     int rc = run_validate_kind(BOOT_ENTRY_KIND_SPLIT,
-        "{\"kernel\": \"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\","
+        "{\"kernel\": \"\\\\EFI\\\\FarfaOS\\\\kernel.exe\","
         "\"cmdline\": \"quiet splash\","
         "\"root\": \"slot-a\","
         "\"initrd\": [\"\\\\boot\\\\initrd.img\"]}",
@@ -195,7 +195,7 @@ static void test_uki_path_impossibleos_prefix_accepted(void)
 {
     boot_entry_decoded_t dec;
     int rc = run_validate_kind(BOOT_ENTRY_KIND_UKI,
-        "{\"uki_path\": \"\\\\EFI\\\\ImpossibleOS\\\\boot.efi\"}", &dec);
+        "{\"uki_path\": \"\\\\EFI\\\\FarfaOS\\\\boot.efi\"}", &dec);
     TEST_ASSERT_EQ((uint32_t)rc, (uint32_t)BOOT_ENTRY_KIND_OK,
         "UKI with ImpossibleOS prefix accepted");
 }
@@ -332,7 +332,7 @@ static void test_safe_with_custom_kernel_path(void)
 {
     boot_entry_decoded_t dec;
     int rc = run_validate_kind(BOOT_ENTRY_KIND_SAFE,
-        "{\"kernel\": \"\\\\EFI\\\\ImpossibleOS\\\\safe-kernel.exe\"}",
+        "{\"kernel\": \"\\\\EFI\\\\FarfaOS\\\\safe-kernel.exe\"}",
         &dec);
     TEST_ASSERT_EQ((uint32_t)rc, (uint32_t)BOOT_ENTRY_KIND_OK,
         "SAFE with custom kernel path accepted");

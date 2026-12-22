@@ -17,7 +17,7 @@
 
 #define SYMTAB_MAGIC     0x4D59534B  /* "KSYM" in little-endian */
 #define SYMTAB_NAME_LEN  32
-#define SYMTAB_PATH      "C:\\Impossible\\System\\kernel.sym"
+#define SYMTAB_PATH      "C:\\FarfaOS\\System\\kernel.sym"
 
 /* Packed entry: 8 bytes address + 32 bytes name = 40 bytes */
 typedef struct __attribute__((packed)) {

@@ -17,7 +17,7 @@
  *
  *   ESP-controlled (an attacker with ESP write access sets these):
  *     boot.conf `tpm_enroll`, and the whole boot-entries store at
- *     \EFI\ImpossibleOS\bootentries.json. Entry KIND drives boot_path /
+ *     \EFI\FarfaOS\bootentries.json. Entry KIND drives boot_path /
  *     boot_reason / boot_source_flags through boot_policy_kind_to_path()
  *     (src/boot/uefi/boot_policy.c:268-296), so those three fields are
  *     NOT self-authorizing. A recovery-kind entry cannot be selected in

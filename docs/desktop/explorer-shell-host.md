@@ -22,7 +22,7 @@ flowchart LR
     S --> C[compositor_run loop]
 ```
 
-That split is the main open question for this roadmap: the plan has `explorer.exe` own desktop and taskbar integration, while today both are kernel code driven by the compositor. The plan also places the binary at `C:\Windows\explorer.exe`, while the system folder everywhere else is `C:\Impossible\System32`.
+That split is the main open question for this roadmap: the plan has `explorer.exe` own desktop and taskbar integration, while today both are kernel code driven by the compositor. The plan also places the binary at `C:\Windows\explorer.exe`, while the system folder everywhere else is `C:\FarfaOS\System32`.
 
 **Planned design.**
 

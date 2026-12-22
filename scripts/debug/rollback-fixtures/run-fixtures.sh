@@ -204,7 +204,7 @@ make_fixture_disk() {
     done
 
     if ! mcopy -o -i "${tmp_disk}@@${EFI_OFFSET}" "$tmp_conf" \
-               ::/EFI/ImpossibleOS/boot.conf >&2; then
+               ::/EFI/FarfaOS/boot.conf >&2; then
         say_fail "$label: mcopy failed writing boot.conf into the fixture disk" >&2
         rm -f "$tmp_disk" "$tmp_conf"; return 1
     fi
@@ -214,7 +214,7 @@ make_fixture_disk() {
     # a directory entry exists, not that this content reached it, and a
     # name-only check happily matches the boot.conf that was already there.
     if ! mtype -i "${tmp_disk}@@${EFI_OFFSET}" \
-               ::/EFI/ImpossibleOS/boot.conf > "$readback" 2>/dev/null; then
+               ::/EFI/FarfaOS/boot.conf > "$readback" 2>/dev/null; then
         say_fail "$label: could not read boot.conf back out of the fixture ESP" >&2
         rm -f "$tmp_disk" "$tmp_conf" "$readback"; return 1
     fi

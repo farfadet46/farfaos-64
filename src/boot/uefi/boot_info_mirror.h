@@ -70,7 +70,7 @@ struct boot_gop_handle {
 _Static_assert(sizeof(struct boot_gop_handle) == 32,
     "boot_gop_handle must be 32 bytes -- kernel + bootloader mirror ABI");
 
-/* Boot configuration from \EFI\ImpossibleOS\boot.conf
+/* Boot configuration from \EFI\FarfaOS\boot.conf
  * Must match struct boot_config in kernel/boot_info.h exactly. */
 #define BOOT_CONF_CMDLINE_MAX 256
 #define BOOT_CMDLINE_SOURCE_CONF   0u   /* mirror of include/kernel/boot_info.h */

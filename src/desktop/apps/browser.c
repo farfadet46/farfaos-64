@@ -351,8 +351,9 @@ static const char home_bottom[] =
     "<li><a href=\"http://neverssl.com/\">neverssl.com</a> : page de test</li>"
     "</ul><h3>Sur cet ordinateur</h3><ul>"
     "<li><a href=\"file:C:\\\">Le disque C:</a></li>"
-    "<li><a href=\"file:C:\\readme.txt\">readme.txt</a></li>"
-    "<li><a href=\"file:C:\\Impossible\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
+    "<li><a href=\"file:C:\\FarfaOS\\Web\\Aide\\creer-une-application.html\">Cr\xc3\xa9" "er une application "
+    "(tutoriel)</a></li>"
+    "<li><a href=\"file:C:\\FarfaOS\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
     "</ul><hr><p><small>HTTPS : TLS 1.3 et 1.2, certificats v\xc3\xa9rifi\xc3\xa9s avec les autorit\xc3\xa9s "
     "racines de Mozilla (cadenas vert). Pas de JavaScript.</small></p></body></html>";
 

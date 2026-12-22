@@ -5499,13 +5499,13 @@ if command -v mkfs.fat >/dev/null 2>&1 && command -v mtype >/dev/null 2>&1; then
     cp "$REPO_ROOT/resources/boot/boot.conf" "$_bc_d/repo/resources/boot/"
     _bc_img="$_bc_d/repo/build/system-disk.img"
     mkfs.fat -C "$_bc_img" 4096 >/dev/null 2>&1 \
-        && mmd -i "$_bc_img" ::/EFI ::/EFI/ImpossibleOS \
-        && mcopy -i "$_bc_img" "$REPO_ROOT/resources/boot/boot.conf" ::/EFI/ImpossibleOS/boot.conf
+        && mmd -i "$_bc_img" ::/EFI ::/EFI/FarfaOS \
+        && mcopy -i "$_bc_img" "$REPO_ROOT/resources/boot/boot.conf" ::/EFI/FarfaOS/boot.conf
     echo "EFI_OFFSET=0" > "$_bc_img.info"
-    printf '#!/bin/sh\nmtype -i "%s" ::/EFI/ImpossibleOS/boot.conf > "%s"\nexit 3\n' "$_bc_img" "$_bc_d/during" > "$_bc_d/bin/make"
+    printf '#!/bin/sh\nmtype -i "%s" ::/EFI/FarfaOS/boot.conf > "%s"\nexit 3\n' "$_bc_img" "$_bc_d/during" > "$_bc_d/bin/make"
     chmod +x "$_bc_d/bin/make"
     PATH="$_bc_d/bin:$PATH" timeout 60 bash "$_bc_d/repo/scripts/run-with-boot-conf.sh" test 1 >/dev/null 2>&1; _bc_rc=$?
-    _bc_after=$(mtype -i "$_bc_img" ::/EFI/ImpossibleOS/boot.conf 2>/dev/null)
+    _bc_after=$(mtype -i "$_bc_img" ::/EFI/FarfaOS/boot.conf 2>/dev/null)
     _bc_def=$(cat "$REPO_ROOT/resources/boot/boot.conf")
     # deadline: the lock holder sleeps at most 30 s and is killed below.
     bash "$_bc_d/repo/scripts/patch-boot-conf.sh" debug 7 >/dev/null 2>&1 || true
@@ -5522,7 +5522,7 @@ if command -v mkfs.fat >/dev/null 2>&1 && command -v mtype >/dev/null 2>&1; then
     # holds the lock too: a patch during it is refused, and the boot itself is
     # refused while a patching run holds the lock.
     bash "$_bc_d/repo/scripts/with-boot-conf-lock.sh" true >/dev/null 2>&1; _bc_rc7=$?
-    _bc_held=$(mtype -i "$_bc_img" ::/EFI/ImpossibleOS/boot.conf 2>/dev/null | grep -cE '^debug=7')
+    _bc_held=$(mtype -i "$_bc_img" ::/EFI/FarfaOS/boot.conf 2>/dev/null | grep -cE '^debug=7')
     kill "$_bc_hold" 2>/dev/null; wait "$_bc_hold" 2>/dev/null
     # ...and held, with the env its own patch calls need, once free.
     _bc_rc6=$(bash -c '. "$1/scripts/lib/boot-conf-lock.sh"; boot_conf_lock_hold "$1" 7 && echo "0$BOOT_CONF_LOCK_HELD"' _ "$_bc_d/repo")
@@ -11372,11 +11372,11 @@ fi
 # The grouped userland recipe takes the stamp as a REAL prerequisite (its mtime
 # is contract-digest-stable, so that costs no churn).
 # make expands a grouped (`&:`) target to one rule line PER target, so the line
-# to read is `build/sysroot/hello.exe:` and not the whole `&:` target list. The
+# to read is `build/sysroot/FarfaOS/Tests/hello.exe:` and not the whole `&:` target list. The
 # stamp must appear BEFORE any `|`: a substring match alone would also accept an
 # order-only edge, which is a different (weaker) wiring than the one claimed.
 if printf '%s\n' "$ABI_MAKE_DB" | awk '
-       !seen && index($0, "build/sysroot/hello.exe:") == 1 {
+       !seen && index($0, "build/sysroot/FarfaOS/Tests/hello.exe:") == 1 {
            seen = 1
            bar = index($0, "|")
            head = (bar > 0 ? substr($0, 1, bar - 1) : $0)
@@ -12175,7 +12175,7 @@ fi
 # and its signature are deliberately NOT asserted -- they are unordered siblings
 # of $(KERNEL_BIN) under $(SYSTEM_DISK) and consume no ABI state.
 if [ "$ABI_GATE_OK" = "1" ]; then
-    for _abi_art in build/kernel.exe build/sysroot/hello.exe build/system-disk.img; do
+    for _abi_art in build/kernel.exe build/sysroot/FarfaOS/Tests/hello.exe build/system-disk.img; do
         if [ -e "$ABI_WT/$_abi_art" ]; then
             _abi_setup_fail "$_abi_art was produced despite the stale contract"
             break

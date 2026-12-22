@@ -164,7 +164,7 @@ int main(void)
      * Gate the dependent calls on the open succeeding so a single
      * regression in sys_openfile produces ONE FAIL, not four. Codex
      * adversarial 2026-04-21 M1. */
-    HANDLE fh = sys_openfile("C:\\hello.txt", U_OPEN_READ);
+    HANDLE fh = sys_openfile("C:\\FarfaOS\\Tests\\hello.txt", U_OPEN_READ);
     UTEST_ASSERT(fh != INVALID_HANDLE_VALUE,
                  "sys_openfile(\"C:\\\\hello.txt\") returns valid HANDLE");
     if (fh != INVALID_HANDLE_VALUE) {

@@ -341,7 +341,7 @@ void boot_timing_write_report(void)
 {
     if (s_tsc_freq == 0 || s_step_count == 0) return;
 
-    /* Write to X:\Perf\ (BlackBox) or C:\Impossible\System\Logs\ (fallback) */
+    /* Write to X:\Perf\ (BlackBox) or C:\FarfaOS\System\Logs\ (fallback) */
     const char *bp_dir = klog_using_blackbox ? "X:\\Perf\\" : klog_dir;
     char bp_path[64];
     {

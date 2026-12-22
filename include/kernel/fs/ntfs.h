@@ -961,7 +961,7 @@ int ntfs_lookup(struct ntfs_volume *vol, uint64_t dir_inode,
                const char *name, uint64_t *out_inode);
 
 /* Resolve a full backslash-separated path to an MFT inode number.
- * path: absolute path like "\Impossible\Fonts\Inter.ttf".
+ * path: absolute path like "\FarfaOS\Fonts\Inter.ttf".
  *        Leading backslash is optional.  Forward slashes also accepted.
  * out_inode: filled with the final component's MFT inode.
  * Returns NTFS_OK on success, NTFS_ERR_NOT_FOUND if any component missing. */

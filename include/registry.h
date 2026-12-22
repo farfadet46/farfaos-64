@@ -633,7 +633,7 @@ void registry_test_hive_swap(uint32_t idx, reg_key_t ***parent, const char **pat
 
 /* ---- Hive Disk Layout ---- */
 
-#define REG_HIVE_DIR   "C:\\Impossible\\System\\Config\\Registry"
+#define REG_HIVE_DIR   "C:\\FarfaOS\\System\\Config\\Registry"
 #define REG_HIVE_COUNT 4    /* SYSTEM, SOFTWARE, HARDWARE, DEFAULT */
 
 /* A hive's dirty mark: saved, changed since, or being saved. The last stays if

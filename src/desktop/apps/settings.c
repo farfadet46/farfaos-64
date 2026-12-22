@@ -146,7 +146,7 @@ void farfa_settings_apply(void)
      * that starts from its defaults). */
     if (g_boot_info.config.test) return;
     /* FarfaOS: the registry is kept on disk. Its hive files
-     * (C:\Impossible\System\Config\Registry\*.hive) are read back now; from
+     * (C:\FarfaOS\System\Config\Registry\*.hive) are read back now; from
      * here on the compositor saves a changed hive within a few seconds, and
      * shutting down or restarting saves them all. */
     registry_load_hives();
@@ -203,7 +203,7 @@ static const int txt_scales[] = { 100, 125, 150, 200 };
 static const char *const txt_scale_labels[] = {
     "Normale (100 %)", "Grande (125 %)", "Tr\xc3\xa8s grande (150 %)", "Maximum (200 %)"
 };
-#define WP_DIR "C:\\Impossible\\Web\\Wallpaper\\"
+#define WP_DIR "C:\\FarfaOS\\Web\\Wallpaper\\"
 
 struct settings {
     int          h;

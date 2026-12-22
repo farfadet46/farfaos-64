@@ -630,7 +630,7 @@ void boot_phase3(void)
         extern int klog_using_blackbox;
         const char *pp = klog_using_blackbox
             ? "X:\\Crash\\last-panic.txt"
-            : "C:\\Impossible\\System\\Logs\\last-panic.txt";
+            : "C:\\FarfaOS\\System\\Logs\\last-panic.txt";
         char msg[96];
         const char *pre = "NOTICE: system shut down unexpectedly -- see ";
         int mp = 0, j;

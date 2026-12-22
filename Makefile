@@ -1193,6 +1193,9 @@ $(POST16_MANIFEST): $(POST16_SOURCES)
 
 ## sysroot: Populate build/sysroot/ with system files and assets
 SYSROOT := $(BUILD_DIR)/sysroot
+# FarfaOS: the user-mode test binaries and their manifests, out of the root
+# of C: (the launcher, src/kernel/test/test_usermode.c, looks there).
+UTEST_DIR := $(SYSROOT)/FarfaOS/Tests
 sysroot: sysroot-dirs sysroot-fonts sysroot-wallpapers sysroot-cursors sysroot-icons
 
 # --- Cursor source files (Adwaita XCursor format) ---
@@ -1205,7 +1208,7 @@ CURSOR_SRCS := resources/cursors/default resources/cursors/pointer \
 # The guest directory the cursors are installed into (the sysroot-cursors recipe
 # below); src/kernel/drivers/cursor.c opens C:\<this>\<name>, and
 # scripts/brand_contract.py refuses a mismatch.
-CURSOR_GUEST_DIR := Impossible/System/Cursors
+CURSOR_GUEST_DIR := FarfaOS/System/Cursors
 
 # --- Font source files (TTF only, skip LICENSE-*) ---
 FONT_SRCS := $(wildcard resources/fonts/*.ttf)
@@ -1216,14 +1219,14 @@ ICON_SRCS := $(wildcard resources/icons/color/48/*.png)
 ## sysroot-dirs: Create the standard directory tree + static files
 $(SYSROOT)/.dirs-stamp:
 	@mkdir -p $(SYSROOT)
-	@mkdir -p $(SYSROOT)/Impossible/System/Config/Registry
-	@mkdir -p $(SYSROOT)/Impossible/System32
-	@mkdir -p $(SYSROOT)/Impossible/Fonts
-	@mkdir -p $(SYSROOT)/Impossible/Icons
-	@mkdir -p $(SYSROOT)/Impossible/Web/Wallpaper
+	@mkdir -p $(SYSROOT)/FarfaOS/System/Config/Registry
+	@mkdir -p $(SYSROOT)/FarfaOS/System32
+	@mkdir -p $(SYSROOT)/FarfaOS/Fonts
+	@mkdir -p $(SYSROOT)/FarfaOS/Icons
+	@mkdir -p $(SYSROOT)/FarfaOS/Web/Wallpaper
 	@mkdir -p $(SYSROOT)/$(CURSOR_GUEST_DIR)
-	@mkdir -p $(SYSROOT)/Impossible/Media
-	@mkdir -p $(SYSROOT)/Impossible/Temp
+	@mkdir -p $(SYSROOT)/FarfaOS/Media
+	@mkdir -p $(SYSROOT)/FarfaOS/Temp
 	@mkdir -p $(SYSROOT)/Users/Default/Desktop
 	@mkdir -p $(SYSROOT)/Users/Default/Documents
 	@mkdir -p $(SYSROOT)/Users/Default/Downloads
@@ -1233,59 +1236,58 @@ $(SYSROOT)/.dirs-stamp:
 	@mkdir -p "$(SYSROOT)/Users/Default/3D Objects"
 	@mkdir -p $(SYSROOT)/Recycle
 	@mkdir -p "$(SYSROOT)/Program Files"
-	@mkdir -p $(SYSROOT)/tests
-	@echo -n "Hello from FarfaOS 64!" > $(SYSROOT)/hello.txt
-	@echo -n "IXFS root filesystem" > $(SYSROOT)/readme.txt
+	@mkdir -p $(UTEST_DIR)
+	@echo -n "Hello from FarfaOS 64!" > $(UTEST_DIR)/hello.txt
 	@touch $@
 	@echo "[SYSROOT] Directory tree created"
 
 sysroot-dirs: $(SYSROOT)/.dirs-stamp
 
-## sysroot-fonts: Copy bundled TrueType fonts → sysroot/Impossible/Fonts/
-$(SYSROOT)/Impossible/Fonts/.stamp: $(FONT_SRCS) | $(SYSROOT)/.dirs-stamp
-	@cp resources/fonts/*.ttf $(SYSROOT)/Impossible/Fonts/
+## sysroot-fonts: Copy bundled TrueType fonts → sysroot/FarfaOS/Fonts/
+$(SYSROOT)/FarfaOS/Fonts/.stamp: $(FONT_SRCS) | $(SYSROOT)/.dirs-stamp
+	@cp resources/fonts/*.ttf $(SYSROOT)/FarfaOS/Fonts/
 	@touch $@
 	@echo "[ASSETS] Fonts copied ($(words $(FONT_SRCS)) TTF files)"
 
-sysroot-fonts: $(SYSROOT)/Impossible/Fonts/.stamp
+sysroot-fonts: $(SYSROOT)/FarfaOS/Fonts/.stamp
 
 ## sysroot-wallpapers: Copy wallpaper JPEG → sysroot (decoded at runtime)
-$(SYSROOT)/Impossible/Web/Wallpaper/default.jpg: resources/backgrounds/background.jpg | $(SYSROOT)/.dirs-stamp
+$(SYSROOT)/FarfaOS/Web/Wallpaper/default.jpg: resources/backgrounds/background.jpg | $(SYSROOT)/.dirs-stamp
 	@cp $< $@
 	@echo "[ASSETS] Wallpaper copied"
 
 # FarfaOS: every wallpaper and its thumbnail, for Paramètres > Personnalisation
 WALLPAPER_SRCS := $(filter-out resources/backgrounds/background.jpg,$(wildcard resources/backgrounds/*.jpg))
 WALLPAPER_THUMBS := $(wildcard resources/backgrounds/thumbs/*.jpg)
-$(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp: $(WALLPAPER_SRCS) $(WALLPAPER_THUMBS) | $(SYSROOT)/.dirs-stamp
-	@mkdir -p $(SYSROOT)/Impossible/Web/Wallpaper/thumbs
-	@cp $(WALLPAPER_SRCS) $(SYSROOT)/Impossible/Web/Wallpaper/
-	@cp $(WALLPAPER_THUMBS) $(SYSROOT)/Impossible/Web/Wallpaper/thumbs/
+$(SYSROOT)/FarfaOS/Web/Wallpaper/.farfa-stamp: $(WALLPAPER_SRCS) $(WALLPAPER_THUMBS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/FarfaOS/Web/Wallpaper/thumbs
+	@cp $(WALLPAPER_SRCS) $(SYSROOT)/FarfaOS/Web/Wallpaper/
+	@cp $(WALLPAPER_THUMBS) $(SYSROOT)/FarfaOS/Web/Wallpaper/thumbs/
 	@touch $@
 	@echo "[ASSETS] FarfaOS wallpapers copied ($(words $(WALLPAPER_SRCS)))"
 
 # FarfaOS: the browser's HTML/CSS test page (Navigateur > Page d'accueil)
 WEBTEST_SRCS := $(wildcard resources/web/test/*)
-$(SYSROOT)/Impossible/Web/Test/.stamp: $(WEBTEST_SRCS) | $(SYSROOT)/.dirs-stamp
-	@mkdir -p $(SYSROOT)/Impossible/Web/Test
-	@cp $(WEBTEST_SRCS) $(SYSROOT)/Impossible/Web/Test/
+$(SYSROOT)/FarfaOS/Web/Test/.stamp: $(WEBTEST_SRCS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/FarfaOS/Web/Test
+	@cp $(WEBTEST_SRCS) $(SYSROOT)/FarfaOS/Web/Test/
 	@touch $@
 
 # FarfaOS: the Atelier Lua's examples and the tutorial (Aide > Tutoriel)
 LUAEX_SRCS := $(wildcard resources/lua/exemples/*.lua)
-$(SYSROOT)/Impossible/Lua/Exemples/.stamp: $(LUAEX_SRCS) | $(SYSROOT)/.dirs-stamp
-	@mkdir -p $(SYSROOT)/Impossible/Lua/Exemples
-	@cp $(LUAEX_SRCS) $(SYSROOT)/Impossible/Lua/Exemples/
+$(SYSROOT)/FarfaOS/Lua/Exemples/.stamp: $(LUAEX_SRCS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/FarfaOS/Lua/Exemples
+	@cp $(LUAEX_SRCS) $(SYSROOT)/FarfaOS/Lua/Exemples/
 	@touch $@
 WEBAIDE_SRCS := $(wildcard resources/web/aide/*)
-$(SYSROOT)/Impossible/Web/Aide/.stamp: $(WEBAIDE_SRCS) | $(SYSROOT)/.dirs-stamp
-	@mkdir -p $(SYSROOT)/Impossible/Web/Aide
-	@cp $(WEBAIDE_SRCS) $(SYSROOT)/Impossible/Web/Aide/
+$(SYSROOT)/FarfaOS/Web/Aide/.stamp: $(WEBAIDE_SRCS) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/FarfaOS/Web/Aide
+	@cp $(WEBAIDE_SRCS) $(SYSROOT)/FarfaOS/Web/Aide/
 	@touch $@
 
-sysroot-wallpapers: $(SYSROOT)/Impossible/Web/Wallpaper/default.jpg $(SYSROOT)/Impossible/Web/Wallpaper/.farfa-stamp \
-                    $(SYSROOT)/Impossible/Web/Test/.stamp $(SYSROOT)/Impossible/Lua/Exemples/.stamp \
-                    $(SYSROOT)/Impossible/Web/Aide/.stamp
+sysroot-wallpapers: $(SYSROOT)/FarfaOS/Web/Wallpaper/default.jpg $(SYSROOT)/FarfaOS/Web/Wallpaper/.farfa-stamp \
+                    $(SYSROOT)/FarfaOS/Web/Test/.stamp $(SYSROOT)/FarfaOS/Lua/Exemples/.stamp \
+                    $(SYSROOT)/FarfaOS/Web/Aide/.stamp
 
 ## sysroot-cursors: Copy Adwaita XCursor files → sysroot
 $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp: $(CURSOR_SRCS) | $(SYSROOT)/.dirs-stamp
@@ -1297,7 +1299,7 @@ $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp: $(CURSOR_SRCS) | $(SYSROOT)/.dirs-stamp
 sysroot-cursors: $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp
 
 ## sysroot-icons: Pack color icons into IRES archive → sysroot
-$(SYSROOT)/Impossible/Icons/icons.ires: $(ICON_SRCS) host-tools | $(SYSROOT)/.dirs-stamp
+$(SYSROOT)/FarfaOS/Icons/icons.ires: $(ICON_SRCS) host-tools | $(SYSROOT)/.dirs-stamp
 	@if [ -n "$(ICON_SRCS)" ]; then \
 		$(BUILD_DIR)/tools/irespack $(BUILD_DIR)/icons.ires resources/icons/color 2>&1 && \
 		cp $(BUILD_DIR)/icons.ires $@ && \
@@ -1306,7 +1308,7 @@ $(SYSROOT)/Impossible/Icons/icons.ires: $(ICON_SRCS) host-tools | $(SYSROOT)/.di
 		echo "[ASSETS] No color icons found — skipping icons.ires"; \
 	fi
 
-sysroot-icons: $(SYSROOT)/Impossible/Icons/icons.ires
+sysroot-icons: $(SYSROOT)/FarfaOS/Icons/icons.ires
 
 ## userland: Build user-mode programs and copy into sysroot
 USER_CFLAGS := --target=x86_64-elf \
@@ -1315,9 +1317,9 @@ USER_CFLAGS := --target=x86_64-elf \
                -mno-mmx -mno-sse -mno-sse2 -std=gnu11 -O2 -g \
                -MMD -MP
 
-userland: $(SYSROOT)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(SYSROOT)/test_harness_smoke.exe $(SYSROOT)/test_syscall.exe $(SYSROOT)/test_faultinject.exe $(SYSROOT)/test_smoke_boot.exe $(SYSROOT)/test_optin_smoke_abort.exe $(SYSROOT)/test_optin_swap.exe $(SYSROOT)/test_stress_libc.exe $(SYSROOT)/test_perf_syscall.exe $(SYSROOT)/test_libc.exe $(SYSROOT)/test_ipc.exe $(SYSROOT)/test_process.exe $(SYSROOT)/test_fileio.exe $(SYSROOT)/test_win32.exe $(SYSROOT)/test_loader_elf.exe $(SYSROOT)/test_loader_pe.exe $(SYSROOT)/notprog.dll $(SYSROOT)/badimp.exe $(SYSROOT)/test_loader_eif.exe $(SYSROOT)/test_fastpath.exe $(SYSROOT)/test_fastpath_fuzz.exe $(SYSROOT)/test_forge.exe
+userland: $(UTEST_DIR)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(UTEST_DIR)/test_harness_smoke.exe $(UTEST_DIR)/test_syscall.exe $(UTEST_DIR)/test_faultinject.exe $(UTEST_DIR)/test_smoke_boot.exe $(UTEST_DIR)/test_optin_smoke_abort.exe $(UTEST_DIR)/test_optin_swap.exe $(UTEST_DIR)/test_stress_libc.exe $(UTEST_DIR)/test_perf_syscall.exe $(UTEST_DIR)/test_libc.exe $(UTEST_DIR)/test_ipc.exe $(UTEST_DIR)/test_process.exe $(UTEST_DIR)/test_fileio.exe $(UTEST_DIR)/test_win32.exe $(UTEST_DIR)/test_loader_elf.exe $(UTEST_DIR)/test_loader_pe.exe $(UTEST_DIR)/notprog.dll $(UTEST_DIR)/badimp.exe $(UTEST_DIR)/test_loader_eif.exe $(UTEST_DIR)/test_fastpath.exe $(UTEST_DIR)/test_fastpath_fuzz.exe $(UTEST_DIR)/test_forge.exe
 
-$(SYSROOT)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(SYSROOT)/test_harness_smoke.exe $(SYSROOT)/test_syscall.exe $(SYSROOT)/test_faultinject.exe $(SYSROOT)/test_smoke_boot.exe $(SYSROOT)/test_optin_smoke_abort.exe $(SYSROOT)/test_optin_swap.exe $(SYSROOT)/test_stress_libc.exe $(SYSROOT)/test_perf_syscall.exe $(SYSROOT)/test_libc.exe $(SYSROOT)/test_ipc.exe $(SYSROOT)/test_process.exe $(SYSROOT)/test_fileio.exe $(SYSROOT)/test_win32.exe $(SYSROOT)/test_loader_elf.exe $(SYSROOT)/test_loader_pe.exe $(SYSROOT)/notprog.dll $(SYSROOT)/badimp.exe $(SYSROOT)/test_loader_eif.exe $(SYSROOT)/test_fastpath.exe $(SYSROOT)/test_fastpath_fuzz.exe $(SYSROOT)/test_forge.exe &: sysroot user/hello.c user/cmd.c user/sysinfo/sysinfo.c \
+$(UTEST_DIR)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(UTEST_DIR)/test_harness_smoke.exe $(UTEST_DIR)/test_syscall.exe $(UTEST_DIR)/test_faultinject.exe $(UTEST_DIR)/test_smoke_boot.exe $(UTEST_DIR)/test_optin_smoke_abort.exe $(UTEST_DIR)/test_optin_swap.exe $(UTEST_DIR)/test_stress_libc.exe $(UTEST_DIR)/test_perf_syscall.exe $(UTEST_DIR)/test_libc.exe $(UTEST_DIR)/test_ipc.exe $(UTEST_DIR)/test_process.exe $(UTEST_DIR)/test_fileio.exe $(UTEST_DIR)/test_win32.exe $(UTEST_DIR)/test_loader_elf.exe $(UTEST_DIR)/test_loader_pe.exe $(UTEST_DIR)/notprog.dll $(UTEST_DIR)/badimp.exe $(UTEST_DIR)/test_loader_eif.exe $(UTEST_DIR)/test_fastpath.exe $(UTEST_DIR)/test_fastpath_fuzz.exe $(UTEST_DIR)/test_forge.exe &: sysroot user/hello.c user/cmd.c user/sysinfo/sysinfo.c \
                                                                               user/test/test_harness_smoke.c \
                                                                               user/test/test_forge.c \
                                                                               user/test/test_syscall.c \
@@ -1472,36 +1474,36 @@ $(SYSROOT)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(SYSROOT)/test_h
 	$(CC) $(USER_CFLAGS) -Iuser/include -c user/test/test_fastpath_fuzz.c -o $(BUILD_DIR)/user/test/test_fastpath_fuzz.o
 	$(LD) -nostdlib -static -T user/user.ld -o $(BUILD_DIR)/user/test/test_fastpath_fuzz.exe \
 		$(BUILD_DIR)/user/lib/crt0.o $(BUILD_DIR)/user/test/test_fastpath_fuzz.o $(BUILD_DIR)/user/libc.a
-	@cp -f $(BUILD_DIR)/user/hello.exe $(SYSROOT)/hello.exe
+	@cp -f $(BUILD_DIR)/user/hello.exe $(UTEST_DIR)/hello.exe
 	@cp -f $(BUILD_DIR)/user/cmd.exe $(SYSROOT)/cmd.exe
 	@cp -f $(BUILD_DIR)/user/sysinfo/sysinfo.exe $(SYSROOT)/sysinfo.exe
-	@cp -f $(BUILD_DIR)/user/test/test_harness_smoke.exe $(SYSROOT)/test_harness_smoke.exe
-	@cp -f $(BUILD_DIR)/user/test/test_forge.exe $(SYSROOT)/test_forge.exe
-	@cp -f $(BUILD_DIR)/user/test/test_syscall.exe $(SYSROOT)/test_syscall.exe
-	@cp -f $(BUILD_DIR)/user/test/test_faultinject.exe $(SYSROOT)/test_faultinject.exe
-	@cp -f $(BUILD_DIR)/user/test/test_smoke_boot.exe $(SYSROOT)/test_smoke_boot.exe
-	@cp -f $(BUILD_DIR)/user/test/test_optin_smoke_abort.exe $(SYSROOT)/test_optin_smoke_abort.exe
-	@cp -f $(BUILD_DIR)/user/test/test_optin_hang.exe $(SYSROOT)/test_optin_hang.exe
-	@cp -f $(BUILD_DIR)/user/test/test_optin_victim.exe $(SYSROOT)/test_optin_victim.exe
-	@cp -f $(BUILD_DIR)/user/test/test_optin_swap.exe $(SYSROOT)/test_optin_swap.exe
-	@cp -f $(BUILD_DIR)/user/test/test_stress_libc.exe $(SYSROOT)/test_stress_libc.exe
-	@cp -f $(BUILD_DIR)/user/test/test_perf_syscall.exe $(SYSROOT)/test_perf_syscall.exe
-	@cp -f $(BUILD_DIR)/user/test/test_libc.exe $(SYSROOT)/test_libc.exe
-	@cp -f $(BUILD_DIR)/user/test/test_ipc.exe $(SYSROOT)/test_ipc.exe
-	@cp -f $(BUILD_DIR)/user/test/test_process.exe $(SYSROOT)/test_process.exe
-	@cp -f $(BUILD_DIR)/user/test/test_fileio.exe $(SYSROOT)/test_fileio.exe
-	@cp -f $(BUILD_DIR)/user/test/test_win32.exe $(SYSROOT)/test_win32.exe
-	@cp -f $(BUILD_DIR)/user/test/test_loader_elf.exe $(SYSROOT)/test_loader_elf.exe
-	@cp -f $(BUILD_DIR)/user/test/test_loader_pe.exe  $(SYSROOT)/test_loader_pe.exe
-	@cp -f $(BUILD_DIR)/user/test/notprog.dll $(SYSROOT)/notprog.dll
-	@cp -f $(BUILD_DIR)/user/test/badimp.exe $(SYSROOT)/badimp.exe
-	@cp -f $(BUILD_DIR)/user/test/test_loader_eif.exe $(SYSROOT)/test_loader_eif.exe
-	@cp -f $(BUILD_DIR)/user/test/test_fastpath.exe $(SYSROOT)/test_fastpath.exe
-	@cp -f $(BUILD_DIR)/user/test/test_fastpath_fuzz.exe $(SYSROOT)/test_fastpath_fuzz.exe
-	@mkdir -p $(SYSROOT)/tests
-	@cp -f tests/usermode.manifest $(SYSROOT)/tests/usermode.manifest
-	@cp -f tests/usermode-cleanup.manifest $(SYSROOT)/tests/usermode-cleanup.manifest
-	@cp -f tests/perf-baseline.json $(SYSROOT)/tests/perf-baseline.json
+	@cp -f $(BUILD_DIR)/user/test/test_harness_smoke.exe $(UTEST_DIR)/test_harness_smoke.exe
+	@cp -f $(BUILD_DIR)/user/test/test_forge.exe $(UTEST_DIR)/test_forge.exe
+	@cp -f $(BUILD_DIR)/user/test/test_syscall.exe $(UTEST_DIR)/test_syscall.exe
+	@cp -f $(BUILD_DIR)/user/test/test_faultinject.exe $(UTEST_DIR)/test_faultinject.exe
+	@cp -f $(BUILD_DIR)/user/test/test_smoke_boot.exe $(UTEST_DIR)/test_smoke_boot.exe
+	@cp -f $(BUILD_DIR)/user/test/test_optin_smoke_abort.exe $(UTEST_DIR)/test_optin_smoke_abort.exe
+	@cp -f $(BUILD_DIR)/user/test/test_optin_hang.exe $(UTEST_DIR)/test_optin_hang.exe
+	@cp -f $(BUILD_DIR)/user/test/test_optin_victim.exe $(UTEST_DIR)/test_optin_victim.exe
+	@cp -f $(BUILD_DIR)/user/test/test_optin_swap.exe $(UTEST_DIR)/test_optin_swap.exe
+	@cp -f $(BUILD_DIR)/user/test/test_stress_libc.exe $(UTEST_DIR)/test_stress_libc.exe
+	@cp -f $(BUILD_DIR)/user/test/test_perf_syscall.exe $(UTEST_DIR)/test_perf_syscall.exe
+	@cp -f $(BUILD_DIR)/user/test/test_libc.exe $(UTEST_DIR)/test_libc.exe
+	@cp -f $(BUILD_DIR)/user/test/test_ipc.exe $(UTEST_DIR)/test_ipc.exe
+	@cp -f $(BUILD_DIR)/user/test/test_process.exe $(UTEST_DIR)/test_process.exe
+	@cp -f $(BUILD_DIR)/user/test/test_fileio.exe $(UTEST_DIR)/test_fileio.exe
+	@cp -f $(BUILD_DIR)/user/test/test_win32.exe $(UTEST_DIR)/test_win32.exe
+	@cp -f $(BUILD_DIR)/user/test/test_loader_elf.exe $(UTEST_DIR)/test_loader_elf.exe
+	@cp -f $(BUILD_DIR)/user/test/test_loader_pe.exe  $(UTEST_DIR)/test_loader_pe.exe
+	@cp -f $(BUILD_DIR)/user/test/notprog.dll $(UTEST_DIR)/notprog.dll
+	@cp -f $(BUILD_DIR)/user/test/badimp.exe $(UTEST_DIR)/badimp.exe
+	@cp -f $(BUILD_DIR)/user/test/test_loader_eif.exe $(UTEST_DIR)/test_loader_eif.exe
+	@cp -f $(BUILD_DIR)/user/test/test_fastpath.exe $(UTEST_DIR)/test_fastpath.exe
+	@cp -f $(BUILD_DIR)/user/test/test_fastpath_fuzz.exe $(UTEST_DIR)/test_fastpath_fuzz.exe
+	@mkdir -p $(UTEST_DIR)
+	@cp -f tests/usermode.manifest $(UTEST_DIR)/usermode.manifest
+	@cp -f tests/usermode-cleanup.manifest $(UTEST_DIR)/usermode-cleanup.manifest
+	@cp -f tests/perf-baseline.json $(UTEST_DIR)/perf-baseline.json
 	@echo "[USER] hello/cmd + test_{harness_smoke,syscall,faultinject,smoke_boot,stress_libc,perf_syscall,libc,ipc,process,fileio,win32,loader_{elf,pe,eif}}.exe + manifests -> sysroot"
 
 ## system-disk: Create bootable GPT system disk with EFI + IXFS partitions
@@ -1530,7 +1532,7 @@ system-disk: $(SYSTEM_DISK)
 
 $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
                 tools/make-system-disk.c $(BUILD_DIR)/tools/mkfs-ixfs scripts/stage-esp-loader.sh scripts/secure-boot/shim-hash-check.sh \
-                $(SYSROOT)/hello.exe
+                $(UTEST_DIR)/hello.exe
 	@echo "[DISK] Building system disk..."
 	@# The image is built as $@.new and published by one rename under the image
 	@# lock at the end, so a run booting the old image keeps its own inode and
@@ -1558,8 +1560,8 @@ $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
 	@REQUIRE_SHIM="$(REQUIRE_SHIM)" bash scripts/stage-esp-loader.sh "$(SHIM_DIR)" "$(MOK_KEY)" "$(MOK_CRT)" \
 		"$(UEFI_EFI)" "$(UEFI_EFI_SIGNED)" "$(BUILD_DIR)/efi_staging"
 	@cp $(KERNEL_BIN) $(BUILD_DIR)/efi_staging/boot/kernel.exe
-	@mkdir -p $(BUILD_DIR)/efi_staging/EFI/ImpossibleOS
-	@cp resources/boot/boot.conf $(BUILD_DIR)/efi_staging/EFI/ImpossibleOS/boot.conf
+	@mkdir -p $(BUILD_DIR)/efi_staging/EFI/FarfaOS
+	@cp resources/boot/boot.conf $(BUILD_DIR)/efi_staging/EFI/FarfaOS/boot.conf
 	mcopy -i $@.new@@$(EFI_OFFSET) -s $(BUILD_DIR)/efi_staging/* ::
 	@rm -rf $(BUILD_DIR)/efi_staging
 	@# Step 2b: Format BlackBox FAT32 from the GENERATED .info offset/size.
@@ -1583,8 +1585,8 @@ $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
 	@# inactive slot. The metadata partition is left zero (the ab_boot_metadata
 	@# reader falls back to factory defaults -> Slot A boot) until the metadata
 	@# disk adapter lands.
-	@mkdir -p $(BUILD_DIR)/sysroot/Impossible/System/Logs/Serial
-	@cp $(BUILD_DIR)/kernel.sym $(BUILD_DIR)/sysroot/Impossible/System/kernel.sym
+	@mkdir -p $(BUILD_DIR)/sysroot/FarfaOS/System/Logs/Serial
+	@cp $(BUILD_DIR)/kernel.sym $(BUILD_DIR)/sysroot/FarfaOS/System/kernel.sym
 	. $@.new.info && $(BUILD_DIR)/tools/mkfs-ixfs \
 		-o $@.new -s $$IXFS_SIZE -l "FarfaOS 64" \
 		--offset $$IXFS_OFFSET --populate $(BUILD_DIR)/sysroot

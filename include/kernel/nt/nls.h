@@ -3,7 +3,7 @@
  *
  * The kernel-owned National Language Support (NLS) table layer. Section 4 of the
  * atom/NLS/locale subsystem defines a compact on-disk table format, a boot-time
- * loader that reads a table from C:\Impossible\System\NLS\ and publishes it, and
+ * loader that reads a table from C:\FarfaOS\System\NLS\ and publishes it, and
  * a small compiled-in invariant fallback served when no valid table is present.
  *
  * Two case-fold authorities coexist by DESIGN, not by accident:
@@ -131,7 +131,7 @@ typedef struct nls_published {
 /* ---- API ----------------------------------------------------------------- */
 
 /* Boot-time initializer (Phase 2, after VFS + C: mount). Loads and publishes
- * C:\Impossible\System\NLS\invariant.nls when present and valid; otherwise logs
+ * C:\FarfaOS\System\NLS\invariant.nls when present and valid; otherwise logs
  * a degraded-state warning, sets BOOT_DEGRADED, and serves the compiled invariant
  * fallback. Never halts boot. Marks SUBSYS_NLS ready. */
 void nls_init(void);

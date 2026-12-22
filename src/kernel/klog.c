@@ -1253,7 +1253,7 @@ void klog_crash_write_to_disk(void)
         return;
     }
 
-    /* Write to X:\Crash\ (BlackBox) or C:\Impossible\System\Logs\ (fallback) */
+    /* Write to X:\Crash\ (BlackBox) or C:\FarfaOS\System\Logs\ (fallback) */
     const char *cr_dir = klog_using_blackbox ? "X:\\Crash\\" : klog_dir;
     char cr_path[64];
     {

@@ -144,7 +144,7 @@ Three enforced policies; full text and rationale at [docs/infrastructure/code-st
 ## API Surface -- Win32 native
 
 - Win32 is the native API; POSIX via Linux compat layer only
-- Canonical paths use Windows style: `C:\Impossible\System32\`
+- Canonical paths use Windows style: `C:\FarfaOS\System32\`
 
 ## Product North Star -- Complete, Compatible, Better
 

@@ -22,7 +22,7 @@
 /* ---- Path helpers ------------------------------------------------------- */
 
 #define WER_DIR_BB     "X:\\Crash\\WER\\"
-#define WER_DIR_FB     "C:\\Impossible\\System\\Logs\\"
+#define WER_DIR_FB     "C:\\FarfaOS\\System\\Logs\\"
 /* WER retention prune tunables. WER_PRUNE_BATCH is how many of the oldest
  * reports are deleted per directory enumeration: each unlink invalidates the
  * FAT32 per-directory readdir cache, so batching amortizes the cache rebuild.

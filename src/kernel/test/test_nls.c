@@ -627,7 +627,7 @@ static void test_nls_missing_dir_fallback(void)
     /* Pure fallback-selection check: with no active table published, upcase of a
      * code point >= U+0100 is the compiled fold and the version reports the
      * compiled default. This is the state nls_init() leaves on a missing
-     * C:\Impossible\System\NLS directory. */
+     * C:\FarfaOS\System\NLS directory. */
     nls_test_set_active(0);
     TEST_ASSERT_EQ((uint64_t)nls_upcase_char(0x0101), 0x0100u,
                    "no table: >= U+0100 folds by the compiled table");

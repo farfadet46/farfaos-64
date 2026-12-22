@@ -5,7 +5,7 @@
  * "swapped out" to a backing store and retrieved on demand via page faults.
  *
  * Backing store: pagefile.sys on the IXFS partition
- * (C:\Impossible\System\pagefile.sys). Swap I/O uses VFS read/write.
+ * (C:\FarfaOS\System\pagefile.sys). Swap I/O uses VFS read/write.
  *
  * Page replacement uses a Clock (second-chance) algorithm scanning the
  * Accessed bit in page table entries.

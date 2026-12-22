@@ -53,7 +53,7 @@ early seed: carryover rejected
 seed file: MAC mismatch
 
 # ---- Environment: optional data files absent on the test image -------------
-nls: C:\Impossible\System\NLS\invariant.nls absent
+nls: C:\FarfaOS\System\NLS\invariant.nls absent
 
 # ---- Environment: reused OVMF vars store across builds ---------------------
 # The code explicitly anticipates a stale NVRAM pointer from a previous layout.

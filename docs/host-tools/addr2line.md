@@ -12,7 +12,7 @@
 - `build/kernel.map` is the text output of `llvm-nm-19 -n build/kernel.exe`: one `address type name` line per symbol, sorted by address.
 - `build/kernel.sym` is a packed binary table made from it by [`tools/convert_symmap.py`](../../tools/convert_symmap.py): the magic `KSYM`, a 32-bit entry count, then entries of a 64-bit address and a 32-byte name truncated to 31 characters.
 
-The kernel loads `kernel.sym` from `C:\Impossible\System\kernel.sym` at boot ([`src/kernel/symtab.c`](../../src/kernel/symtab.c)), and `symtab_resolve()` gives the nearest preceding symbol and offset. The crash screen prints each stack frame as `#N  address  name+0xoffset`, so a kernel crash is already symbolised on screen; what it lacks is the file, line and source.
+The kernel loads `kernel.sym` from `C:\FarfaOS\System\kernel.sym` at boot ([`src/kernel/symtab.c`](../../src/kernel/symtab.c)), and `symtab_resolve()` gives the nearest preceding symbol and offset. The crash screen prints each stack frame as `#N  address  name+0xoffset`, so a kernel crash is already symbolised on screen; what it lacks is the file, line and source.
 
 **Planned design.** The roadmap's tool builds on the same files:
 

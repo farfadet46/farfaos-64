@@ -4,7 +4,7 @@
   "entries": [
     {
       "id": "slot-a-normal",
-      "title": "Impossible OS (Slot A)",
+      "title": "FarfaOS 64 (Slot A)",
       "kind": "split",
       "flags": [
         "active"
@@ -13,14 +13,14 @@
       "machine_id": "11111111-2222-3333-4444-555555555555",
       "policy_tags": [],
       "payload": {
-        "kernel": "\\EFI\\ImpossibleOS\\kernel.exe",
+        "kernel": "\\EFI\\FarfaOS\\kernel.exe",
         "cmdline": "console=serial debug=0",
         "root": "A"
       }
     },
     {
       "id": "slot-b-normal",
-      "title": "Impossible OS (Slot B)",
+      "title": "FarfaOS 64 (Slot B)",
       "kind": "split",
       "flags": [
         "active"
@@ -29,7 +29,7 @@
       "machine_id": "11111111-2222-3333-4444-555555555555",
       "policy_tags": [],
       "payload": {
-        "kernel": "\\EFI\\ImpossibleOS\\kernel.exe",
+        "kernel": "\\EFI\\FarfaOS\\kernel.exe",
         "cmdline": "console=serial debug=0",
         "root": "B"
       }

@@ -82,9 +82,9 @@ struct task;
  * (env_searchpath.c) derives its trusted system/Windows search legs from these
  * compile-time constants -- NEVER from the caller-mutable %SYSTEMROOT% env var,
  * which NtSetEnvironmentVariable lets a process rewrite (a DLL-hijack vector if
- * it steered a trusted search leg). Impossible OS roots at C:\Impossible, not
+ * it steered a trusted search leg). Impossible OS roots at C:\FarfaOS, not
  * C:\Windows (deliberate branding divergence). */
-#define ENV_SYSTEMROOT_DIR  "C:\\Impossible"
+#define ENV_SYSTEMROOT_DIR  "C:\\FarfaOS"
 #define ENV_SYSTEM32_DIR    ENV_SYSTEMROOT_DIR "\\System32"
 
 /* Return codes: 0 on success, negative on error. */

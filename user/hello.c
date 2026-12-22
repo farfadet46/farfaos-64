@@ -14,7 +14,7 @@ int main(int argc, char **argv)
     /* Test printf with various format specifiers */
     printf("  [ELF] Hello from user-mode ELF binary!\n");
     printf("  [ELF] printf works: %d + %d = %d\n", 17, 25, 17 + 25);
-    printf("  [ELF] hex: 0x%x, string: \"%s\"\n", 0xDEAD, "Impossible OS");
+    printf("  [ELF] hex: 0x%x, string: \"%s\"\n", 0xDEAD, "FarfaOS 64");
 
     /* Test string functions */
     char buf[64];

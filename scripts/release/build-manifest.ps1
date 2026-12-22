@@ -561,7 +561,7 @@ function Invoke-CmdBuild {
     })
     [void] $entries.Add([ordered] @{
         'name'       = 'boot_config'
-        'path'       = '\EFI\ImpossibleOS\boot.conf'
+        'path'       = '\EFI\FarfaOS\boot.conf'
         'sha256'     = $bootConfSha
         'size_bytes' = [int64] $bootConfSize
         'optional'   = $false

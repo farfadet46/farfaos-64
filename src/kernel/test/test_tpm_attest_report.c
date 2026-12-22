@@ -661,7 +661,7 @@ static void test_attest_query_dispatch(void)
  * not an error. Exercised on a scratch file so no real artifact is touched. */
 static void test_attest_retire_file(void)
 {
-    static const char path[] = "C:\\Impossible\\test_attest_retire.tmp";
+    static const char path[] = "C:\\FarfaOS\\test_attest_retire.tmp";
     static const uint8_t body[] = "{\"ek\":1}";
     struct vfs_node *f;
     struct vfs_stat st;
@@ -702,8 +702,8 @@ static void test_attest_retire_file(void)
 
     /* Neither removable nor emptiable (a non-empty directory): reported, -1. */
     {
-        static const char dir[]   = "C:\\Impossible\\test_attest_retire.dir";
-        static const char child[] = "C:\\Impossible\\test_attest_retire.dir\\x";
+        static const char dir[]   = "C:\\FarfaOS\\test_attest_retire.dir";
+        static const char child[] = "C:\\FarfaOS\\test_attest_retire.dir\\x";
         if (vfs_create(dir, VFS_DIRECTORY) == 0 && vfs_create(child, VFS_FILE) == 0) {
             TEST_KLOG_EXPECT("TPM", "could neither remove nor empty");
             TEST_ASSERT_EQ(tpm_attest_retire_file(dir), -1, "unremovable, unemptiable -> -1");

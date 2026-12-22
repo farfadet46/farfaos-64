@@ -49,7 +49,7 @@ fi
 
 if [ "${1:-}" = "reset" ]; then
     # Restore original boot.conf
-    mcopy -o -i "${DISK}@@${EFI_OFFSET}" "$BOOT_CONF" ::/EFI/ImpossibleOS/boot.conf
+    mcopy -o -i "${DISK}@@${EFI_OFFSET}" "$BOOT_CONF" ::/EFI/FarfaOS/boot.conf
     echo "[PATCH] boot.conf reset to defaults"
     exit 0
 fi
@@ -76,5 +76,5 @@ while [ $# -ge 2 ]; do
 done
 
 # Write patched config back into disk image EFI partition
-mcopy -o -i "${DISK}@@${EFI_OFFSET}" "$TEMP_CONF" ::/EFI/ImpossibleOS/boot.conf
+mcopy -o -i "${DISK}@@${EFI_OFFSET}" "$TEMP_CONF" ::/EFI/FarfaOS/boot.conf
 rm -f "$TEMP_CONF"

@@ -38,7 +38,7 @@
  *                        empty)
  *
  * Counters (tries_left / tries_done) live as BLS-style filename state at
- * \EFI\ImpossibleOS\counters\<entry-id>+<L>-<D> -- one zero-byte file per
+ * \EFI\FarfaOS\counters\<entry-id>+<L>-<D> -- one zero-byte file per
  * tracked entry. Updates use a CRASH-TOLERANT protocol:
  *     write-new + Flush() + Close(success) + delete-old.
  * The new file is treated as durable ONLY when BOTH Flush() and Close()
@@ -252,7 +252,7 @@ typedef struct {
 
 /* ---- Counters (BLS-style filename state) --------------------------------
  * Parsed from a directory listing; the bootloader-side glue scans
- * \EFI\ImpossibleOS\counters\, hands each filename here, and the result
+ * \EFI\FarfaOS\counters\, hands each filename here, and the result
  * cooperates with the ladder's tries_exhausted gate.
  *
  * Filename grammar:  <entry-id>+<L>-<D>

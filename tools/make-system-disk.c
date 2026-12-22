@@ -363,14 +363,14 @@ int main(int argc, char *argv[])
         0xDA000000, 0x0000, 0x4978, 0x46, 0x53, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x01,
         ixfs_start, ixfs_end,
-        ab_mode ? "Impossible OS A" : "Impossible OS");
+        ab_mode ? "FarfaOS 64 A" : "FarfaOS 64");
 
     /* Entry 3: IXFS Slot B (A/B mode only) */
     if (ab_mode) {
         write_partition_entry(entries + 3 * GPT_ENTRY_SIZE,
             0xDA000000, 0x0000, 0x4978, 0x46, 0x53, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x02,
-            ixfs_b_start, ixfs_b_end, "Impossible OS B");
+            ixfs_b_start, ixfs_b_end, "FarfaOS 64 B");
 
         /* Entry 4: A/B metadata partition. Distinct type GUID (...4D44... "MD"
          * vs IXFS ...4653... "FS") so the kernel's IXFS scan never mounts it
@@ -378,7 +378,7 @@ int main(int argc, char *argv[])
         write_partition_entry(entries + 4 * GPT_ENTRY_SIZE,
             0xDA000000, 0x0000, 0x4978, 0x4D, 0x44, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x01,
-            meta_start, meta_end, "Impossible OS ABMeta");
+            meta_start, meta_end, "FarfaOS 64 ABMeta");
 
         /* Entry 5: Recovery partition. Type GUID 49504F53-7265-636F-7665-
          * 727900000001 ("IPOSrecovery" in the GUID bytes). Holds the last
@@ -388,7 +388,7 @@ int main(int argc, char *argv[])
         write_partition_entry(entries + 5 * GPT_ENTRY_SIZE,
             0x49504F53, 0x7265, 0x636F, 0x76, 0x65, 0x72, 0x79, 0x00, 0x00,
             0x00, 0x01,
-            recovery_start, recovery_end, "Impossible OS Recovery");
+            recovery_start, recovery_end, "FarfaOS 64 Recovery");
         /* GPT read-only: attributes field at entry offset 48, bit 60. */
         w64(entries + 5 * GPT_ENTRY_SIZE + 48, 1ULL << 60);
     }

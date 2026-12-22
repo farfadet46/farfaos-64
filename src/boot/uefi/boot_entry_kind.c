@@ -263,13 +263,13 @@ static int str_starts_with(const char *s, const char *p)
 }
 
 /* UKI-specific prefix check. Schema 4.2 restricts uki_path to PE
- * binaries under \EFI\Linux or \EFI\ImpossibleOS -- the bare-segment
+ * binaries under \EFI\Linux or \EFI\FarfaOS -- the bare-segment
  * and \boot\ alternates allowed for SPLIT do not apply because UKI
  * images live under per-vendor signed dirs. */
 static int uki_path_prefix_allowed(const char *path)
 {
     if (str_starts_with(path, "\\EFI\\Linux\\")) return 1;
-    if (str_starts_with(path, "\\EFI\\ImpossibleOS\\")) return 1;
+    if (str_starts_with(path, "\\EFI\\FarfaOS\\")) return 1;
     return 0;
 }
 
@@ -278,7 +278,7 @@ static int path_is_under_allowed_prefix(const char *path)
     /* Allowed prefixes for split-kernel and UKI paths. Mirrors the
      * file-format Allowed Path Prefixes section. Network URLs and
      * chainload binaries land in deferred validators. */
-    if (str_starts_with(path, "\\EFI\\ImpossibleOS\\")) return 1;
+    if (str_starts_with(path, "\\EFI\\FarfaOS\\")) return 1;
     if (str_starts_with(path, "\\EFI\\Linux\\")) return 1;
     if (str_starts_with(path, "\\boot\\")) return 1;
     /* Bare "\\<file>" allowed for split fallback (the bootloader's
@@ -423,7 +423,7 @@ static int validate_uki(unsigned int flags,
     (void)out;
     /* UKI payload schema (boot-entry-schema.md section 4.2):
      *   - uki_path: string, REQUIRED when payload object present, must
-     *     be under \EFI\Linux or \EFI\ImpossibleOS, ASCII, no
+     *     be under \EFI\Linux or \EFI\FarfaOS, ASCII, no
      *     directory traversal.
      *   - profile: integer 0..15, optional, per UAPI UKI multi-profile
      *     selector.

@@ -31,7 +31,7 @@ void boot_timing_print_steps(void);
 /* Write the boot step timing report. Path resolution (codified at
  * src/kernel/boot_timing.c:188-207): primary is `X:\Perf\boot-profile
  * .log` when the BlackBox partition is mounted (klog_using_blackbox);
- * fallback is `C:\Impossible\System\Logs\boot-profile.log` if BlackBox
+ * fallback is `C:\FarfaOS\System\Logs\boot-profile.log` if BlackBox
  * is unavailable. */
 void boot_timing_write_report(void);
 

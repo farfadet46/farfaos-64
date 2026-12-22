@@ -29,7 +29,7 @@ flowchart LR
 2. **Loader.** `elf_linux_load()` for static binaries only; a `PT_INTERP` (dynamic linker) request returns `ENOEXEC`.
 3. **Dispatch.** The syscall entry branches on the flag before touching arguments, because Linux passes them in `RDI`, `RSI`, `RDX`, `R10`, `R8`, `R9`.
 4. **About 30 translated calls.** File I/O (`read`, `write`, `open`, `close`, `lseek`, `stat`, `fstat`, `getdents64`), process (`exit`, `getpid`, `getuid`, `arch_prctl`, `uname`), memory (`brk`, `mmap`, `munmap`, `mprotect`) and a few more (`ioctl`, `writev`, `clock_gettime`, `nanosleep`, `getrandom`).
-5. **Paths.** `/home` to `C:\Users\Default`, `/tmp` to `C:\Temp`, `/bin` to `C:\Impossible\Bin`, plus synthesised `/proc/self/maps`, `/dev/null` and `/dev/urandom`.
+5. **Paths.** `/home` to `C:\Users\Default`, `/tmp` to `C:\Temp`, `/bin` to `C:\FarfaOS\Bin`, plus synthesised `/proc/self/maps`, `/dev/null` and `/dev/urandom`.
 6. **Files, directories and signals.** fd `dup` and `dup2` with standard streams pre-opened, `opendir` and `getcwd`, and `rt_sigaction` with `SIGINT`, `SIGCHLD`, `SIGKILL` and `SIGTERM`.
 7. **Shell and tests.** A `[Linux]` tag in the process list, then a static hello world and busybox (`ls`, `cat`, `echo`, `grep`, `sh`).
 

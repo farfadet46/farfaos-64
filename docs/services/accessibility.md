@@ -9,7 +9,7 @@ This roadmap delivers the accessibility settings a user turns on: high contrast,
 
 **Today.** No accessibility setting can be turned on. The pieces the features will reuse:
 
-- **Cursor.** [`cursor.h`](../../include/cursor.h) loads cursor images from `C:\Impossible\System\Cursors\` into a `cursor_image_t` of up to 8 sizes, each at most 48 pixels (`CURSOR_MAX_SIZE`), and draws them with `cursor_draw()`. The planned 64 and 96 pixel cursors need that limit raised.
+- **Cursor.** [`cursor.h`](../../include/cursor.h) loads cursor images from `C:\FarfaOS\System\Cursors\` into a `cursor_image_t` of up to 8 sizes, each at most 48 pixels (`CURSOR_MAX_SIZE`), and draws them with `cursor_draw()`. The planned 64 and 96 pixel cursors need that limit raised.
 - **Keyboard.** The keyboard driver already latches Shift, Ctrl and Alt, and `keyboard_inject_hid_key()` feeds a key from USB HID into the same path ([`keyboard.h`](../../include/kernel/drivers/keyboard.h)). Sticky keys will extend these latches.
 - **Pointer.** `mouse_inject_state(x, y, buttons)` sets the cursor position and buttons directly; today only the desktop tests and their input record and replay call it ([`mouse.h`](../../include/kernel/drivers/mouse.h)). Mouse keys will rename it `mouse_event_inject()` and drive it from the numeric keypad, and the [desktop test framework](../infrastructure/desktop-ui-test-framework.md) will keep using the same primitive.
 - **Magnifier design.** The spec is fixed in [Shell design: Magnifier](../design/shell.md#magnifier): a 400 by 300 lens that follows the pointer (`THEME_SIZE_MAGNIFIER_LENS_WIDTH` and `..._HEIGHT` in [`theme_tokens.h`](../../include/desktop/theme_tokens.h)), with full-screen and docked views.

@@ -254,7 +254,7 @@ void exec_loader_func(void)
         return;
     }
 
-    file = vfs_open("C:\\hello.exe", VFS_O_READ);
+    file = vfs_open("C:\\FarfaOS\\Tests\\hello.exe", VFS_O_READ);
     if (!file) {
         klog(LOG_WARN, "TEST", "[ExecLoader] hello.exe not found on C:\\");
         return;

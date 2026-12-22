@@ -3648,24 +3648,24 @@ static void test_path_join_adds_separator(void)
 
 /* u_path_has_traversal regression: a raw prefix check in
  * u_cleanup_manifest_apply is bypassable by
- * `C:\Impossible\..\hello.txt`. The traversal guard must catch every
+ * `C:\FarfaOS\..\hello.txt`. The traversal guard must catch every
  * variant of a `..` component; these cases cover the common
  * separator + position combinations. */
 static void test_path_has_traversal_catches_variants(void)
 {
-    TEST_ASSERT(test_usermode_path_has_traversal("C:\\Impossible\\..\\hello.txt") == 1,
+    TEST_ASSERT(test_usermode_path_has_traversal("C:\\FarfaOS\\..\\hello.txt") == 1,
                 "rejects leading subtree + \\..\\hello.txt");
-    TEST_ASSERT(test_usermode_path_has_traversal("C:\\Impossible\\..") == 1,
+    TEST_ASSERT(test_usermode_path_has_traversal("C:\\FarfaOS\\..") == 1,
                 "rejects trailing \\.. ");
     TEST_ASSERT(test_usermode_path_has_traversal("..\\Impossible") == 1,
                 "rejects leading ..\\");
     TEST_ASSERT(test_usermode_path_has_traversal("SOFTWARE/../Impossible") == 1,
                 "rejects mixed / separator with ..");
-    TEST_ASSERT(test_usermode_path_has_traversal("C:\\Impossible\\a..b\\c.txt") == 0,
+    TEST_ASSERT(test_usermode_path_has_traversal("C:\\FarfaOS\\a..b\\c.txt") == 0,
                 "allows `a..b` as a single component (no separator before)");
-    TEST_ASSERT(test_usermode_path_has_traversal("C:\\Impossible\\...\\c.txt") == 0,
+    TEST_ASSERT(test_usermode_path_has_traversal("C:\\FarfaOS\\...\\c.txt") == 0,
                 "allows `...` (three dots) -- not a `..` component");
-    TEST_ASSERT(test_usermode_path_has_traversal("C:\\Impossible\\foo") == 0,
+    TEST_ASSERT(test_usermode_path_has_traversal("C:\\FarfaOS\\foo") == 0,
                 "happy path accepted");
     TEST_ASSERT(test_usermode_path_has_traversal("") == 0,
                 "empty string accepted (caller's job to reject empty paths)");
@@ -7843,7 +7843,7 @@ static void test_identity_digest_is_stable_and_content_bound(void)
     struct vfs_node *f;
     uint32_t i;
     int same;
-    static const char *victim = "C:\\utest_ident_probe.bin";
+    static const char *victim = "C:\\FarfaOS\\Tests\\utest_ident_probe.bin";
 
     /* Same file, two walks -> the same identity. Uses a real staged test
      * binary so the digest runs over the same class of object the launcher

@@ -2967,7 +2967,7 @@ void registry_populate_defaults(void)
         RegSetString(hKey, "Font",         "Selawik");
         RegSetDword(hKey, "FontSize",      12);
         RegSetDword(hKey, "CornerRadius",  8);
-        RegSetString(hKey, "Wallpaper",    "C:\\Impossible\\Web\\Wallpaper\\default.jpg");
+        RegSetString(hKey, "Wallpaper",    "C:\\FarfaOS\\Web\\Wallpaper\\default.jpg");
         RegSetString(hKey, "WallpaperMode", "stretch");
         RegSetDword(hKey, "EnableAnimations", 1);
         RegCloseKey(hKey);
@@ -3136,7 +3136,7 @@ void registry_populate_defaults(void)
     if (RegCreateKeyEx(HKEY_USERS, "Default\\Desktop", 0,
                        (const char *)0, 0, KEY_ALL_ACCESS, (void *)0,
                        &hKey, &disp) == ERROR_SUCCESS) {
-        RegSetString(hKey, "Wallpaper", "C:\\Impossible\\Web\\Wallpaper\\default.jpg");
+        RegSetString(hKey, "Wallpaper", "C:\\FarfaOS\\Web\\Wallpaper\\default.jpg");
         RegCloseKey(hKey);
         count += 1;
     }
@@ -3161,9 +3161,9 @@ void registry_populate_defaults(void)
                        0, (const char *)0, 0, KEY_ALL_ACCESS, (void *)0,
                        &hKey, &disp) == ERROR_SUCCESS) {
         RegSetString(hKey, "ComSpec",                "C:\\cmd.exe");
-        RegSetString(hKey, "OS",                     "Impossible_OS");
+        RegSetString(hKey, "OS",                     "FarfaOS_64");
         RegSetString(hKey, "PROCESSOR_ARCHITECTURE", "AMD64");
-        RegSetString(hKey, "windir",                 "C:\\Impossible");
+        RegSetString(hKey, "windir",                 "C:\\FarfaOS");
         RegCloseKey(hKey);
         count += 4;
     }
@@ -4235,7 +4235,7 @@ int hive_load_best(const char *path, reg_key_t *root, uint8_t *held, uint8_t *st
  * Hive File Disk Layout
  *
  * Each HKLM sub-tree and HKU\Default gets its own .hive file under
- * C:\Impossible\System\Config\Registry\
+ * C:\FarfaOS\System\Config\Registry\
  *
  * Dirty flags are set by RegSetValueEx / RegDeleteValue and cleared
  * after a successful hive_save.

@@ -161,11 +161,11 @@ class PatchBootConf(unittest.TestCase):
         self.sidecar = pathlib.Path(str(self.image) + ".info")
         self.sidecar.write_text(f"EFI_OFFSET={ESP_OFFSET}\n")
         for offset in (DECOY_OFFSET, ESP_OFFSET):
-            run("mmd", "-i", f"{self.image}@@{offset}", "::/EFI", "::/EFI/ImpossibleOS")
+            run("mmd", "-i", f"{self.image}@@{offset}", "::/EFI", "::/EFI/FarfaOS")
 
     def conf_at(self, offset):
         res = subprocess.run(
-            ["mtype", "-i", f"{self.image}@@{offset}", "::/EFI/ImpossibleOS/boot.conf"],
+            ["mtype", "-i", f"{self.image}@@{offset}", "::/EFI/FarfaOS/boot.conf"],
             capture_output=True,
             text=True,
             timeout=60,

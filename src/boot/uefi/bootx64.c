@@ -3741,7 +3741,7 @@ static UINT32 ascii_atoi(const char *s)
  * ============================================================================ */
 
 /* Max length of a single ESP-relative payload path. Covers realistic
- * trees like \\EFI\\ImpossibleOS\\modules\\subdir\\name.kmod with room
+ * trees like \\EFI\\FarfaOS\\modules\\subdir\\name.kmod with room
  * for a filename that is a few times the FAT short-name limit. If a
  * future layout needs longer paths, grow this (producer_id bytes-in-path
  * are hashed for sanity logging but never truncated). */
@@ -4216,12 +4216,12 @@ static void parse_conf_kv(struct boot_config *cfg,
     else if (ascii_streq(key, "kernel")) {
         /* Recognised but ignored -- kernel path is a hardcoded 3-path
            fallback search (\boot\kernel.exe, \kernel.exe,
-           \EFI\ImpossibleOS\kernel.exe).  Accept the key so boot.conf
+           \EFI\FarfaOS\kernel.exe).  Accept the key so boot.conf
            can document the default without triggering a warning. */
     }
     else if (ascii_streq(key, "module")) {
         /* section 5 typed payload: early kernel module file. Value is
-         * an ESP-relative path like '\\EFI\\ImpossibleOS\\mod\\net.kmod'.
+         * an ESP-relative path like '\\EFI\\FarfaOS\\mod\\net.kmod'.
          * Multiple module= lines are allowed; each stages one MODULE
          * descriptor. Empty value is a hard error (test-checkpoint
          * contract: "missing or malformed entries fail"). */
@@ -4320,7 +4320,7 @@ static EFI_STATUS boot_file_open_checked(EFI_FILE_PROTOCOL *dir, EFI_FILE_PROTOC
     return s;
 }
 
-/* Read and parse \EFI\ImpossibleOS\boot.conf
+/* Read and parse \EFI\FarfaOS\boot.conf
  *
  * UKI mode: when
  * detect_uki_sections() captured a `.cmdline` PE section, the
@@ -4481,7 +4481,7 @@ static void parse_boot_conf(void)
 
     /* Open boot.conf */
     status = boot_file_open_checked(root_dir, &conf_file,
-        u"\\EFI\\ImpossibleOS\\boot.conf",
+        u"\\EFI\\FarfaOS\\boot.conf",
         EFI_FILE_MODE_READ, 0
     );
     if (EFI_ERROR(status)) {
@@ -5286,7 +5286,7 @@ static void load_staged_payloads(void)
  * Boot policy invocation -- ESP store + Boot####.OptionalData + ladder.
  *
  * Runs pre-EBS, between init_gop OK and load_kernel. Reads
- * \EFI\ImpossibleOS\bootentries.json from the boot device, decodes
+ * \EFI\FarfaOS\bootentries.json from the boot device, decodes
  * Boot####.OptionalData for the BootCurrent->internal-id mapping, runs
  * the pure-C boot_policy_decide() ladder, and copies the decision into
  * the boot_info v19 selection ABI. The chosen entry's kind is held in
@@ -5493,7 +5493,7 @@ static void read_boot_optionaldata_id(UINT16 boot_current,
  * rather than never written. The vocabulary itself lives beside the reject
  * codes in boot_entries_parser.h so the "why is the store unusable"
  * question has exactly one answer set, testable from the kernel tests. */
-/* Read \EFI\ImpossibleOS\bootentries.json into a freshly AllocatePool'd
+/* Read \EFI\FarfaOS\bootentries.json into a freshly AllocatePool'd
  * buffer. Mirror parse_boot_conf's size-probe + AllocatePool shape.
  * Returns EFI_SUCCESS + (*out_buf, *out_len) on success; EFI_NOT_FOUND
  * when the store cannot be handed to the parser, with *out_status saying
@@ -5683,7 +5683,7 @@ static EFI_STATUS load_bootentries_json(unsigned char **out_buf, UINTN *out_len,
                                         boot_store_load_status_t *out_status,
                                         const char **out_detail)
 {
-    return load_store_file(u"\\EFI\\ImpossibleOS\\bootentries.json", BOOT_STORE_PRIMARY_NAME,
+    return load_store_file(u"\\EFI\\FarfaOS\\bootentries.json", BOOT_STORE_PRIMARY_NAME,
                            out_buf, out_len, out_status, out_detail, (int *)0);
 }
 
@@ -5702,8 +5702,8 @@ static EFI_STATUS load_bootentries_json(unsigned char **out_buf, UINTN *out_len,
 static EFI_STATUS counters_open_volume_root(EFI_FILE_PROTOCOL **out_root);
 
 static const CHAR16 *const g_store_shadow_paths[2] = {
-    u"\\EFI\\ImpossibleOS\\bootentries.lkg.json", /* BOOT_STORE_FILE_LKG */
-    u"\\EFI\\ImpossibleOS\\bootentries.lkg.tmp",  /* BOOT_STORE_FILE_TMP */
+    u"\\EFI\\FarfaOS\\bootentries.lkg.json", /* BOOT_STORE_FILE_LKG */
+    u"\\EFI\\FarfaOS\\bootentries.lkg.tmp",  /* BOOT_STORE_FILE_TMP */
 };
 static const char *const g_store_shadow_names[2] = { BOOT_STORE_LKG_NAME, BOOT_STORE_TMP_NAME };
 
@@ -5921,7 +5921,7 @@ static boot_store_source_t store_shadow_recover(int load_status, int reject_code
 
 /* Counter directory path. UEFI Open() takes a backslash-rooted path
  * relative to volume root; CHAR16 form. */
-static const CHAR16 g_counter_dir_path[] = u"\\EFI\\ImpossibleOS\\counters";
+static const CHAR16 g_counter_dir_path[] = u"\\EFI\\FarfaOS\\counters";
 
 /* Open the boot device's root volume. Returns EFI_SUCCESS + (*out_root)
  * on success; caller MUST Close *out_root when done. */
@@ -5936,7 +5936,7 @@ static EFI_STATUS counters_open_volume_root(EFI_FILE_PROTOCOL **out_root)
     return boot_open_volume_checked(fs, out_root);
 }
 
-/* Scan \EFI\ImpossibleOS\counters\ and parse each <id>+<L>-<D>
+/* Scan \EFI\FarfaOS\counters\ and parse each <id>+<L>-<D>
  * filename. Caps at BOOT_ENTRIES_MAX_ENTRIES; sets *out_overflow=1
  * if more files exist than the cap. Directory missing -> *out_count=0
  * (treated as no counters, ladder applies no gate). */
@@ -11196,12 +11196,12 @@ static EFI_STATUS load_kernel(UINT64 *entry_point, UINT32 *out_err_code)
         static const CHAR16 *kernel_paths[] = {
             u"\\boot\\kernel.exe",
             u"\\kernel.exe",
-            u"\\EFI\\ImpossibleOS\\kernel.exe",
+            u"\\EFI\\FarfaOS\\kernel.exe",
         };
         static const char *kernel_path_names[] = {
             "\\boot\\kernel.exe",
             "\\kernel.exe",
-            "\\EFI\\ImpossibleOS\\kernel.exe",
+            "\\EFI\\FarfaOS\\kernel.exe",
         };
         int found = 0;
         UINT16 pi;
@@ -11458,7 +11458,7 @@ static EFI_STATUS load_kernel(UINT64 *entry_point, UINT32 *out_err_code)
                     serial_early_print(
                         "[FAIL] Kernel not found on any volume. Searched: "
                         "\\boot\\kernel.exe, \\kernel.exe, "
-                        "\\EFI\\ImpossibleOS\\kernel.exe\n");
+                        "\\EFI\\FarfaOS\\kernel.exe\n");
                 } else {
                     serial_early_print("[FAIL] Kernel load search failed status=0x");
                     serial_early_print_hex64((UINT64)search_status);
@@ -13960,7 +13960,7 @@ static void publish_headless_authz_payload(void)
     }
 
     status = boot_file_open_checked(root_dir, &file,
-                            u"\\EFI\\ImpossibleOS\\tpm-authz.bin",
+                            u"\\EFI\\FarfaOS\\tpm-authz.bin",
                             EFI_FILE_MODE_READ, 0);
     if (EFI_ERROR(status)) {
         /* Same two-location search boot.conf uses, so an authorization can be
@@ -17591,7 +17591,7 @@ static void esp_check_required_files(EFI_HANDLE part_handle)
     }
 
     /* kernel.exe: matches the existing fallback list in load_kernel
-     * (\boot\kernel.exe, \kernel.exe, \EFI\ImpossibleOS\kernel.exe).
+     * (\boot\kernel.exe, \kernel.exe, \EFI\FarfaOS\kernel.exe).
      * Any one being present satisfies the batch. */
     fh = (EFI_FILE_PROTOCOL *)0;
     status = boot_file_open_checked(root, &fh, u"\\boot\\kernel.exe",
@@ -17603,7 +17603,7 @@ static void esp_check_required_files(EFI_HANDLE part_handle)
         if (EFI_ERROR(status) || !fh) {
             fh = (EFI_FILE_PROTOCOL *)0;
             status = boot_file_open_checked(root, &fh,
-                                 u"\\EFI\\ImpossibleOS\\kernel.exe",
+                                 u"\\EFI\\FarfaOS\\kernel.exe",
                                  EFI_FILE_MODE_READ, 0);
             if (EFI_ERROR(status) || !fh) {
                 missing_kernel = 1;
@@ -17618,7 +17618,7 @@ static void esp_check_required_files(EFI_HANDLE part_handle)
     }
 
     fh = (EFI_FILE_PROTOCOL *)0;
-    status = boot_file_open_checked(root, &fh, u"\\EFI\\ImpossibleOS\\boot.conf",
+    status = boot_file_open_checked(root, &fh, u"\\EFI\\FarfaOS\\boot.conf",
                          EFI_FILE_MODE_READ, 0);
     if (EFI_ERROR(status) || !fh) {
         fh = (EFI_FILE_PROTOCOL *)0;
@@ -19556,7 +19556,7 @@ static void net_tftp_probe(EFI_HANDLE dev_handle)
         serial_early_print("[NET] TFTP: no boot-NIC PXE protocol; staying local\n");
         return;
     }
-    s = net_tftp_download(pxe, "\\EFI\\ImpossibleOS\\boot.conf",
+    s = net_tftp_download(pxe, "\\EFI\\FarfaOS\\boot.conf",
                           NET_TFTP_BOOTCONF_CAP, &cbuf, &csize, &cpages);
     if (EFI_ERROR(s)) {
         serial_early_print("[NET] TFTP: boot.conf probe failed (err 0x");
@@ -19997,7 +19997,7 @@ static void net_http_probe(EFI_HANDLE dev_handle)
 
     if (!g_net_discovery.booted_from_network || !g_net_discovery.http_boot)
         return;
-    s = net_http_download(dev_handle, "http://boot/EFI/ImpossibleOS/boot.conf",
+    s = net_http_download(dev_handle, "http://boot/EFI/FarfaOS/boot.conf",
                           NET_TFTP_BOOTCONF_CAP, &cbuf, &csize, &cpages);
     if (EFI_ERROR(s)) {
         serial_early_print("[NET] HTTP: boot.conf probe failed; staying local\n");
@@ -22127,7 +22127,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
                    "Deliberate boot failure triggered by error_screen_test=1 in boot.conf.");
     }
 
-    /* Boot-policy invocation: read \EFI\ImpossibleOS\bootentries.json,
+    /* Boot-policy invocation: read \EFI\FarfaOS\bootentries.json,
      * decode Boot####.OptionalData, run the precedence ladder, and
      * publish the decision into boot_info v19. Pre-EBS only -- counter
      * mutation and gRT->SetVariable calls happen here while Boot

@@ -2,7 +2,7 @@
 """boot_timeline -- offline renderer for the kernel's boot-timeline artifact.
 
 `boot_timeline_dump_json()` (src/kernel/main/boot_progress.c) writes
-`X:\\Perf\\boot-timeline.json` (fallback `C:\\Impossible\\System\\Logs\\`)
+`X:\\Perf\\boot-timeline.json` (fallback `C:\\FarfaOS\\System\\Logs\\`)
 on every boot: a JSON array of per-stage records carrying a start offset,
 a duration, an optional budget, and a reliability flag. The artifact is
 machine-readable and unreadable by a human, which is what this tool fixes.
@@ -415,7 +415,7 @@ def to_trace(records):
     span, off_scale = _display_span(records)
     events = [{
         "name": "process_name", "ph": "M", "pid": 1, "tid": 0,
-        "args": {"name": "Impossible OS boot"},
+        "args": {"name": "FarfaOS 64 boot"},
     }]
     seen = set()
     for i, r in enumerate(records):

@@ -3,7 +3,7 @@
  *
  * Section 1: Boot Argument Schema and Parser.
  *
- * The UEFI bootloader already parses \EFI\ImpossibleOS\boot.conf into the typed
+ * The UEFI bootloader already parses \EFI\FarfaOS\boot.conf into the typed
  * `struct boot_config` (boot_info.h) and preserves the raw command line in
  * `boot_config.cmdline[256]`. This header adds the KERNEL-side typed schema
  * layer on top of that handoff:

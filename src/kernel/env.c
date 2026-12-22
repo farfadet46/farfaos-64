@@ -3271,7 +3271,7 @@ int env_get_drive_cwd(struct task *t, char drive, char *out, uint32_t out_size)
 #define ENV_DEF_SYSTEMROOT   ENV_SYSTEMROOT_DIR   /* single source of truth: include/kernel/env.h */
 #define ENV_DEF_TEMP         "C:\\Temp"
 #define ENV_DEF_PROC_ARCH    "AMD64"
-#define ENV_DEF_OS           "Impossible_OS"
+#define ENV_DEF_OS           "FarfaOS_64"
 /* Composed from the immutable install-root constants (env.h) so a future root
  * move never leaves the live PATH pointing at an obsolete System32 tree. */
 #define ENV_DEF_PATH_BASE    ENV_SYSTEMROOT_DIR "\\Bin;" ENV_SYSTEM32_DIR ";C:\\Programs"
@@ -3742,7 +3742,7 @@ int env_init_kernel_task(void)
      * shell still has PATH/SYSTEMROOT/TEMP. `static const` -> no lock needed. */
     {
         static const struct { const char *name, *value; } bootstrap_env[] = {
-            { "PATH",       "C:\\Impossible\\Bin" },
+            { "PATH",       "C:\\FarfaOS\\Bin" },
             { "SYSTEMROOT", ENV_DEF_SYSTEMROOT },
             { "TEMP",       ENV_DEF_TEMP },
         };

@@ -47,7 +47,7 @@ def _emit_seed(p: Path) -> None:
 
 
 def _seed_extra_entry(eid: str, sort_key: str = "01-extra",
-                      kernel: str = "\\EFI\\ImpossibleOS\\kernel.exe",
+                      kernel: str = "\\EFI\\FarfaOS\\kernel.exe",
                       flags: list[str] | None = None) -> dict:
     return {
         "id": eid,

@@ -54,7 +54,7 @@ bash scripts/build.sh          # build seul (image : build/system-disk.img)
 - **Paramètres** (`src/desktop/apps/settings.c`) : Système, Personnalisation (fond d'écran à chaud, couleur d'accentuation), Réseau et Internet, Heure et langue (fuseau horaire, **clavier français AZERTY** avec AltGr et accents ^ ¨), Stockage, À propos.
 - **Gestionnaire des tâches** (`src/desktop/apps/taskmgr.c`, Ctrl+Maj+Échap) et **fenêtres redimensionnables** par les bords et les coins.
 - **Bloc-notes** (`src/desktop/apps/notepad.c`) : éditeur UTF-8 (fins de ligne Windows conservées, numéros de ligne, annuler/rétablir, rechercher, indentation automatique, confirmation avant fermeture d'un document modifié).
-- **Registre persisté sur disque** (`C:\Impossible\System\Config\Registry\*.hive`, relu au démarrage ; chemin interne historique conservé pour compatibilité avec les disques existants), **presse-papiers** partagé (`src/desktop/clipboard.c`), choix des fenêtres ouvertes au démarrage.
+- **Registre persisté sur disque** (`C:\FarfaOS\System\Config\Registry\*.hive`, relu au démarrage ; chemin interne historique conservé pour compatibilité avec les disques existants), **presse-papiers** partagé (`src/desktop/clipboard.c`), choix des fenêtres ouvertes au démarrage.
 - Molette de la souris (tablette virtio).
 
 Prochaines étapes : HTTPS (mbedTLS est fourni dans `src/libs/`, pas encore câblé au build), puis les autres applications FarfaOS.
@@ -91,7 +91,7 @@ Prochaines étapes : HTTPS (mbedTLS est fourni dans `src/libs/`, pas encore câb
 
 **FarfaOS** is a free operating system developed by farfadet46, first in 32 bits. **FarfaOS 64** brings that work — French interface, applications and visual identity — onto a 64-bit base: a custom UEFI bootloader, a 64-bit SMP kernel and a compositing desktop inherited from the upstream project, with the network stack (TCP/DNS/HTTP) and the FarfaOS applications added in the fork.
 
-- **Windows 11 where it matters.** Win32 is the native API and the desktop follows Windows 11 closely, with a slightly frostier glass. Internal paths keep the historical `C:\Impossible\System32\` prefix for compatibility with existing disks.
+- **Windows 11 where it matters.** Win32 is the native API and the desktop follows Windows 11 closely, with a slightly frostier glass. Internal paths keep the historical `C:\FarfaOS\System32\` prefix for compatibility with existing disks.
 - **Linux where it widens reach.** Linux binaries are planned through a compatibility layer, not a renamed POSIX API.
 - **Bare metal first.** Virtual machines are for fast iteration. A feature is done when it works on real hardware.
 - **SMP from day one.** Per-CPU data, real locking and atomics everywhere, with no big kernel lock to remove later.

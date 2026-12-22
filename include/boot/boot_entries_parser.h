@@ -1,6 +1,6 @@
 /* boot_entries_parser.h -- bootloader-side parser for the boot entry store (TODO-07).
  *
- * Parses `\EFI\ImpossibleOS\bootentries.json` per the schema in
+ * Parses `\EFI\FarfaOS\bootentries.json` per the schema in
  * docs/boot/boot-entry-schema.md. Pure C, no UEFI types and no allocations: the
  * caller hands the parser a raw byte buffer + a result struct; the parser walks
  * the bytes and populates the result. This shape lets the same code link into

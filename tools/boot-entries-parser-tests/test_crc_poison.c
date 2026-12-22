@@ -100,7 +100,7 @@ int main(void)
             "\"flags\":[\"active\"],\"sort_key\":\"00\","
             "\"machine_id\":\"11111111-2222-3333-4444-555555555555\","
             "\"policy_tags\":[],"
-            "\"payload\":{\"kernel\":\"\\\\EFI\\\\ImpossibleOS\\\\kernel.exe\"}}"
+            "\"payload\":{\"kernel\":\"\\\\EFI\\\\FarfaOS\\\\kernel.exe\"}}"
             "]}";
         static const char HEX[] = "0123456789ABCDEF";
         u32 len = (u32)strlen(json), zero_off = 0, hdr = 0, crc, i;
