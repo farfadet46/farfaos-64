@@ -31,7 +31,12 @@
 #define IXFS_MAGIC           0x49584653
 #define IXFS_VERSION         2
 #define IXFS_BLOCK_SIZE      4096
-#define IXFS_DEFAULT_INODES  128
+/* FarfaOS: the system disk holds the system files and then everything the
+ * user creates (documents, installed applications and their data), so it
+ * gets far more inodes than the kernel's own formatter default (256, an
+ * empty volume): 128 left barely a dozen free on the system disk. The kernel
+ * reads the count from the superblock. */
+#define IXFS_DEFAULT_INODES  1024
 #define IXFS_MAX_NAME        252
 #define IXFS_ROOT_INODE      1
 #define IXFS_INLINE_EXTENTS  4
