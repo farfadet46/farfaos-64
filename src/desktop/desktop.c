@@ -95,7 +95,7 @@ static void load_wallpaper(void)
             /* Got path from Registry */
         } else {
             /* Default path */
-            const char *def = "C:\\Impossible\\Web\\Wallpaper\\default.jpg";
+            const char *def = "C:\\FarfaOS\\Web\\Wallpaper\\default.jpg";
             uint32_t i;
             for (i = 0; def[i] && i < sizeof(wp_path) - 1; i++)
                 wp_path[i] = def[i];
@@ -225,7 +225,7 @@ void desktop_get_wallpaper(char *path, uint32_t cap, char *mode, uint32_t mcap)
         RegCloseKey(k);
     }
     if (!path[0]) {
-        const char *def = "C:\\Impossible\\Web\\Wallpaper\\default.jpg";
+        const char *def = "C:\\FarfaOS\\Web\\Wallpaper\\default.jpg";
         uint32_t i;
         for (i = 0; def[i] && i + 1 < cap; i++) path[i] = def[i];
         path[i] = 0;
@@ -836,7 +836,7 @@ static void desktop_open_item(int idx)
 {
     const desktop_item_t *it = &s_items[idx];
     if (it->kind == DK_PC) {
-        explorer_open(NULL);
+        explorer_open("");                     /* "Ce PC" */
     } else if (it->kind == DK_RECYCLE) {
         explorer_open("C:\\Recycle");
     } else if (it->kind == DK_SETTINGS) {

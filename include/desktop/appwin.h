@@ -254,7 +254,7 @@ void app_recent_add(const char *path);
 int  app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms);
 
 /* ---- the FarfaOS apps ---- */
-void explorer_open(const char *path);     /* NULL: "Ce PC" */
+void explorer_open(const char *path);     /* NULL: Accueil, "": Ce PC */
 void browser_open(const char *url);       /* NULL: home page */
 void taskmgr_open(void);                  /* Gestionnaire des tâches (one window) */
 void notepad_open(const char *path);      /* Bloc-notes; NULL: a new document */
