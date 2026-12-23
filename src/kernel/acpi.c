@@ -23,6 +23,7 @@
 #include "kernel/mm/vmm.h"
 #include "kernel/idt.h"
 #include "kernel/klog.h"
+#include "kernel/fs/vfs.h"
 #include "kernel/cache.h"
 #include "kernel/printk.h"
 #include "kernel/fs/fat32.h"
@@ -2464,6 +2465,12 @@ static void acpi_storage_quiesce(void)
         printk("[ACPI] WARNING: a registry hive could not be saved\n");
     if (fat32_seal_mounted(vfs_get_drive_root) != 0)
         printk("[ACPI] WARNING: a volume's cache flush failed -- its clean bit may not be durable\n");
+    /* Every other volume: what its driver and its disk still hold. */
+    for (char c = 'A'; c <= 'Z'; c++) {
+        struct vfs_node *root = vfs_get_drive_root(c);
+        if (root && vfs_flush(root) != 0)
+            printk("[ACPI] WARNING: %c: could not be flushed\n", (uint64_t)c);
+    }
     if (blkdev_shutdown_all() != 0)
         printk("[ACPI] WARNING: storage did not cleanly quiesce\n");
     /* That the steps ran, for the shutdown leg; what they report is in the warnings. */
