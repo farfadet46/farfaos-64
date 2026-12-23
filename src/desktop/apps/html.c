@@ -41,6 +41,9 @@ static int grow(void **buf, uint32_t *cap, uint32_t need, uint32_t elem, uint32_
     return 0;
 }
 
+static uint32_t decode_entity(const char *s, uint32_t n, uint32_t *cp);
+uint32_t html_decode_entity(const char *s, uint32_t n, uint32_t *cp) { return decode_entity(s, n, cp); }
+
 int html_utf8_put(char *out, uint32_t cap, uint32_t cp)
 {
     char b[4];
@@ -142,6 +145,9 @@ struct style {
     uint8_t  tborder;             /* a table with border="n" (n px) */
     uint8_t  capture;             /* a <button>: its text is the field's label */
     int16_t  form;                /* the form fields inside belong to, -1 none */
+    int32_t  evt;                 /* DOM node listening for clicks (inherited), -1 */
+    int32_t  node;                /* this element's own DOM node (data-fjs), -1 */
+    uint8_t  listen;
     uint32_t color, bg;
     char     name[12];            /* lower-case tag name */
     char     id[24];
@@ -178,6 +184,7 @@ static void add_run(struct parser *p, uint8_t type, int16_t value, uint32_t off,
     r->flags2 = s->flags2; r->color = s->color; r->bg = s->bg;
     r->value = value; r->off = off; r->len = len;
     r->img = -1;
+    r->evt = s->evt;
 }
 
 static uint32_t pool_add(struct parser *p, const char *s, uint32_t n)
@@ -206,7 +213,7 @@ static void emit_text(struct parser *p, const char *s, uint32_t n)
     if (p->oom) return;
     if (last && last->type == HR_TEXT && last->flags == st->flags && last->size == st->size &&
         last->pre == st->pre && last->link == st->link && last->off + last->len == off &&
-        last->flags2 == st->flags2 && last->color == st->color && last->bg == st->bg)
+        last->flags2 == st->flags2 && last->color == st->color && last->bg == st->bg && last->evt == st->evt)
         last->len += n;
     else
         add_run(p, HR_TEXT, 0, off, n);
@@ -489,6 +496,8 @@ static int push_elem(struct parser *p, int tag, const char *name, uint32_t nlen)
     e->block = e->gap_after = e->centered = e->indented = e->listed = 0;
     e->nobullet = e->closed_details = e->has_href = e->boxed = 0;
     e->flexrow = e->table = e->tborder = e->capture = 0;
+    e->node = -1;
+    e->listen = 0;
     e->bg = 0;                                   /* backgrounds do not inherit */
     e->id[0] = e->cls[0] = 0;
     uint32_t k = 0;
@@ -724,6 +733,8 @@ static int add_field(struct parser *p, uint8_t type)
     memset(f, 0, sizeof *f);
     f->type = type;
     f->form = cur(p)->form;
+    f->node = cur(p)->node;
+    f->listen = cur(p)->listen;
     f->name = heap_str("", 0);
     f->value = heap_str("", 0);
     f->placeholder = heap_str("", 0);
@@ -765,6 +776,8 @@ static int add_form(struct parser *p, const char *action, int post)
     fm->action = heap_str(action, (uint32_t)strlen(action));
     if (!fm->action) return -1;
     fm->post = (uint8_t)post;
+    fm->node = cur(p)->node;
+    fm->listen = cur(p)->listen;
     return (int)d->nforms++;
 }
 
@@ -841,6 +854,22 @@ static void select_options(struct parser *p, int fi, const char *s, uint32_t n)
     }
 }
 
+/* data-fjs="node:listeners" (written by dom_serialize) */
+static void fjs_attr(const char *v, int32_t *node, uint8_t *listen)
+{
+    int32_t n = 0;
+    int ok = 0;
+    while (*v >= '0' && *v <= '9' && n < 10000000) { n = n * 10 + (*v++ - '0'); ok = 1; }
+    if (!ok) return;
+    *node = n;
+    if (*v == ':') {
+        int m = 0;
+        v++;
+        while (*v >= '0' && *v <= '9' && m < 256) m = m * 10 + (*v++ - '0');
+        *listen = (uint8_t)m;
+    }
+}
+
 /* An <input>: a field (hidden ones too: they are sent), a run if shown. */
 static void input_field(struct parser *p, const char *attrs, uint32_t an, int shown)
 {
@@ -861,6 +890,9 @@ static void input_field(struct parser *p, const char *attrs, uint32_t an, int sh
     int fi = add_field(p, type);
     if (fi < 0) return;
     struct html_field *f = &p->d->fields[fi];
+    f->node = -1;
+    f->listen = 0;
+    if (get_attr(attrs, an, "data-fjs", v, sizeof v)) fjs_attr(v, &f->node, &f->listen);
     if (get_attr(attrs, an, "name", v, sizeof v)) set_str(&f->name, v);
     if (get_attr(attrs, an, "value", v, sizeof v)) set_str(&f->value, v);
     else if (type == HFT_SUBMIT || type == HFT_IMAGE) set_str(&f->value, "Envoyer");
@@ -1165,6 +1197,10 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
         e->cls[k] = 0;
     }
     if (display == CSS_DISPLAY_NONE) e->hidden = 1;
+    if (get_attr(attrs, an, "data-fjs", v, sizeof v)) {
+        fjs_attr(v, &e->node, &e->listen);
+        if (e->listen & 1) e->evt = e->node;          /* DOM_ON_CLICK: clicks inside go to it */
+    }
     ua_style(p, t, attrs, an);
     apply_css(p, t, decls, nd, sz, &display);
     e = cur(p);
@@ -1467,6 +1503,9 @@ static void form_raw(struct parser *p, int t, const char *attrs, uint32_t an, co
     int fi = add_field(p, t == T_TEXTAREA ? HFT_TEXTAREA : HFT_SELECT);
     if (fi < 0) return;
     struct html_field *f = &p->d->fields[fi];
+    f->node = -1;
+    f->listen = 0;
+    if (get_attr(attrs, an, "data-fjs", v, sizeof v)) fjs_attr(v, &f->node, &f->listen);
     if (get_attr(attrs, an, "name", v, sizeof v)) set_str(&f->name, v);
     if (get_attr(attrs, an, "disabled", v, sizeof v)) f->disabled = 1;
     if (t == T_TEXTAREA) {
@@ -1502,6 +1541,8 @@ int html_parse_ex(struct html_doc *d, const char *s, uint32_t n, int plain, cons
     p->st[0].size = SZ_BODY;
     p->st[0].link = -1;
     p->st[0].form = -1;
+    p->st[0].evt = -1;
+    p->st[0].node = -1;
     p->cap_field = -1;
     p->at_line_start = 1;
     if (plain) {
@@ -1715,6 +1756,7 @@ static struct html_frag *new_frag(struct lay *l)
     memset(f, 0, sizeof *f);
     f->link = -1;
     f->img = -1;
+    f->evt = -1;
     return f;
 }
 
@@ -1726,7 +1768,7 @@ static void place(struct lay *l, const struct html_run *r, uint32_t off, uint32_
     if (prev && !(prev->flags2 & (HF2_FIELD | HF2_BOX)) && !(prev->flags & (HF_IMAGE | HF_RULE)) &&
         prev->off + prev->len == off && prev->flags == r->flags && prev->size == r->size &&
         prev->link == r->link && prev->x + prev->w == l->x && prev->flags2 == r->flags2 &&
-        prev->color == r->color && prev->bg == r->bg) {
+        prev->color == r->color && prev->bg == r->bg && prev->evt == r->evt) {
         prev->len += len;                                 /* extend the fragment on this line */
         prev->w = (uint16_t)(prev->w + w);
     } else {
@@ -1734,7 +1776,7 @@ static void place(struct lay *l, const struct html_run *r, uint32_t off, uint32_
         if (!f) return;
         f->x = l->x; f->w = (uint16_t)(w > 65535 ? 65535 : w); f->h = (uint16_t)h;
         f->size = r->size; f->flags = r->flags; f->link = r->link; f->off = off; f->len = len;
-        f->flags2 = r->flags2; f->color = r->color; f->bg = r->bg;
+        f->flags2 = r->flags2; f->color = r->color; f->bg = r->bg; f->evt = r->evt;
     }
     l->x += w;
     if (h > l->line_h) l->line_h = h;
@@ -2392,6 +2434,7 @@ int html_layout_ex(struct html_doc *d, int32_t width, html_measure_fn measure,
                     f->h = (uint16_t)(ih > 65535 ? 65535 : ih);
                     f->flags = HF_IMAGE;
                     f->link = r->link;
+                    f->evt = r->evt;
                     f->img = r->img;
                     f->size = r->size;
                 }

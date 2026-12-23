@@ -58,6 +58,7 @@ struct html_run {
     int16_t  value;           /* HR_INDENT: new indent level; HR_CENTER: 0/1; HR_PARA: gap px */
     uint32_t off, len;        /* text in the pool (HR_TEXT, HR_MARK) */
     uint32_t color, bg;       /* 0xFFRRGGBB, 0 = the page default / none */
+    int32_t  evt;             /* a script listens for clicks on it: its DOM node, -1 none */
 };
 
 struct html_frag {
@@ -69,6 +70,7 @@ struct html_frag {
     int16_t  img;             /* HF_IMAGE: index into imgs, -1 */
     uint32_t off, len;        /* text in the pool */
     uint32_t color, bg;       /* as in html_run */
+    int32_t  evt;             /* as in html_run */
 };
 
 /* A block box (HR_BOX): background, borders, padding, width (FarfaOS). */
@@ -107,12 +109,16 @@ struct html_field {
     char    *placeholder;
     char   **opt_label;       /* select: options (nopts of each) */
     char   **opt_value;
+    int32_t  node;            /* its DOM node (pages with scripts), -1 none */
+    uint8_t  listen;          /* DOM_ON_* a script put on it */
 };
 
 /* A form: where and how its fields are sent. */
 struct html_form {
     char    *action;          /* heap, "" = the page itself */
     uint8_t  post;            /* method=post */
+    uint8_t  listen;          /* DOM_ON_* a script put on the <form> */
+    int32_t  node;            /* its DOM node (pages with scripts), -1 none */
 };
 
 typedef int (*html_measure_fn)(const char *s, uint32_t len, int size, int flags);
@@ -164,5 +170,8 @@ void html_free(struct html_doc *d);
 char *html_latin1_to_utf8(const char *src, uint32_t len, uint32_t *out_len);
 /* 1 if the head of the page or the Content-Type names a Latin-1 charset. */
 int  html_is_latin1(const char *content_type, const char *src, uint32_t len);
+/* An HTML character reference at s ("&amp;", "&#233;"...): its length and
+ * code point, or 0 if s does not start one. */
+uint32_t html_decode_entity(const char *s, uint32_t n, uint32_t *cp);
 /* Append the UTF-8 form of cp to out (cap includes the NUL). Returns bytes. */
 int  html_utf8_put(char *out, uint32_t cap, uint32_t cp);
