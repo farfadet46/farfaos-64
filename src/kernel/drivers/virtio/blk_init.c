@@ -204,7 +204,7 @@ int virtio_blk_init(void)
         klog(LOG_DEBUG, "virtio", "Negotiated F_SEG_MAX");
     }
 
-    /* Check F_RO (bit 4): read-only device -- accept the bit to acknowledge */
+    /* Check F_RO (bit 5; 4 is GEOMETRY): read-only device -- accept the bit to acknowledge */
     if (feat_lo & (1u << VIRTIO_BLK_F_RO)) {
         driver_feat_lo |= (1u << VIRTIO_BLK_F_RO);
         is_read_only = 1;

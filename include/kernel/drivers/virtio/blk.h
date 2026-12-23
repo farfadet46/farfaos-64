@@ -77,22 +77,24 @@ static inline int virtio_blk_data_dev_writes(uint32_t type)
 /* VirtIO block feature bits -- bit INDICES per VirtIO 1.2 §5.2.3
  * Usage: (1 << VIRTIO_BLK_F_xxx) to get the bit mask
  * Note: bits 3, 8 are unused / reserved by the spec */
-#define VIRTIO_BLK_F_SIZE_MAX    0   /* Max segment size in config */
-#define VIRTIO_BLK_F_SEG_MAX     1   /* Max segments per request in config */
-#define VIRTIO_BLK_F_GEOMETRY    2   /* Legacy CHS geometry in config */
-#define VIRTIO_BLK_F_RO          4   /* Device is read-only */
-#define VIRTIO_BLK_F_BLK_SIZE    5   /* Block size in config (may differ from 512) */
-#define VIRTIO_BLK_F_FLUSH       6   /* Cache flush command supported */
-#define VIRTIO_BLK_F_TOPOLOGY    7   /* Topology info in config */
-#define VIRTIO_BLK_F_CONFIG_WCE  9   /* Writeback cache enable is negotiable */
-#define VIRTIO_BLK_F_DISCARD    11   /* Discard (TRIM/UNMAP) supported */
-#define VIRTIO_BLK_F_WRITE_ZEROES 12 /* Write-zeroes command supported */
-#define VIRTIO_BLK_F_LIFETIME   13   /* Device lifetime metrics (VirtIO 1.2+) */
-#define VIRTIO_BLK_F_FUA        14   /* Force Unit Access per-request (proposed) */
-#define VIRTIO_BLK_F_INLINE_CRYPTO 15 /* Inline encryption/decryption (proposed) */
+/* Bit numbers of VirtIO 1.2 section 5.2.3. FUA and INLINE_CRYPTO are in no
+ * published version: they sit on bits no device offers, so they stay off. */
+#define VIRTIO_BLK_F_SIZE_MAX    1   /* Max segment size in config */
+#define VIRTIO_BLK_F_SEG_MAX     2   /* Max segments per request in config */
+#define VIRTIO_BLK_F_GEOMETRY    4   /* Legacy CHS geometry in config */
+#define VIRTIO_BLK_F_RO          5   /* Device is read-only */
+#define VIRTIO_BLK_F_BLK_SIZE    6   /* Block size in config (may differ from 512) */
+#define VIRTIO_BLK_F_FLUSH       9   /* Cache flush command supported */
+#define VIRTIO_BLK_F_TOPOLOGY    10   /* Topology info in config */
+#define VIRTIO_BLK_F_CONFIG_WCE  11   /* Writeback cache enable is negotiable */
+#define VIRTIO_BLK_F_DISCARD    13   /* Discard (TRIM/UNMAP) supported */
+#define VIRTIO_BLK_F_WRITE_ZEROES 14 /* Write-zeroes command supported */
+#define VIRTIO_BLK_F_LIFETIME   15   /* Device lifetime metrics (VirtIO 1.2+) */
+#define VIRTIO_BLK_F_FUA        20   /* Force Unit Access per-request (proposed) */
+#define VIRTIO_BLK_F_INLINE_CRYPTO 21 /* Inline encryption/decryption (proposed) */
 #define VIRTIO_BLK_F_SECURE_ERASE 16  /* Secure erase (crypto wipe) support */
 #define VIRTIO_BLK_F_ZONED      17   /* Zoned block device (ZBD/ZNS) support */
-#define VIRTIO_BLK_F_MQ         22   /* Multi-queue (per-CPU) supported */
+#define VIRTIO_BLK_F_MQ         12   /* Multi-queue (per-CPU) supported */
 #define VIRTIO_F_RING_INDIRECT_DESC 28 /* Indirect descriptor tables */
 #define VIRTIO_F_RING_EVENT_IDX 29     /* Event index for int coalescing */
 #define VIRTIO_F_VERSION_1      32   /* VirtIO 1.0 modern */
