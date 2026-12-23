@@ -705,106 +705,113 @@ _Static_assert(FXSAVE_SIZE == 512, "FXSAVE area is 512 bytes (x86-64 SDM)");
 
 /* --- Public API --- */
 
+/* An empty slot, as at boot. */
+static void task_slot_reset(uint32_t i)
+{
+    uint32_t j;
+
+    tasks[i].pid = 0;
+    tasks[i].state = TASK_DEAD;
+    tasks[i].rsp = 0;
+    tasks[i].stack_base = (uint8_t *)0;
+    tasks[i].kernel_rsp = 0;
+    tasks[i].user_stack_base = (uint8_t *)0;
+    tasks[i].name = (const char *)0;
+    tasks[i].parent_pid = 0;
+    tasks[i].pgid = 0;        /* clear stale group/session on slot reuse; */
+    tasks[i].sid = 0;         /* PID 0 (set below) legitimately leads session 0 */
+    tasks[i].has_execed = 0;
+    tasks[i].exit_status = 0;
+    tasks[i].wait_pid = -1;
+    tasks[i].exec_pending = 0;
+    tasks[i].stack_pending_free = (uint8_t *)0;
+    tasks[i].cr3 = 0;
+    tasks[i].kernel_gs_base = 0;
+    tasks[i].tls_bitmap = 0;
+    tasks[i].tls_expansion_allocated = 0;
+    {
+        uint32_t w;
+        for (w = 0; w < TLS_EXPANSION_BITMAP_WORDS; w++)
+            tasks[i].tls_expansion_bitmap[w] = 0;
+    }
+    tasks[i].handle_table.entries  = NULL;
+    tasks[i].handle_table.capacity = 0;
+    tasks[i].handle_table.count    = 0;
+    tasks[i].cwd[0] = '\0';
+    {
+        spinlock_t init = SPINLOCK_INIT;
+        tasks[i].cwd_lock = init;
+        tasks[i].rlimit_lock = init;
+        tasks[i].unveil_lock = init;
+    }
+    /* Per-process environment + argv: NULL until env_init_defaults /
+     * task_set_argv populate them. environ_lock is a mutex (init once here;
+     * slots are never reused without a task_cleanup env_free in between). */
+    tasks[i].environ = NULL;
+    tasks[i].environ_count = 0;
+    tasks[i].environ_bytes = 0;
+    tasks[i].argv = NULL;
+    tasks[i].argc = 0;
+    mutex_init(&tasks[i].environ_lock, "environ");
+    mutex_init(&tasks[i].chdir_lock, "chdir");   /* SetCurrentDirectory commit txn */
+    tasks[i].quota_policy_lock.flag = 0;   /* ProcessQuotaLimits commit txn */
+    quota_policy_reset(&tasks[i]);
+    tasks[i].pledge_mask = 0;
+    tasks[i].unveil_list = (struct unveil_entry *)0;
+    tasks[i].unveil_locked = 0;
+    tasks[i].unveil_active = 0;
+    tasks[i].unveil_gen = 0;
+    tasks[i].job = NULL;
+    tasks[i].job_lock.flag = 0;
+    event_init(&tasks[i].exit_event, "task_exit", EVENT_MANUAL_RESET, 0);
+    tasks[i].ob_process_obj = NULL;
+    tasks[i].published = (i == 0u) ? 1u : 0u;
+    tasks[i].num_threads = 0;
+    for (j = 0; j < THREAD_MAX; j++) {
+        tasks[i].threads[j].id = 0;
+        tasks[i].threads[j].state = THREAD_DEAD;
+        tasks[i].threads[j].pledge_pending = 0;
+#ifdef KERNEL_TESTS
+        thread_utest_cap_reset(&tasks[i].threads[j]);
+#endif
+        tasks[i].threads[j].rsp = 0;
+        tasks[i].threads[j].stack_base = (uint8_t *)0;
+        tasks[i].threads[j].stack_size = 0;
+        tasks[i].threads[j].parent_task = 0;
+        tasks[i].threads[j].exit_status = 0;
+        tasks[i].threads[j].join_tid = -1;
+        tasks[i].threads[j].event_blocked_on = (struct event *)0;
+        tasks[i].threads[j].kernel_rsp = 0;
+        tasks[i].threads[j].kernel_stack_base = (uint8_t *)0;
+        tasks[i].threads[j].kernel_stack_pages = 0;
+        tasks[i].threads[j].user_stack_va = 0;
+        tasks[i].threads[j].user_stack_pages = 0;
+        tasks[i].threads[j].kernel_exception_list = (struct ki_exception_registration *)0;
+        tasks[i].threads[j].xsave_area = (void *)0;
+        tasks[i].threads[j].xsave_pages = 0;
+        tasks[i].threads[j].pkru = THREAD_PKRU_DEFAULT;
+        tasks[i].threads[j].fpu_used = 0;
+        tasks[i].threads[j].root_override = 0;
+        tasks[i].threads[j].sched_prio = (uint8_t)SCHED_PRIO_IDLE;
+        tasks[i].threads[j].sched_base_prio = (uint8_t)SCHED_PRIO_IDLE;
+        memset(tasks[i].threads[j].sched_pi_counts, 0,
+               sizeof(tasks[i].threads[j].sched_pi_counts));
+        tasks[i].threads[j].suspended_while_blocked = 0;
+        tasks[i].threads[j].rq_queued = 0;
+        tasks[i].threads[j].rq_prio = 0;
+        tasks[i].threads[j].rq_cpu = 0;
+        tasks[i].threads[j].rq_owner = (run_queue_t *)0;
+        tasks[i].threads[j].rq_next = (struct thread *)0;
+        tasks[i].threads[j].rq_prev = (struct thread *)0;
+    }
+}
+
 boot_result_t task_init(void)
 {
-    uint32_t i, j;
+    uint32_t i;
 
-    for (i = 0; i < TASK_MAX; i++) {
-        tasks[i].pid = 0;
-        tasks[i].state = TASK_DEAD;
-        tasks[i].rsp = 0;
-        tasks[i].stack_base = (uint8_t *)0;
-        tasks[i].kernel_rsp = 0;
-        tasks[i].user_stack_base = (uint8_t *)0;
-        tasks[i].name = (const char *)0;
-        tasks[i].parent_pid = 0;
-        tasks[i].pgid = 0;        /* clear stale group/session on slot reuse; */
-        tasks[i].sid = 0;         /* PID 0 (set below) legitimately leads session 0 */
-        tasks[i].has_execed = 0;
-        tasks[i].exit_status = 0;
-        tasks[i].wait_pid = -1;
-        tasks[i].exec_pending = 0;
-        tasks[i].stack_pending_free = (uint8_t *)0;
-        tasks[i].cr3 = 0;
-        tasks[i].kernel_gs_base = 0;
-        tasks[i].tls_bitmap = 0;
-        tasks[i].tls_expansion_allocated = 0;
-        {
-            uint32_t w;
-            for (w = 0; w < TLS_EXPANSION_BITMAP_WORDS; w++)
-                tasks[i].tls_expansion_bitmap[w] = 0;
-        }
-        tasks[i].handle_table.entries  = NULL;
-        tasks[i].handle_table.capacity = 0;
-        tasks[i].handle_table.count    = 0;
-        tasks[i].cwd[0] = '\0';
-        {
-            spinlock_t init = SPINLOCK_INIT;
-            tasks[i].cwd_lock = init;
-            tasks[i].rlimit_lock = init;
-            tasks[i].unveil_lock = init;
-        }
-        /* Per-process environment + argv: NULL until env_init_defaults /
-         * task_set_argv populate them. environ_lock is a mutex (init once here;
-         * slots are never reused without a task_cleanup env_free in between). */
-        tasks[i].environ = NULL;
-        tasks[i].environ_count = 0;
-        tasks[i].environ_bytes = 0;
-        tasks[i].argv = NULL;
-        tasks[i].argc = 0;
-        mutex_init(&tasks[i].environ_lock, "environ");
-        mutex_init(&tasks[i].chdir_lock, "chdir");   /* SetCurrentDirectory commit txn */
-        tasks[i].quota_policy_lock.flag = 0;   /* ProcessQuotaLimits commit txn */
-        quota_policy_reset(&tasks[i]);
-        tasks[i].pledge_mask = 0;
-        tasks[i].unveil_list = (struct unveil_entry *)0;
-        tasks[i].unveil_locked = 0;
-        tasks[i].unveil_active = 0;
-        tasks[i].unveil_gen = 0;
-        tasks[i].job = NULL;
-        tasks[i].job_lock.flag = 0;
-        event_init(&tasks[i].exit_event, "task_exit", EVENT_MANUAL_RESET, 0);
-        tasks[i].ob_process_obj = NULL;
-        tasks[i].published = (i == 0u) ? 1u : 0u;
-        tasks[i].num_threads = 0;
-        for (j = 0; j < THREAD_MAX; j++) {
-            tasks[i].threads[j].id = 0;
-            tasks[i].threads[j].state = THREAD_DEAD;
-            tasks[i].threads[j].pledge_pending = 0;
-#ifdef KERNEL_TESTS
-            thread_utest_cap_reset(&tasks[i].threads[j]);
-#endif
-            tasks[i].threads[j].rsp = 0;
-            tasks[i].threads[j].stack_base = (uint8_t *)0;
-            tasks[i].threads[j].stack_size = 0;
-            tasks[i].threads[j].parent_task = 0;
-            tasks[i].threads[j].exit_status = 0;
-            tasks[i].threads[j].join_tid = -1;
-            tasks[i].threads[j].event_blocked_on = (struct event *)0;
-            tasks[i].threads[j].kernel_rsp = 0;
-            tasks[i].threads[j].kernel_stack_base = (uint8_t *)0;
-            tasks[i].threads[j].kernel_stack_pages = 0;
-            tasks[i].threads[j].user_stack_va = 0;
-            tasks[i].threads[j].user_stack_pages = 0;
-            tasks[i].threads[j].kernel_exception_list = (struct ki_exception_registration *)0;
-            tasks[i].threads[j].xsave_area = (void *)0;
-            tasks[i].threads[j].xsave_pages = 0;
-            tasks[i].threads[j].pkru = THREAD_PKRU_DEFAULT;
-            tasks[i].threads[j].fpu_used = 0;
-            tasks[i].threads[j].root_override = 0;
-            tasks[i].threads[j].sched_prio = (uint8_t)SCHED_PRIO_IDLE;
-            tasks[i].threads[j].sched_base_prio = (uint8_t)SCHED_PRIO_IDLE;
-            memset(tasks[i].threads[j].sched_pi_counts, 0,
-                   sizeof(tasks[i].threads[j].sched_pi_counts));
-            tasks[i].threads[j].suspended_while_blocked = 0;
-            tasks[i].threads[j].rq_queued = 0;
-            tasks[i].threads[j].rq_prio = 0;
-            tasks[i].threads[j].rq_cpu = 0;
-            tasks[i].threads[j].rq_owner = (run_queue_t *)0;
-            tasks[i].threads[j].rq_next = (struct thread *)0;
-            tasks[i].threads[j].rq_prev = (struct thread *)0;
-        }
-    }
+    for (i = 0; i < TASK_MAX; i++)
+        task_slot_reset(i);
 
     /* Task 0: the current boot/main thread.
      * Its stack is the existing kernel boot stack -- we don't allocate one.
@@ -1097,6 +1104,67 @@ struct task_nt_create_opts {
 static spinlock_t g_task_slot_lock = SPINLOCK_INIT;
 static uint8_t    s_task_slot_reserved[TASK_MAX];
 static uint64_t   g_task_pub_gen = 0ULL;
+/* When a slot's process was cleaned up for good, in order; 0: not (yet). The
+ * one free the longest is given out first, so a number somebody still
+ * remembers names nobody for as long as possible. */
+static uint64_t   s_slot_reaped[TASK_MAX];
+static uint64_t   s_reap_seq;
+static uint16_t   kthread_detached_mask[TASK_MAX];
+
+/* May the slot of a finished process hold another? Under g_task_slot_lock. */
+static int task_slot_reusable(uint32_t pid)
+{
+    if (!__atomic_load_n(&s_slot_reaped[pid], __ATOMIC_ACQUIRE) || s_task_slot_reserved[pid] ||
+        pid == current_task || tasks[pid].state != TASK_DEAD || !tasks[pid].cleaned_up ||
+        tasks[pid].ob_process_obj || ob_task_pinned(pid))
+        return 0;
+    /* A process group or a session outlives its leader, under its number. */
+    for (uint32_t j = 1u; j < TASK_MAX; j++)
+        if (j != pid && tasks[j].published && !s_slot_reaped[j] && (tasks[j].pgid == pid || tasks[j].sid == pid))
+            return 0;
+    return 1;
+}
+
+/* Take the oldest reusable slot back to its empty state. 0: there is none. */
+static uint32_t task_recycle_slot_locked(void)
+{
+    uint32_t best = 0u;
+
+    for (uint32_t pid = 1u; pid < TASK_MAX; pid++)
+        if (task_slot_reusable(pid) && (!best || s_slot_reaped[pid] < s_slot_reaped[best]))
+            best = pid;
+    if (!best)
+        return 0u;
+    __atomic_store_n(&tasks[best].published, 0u, __ATOMIC_RELEASE);
+    for (uint32_t j = 1u; j < TASK_MAX; j++)         /* its orphans are the system's */
+        if (tasks[j].published && tasks[j].parent_pid == best)
+            tasks[j].parent_pid = 0u;
+    s_slot_reaped[best] = 0ULL;
+    kthread_detached_mask[best] = 0u;
+    memset(&tasks[best], 0, sizeof(tasks[best]));
+    task_slot_reset(best);
+    __atomic_fetch_add(&g_task_pub_gen, 1ULL, __ATOMIC_ACQ_REL);
+    return best;
+}
+
+/* Before a process is created: when every slot is taken, clean up the finished
+ * processes nobody is left to wait for. In thread context, no lock held. */
+static void task_make_room(void)
+{
+    for (uint32_t pid = 1u; pid < TASK_MAX; pid++)
+        if (!tasks[pid].published || (s_slot_reaped[pid] && !ob_task_pinned(pid)))
+            return;
+    for (uint32_t pid = 1u; pid < TASK_MAX; pid++) {
+        uint32_t up = tasks[pid].parent_pid;
+        if (pid == current_task || tasks[pid].state != TASK_DEAD || tasks[pid].cleaned_up)
+            continue;
+#ifdef KERNEL_TESTS
+        if (up == 0u) continue;                      /* the test launcher waits for these */
+#endif
+        if (up == 0u || up >= TASK_MAX || tasks[up].state == TASK_DEAD)
+            task_cleanup(pid);
+    }
+}
 
 uint64_t task_publish_gen(void)
 {
@@ -1137,6 +1205,11 @@ static int task_reserve_slot(void *init_token, void *init_filter)
     uint32_t pid;
 
     spin_lock_irqsave(&g_task_slot_lock, &rflags);
+    for (pid = 1u; pid < TASK_MAX; pid++)
+        if (!s_task_slot_reserved[pid] && !__atomic_load_n(&tasks[pid].published, __ATOMIC_ACQUIRE))
+            break;
+    if (pid == TASK_MAX)
+        (void)task_recycle_slot_locked();
     for (pid = 1u; pid < TASK_MAX; pid++) {
         if (!s_task_slot_reserved[pid] &&
             !__atomic_load_n(&tasks[pid].published, __ATOMIC_ACQUIRE)) {
@@ -1195,6 +1268,7 @@ void task_test_reclaim_tail_slot(uint32_t pid)
         tasks[pid].cleaned_up &&
         !tasks[pid].ob_process_obj) {
         __atomic_store_n(&tasks[pid].published, 0u, __ATOMIC_RELEASE);
+        s_slot_reaped[pid] = 0ULL;
         memset(&tasks[pid], 0, sizeof(tasks[pid]));
         num_tasks = pid;
         __atomic_fetch_add(&g_task_pub_gen, 1u, __ATOMIC_ACQ_REL);
@@ -1323,6 +1397,7 @@ static void task_publish_slot(uint32_t pid, uint32_t parent_pid_for_pgid)
     tasks[pid].pgid = tasks[parent_pid_for_pgid].pgid;
     tasks[pid].sid  = tasks[parent_pid_for_pgid].sid;
     tasks[pid].has_execed = 0;
+    s_slot_reaped[pid] = 0ULL;
     __atomic_store_n(&tasks[pid].published, 1u, __ATOMIC_RELEASE);
     s_task_slot_reserved[pid] = 0u;
     if (pid + 1u > num_tasks)
@@ -1350,6 +1425,7 @@ static int task_create_internal(task_entry_t entry, const char *name,
     uint64_t *sp;
     ACCESS_TOKEN *inherited_token = (ACCESS_TOKEN *)0;
 
+    task_make_room();
     /* Inherit the creating task's primary token and reserve the slot with
      * local IRQs masked so token ownership transfers directly into create_txn. */
     {
@@ -3051,6 +3127,7 @@ static int task_fork_held(struct interrupt_frame *frame, const struct vm_space *
      * the success tail after the Object Manager registrations. */
     if (!TASK_UTEST_FORK_ADMIT(parent_pid_val, &fork_registered))
         return -1;
+    task_make_room();
 
     /* Syscall filter: a fork is "become a copy of me", so the child MUST
      * inherit the parent's filter unconditionally -- a sandbox a child could
@@ -5578,6 +5655,10 @@ void task_cleanup(uint32_t pid)
 
     tasks[pid].kernel_rsp = 0;
     tasks[pid].rsp = 0;
+
+    /* Nothing of the process is left: its slot may hold another. */
+    __atomic_store_n(&s_slot_reaped[pid], __atomic_add_fetch(&s_reap_seq, 1ULL, __ATOMIC_ACQ_REL),
+                     __ATOMIC_RELEASE);
 }
 
 /* ============================================================================
@@ -5852,7 +5933,6 @@ void thread_change_end(void)
  * any more. Bit n set = thread n of that task is detached; its slot is
  * reaped by the next kthread_build() of the task once it is DEAD.
  * Read and written inside thread_change_begin/end. */
-static uint16_t kthread_detached_mask[TASK_MAX];
 static void thread_reap_kernel_slot(struct task *t, uint32_t thread_id);
 
 static void kthread_reap_detached(uint32_t task_idx)

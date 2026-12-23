@@ -19,6 +19,11 @@ typedef struct process_object {
     uint32_t     pid;     /* cached PID */
 } PROCESS_OBJECT;
 
+/* Process and thread objects pointing into the slot of `pid`. */
+void ob_task_pin(uint32_t pid);
+void ob_task_unpin(uint32_t pid);
+int  ob_task_pinned(uint32_t pid);
+
 /* --- API ----------------------------------------------------------------- */
 
 /*

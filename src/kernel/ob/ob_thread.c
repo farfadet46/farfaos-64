@@ -6,6 +6,7 @@
  * ============================================================================ */
 
 #include "kernel/ob/ob_thread.h"
+#include "kernel/ob/ob_process.h"
 #include "kernel/ob/ob.h"
 #include "kernel/ob/ob_ns.h"
 #include "kernel/sched/task.h"
@@ -22,6 +23,8 @@ extern int snprintf(char *buf, size_t size, const char *fmt, ...);
 static void thread_on_delete(void *body)
 {
     THREAD_OBJECT *to = (THREAD_OBJECT *)body;
+    if (to->thread)
+        ob_task_unpin(to->task_pid);
     to->thread = NULL;
 }
 
@@ -65,6 +68,7 @@ void ob_thread_create(struct thread *thr, uint32_t task_pid)
 
     to->thread    = thr;
     to->task_pid  = task_pid;
+    ob_task_pin(task_pid);
     to->thread_id = thr->id;
 
     /* Mark permanent while thread is alive */

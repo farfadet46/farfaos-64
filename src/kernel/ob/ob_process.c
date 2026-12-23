@@ -18,6 +18,27 @@ extern int snprintf(char *buf, size_t size, const char *fmt, ...);
  * teardown so two opens of a live PID can never produce distinct wrappers. */
 static spinlock_t g_ob_process_lock = SPINLOCK_INIT;
 
+/* --- Objects that point into a task slot ---------------------------------- */
+
+/* A handle can outlive its process, and its object still points at the slot:
+ * the slot is not given to another process until the last one is gone. */
+static uint32_t s_slot_pins[TASK_MAX];
+
+void ob_task_pin(uint32_t pid)
+{
+    if (pid < TASK_MAX) __atomic_add_fetch(&s_slot_pins[pid], 1u, __ATOMIC_ACQ_REL);
+}
+
+void ob_task_unpin(uint32_t pid)
+{
+    if (pid < TASK_MAX) __atomic_sub_fetch(&s_slot_pins[pid], 1u, __ATOMIC_ACQ_REL);
+}
+
+int ob_task_pinned(uint32_t pid)
+{
+    return pid >= TASK_MAX || __atomic_load_n(&s_slot_pins[pid], __ATOMIC_ACQUIRE) != 0u;
+}
+
 /* --- Callbacks ----------------------------------------------------------- */
 
 /*
@@ -35,6 +56,8 @@ static void process_on_delete(void *body)
     spin_lock_irqsave(&g_ob_process_lock, &rflags);
     if (po->task && po->task->ob_process_obj == body)
         po->task->ob_process_obj = NULL;
+    if (po->task)
+        ob_task_unpin(po->pid);
     po->task = NULL;
     spin_unlock_irqrestore(&g_ob_process_lock, rflags);
 }
@@ -73,6 +96,7 @@ void ob_process_attach(struct task *t, PROCESS_OBJECT *po)
 
     po->task = t;
     po->pid  = t->pid;
+    ob_task_pin(po->pid);
 
     /* Synchronized install-or-reuse: if a concurrent lookup already installed
      * a canonical PROCESS_OBJECT on t, keep the winner instead of overwriting
@@ -160,6 +184,7 @@ PROCESS_OBJECT *ob_process_get_or_create(struct task *t)
         return NULL;
     po->task = t;
     po->pid  = t->pid;
+    ob_task_pin(po->pid);
 
     spin_lock_irqsave(&g_ob_process_lock, &rflags);
     if (t->ob_process_obj && ObReferenceObjectSafe(t->ob_process_obj) == 0) {
@@ -240,8 +265,10 @@ void ob_process_abort_unpublished(struct task *t)
     spin_lock_irqsave(&g_ob_process_lock, &rflags);
     canon = t->ob_process_obj;
     t->ob_process_obj = NULL;
-    if (canon)
+    if (canon && ((PROCESS_OBJECT *)canon)->task) {
+        ob_task_unpin(((PROCESS_OBJECT *)canon)->pid);
         ((PROCESS_OBJECT *)canon)->task = NULL;
+    }
     spin_unlock_irqrestore(&g_ob_process_lock, rflags);
 
     if (canon)
