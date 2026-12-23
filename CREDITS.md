@@ -24,6 +24,7 @@ Source under `src/libs/`, except ACPICA which lives at `src/kernel/acpica/` (see
 | ACPICA | Copyright (c) 1999-2026, Intel Corp. | Intel ACPI CA OR BSD-3-Clause OR GPL-2.0 (BSD arm taken) | https://github.com/acpica/acpica |
 | Mbed TLS | Copyright The Mbed TLS Contributors | Apache-2.0 OR GPL-2.0-or-later | https://github.com/Mbed-TLS/mbedtls |
 | Lua 5.4.7 (applications written in Lua) | Copyright (C) 1994-2024 Lua.org, PUC-Rio | MIT | https://www.lua.org |
+| QuickJS (JavaScript in the browser) | Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon | MIT | https://bellard.org/quickjs |
 | Mozilla CA certificate store (root certificates for HTTPS) | Mozilla Foundation and the CA owners | MPL-2.0 | https://wiki.mozilla.org/CA/Included_Certificates |
 | Monocypher | Copyright (c) 2017-2020, Loup Vaillant | BSD-2-Clause OR CC0-1.0 | https://monocypher.org |
 | LZ4 | Copyright (c) Yann Collet | BSD-2-Clause (`lib/` only) | https://github.com/lz4/lz4 |

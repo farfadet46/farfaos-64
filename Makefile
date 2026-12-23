@@ -446,7 +446,7 @@ else
 ACPICA ?= off
 endif
 
-C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/acpica/*' 2>/dev/null)
+C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/desktop/js/*' ! -path '*/acpica/*' 2>/dev/null)
 ifneq ($(ACPICA),on)
 # The OS Services Layer includes ACPICA headers, so it cannot compile without
 # the vendored tree. Pruned rather than #ifdef'd: an empty TU is not the point,
@@ -577,6 +577,31 @@ $(BUILD_DIR)/desktop/lua/lua_host.o: $(DESKTOP_DIR)/lua/lua_host.c $(KERNEL_TEST
 	$(CC) $(LUA_SSE) -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) \
 		-I$(LUA_PORT)/api -I$(LUA_DIR) -c $< -o $@
 	@echo "[CC/SSE] $<"
+# FarfaOS: QuickJS for the browser's JavaScript (src/desktop/js). Upstream
+# core files, unmodified, in src/libs/quickjs; their C library is FarfaOS's
+# own (src/libs/qjs_port: headers in include/, the rest in qjs_port.c, plus
+# the Lua port's printf and x87 maths). Doubles: built with SSE like Lua.
+QJS_DIR      := $(LIBS_DIR)/quickjs
+QJS_PORT     := $(LIBS_DIR)/qjs_port
+QJS_SRCS     := $(QJS_DIR)/quickjs.c $(QJS_DIR)/dtoa.c $(QJS_DIR)/libregexp.c $(QJS_DIR)/libunicode.c \
+                $(QJS_DIR)/cutils.c $(QJS_PORT)/qjs_port.c
+QJS_OBJS     := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(QJS_SRCS))
+$(QJS_OBJS): $(BUILD_DIR)/libs/%.o: $(LIBS_DIR)/%.c $(wildcard $(QJS_PORT)/include/*.h) $(KERNEL_TESTS_STAMP)
+	@mkdir -p $(dir $@)
+	$(CC) $(filter-out -Werror -Wall -Wextra -fsanitize=% -fsanitize-trap=%,$(LUA_SSE)) -w \
+		-I$(QJS_PORT)/include -I$(QJS_DIR) -c $< -o $@
+	@echo "[CC/QJS] $<"
+JS_PRELUDE_H := $(GENERATED)/js_prelude.h
+$(JS_PRELUDE_H): $(DESKTOP_DIR)/js/prelude.js tools/farfaos/gen_c_string.py
+	@mkdir -p $(dir $@)
+	@python3 tools/farfaos/gen_c_string.py fjs_prelude $< $@
+JS_HOST_SRCS := $(wildcard $(DESKTOP_DIR)/js/*.c)
+JS_HOST_OBJS := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(JS_HOST_SRCS))
+$(JS_HOST_OBJS): $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c $(JS_PRELUDE_H) $(wildcard $(QJS_PORT)/api/*.h $(QJS_PORT)/include/*.h) $(KERNEL_TESTS_STAMP) | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(LUA_SSE) -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) \
+		-I$(QJS_PORT)/api -I$(QJS_DIR) -c $< -o $@
+	@echo "[CC/SSE] $<"
 # FarfaOS: the root certificates HTTPS checks sites against (Mozilla store,
 # resources/certs/README.md), as DER in a generated C array.
 CA_ROOTS_C   := $(GENERATED)/ca_roots.c
@@ -588,7 +613,7 @@ $(CA_ROOTS_OBJ): $(CA_ROOTS_C)
 	@mkdir -p $(dir $@)
 	$(CC) $(KERNEL_TU_FLAGS) -c $< -o $@
 
-OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ) $(LUA_OBJS)
+OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ) $(LUA_OBJS) $(QJS_OBJS) $(JS_HOST_OBJS)
 
 # Generated headers — must exist before any C compilation starts (-j safe)
 GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_icon.h src/kernel/boot_splash_font_data.h $(BUILD_DIR)/boot_proto_sha.h $(BUILD_DIR)/boot_loader_identity.h $(SHIM_CA_H)
