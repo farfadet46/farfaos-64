@@ -22,6 +22,8 @@ static uint8_t s_prev_left;   /* left button at the last sample (desktop icons) 
 #include "kernel/fs/vfs.h"
 #include "kernel/fs/partition.h"   /* partition_live_root: the live ISO's installer */
 #include "desktop/lua_host.h"
+#include "desktop/remote_app.h"
+#include "desktop/farfa_abi.h"
 #include "kernel/timer.h"
 #include "kernel/drivers/rtc.h"
 #include "kernel/time/wall_clock.h"
@@ -853,9 +855,8 @@ static void desktop_open_item(int idx)
     } else if (it->kind == DK_SETTINGS) {
         settings_open(-1);
     } else if (it->kind == DK_INSTALL) {
-        char err[160];
-        if (fapp_run_file(DESKTOP_INSTALLER, err, sizeof err))
-            klog(LOG_WARN, "desktop", "installer: %s", err);
+        if (farfa_app_launch(FAPP_LUA, "run:" DESKTOP_INSTALLER) < 0)
+            klog(LOG_WARN, "desktop", "installer: luarun.exe would not start");
     } else {
         char path[280];
         uint32_t n = 0, i;

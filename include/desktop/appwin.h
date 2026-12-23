@@ -81,9 +81,12 @@ typedef struct appwin_ops {
      * current) and return how many; then menu_cmd() gets the chosen id. */
     int  (*menu_items)(int h, void *ctx, int menu, struct app_menu_item *out, int max);
     void (*menu_cmd)(int h, void *ctx, int id);
+    /* Every key event as the WM has it, presses and releases, before any
+     * decoding (a window whose program decodes it itself). Return 1 if used. */
+    int  (*raw_key)(int h, void *ctx, const struct key_event *ev);
 } appwin_ops_t;
 
-#define APPWIN_MAX 16
+#define APPWIN_MAX 32
 
 int  appwin_attach(int h, const appwin_ops_t *ops, void *ctx);   /* 0 or -1 */
 /* 1 if window h may close now (not an app, or its close_request agrees). */

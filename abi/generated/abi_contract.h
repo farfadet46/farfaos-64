@@ -58,7 +58,7 @@
  * disagreement. A kernel-side renumber that slipped through review
  * but skipped this generator surfaces at process start, not at the
  * first syscall with corrupted semantics. */
-#define IMPOSSIBLE_OS_ABI_HASH   0xF372DC8633225C33ULL
+#define IMPOSSIBLE_OS_ABI_HASH   0xA67EEF30098A34B3ULL
 
 /* ---- Native service argument counts (ARGC_SSDT_*), read from the handlers ---------- */
 #define ARGC_SSDT_NtAddAtom                          3
@@ -107,6 +107,7 @@
 #define ARGC_SSDT_NtEnumerateKey                     6
 #define ARGC_SSDT_NtEnumerateValueKey                6
 #define ARGC_SSDT_NtExtendSection                    2
+#define ARGC_SSDT_NtFarfaUser                        6
 #define ARGC_SSDT_NtFindAtom                         3
 #define ARGC_SSDT_NtFlushBuffersFile                 2
 #define ARGC_SSDT_NtFlushInstallUILanguage           2
@@ -297,6 +298,7 @@
     X(SSDT_NtEnumerateKey, 6) \
     X(SSDT_NtEnumerateValueKey, 6) \
     X(SSDT_NtExtendSection, 2) \
+    X(SSDT_NtFarfaUser, 6) \
     X(SSDT_NtFindAtom, 3) \
     X(SSDT_NtFlushBuffersFile, 2) \
     X(SSDT_NtFlushInstallUILanguage, 2) \

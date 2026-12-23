@@ -9,6 +9,7 @@
  * Provides: boot_phase3() and the legacy boot_desktop_init() wrapper.
  * ============================================================================ */
 
+#include "desktop/remote_app.h"
 #include "kernel/sched/user_cores.h"
 #include "kernel/types.h"
 #include "kernel/klog.h"
@@ -312,11 +313,14 @@ void boot_phase3(void)
         extern int  nt_env_register_ssdt(void);
         extern void pledge_register_ssdt(void);
         extern void nt_job_register_ssdt(void);
+        extern void nt_farfa_register_ssdt(void);
         int reg_failures;
         nt_syscall_register_ssdt();
         nt_process_register_ssdt();
         nt_sync_register_ssdt();
         nt_memory_register_ssdt();
+        nt_farfa_register_ssdt();         /* the applications' service */
+        remote_app_init();
         nt_section_register_ssdt();
         nt_registry_register_ssdt();
         nt_token_register_ssdt();

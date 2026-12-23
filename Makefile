@@ -446,7 +446,7 @@ else
 ACPICA ?= off
 endif
 
-C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/desktop/js/*' ! -path '*/acpica/*' 2>/dev/null)
+C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/kernel/test/test_farfa.c' ! -path '*/kernel/test/test_html.c' ! -path '*/kernel/test/test_js.c' ! -path '*/acpica/*' 2>/dev/null)
 ifneq ($(ACPICA),on)
 # The OS Services Layer includes ACPICA headers, so it cannot compile without
 # the vendored tree. Pruned rather than #ifdef'd: an empty TU is not the point,
@@ -613,7 +613,9 @@ $(CA_ROOTS_OBJ): $(CA_ROOTS_C)
 	@mkdir -p $(dir $@)
 	$(CC) $(KERNEL_TU_FLAGS) -c $< -o $@
 
-OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ) $(LUA_OBJS) $(QJS_OBJS) $(JS_HOST_OBJS)
+# The applications (src/desktop/apps, lua, js) and their Lua and QuickJS are
+# programs now (user/farfa): not in the kernel.
+OBJS     := $(ASM_OBJS) $(C_OBJS) $(ACPICA_OBJS) $(AP_TRAMPOLINE_OBJ) $(LZ4_OBJ) $(MBEDTLS_OBJS) $(CA_ROOTS_OBJ)
 
 # Generated headers — must exist before any C compilation starts (-j safe)
 GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_icon.h src/kernel/boot_splash_font_data.h $(BUILD_DIR)/boot_proto_sha.h $(BUILD_DIR)/boot_loader_identity.h $(SHIM_CA_H)
@@ -1532,6 +1534,64 @@ $(UTEST_DIR)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(UTEST_DIR)/te
 	@echo "[USER] hello/cmd + test_{harness_smoke,syscall,faultinject,smoke_boot,stress_libc,perf_syscall,libc,ipc,process,fileio,win32,loader_{elf,pe,eif}}.exe + manifests -> sysroot"
 
 ## system-disk: Create bootable GPT system disk with EFI + IXFS partitions
+# ============================================================================
+# FarfaOS applications: programs, C:\FarfaOS\Apps\<name>.exe (user/farfa).
+# Their code is the desktop's application code (src/desktop/apps, lua, js) and
+# its drawing kit, built for ring 3 against libfarfa, which gives them the
+# kernel's names done the way a program does them (see farfa_abi.h).
+# ============================================================================
+FARFA_OUT    := $(BUILD_DIR)/user/farfa
+APPS_DIR     := $(SYSROOT)/FarfaOS/Apps
+FARFA_CFLAGS := --target=x86_64-elf -ffreestanding -nostdlib -nostdinc -fno-pie -mno-red-zone \
+                -fno-stack-protector -std=gnu11 -O2 -g -DCONFIG_SMP -DFARFA_USER -msse2 \
+                -mcmodel=small -fno-omit-frame-pointer -MMD -MP
+FARFA_INC    := -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) -Iuser/farfa/include
+FARFA_OWN    := mem kshim vfs wm opens
+FARFA_SHARED := desktop/appwin.c libc/string.c kernel/gfx/arc_ring.c kernel/gfx/gfx_animate.c \
+                kernel/gfx/gfx_blend.c kernel/gfx/gfx_blur.c kernel/gfx/gfx_core.c kernel/gfx/gfx_effects.c \
+                kernel/gfx/gfx_gradient.c kernel/gfx/gfx_simd.c kernel/gfx/gfx_state.c kernel/gfx/gfx_text.c \
+                kernel/gfx/stb_truetype_impl.c kernel/icon_store.c desktop/farfa_icons.c desktop/font.c \
+                kernel/image_scale.c desktop/win32/win32_icons.c kernel/time_civil.c desktop/fileops.c \
+                desktop/farfa_accents.c kernel/image.c
+FARFA_OBJS   := $(FARFA_OUT)/crt.o $(FARFA_OUT)/sys.o $(patsubst %,$(FARFA_OUT)/%.o,$(FARFA_OWN)) \
+                $(patsubst %.c,$(FARFA_OUT)/k/%.o,$(FARFA_SHARED))
+FARFA_LIB    := $(FARFA_OUT)/libfarfa.a
+FARFA_APPS   := taskmgr
+FARFA_EXES   := $(patsubst %,$(APPS_DIR)/%.exe,$(FARFA_APPS))
+
+$(FARFA_OUT)/crt.o: user/farfa/crt.asm
+	@mkdir -p $(dir $@)
+	$(AS) -f elf64 $< -o $@
+$(FARFA_OUT)/sys.o: user/farfa/sys.c $(ABI_CONTRACT_H) include/kernel/nt/service_numbers.h
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Werror -Iuser/include -c $< -o $@
+$(FARFA_OUT)/%.o: user/farfa/%.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Werror -Wno-unused-function $(FARFA_INC) -c $< -o $@
+# The kernel's own sources, as they are: their warnings are the kernel build's.
+$(FARFA_OUT)/k/kernel/image.o: $(SRC_DIR)/kernel/image.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w -isystem include/freestanding $(FARFA_INC) -c $< -o $@
+$(FARFA_OUT)/k/%.o: $(SRC_DIR)/%.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w $(FARFA_INC) -c $< -o $@
+$(FARFA_LIB): $(FARFA_OBJS)
+	@rm -f $@
+	$(AR) rcs $@ $(filter-out $(FARFA_OUT)/crt.o,$^)
+$(FARFA_OUT)/apps/%.o: $(DESKTOP_DIR)/apps/%.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Wno-unused-function -Wno-unused-parameter $(FARFA_INC) -c $< -o $@
+$(FARFA_OUT)/%.exe: $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/%.o $(FARFA_LIB) user/farfa/app.ld
+	$(LD) -nostdlib -static -T user/farfa/app.ld -o $@ $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$*.o $(FARFA_LIB)
+	@echo "[APP] $@"
+$(APPS_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
+	@mkdir -p $(APPS_DIR)
+	llvm-objcopy-19 --strip-debug $< $@
+
+.PHONY: farfa-apps
+farfa-apps: $(FARFA_EXES)
+-include $(FARFA_OBJS:.o=.d) $(wildcard $(FARFA_OUT)/apps/*.d)
+
 SYSTEM_DISK := $(BUILD_DIR)/system-disk.img
 # The same disk, never booted, without its IXFS slots and kernel copies,
 # compressed (include/boot/live_image.h): the live ISO's installer writes it
@@ -1562,7 +1622,7 @@ system-disk: $(SYSTEM_DISK)
 $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
                 tools/make-system-disk.c $(BUILD_DIR)/tools/mkfs-ixfs scripts/stage-esp-loader.sh scripts/secure-boot/shim-hash-check.sh \
                 tools/make-live-image.c include/boot/live_image.h tools/farfaos/make_skeleton.py \
-                $(UTEST_DIR)/hello.exe
+                $(UTEST_DIR)/hello.exe $(FARFA_EXES)
 	@echo "[DISK] Building system disk..."
 	@# The image is built as $@.new and published by one rename under the image
 	@# lock at the end, so a run booting the old image keeps its own inode and

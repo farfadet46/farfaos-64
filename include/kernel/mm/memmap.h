@@ -318,6 +318,9 @@ static inline int mm_virt_in_hhdm(uint64_t virt)
  * once; see the GS_BASE entry in docs/infrastructure/bare-metal-gotchas.md. */
 static inline void *mm_phys_to_hhdm(uint64_t phys)
 {
+#ifdef FARFA_USER
+    return (void *)(uintptr_t)phys;      /* libfarfa: a "frame" is its page's address */
+#endif
     if (!mm_phys_in_hhdm(phys))
         return (void *)0;
     return (void *)(uintptr_t)(phys + MM_HHDM_BASE);
@@ -331,6 +334,9 @@ static inline void *mm_phys_to_hhdm(uint64_t phys)
  * Physical 0 is never a legal PMM frame, so 0 is an unambiguous sentinel. */
 static inline uint64_t mm_hhdm_to_phys(const void *virt)
 {
+#ifdef FARFA_USER
+    return (uint64_t)(uintptr_t)virt;
+#endif
     uint64_t v = (uint64_t)(uintptr_t)virt;
     if (!mm_virt_in_hhdm(v))
         return 0;

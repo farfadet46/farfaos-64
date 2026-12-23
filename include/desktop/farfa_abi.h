@@ -1,0 +1,182 @@
+/* ============================================================================
+ * farfa_abi.h -- the service the FarfaOS applications run on in user mode.
+ *
+ * One NT service, SSDT_NtFarfaUser, takes an operation number and up to five
+ * arguments. The kernel side is src/desktop/remote_app.c; the program side is
+ * user/farfa (libfarfa). Every structure here has one layout on both sides
+ * (LP64, natural alignment), and only grows at its end.
+ *
+ * Windows: a program's window is an ordinary WM window. The program draws it
+ * in its own memory and hands each finished frame over (FOP_WIN_PRESENT); the
+ * desktop sends back what happens to it (FOP_EVENTS). A window goes when its
+ * program does.
+ * ============================================================================ */
+#pragma once
+
+#include "kernel/types.h"
+
+#define FARFA_ABI_VERSION 1
+
+enum farfa_op {
+    FOP_VERSION = 0,          /* -> FARFA_ABI_VERSION */
+
+    /* windows (run by the desktop, between two frames) */
+    FOP_WIN_CREATE = 1,       /* a1 = struct farfa_win_create* -> handle, or < 0 */
+    FOP_WIN_DESTROY,          /* a1 = handle */
+    FOP_WIN_TITLE,            /* a1 = handle, a2 = UTF-8 title */
+    FOP_WIN_FOCUS,            /* a1 = handle: focus and raise it */
+    FOP_WIN_RESTORE,          /* a1 = handle: out of the taskbar */
+    FOP_WIN_KIND,             /* a1 = handle, a2 = APPK_* (the taskbar's icon) */
+    FOP_WIN_INFO,             /* a1 = handle, a2 = struct farfa_win_info* */
+    FOP_WIN_RESIZE,           /* a1 = handle, a2 = client width, a3 = client height */
+    FOP_WIN_PRESENT,          /* a1 = handle, a2 = pixels (w*h ARGB), a3 = w, a4 = h
+                               * -> 0, or 1: the window is another size now (an
+                               * FEV_SIZE is on its way) */
+    FOP_WIN_FOCUSED,          /* -> the focused window, any program's, or -1 */
+    FOP_WIN_LIST,             /* a1 = struct farfa_win_entry*, a2 = max -> count */
+    FOP_WIN_CLOSE,            /* a1 = handle, a2 = generation: as its close button */
+    FOP_WIN_SWITCH,           /* a1 = handle, a2 = generation: restore and focus */
+    FOP_EVENTS,               /* a1 = struct farfa_event*, a2 = max, a3 = timeout ms -> count */
+    FOP_WAKE,                 /* the program's FOP_EVENTS returns now */
+
+    /* the rest of the desktop */
+    FOP_CLIP_SET = 32,        /* a1 = text, a2 = length */
+    FOP_CLIP_GET,             /* a1 = buffer, a2 = capacity -> full length */
+    FOP_OPEN,                 /* a1 = FAPP_* , a2 = path or NULL -> pid, or < 0 */
+    FOP_UI,                   /* a1 = struct farfa_ui* */
+    FOP_UI_SET,               /* a1 = accent, a2 = text scale (Paramètres only) */
+    FOP_LOG,                  /* a1 = level, a2 = tag, a3 = message */
+    FOP_TIME,                 /* a1 = struct farfa_time* */
+    FOP_PROC_LIST,            /* a1 = struct farfa_proc*, a2 = max -> count */
+    FOP_PROC_KILL,            /* a1 = pid -> 0, or < 0 */
+    FOP_SYS_STATS,            /* a1 = struct farfa_sys* */
+
+    /* files: a handle is the program's own, closed with it */
+    FOP_FS_OPEN = 64,         /* a1 = path, a2 = VFS_O_*, a3 = struct farfa_node* -> handle */
+    FOP_FS_OPEN_LISTED,       /* a1 = path, a2 = struct farfa_node* -> handle */
+    FOP_FS_CLOSE,             /* a1 = handle */
+    FOP_FS_READ,              /* a1 = handle, a2 = offset, a3 = length, a4 = buffer -> bytes */
+    FOP_FS_WRITE,             /* a1 = handle, a2 = offset, a3 = length, a4 = buffer -> bytes */
+    FOP_FS_FLUSH,             /* a1 = handle */
+    FOP_FS_READDIR,           /* a1 = handle, a2 = index, a3 = struct vfs_dirent* -> VFS_DIR_* */
+    FOP_FS_STAT,              /* a1 = path, a2 = struct vfs_stat* */
+    FOP_FS_CREATE,            /* a1 = path, a2 = VFS_FILE / VFS_DIRECTORY */
+    FOP_FS_MKDIR_LISTED,      /* a1 = path */
+    FOP_FS_UNLINK,            /* a1 = path */
+    FOP_FS_RENAME,            /* a1 = old path, a2 = new path */
+    FOP_FS_MOUNTED,           /* a1 = drive letter */
+    FOP_FS_MOUNT_GEN,         /* -> vfs_mount_generation() */
+    FOP_FS_VOLUME_INFO,       /* a1 = letter, a2 = struct vfs_volume_info*, a3 = want */
+    FOP_FS_VOLUME_LABEL,      /* a1 = letter, a2 = buffer, a3 = capacity */
+    FOP_FS_APPEND_RECORD,     /* a1 = struct farfa_append* */
+    FOP_FS_SIZE,              /* a1 = handle -> the size now (lower 31 bits), a2 = uint64_t* */
+
+    /* the settings store, HKLM\SOFTWARE\FarfaOS\Settings (writes: the
+     * FarfaOS applications only) */
+    FOP_SET_GET_DWORD = 96,   /* a1 = name, a2 = default, a3 = uint32_t* */
+    FOP_SET_SET_DWORD,        /* a1 = name, a2 = value */
+    FOP_SET_GET_STR,          /* a1 = name, a2 = buffer, a3 = capacity -> 1 found, 0 not */
+    FOP_SET_SET_STR,          /* a1 = name, a2 = value */
+};
+
+/* Applications FOP_OPEN starts, each as C:\FarfaOS\Apps\<name>.exe. */
+enum farfa_app {
+    FAPP_EXPLORER = 1, FAPP_NOTEPAD, FAPP_ATELIER, FAPP_IMAGEVIEW, FAPP_TASKMGR,
+    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_COUNT
+};
+
+struct farfa_win_create {
+    char     title[64];
+    int32_t  x, y;            /* outer position; WM_POS_* as wm_create_window */
+    uint32_t w, h;            /* client size */
+    uint32_t flags;           /* WM_FLAG_* */
+};
+
+struct farfa_win_info {
+    int32_t  x, y;            /* outer position */
+    uint32_t outer_w, outer_h;
+    uint32_t client_w, client_h;
+    uint32_t flags;
+    uint32_t gen;
+};
+
+struct farfa_win_entry {
+    int32_t  handle;
+    uint32_t gen;
+    uint32_t flags;
+    uint32_t pid;             /* 0: the desktop's own (terminal, installer...) */
+    int32_t  kind;            /* APPK_* */
+    uint8_t  terminal;        /* the command prompt */
+    uint8_t  focused;
+    uint8_t  pad[2];
+    char     title[64];
+};
+
+enum farfa_event_type {
+    FEV_SIZE = 1,             /* x, y = client size: draw again and present */
+    FEV_MOUSE,                /* x, y = client position (far away: not over it), a = buttons */
+    FEV_KEY,                  /* a = scancode | ascii << 8 | modifiers (14 bits) << 16 | pressed << 30 | extended << 31 */
+    FEV_WHEEL,                /* x, y = client position, a = notches (signed) */
+    FEV_CLOSE,                /* its close button: close it, or ask first */
+    FEV_DESTROYED,            /* it is gone */
+    FEV_UI,                   /* accent colour or text size changed: FOP_UI */
+    FEV_OPEN,                 /* started again: a = its argument (a page), or -1 */
+};
+
+struct farfa_event {
+    uint32_t type;
+    int32_t  win;
+    int32_t  x, y;
+    int32_t  a;
+    uint32_t gen;
+};
+
+struct farfa_ui {
+    uint32_t accent;          /* ARGB */
+    int32_t  text_scale;      /* percent */
+    uint32_t screen_w, screen_h;
+    uint32_t generation;      /* changes with either of the first two */
+};
+
+struct farfa_time {
+    uint64_t uptime_ns;
+    int64_t  unix_utc;
+    int64_t  unix_local;
+    int32_t  tz_offset_min;
+    int32_t  pad;
+};
+
+struct farfa_proc {
+    uint32_t pid;
+    uint32_t state;           /* TASK_* */
+    uint32_t threads;
+    uint8_t  kernel;          /* no user program: a kernel task */
+    uint8_t  pad[3];
+    uint64_t cpu_ns;          /* user and kernel time */
+    char     name[40];
+};
+
+struct farfa_sys {
+    uint64_t busy_ns;         /* all processors' busy time so far */
+    uint32_t cores;           /* processors that run programs, besides the first */
+    uint32_t cpus;            /* processors in all */
+    uint64_t total_frames, used_frames;
+};
+
+/* What FOP_FS_OPEN tells of the file. */
+struct farfa_node {
+    uint64_t size;
+    uint8_t  type;            /* VFS_FILE / VFS_DIRECTORY */
+    uint8_t  pad[7];
+};
+
+struct farfa_append {
+    const char *path;
+    const char *rotated;
+    uint64_t    rotate_bytes;
+    const void *data;
+    uint32_t    len;
+    uint32_t    pad;
+};
+
+#define FARFA_PRESENT_MAX_PIXELS (4096u * 4096u)

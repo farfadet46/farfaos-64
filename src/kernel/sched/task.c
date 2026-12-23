@@ -9,6 +9,7 @@
  * and is created implicitly by task_init().
  * ============================================================================ */
 
+#include "desktop/remote_app.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/user_cores.h"
 #include "kernel/pm.h"
@@ -4522,8 +4523,8 @@ int task_exec_claimed(const uint8_t *data, uint64_t size,
             uint32_t mi;
             for (mi = 0; mi < sizeof(mod); mi++) mp[mi] = 0;
 
-            mod.base_address = USER_ELF_BASE;
-            mod.size_of_image = USER_IMAGE_END - USER_ELF_BASE;
+            mod.base_address = entry >= USER_APP_BASE ? USER_APP_BASE : USER_ELF_BASE;
+            mod.size_of_image = entry >= USER_APP_BASE ? USER_APP_END - USER_APP_BASE : USER_IMAGE_END - USER_ELF_BASE;
             mod.entry_point = entry;
 
             /* Detect format from magic */
@@ -5136,6 +5137,8 @@ void task_death_teardown(struct task *t)
     /* Reap any leaked timer-resolution request so a fast tick this process
      * asked for does not outlive it. No-op when the pid held none. */
     timer_resolution_release_process(t->pid);
+    /* An application's windows and files go at the next frame. */
+    remote_app_task_dead(t);
     /* Signal the manual-reset process-exit event so finite/multi-object
      * NtWaitForSingleObject / NtWaitForMultipleObjects waiters wake
      * immediately without polling. Safe at elevated IRQL (irqsave lock). */

@@ -13,6 +13,12 @@
 #include "kernel/timer.h"
 #include "kernel/sched/spinlock.h"
 #include "libc/string.h"
+#ifndef FARFA_USER
+#include "desktop/remote_app.h"
+#else
+void wm_client_painted(int h);
+void wm_kind_hint(int h, int kind);
+#endif
 
 struct appwin_slot {
     int                  used;
@@ -95,6 +101,9 @@ void appwin_set_kind(int h, int kind)
 {
     struct appwin_slot *s = find(h);
     if (s) s->kind = kind;
+#ifdef FARFA_USER
+    wm_kind_hint(h, kind);                 /* the taskbar's icon */
+#endif
 }
 
 int appwin_kind(int h)
@@ -325,6 +334,9 @@ void appwin_tick_all(void)
 
 void appwin_render_all(void)
 {
+#ifndef FARFA_USER
+    remote_app_service();                  /* the programs' windows */
+#endif
     for (int i = 0; i < APPWIN_MAX; i++) {
         struct appwin_slot *s = &slots[i];
         if (!s->used) continue;
@@ -347,6 +359,9 @@ void appwin_render_all(void)
             s->last_w = w; s->last_h = h;
             if (s->ops->paint) s->ops->paint(s->handle, s->ctx);
             if (s->mb_n) mb_paint(s);
+#ifdef FARFA_USER
+            wm_client_painted(s->handle);  /* libfarfa: hand the frame over */
+#endif
         }
     }
 }
@@ -434,6 +449,7 @@ int appwin_handle_key(int h, const struct key_event *ev)
 {
     struct appwin_slot *s = find(h);
     if (!s) return 0;
+    if (s->ops->raw_key) return s->ops->raw_key(h, s->ctx, ev);
     appkey_t k = appwin_decode_key(ev);
     if (k.code == AK_NONE) return 1;            /* releases: consumed, nothing to do */
     if (s->mb_n && mb_key(s, &k, ev->modifiers)) { appwin_invalidate(h); return 1; }

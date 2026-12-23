@@ -639,6 +639,7 @@
  * ==================================================================== */
 #define SSDT_NtQueryEnvironmentVariable       0x03DD
 #define SSDT_NtSetEnvironmentVariable         0x03DE
+#define SSDT_NtFarfaUser                      0x03DF  /* FarfaOS: the applications (farfa_abi.h) */
 
 /* ====================================================================
  * Total count and bounds
@@ -666,11 +667,11 @@
  *   Cache: 0x01FF        Worker: 0x0207     Enlistment: 0x0211
  *   Partition: 0x021C    Enclave: 0x022F    Extensions: 0x0244
  *   Network: 0x030A      Storage: 0x032E    Compositor: 0x0354
- *   Diagnostics: 0x03DF  (0x03D9/0x03DA CWD, 0x03DB/0x03DC pledge/unveil,
- *                         0x03DD/0x03DE env vars)
+ *   Diagnostics: 0x03E0  (0x03D9/0x03DA CWD, 0x03DB/0x03DC pledge/unveil,
+ *                         0x03DD/0x03DE env vars, 0x03DF FarfaOS applications)
  * ==================================================================== */
-#define SSDT_MAIN_COUNT                       477
-#define SSDT_LAST_MAIN_INDEX                  0x03DE  /* SSDT_NtSetEnvironmentVariable */
+#define SSDT_MAIN_COUNT                       478
+#define SSDT_LAST_MAIN_INDEX                  0x03DF  /* SSDT_NtFarfaUser */
 
 /* Compile-time verification:
  * - Count must fit within the table capacity

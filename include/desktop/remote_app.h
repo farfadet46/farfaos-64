@@ -1,0 +1,31 @@
+/* remote_app.h -- the FarfaOS applications as programs: the kernel side.
+ * See include/desktop/farfa_abi.h and src/desktop/remote_app.c. */
+#pragma once
+
+#include "kernel/types.h"
+
+struct task;
+struct ra_proc;
+
+void remote_app_init(void);
+/* SSDT_NtFarfaUser (src/kernel/nt/nt_farfa.c). */
+int remote_app_dispatch(uint64_t op, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5);
+/* The compositor, between two frames: window requests, ended programs. */
+void remote_app_service(void);
+/* A task ends (task_death_teardown): its windows and files go. */
+void remote_app_task_dead(struct task *t);
+/* Accent colour or text size changed: every program hears of it. */
+void remote_app_ui_changed(void);
+
+/* Start an application (FAPP_*), with a file to open or NULL. Returns the
+ * new process's pid, or -1. Any thread. */
+int farfa_app_launch(int app, const char *path);
+/* Show the first window of program `pid` (a second start of a single-window
+ * application), and send it FEV_OPEN with `arg` (>= 0). 0, or -1 if it has
+ * no window. Any thread: the compositor does it at its next frame. */
+int remote_app_focus_pid(uint32_t pid, int arg);
+/* The calling program is one of C:\FarfaOS\Apps\: it may change settings. */
+int farfa_app_trusted(void);
+/* The operations of remote_app_extra.c (settings, network, Lua...). */
+int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
+                    uint64_t a3, uint64_t a4, uint64_t a5);

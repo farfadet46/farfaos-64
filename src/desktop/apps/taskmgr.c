@@ -9,19 +9,19 @@
  * The processor share comes from the scheduler's tick accounting: each tick
  * charges the running task (never the idle thread), so the busy share is the
  * sum of what every task was charged during the second, over the second.
+ *
+ * A program (taskmgr.exe): the processes, the windows and the figures come
+ * from the applications' service (libfarfa, farfa_abi.h).
  * ============================================================================ */
 
 #include "desktop/appwin.h"
 #include "desktop/farfa_icons.h"
 #include "desktop/wm.h"
 #include "desktop/farfa_settings.h"
-#include "desktop/terminal.h"
-#include "kernel/sched/user_cores.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/event.h"
-#include "kernel/smp.h"
-#include "kernel/mm/pmm.h"
 #include "kernel/mm/heap.h"
+#include "farfa.h"
 #include "kernel/timer.h"
 #include "kernel/klog.h"
 #include "libc/string.h"
@@ -56,6 +56,9 @@ struct taskmgr {
     struct zone    z[TM_ZONES];
     int            nz;
     struct tm_proc p[TASK_MAX];
+    struct farfa_win_entry wl[WM_MAX_WINDOWS];   /* the open windows, by handle */
+    uint8_t        wl_ok[WM_MAX_WINDOWS];
+    struct farfa_sys sys;
     uint64_t       last_ns, last_busy;
     uint32_t       cpu_hist[TM_HIST], mem_hist[TM_HIST];   /* tenths of a percent */
     int            nhist;
@@ -83,26 +86,47 @@ static const char *state_name(uint32_t s)
     }
 }
 
+static void sample_windows(struct taskmgr *tm)
+{
+    struct farfa_win_entry l[WM_MAX_WINDOWS];
+    int n = farfa_win_list(l, WM_MAX_WINDOWS);
+    memset(tm->wl_ok, 0, sizeof tm->wl_ok);
+    for (int i = 0; i < n; i++)
+        if (l[i].handle >= 0 && l[i].handle < WM_MAX_WINDOWS) {
+            tm->wl[l[i].handle] = l[i];
+            tm->wl_ok[l[i].handle] = 1;
+        }
+}
+
+static const struct farfa_win_entry *win_get(const struct taskmgr *tm, int h)
+{
+    return (h >= 0 && h < WM_MAX_WINDOWS && tm->wl_ok[h]) ? &tm->wl[h] : NULL;
+}
+
 static void sample(struct taskmgr *tm)
 {
+    static struct farfa_proc list[TASK_MAX];
     uint64_t now = uptime_ns();
     uint64_t dt = tm->last_ns ? now - tm->last_ns : 0;
     /* The machine's own count: a process that came and went between two samples
      * is in no row. */
-    uint64_t all = __atomic_load_n(&g_cpu_busy_ns, __ATOMIC_RELAXED), busy = all - tm->last_busy;
+    memset(&tm->sys, 0, sizeof tm->sys);
+    (void)farfa_sys_stats(&tm->sys);
+    uint64_t all = tm->sys.busy_ns, busy = all - tm->last_busy;
     tm->last_busy = all;
-    struct user_cores_stats cores;
-    user_cores_get_stats(&cores);
-    dt *= cores.cores + 1u;                                 /* what all of them could have done */
-    for (uint32_t pid = 0; pid < TASK_MAX; pid++) {
-        struct tm_proc *q = &tm->p[pid];
-        struct task *t = task_get_by_pid(pid);
-        if (!t || t->state == TASK_DEAD) { q->used = 0; continue; }
-        uint64_t cpu = __atomic_load_n(&t->user_time_ns, __ATOMIC_RELAXED) +
-                       __atomic_load_n(&t->kernel_time_ns, __ATOMIC_RELAXED);
-        if (!q->used || q->pid != t->pid) { q->prev_ns = cpu; q->pct10 = 0; }
+    dt *= tm->sys.cores + 1u;                               /* what all of them could have done */
+    int n = farfa_proc_list(list, TASK_MAX);
+    uint8_t seen[TASK_MAX];
+    memset(seen, 0, sizeof seen);
+    for (int i = 0; i < n; i++) {
+        const struct farfa_proc *t = &list[i];
+        if (t->pid >= TASK_MAX) continue;
+        struct tm_proc *q = &tm->p[t->pid];
+        seen[t->pid] = 1;
+        uint64_t cpu = t->cpu_ns;
+        if (!q->used || q->pid != t->pid || cpu < q->prev_ns) { q->prev_ns = cpu; q->pct10 = 0; }
         else {
-            uint64_t d = cpu >= q->prev_ns ? cpu - q->prev_ns : 0;
+            uint64_t d = cpu - q->prev_ns;
             q->pct10 = dt ? (uint32_t)(d * 1000ull / dt) : 0;
             if (q->pct10 > 1000) q->pct10 = 1000;
             q->prev_ns = cpu;
@@ -111,25 +135,25 @@ static void sample(struct taskmgr *tm)
         q->pid = t->pid;
         q->state = t->state;
         q->cpu_ns = cpu;
-        uint32_t th = 0;
-        for (uint32_t i = 0; i < t->num_threads && i < THREAD_MAX; i++)
-            if (t->threads[i].state != THREAD_DEAD && t->threads[i].state != THREAD_FREE) th++;
-        q->threads = th;
-        q->kernel = t->peb == NULL;
-        uint32_t k = 0;
-        if (pid == 0) {
+        q->threads = t->threads;
+        q->kernel = t->kernel;
+        if (t->pid == 0) {
             memcpy(q->name, "Syst\xc3\xa8me (noyau)", 17);
         } else {
-            if (t->name) for (; k < sizeof q->name - 1 && t->name[k]; k++) q->name[k] = t->name[k];
+            uint32_t k = 0;
+            for (; k < sizeof q->name - 1 && t->name[k]; k++) q->name[k] = t->name[k];
             q->name[k] = 0;
             if (!k) memcpy(q->name, "(sans nom)", 11);
         }
     }
+    for (uint32_t pid = 0; pid < TASK_MAX; pid++)
+        if (!seen[pid]) tm->p[pid].used = 0;
+    sample_windows(tm);
     if (dt) {
         uint32_t cpu = (uint32_t)(busy * 1000ull / dt);
         if (cpu > 1000) cpu = 1000;
         tm->cpu_now = cpu;
-        uint64_t tot = pmm_get_total_frames(), used = pmm_get_used_frames();
+        uint64_t tot = tm->sys.total_frames, used = tm->sys.used_frames;
         uint32_t mem = tot ? (uint32_t)(used * 1000ull / tot) : 0;
         if (tm->nhist == TM_HIST) {
             memmove(tm->cpu_hist, tm->cpu_hist + 1, (TM_HIST - 1) * sizeof(uint32_t));
@@ -291,39 +315,39 @@ static void page_procs(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y
     int ok = tm->sel_pid > 0 && tm->p[tm->sel_pid].used && !tm->p[tm->sel_pid].kernel;
     button(tm, c, x + w - 150, H - 56, "Fin de t\xc3\xa2" "che", Z_END, ok, 1);
     app_text_fit(c, x, H - 48, w - 170, tm->status[0] ? tm->status :
-                 "Les t\xc3\xa2" "ches du noyau (dont le bureau et les applications FarfaOS) ne peuvent pas "
+                 "Les t\xc3\xa2" "ches du noyau (dont le bureau) ne peuvent pas "
                  "\xc3\xaatre arr\xc3\xaat\xc3\xa9" "es.", 13, 0, AW_TEXT3);
     (void)rows;
 }
 
 static void page_apps(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y, int32_t w, int32_t H)
 {
-    extern struct wm_window windows[];
     app_text(c, x + 12, y, "Fen\xc3\xaatre", 13, 0, AW_TEXT3);
     app_text(c, x + w - 160, y, "\xc3\x89tat", 13, 0, AW_TEXT3);
     y += 24;
     app_fill(c, x, y - 4, w, 1, AW_BORDER);
-    int f = wm_get_focused_window(), n = 0;
+    int n = 0;
     for (int i = 0; i < WM_MAX_WINDOWS; i++) {
-        if (!windows[i].active || !windows[i].title[0]) continue;
+        const struct farfa_win_entry *we = win_get(tm, i);
+        if (!we || !we->title[0]) continue;
         if (y + TM_ROW_H > H - 70) break;
         int id = Z_ROW + i;
         if (i == tm->sel_win) app_round(c, x, y, w, TM_ROW_H - 2, 4, AW_SEL);
         else if (tm->hover == id) app_round(c, x, y, w, TM_ROW_H - 2, 4, AW_HOVER);
-        int k = appwin_kind(i), ic = k == APPK_EXPLORER ? FI_FILES : k == APPK_BROWSER ? FI_WEB :
+        int k = we->kind, ic = k == APPK_EXPLORER ? FI_FILES : k == APPK_BROWSER ? FI_WEB :
                 k == APPK_SETTINGS ? FI_SETTINGS : k == APPK_TASKMGR ? FI_TASKMGR :
                 k == APPK_IMAGEVIEW ? FI_IMAGE : k == APPK_NOTEPAD ? FI_DOC :
-                (terminal_is_open() && terminal_get_handle() == i) ? FI_TERMINAL : FI_APPS;
+                we->terminal ? FI_TERMINAL : FI_APPS;
         app_icon_farfa(c, ic, 16, x + 12, y + 6);
-        app_text_fit(c, x + 38, y + 6, w - 220, windows[i].title, 14, 0, AW_TEXT);
-        const char *st = (windows[i].flags & WM_FLAG_MINIMIZED) ? "R\xc3\xa9" "duite" :
-                         i == f ? "Au premier plan" : "Ouverte";
+        app_text_fit(c, x + 38, y + 6, w - 220, we->title, 14, 0, AW_TEXT);
+        const char *st = (we->flags & WM_FLAG_MINIMIZED) ? "R\xc3\xa9" "duite" :
+                         we->focused ? "Au premier plan" : "Ouverte";
         app_text(c, x + w - 160, y + 6, st, 14, 0, AW_TEXT2);
         zone(tm, x, y, w, TM_ROW_H - 2, id);
         y += TM_ROW_H;
         n++;
     }
-    int ok = tm->sel_win >= 0 && tm->sel_win < WM_MAX_WINDOWS && windows[tm->sel_win].active;
+    int ok = win_get(tm, tm->sel_win) != NULL;
     button(tm, c, x + w - 260, H - 56, "Basculer", Z_SWITCH, ok, 0);
     button(tm, c, x + w - 130, H - 56, "Fermer", Z_CLOSE, ok && tm->sel_win != tm->h, 1);
     char t[48];
@@ -384,14 +408,14 @@ static void page_perf(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
     app_text(c, x + w - app_text_w(a, 16, AF_BOLD), y, a, 16, AF_BOLD, AW_ACCENT);
     graph(c, x, y + 28, w, gh, tm->cpu_hist, tm->nhist, AW_ACCENT);
     y += 28 + gh + 8;
-    u64s(smp_cpu_count(), a);
+    u64s(tm->sys.cpus, a);
     line[0] = 0;
-    cat(line, sizeof line, a); cat(line, sizeof line, smp_cpu_count() > 1 ? " c\xc5\x93urs" : " c\xc5\x93ur");
+    cat(line, sizeof line, a); cat(line, sizeof line, tm->sys.cpus > 1 ? " c\xc5\x93urs" : " c\xc5\x93ur");
     cat(line, sizeof line, "  \xc2\xb7  60 secondes  \xc2\xb7  part du temps o\xc3\xb9 ils travaillent");
     app_text_fit(c, x, y, w, line, 12, 0, AW_TEXT3);
     y += 28;
     /* memory */
-    uint64_t tot = pmm_get_total_frames() * 4096ull, used = pmm_get_used_frames() * 4096ull;
+    uint64_t tot = tm->sys.total_frames * 4096ull, used = tm->sys.used_frames * 4096ull;
     sizes(used, a); sizes(tot, b);
     line[0] = 0;
     cat(line, sizeof line, a); cat(line, sizeof line, " / "); cat(line, sizeof line, b);
@@ -454,12 +478,10 @@ static void tm_paint(int h, void *ctx)
 static void end_task(struct taskmgr *tm)
 {
     int pid = tm->sel_pid;
-    struct task *t = pid > 0 ? task_get_by_pid((uint32_t)pid) : NULL;
-    if (!t || t->state == TASK_DEAD || t == task_current() || !t->peb) {
+    if (pid <= 0 || farfa_proc_kill((uint32_t)pid) != 0) {
         memcpy(tm->status, "Ce processus n'existe plus.", 28);
         return;
     }
-    task_terminate_remote(t, -1);
     klog(LOG_INFO, "taskmgr", "task %u ended from the task manager", (uint64_t)(uint32_t)pid);
     tm->status[0] = 0;
     cat(tm->status, sizeof tm->status, "Processus arr\xc3\xaat\xc3\xa9 : ");
@@ -470,7 +492,6 @@ static void end_task(struct taskmgr *tm)
 
 static void click(struct taskmgr *tm, int id)
 {
-    extern struct wm_window windows[];
     if (id >= Z_NAV && id < Z_NAV + TMP_COUNT) { tm->page = id - Z_NAV; tm->status[0] = 0; return; }
     if (id >= Z_STARTUP && id < Z_STARTUP + 2) {
         const char *k = start_items[id - Z_STARTUP].key;
@@ -496,15 +517,15 @@ static void click(struct taskmgr *tm, int id)
         return;
     }
     int sw = tm->sel_win;
-    if ((id == Z_SWITCH || id == Z_CLOSE) && sw >= 0 && sw < WM_MAX_WINDOWS && windows[sw].active) {
+    const struct farfa_win_entry *we = win_get(tm, sw);
+    if ((id == Z_SWITCH || id == Z_CLOSE) && we) {
         if (id == Z_SWITCH) {
-            if (windows[sw].flags & WM_FLAG_MINIMIZED) wm_restore(sw);
-            wm_raise_window(sw);
-            wm_focus_window(sw);
+            (void)farfa_win_switch(sw, we->gen);
         } else if (sw != tm->h) {
-            wm_destroy_window(sw);
+            (void)farfa_win_close(sw, we->gen);     /* as its close button: it may ask first */
             tm->sel_win = -1;
         }
+        sample_windows(tm);
     }
 }
 
@@ -594,11 +615,10 @@ static const app_menubar_entry_t tm_bar[] = {
 
 static int tm_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int max)
 {
-    extern struct wm_window windows[];
     struct taskmgr *tm = ctx;
     int n = 0;
     int sw = tm->sel_win;
-    uint8_t win = (uint8_t)(tm->page == TMP_APPS && sw >= 0 && sw < WM_MAX_WINDOWS && windows[sw].active);
+    uint8_t win = (uint8_t)(tm->page == TMP_APPS && win_get(tm, sw) != NULL);
     uint8_t proc = (uint8_t)(tm->page == TMP_PROCS && tm->sel_pid > 0 && tm->p[tm->sel_pid].used &&
                              !tm->p[tm->sel_pid].kernel);
     (void)h;
@@ -663,4 +683,19 @@ void taskmgr_open(void)
     if (kthread_create_detached(ticker_main, tm, 16384u) < 0) __atomic_sub_fetch(&tm->refs, 1, __ATOMIC_ACQ_REL);
     wm_raise_window(h);
     wm_focus_window(h);
+}
+
+/* taskmgr.exe: one window; a second start shows it (farfa_on_open). */
+static void tm_again(int arg)
+{
+    (void)arg;
+    if (s_tm) appwin_invalidate(s_tm->h);
+}
+
+int farfa_app_main(int argc, char **argv)
+{
+    (void)argc; (void)argv;
+    farfa_on_open(tm_again);
+    taskmgr_open();
+    return s_tm ? 0 : 1;
 }

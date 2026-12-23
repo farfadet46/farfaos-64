@@ -8,6 +8,8 @@
 
 #include "kernel/elf.h"
 #include "kernel/klog.h"
+#include "kernel/mm/user_range.h"
+#include "kernel/mm/vmm.h"
 
 /* Segment copy/zero use the kernel scalar memcpy/memset (libc string.c).
  * This path runs at CPL=0 during load with no FPU-save context, so it must
@@ -38,6 +40,23 @@ struct elf_load_result elf_load(const uint8_t *data, uint64_t size)
 
         if (phdr->p_type != PT_LOAD)
             continue;
+
+        /* The image window is mapped whole beforehand; the application window
+         * only where a segment is. */
+        if (phdr->p_vaddr >= USER_APP_BASE && phdr->p_memsz) {
+            uintptr_t root = vmm_active_root();
+            uintptr_t p = phdr->p_vaddr & ~(uintptr_t)0xFFF;
+            uintptr_t end = (phdr->p_vaddr + phdr->p_memsz + 0xFFF) & ~(uintptr_t)0xFFF;
+            for (; p < end; p += 0x1000) {
+                if (vmm_query_pte_raw_in(root, p) & VMM_FLAG_PRESENT)
+                    continue;                              /* a page two segments share */
+                if (vmm_fill_user_pages(root, p, p + 0x1000, VMM_USER_RW, NULL, NULL) != 0) {
+                    klog(LOG_ERROR, "elf", "No memory for the program at 0x%x", (uint64_t)p);
+                    result.success = 0;
+                    return result;
+                }
+            }
+        }
 
         /* Copy file data to its address, in the caller's address space. */
         if (phdr->p_filesz > 0) {

@@ -52,10 +52,20 @@
 #define SECTION_VIEW_BASE   0x10000000UL   /* 256 MiB */
 #define SECTION_VIEW_LIMIT  0x20000000UL   /* 512 MiB -- 256 MiB range */
 
+/* A program too big for the image window above (the FarfaOS applications)
+ * is linked here instead, at USER_APP_BASE. Only its segments are mapped, so
+ * the rest of the range costs nothing. Its main stack is still the one at the
+ * top of the image window. */
+#define USER_APP_BASE  0x40000000UL   /* 1 GiB */
+#define USER_APP_END   0x60000000UL   /* 1.5 GiB: 512 MiB at most */
+
 /* NtAllocateVirtualMemory's range (user_vm.h): private pages of one process,
  * mapped in its own root only. */
 #define USER_VM_BASE   0x20000000UL   /* 512 MiB */
 #define USER_VM_LIMIT  0x40000000UL   /* 1 GiB */
+
+_Static_assert(USER_APP_BASE >= 0x40000000UL && USER_APP_END <= 0x7F000000UL && USER_APP_BASE < USER_APP_END,
+               "the application window lies above the private memory and below the thread stacks");
 
 /* Compile-time sanity checks */
 _Static_assert(USER_ELF_BASE == 0x800000, "USER_ELF_BASE must be 0x800000");
