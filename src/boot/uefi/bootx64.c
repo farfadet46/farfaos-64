@@ -22257,12 +22257,6 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     allocate_xhci_dma();
     post_code16(POST16_BL_XHCI_DMA_OK);
 
-    /* Step 4g: Take over xHCI controller */
-    post_code16(POST16_BL_XHCI_TAKEOVER);
-    serial_early_print("[BOOT] xhci_controller_takeover...\n");
-    xhci_controller_takeover();
-    post_code16(POST16_BL_XHCI_TAKEOVER_OK);
-
     /* Loader timing for the Boot Loader Interface: the TSC is calibrated by
      * now, and nothing that follows (memory map, ExitBootServices, handoff)
      * may call SetVariable, so this is the latest point Exec can be taken. */
@@ -22523,6 +22517,15 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     fpdt_snapshot_after_ebs();
 
     /* === NO MORE UEFI Boot Services CALLS FROM HERE === */
+
+    /* Step 6b: Take over the xHCI controller. Only now: until ExitBootServices
+     * the firmware's own USB driver polls the keyboard on it from a timer, and
+     * with the controller reset under it every poll waited for an answer that
+     * never came: 50 seconds lost, or the watchdog's reset. */
+    post_code16(POST16_BL_XHCI_TAKEOVER);
+    serial_early_print("[BOOT] xhci_controller_takeover...\n");
+    xhci_controller_takeover();
+    post_code16(POST16_BL_XHCI_TAKEOVER_OK);
 
     /* Step 7: Set up page tables */
     post_code16(POST16_BL_PAGE_TABLES);
