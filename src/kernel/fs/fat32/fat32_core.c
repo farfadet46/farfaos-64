@@ -11,6 +11,7 @@
 #include "fat32_internal.h"
 #include "libc/string.h"
 #include "kernel/kchecksum.h"
+#include "kernel/mm/heap.h"
 #include "kernel/mm/pmm.h"
 
 /* The string helpers, name decoders and BPB checks live in fat32_parse.c: every decision
@@ -224,6 +225,8 @@ void fat32_set_clean_marker(struct fat32_volume *vol)
 
 /* ---- Dual-FAT compare and repair ---- */
 
+#define FAT_RUN 64u     /* sectors read at once when a whole FAT is gone through */
+
 /* Compare FAT1 with its mirror. With `fix`, a mismatched FAT2 sector is
  * rewritten from FAT1; without it nothing is written. Returns -1 when a sector
  * could not be read (the comparison is incomplete), otherwise the number of
@@ -241,25 +244,44 @@ int fat32_compare_repair_fats(struct fat32_volume *vol, int flags)
     uint32_t mismatch_count = 0;
     uint32_t unrepaired = 0;
     int unreadable = 0;
-    uint32_t s;
+    uint32_t s, same_to = 0;    /* sectors before same_to were compared in a run */
     uint8_t buf1[512];
     uint8_t buf2[512];
+    uint8_t *runs;
 
     if (vol->bpb.num_fats < 2)
         return 0;
     if (fix)
         vol->fat_gen++;     /* a repair may rewrite the first FAT */
 
+    /* Whole runs first: a USB stick takes as long for one sector as for many.
+     * Only a run that differs or cannot be read is gone through by sector. */
+    runs = (uint8_t *)kmalloc(2u * FAT_RUN * 512u);
     for (s = 0; s < fat_size; s++) {
         uint32_t i;
         int differ = 0;
+
+        if (s < same_to)
+            continue;
+        if (runs && s % FAT_RUN == 0) {
+            uint32_t n = fat_size - s < FAT_RUN ? fat_size - s : FAT_RUN;
+            uint8_t *second = runs + FAT_RUN * 512u;
+            if (blkdev_read(vol->dev, fat1_base + s, n, runs) == 0 &&
+                blkdev_read(vol->dev, fat2_base + s, n, second) == 0 &&
+                memcmp(runs, second, n * 512u) == 0) {
+                same_to = s + n;
+                continue;
+            }
+        }
 
         if (blkdev_read(vol->dev, fat1_base + s, 1, buf1) != 0 ||
             blkdev_read(vol->dev, fat2_base + s, 1, buf2) != 0) {
             klog(LOG_WARN, "fat32", "FAT compare: sector %u unreadable", (uint64_t)s);
             unreadable = 1;
-            if (flags & FAT32_CMP_STOP)
+            if (flags & FAT32_CMP_STOP) {
+                kfree(runs);
                 return -1;
+            }
             continue;
         }
 
@@ -285,8 +307,10 @@ int fat32_compare_repair_fats(struct fat32_volume *vol, int flags)
                      "FAT2 repair write failed at sector %u",
                      (uint64_t)s);
                 unrepaired++;
-                if (flags & FAT32_CMP_STOP)
+                if (flags & FAT32_CMP_STOP) {
+                    kfree(runs);
                     return -1;
+                }
             } else {
                 __atomic_store_n(&vol->dirty_since_sync, 1,
                                  __ATOMIC_RELEASE);
@@ -294,6 +318,7 @@ int fat32_compare_repair_fats(struct fat32_volume *vol, int flags)
         }
     }
 
+    kfree(runs);
     if (mismatch_count > 0) {
         klog(LOG_WARN, "fat32",
              "FAT compare: %u mismatched sectors, %u still wrong",
@@ -857,18 +882,37 @@ uint32_t fat32_count_free_clusters(struct fat32_volume *vol)
     uint8_t snap[512];
     uint32_t snap_sector = 0;
     int have = 0;
+    uint32_t *run = (uint32_t *)kmalloc(FAT_RUN * 512u);     /* none: a sector at a time */
 
     max_cluster = fat32_last_cluster(vol) + 1u;   /* one past the last usable cluster */
 
     for (cluster = 2; cluster < max_cluster; cluster++) {
         uint32_t val;
 
-        if (fat32_fat_entry_snap(vol, cluster, snap, &snap_sector, &have, &val) != 0)
+        if (run && cluster % (FAT_RUN * 128u) == (cluster == 2 ? 2u : 0u)) {
+            uint32_t first = cluster / 128u, n = (max_cluster - 1u) / 128u - first + 1u;
+            if (n > FAT_RUN)
+                n = FAT_RUN;
+            if (fat32_read_sectors_multi(vol, vol->bpb.first_fat_sector + first, n, run) == 0) {
+                uint32_t end = (first + n) * 128u;
+                if (end > max_cluster)
+                    end = max_cluster;
+                for (; cluster < end; cluster++)
+                    if ((run[cluster - first * 128u] & 0x0FFFFFFFu) == FAT32_FREE)
+                        free_count++;
+                cluster--;
+                continue;
+            }
+        }
+        if (fat32_fat_entry_snap(vol, cluster, snap, &snap_sector, &have, &val) != 0) {
+            kfree(run);
             return FSINFO_UNKNOWN;
+        }
         if (val == FAT32_FREE)
             free_count++;
     }
 
+    kfree(run);
     return free_count;
 }
 

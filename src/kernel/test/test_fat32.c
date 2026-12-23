@@ -7211,7 +7211,7 @@ static void test_fat32_alloc_reads_fat_sector_once_uncached(void)
 }
 
 /* A free count that cannot read the FAT is unknown, not a smaller number, and
- * reads the bad sector once. */
+ * goes back to the bad sector once at most. */
 static void test_fat32_free_count_unknown_on_unreadable_fat(void)
 {
     struct fx_volume fx;
@@ -7225,7 +7225,7 @@ static void test_fat32_free_count_unknown_on_unreadable_fat(void)
     fx.fail_read_lba = FX_RESERVED + 1u;
     TEST_ASSERT_EQ(fat32_count_free_clusters(fx.vol), (uint32_t)FSINFO_UNKNOWN, "the count is unknown");
     fx.fail_read_lba = FX_NO_FAULT;
-    TEST_ASSERT(fx.watch_sectors <= 2u, "and the bad sector was tried once");
+    TEST_ASSERT(fx.watch_sectors <= FX_FAT_SECTORS + 2u, "after one read of the run and one by sector");
     fx_close(&fx);
 }
 
@@ -9109,7 +9109,7 @@ static void test_fat32_fsck_compare_stops_on_unreadable(void)
     fx.watch_sectors = 0;
     TEST_ASSERT(fat32_fsck(fx.vol, 1) != 0, "fsck refuses");
     fx.fail_read_lba = FX_NO_FAULT;
-    TEST_ASSERT_EQ(fx.watch_sectors, 1u, "only the failing FAT sector is read");
+    TEST_ASSERT_EQ(fx.watch_sectors, FX_FAT_SECTORS + 1u, "one run is read, then only its failing sector");
     fx_close(&fx);
 }
 
