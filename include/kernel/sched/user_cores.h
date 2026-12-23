@@ -2,8 +2,7 @@
  * user_cores.h -- programs on the other CPUs
  *
  * The kernel runs on the boot CPU alone, and all its code may count on that.
- * The other CPUs run what needs no kernel: the user-mode code of programs, and
- * jobs that only compute (cores_run).
+ * The other CPUs run what needs no kernel: the user-mode code of programs.
  *
  * A thread interrupted in ring 3 can be given to an idle CPU. It runs there
  * until it needs the kernel: a system call, a page fault, any trap. Its state
@@ -57,14 +56,5 @@ int  user_core_serve(void);
 void user_core_trap(struct interrupt_frame *frame);
 void user_core_after_interrupt(struct interrupt_frame *frame);
 
-/* ---- Computing on every CPU ---- */
-
-/* fn(ctx, i) for every i in [0, n), on the caller's CPU and the idle ones, in
- * any order; returns when all are done. fn may touch memory and nothing else:
- * no lock, no allocation, no log, no wait. */
-void cores_run(void (*fn)(void *ctx, uint32_t i), void *ctx, uint32_t n);
-/* How many CPUs cores_run() may use, this one included. */
-uint32_t cores_count(void);
-
-struct user_cores_stats { uint32_t cores, away; uint64_t given, returned, recalled, jobs; };
+struct user_cores_stats { uint32_t cores, away; uint64_t given, returned, recalled; };
 void user_cores_get_stats(struct user_cores_stats *out);

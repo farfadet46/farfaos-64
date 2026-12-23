@@ -5,6 +5,7 @@
  * debug=1-only integration tests (IXFS perf, directory dump, timer).
  * ============================================================================ */
 
+#include "kernel/sched/user_cores.h"
 #include "kernel/types.h"
 #include "kernel/klog.h"
 #include "kernel/timer.h"
@@ -154,6 +155,9 @@ void boot_tests_run(void)
              * line, are already on serial, so the host still refuses with
              * the real cause. Only a KERNEL_TESTS image can take this path;
              * the release stub always returns UTEST_BOOT_OK. */
+            /* With the other CPUs in use, as on a running system. The kernel's
+             * own tests ran before, on the boot CPU alone. */
+            (void)user_cores_start();
             if (test_usermode_run() != UTEST_BOOT_OK) {
                 klog(LOG_ERROR, "UTEST",
                      "degraded capture-tree reap: a fork constructor may own "

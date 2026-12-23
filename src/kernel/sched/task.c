@@ -2242,7 +2242,8 @@ uint64_t schedule(struct interrupt_frame *frame)
      * ACCOUNTING is unconditional. */
     {
         uint32_t hz = system_get_freq();
-        if (hz && current_task < TASK_MAX && current_thread != SCHED_IDLE_TID) {
+        /* A thread caught waiting in HLT did not use the tick. */
+        if (hz && current_task < TASK_MAX && current_thread != SCHED_IDLE_TID && !was_halting(frame)) {
             uint64_t quantum_ns = NSEC_PER_SEC / hz;
             struct task *cur = &tasks[current_task];
             if ((frame->cs & 3) == 3)
@@ -2294,8 +2295,10 @@ uint64_t schedule(struct interrupt_frame *frame)
     /* When running the idle thread OR when a strictly higher-priority thread
      * is ready in the run queue, preempt immediately instead of waiting for
      * the full SCHED_QUANTUM. A thread that was only halting has no use for
-     * the rest of its slice. */
-    if (!core && prev_thread != SCHED_IDLE_TID && sched_ticks < SCHED_QUANTUM && !was_halting(frame)) {
+     * the rest of its slice, and a program's is short: the desktop, which waits
+     * its turn at the same priority, must not feel a busy machine. */
+    if (!core && prev_thread != SCHED_IDLE_TID && !was_halting(frame) &&
+        sched_ticks < ((frame->cs & 3) == 3 ? SCHED_QUANTUM_USER : SCHED_QUANTUM)) {
         uint64_t bm = sched_rq_bitmap_snapshot();
         uint64_t higher_mask = (prev_thr->sched_prio > 0)
                                    ? ((1ULL << prev_thr->sched_prio) - 1ULL)

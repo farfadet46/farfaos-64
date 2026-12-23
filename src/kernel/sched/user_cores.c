@@ -269,7 +269,8 @@ uint32_t user_cores_start(void)
         if (it->xcr0_at_boot != me->xcr0_at_boot || ((it->cr4_at_boot ^ me->cr4_at_boot) & CR4_PROGRAMS) ||
             ((it->cr0_at_boot ^ me->cr0_at_boot) & CR0_PROGRAMS) || !it->syscall_fast_ok) {
             klog(LOG_WARN, "smp", "CPU %u differs from the first one (CR0 0x%x/0x%x, CR4 0x%x/0x%x, XCR0 0x%x/0x%x): "
-                 "not used", (uint64_t)cpu, it->cr0_at_boot, me->cr0_at_boot, it->cr4_at_boot, me->cr4_at_boot, it->xcr0_at_boot, me->xcr0_at_boot);
+                 "not used", (uint64_t)cpu, it->cr0_at_boot, me->cr0_at_boot, it->cr4_at_boot, me->cr4_at_boot,
+                 it->xcr0_at_boot, me->xcr0_at_boot);
             continue;
         }
         stack = (uint8_t *)pmm_alloc_run(STACK_PAGES);
@@ -318,7 +319,7 @@ static void __attribute__((noreturn)) give_back(struct interrupt_frame *f, uint3
     f->irql = PASSIVE_LEVEL;
     f->err_code = 0;
     thread_fpu_save(c->thr);
-    __asm__ volatile("clts");                              /* the jobs of cores_run may use it */
+    __asm__ volatile("clts");                              /* no #NM on this CPU's own behalf */
     c->thr->kernel_gs_base = msr_read(MSR_IA32_KERNEL_GS_BASE);
     *c->home = *f;
     c->needs_kernel = needs_kernel;
@@ -358,66 +359,11 @@ void user_core_after_interrupt(struct interrupt_frame *f)
 
 void user_core_syscall(struct interrupt_frame *f) { give_back(f, 1); }
 
-/* ---- Computing on every CPU --------------------------------------------- */
-
-static struct {
-    void (*fn)(void *ctx, uint32_t i);
-    void *ctx;
-    uint32_t n;
-    volatile uint32_t next, open, inside, busy;
-} s_job __attribute__((aligned(64)));
-
-static void job_work(void)
-{
-    uint32_t i;
-
-    while ((i = __atomic_fetch_add(&s_job.next, 1u, __ATOMIC_ACQ_REL)) < s_job.n) s_job.fn(s_job.ctx, i);
-}
-
-static int job_help(void)
-{
-    if (!__atomic_load_n(&s_job.open, __ATOMIC_ACQUIRE)) return 0;
-    __atomic_fetch_add(&s_job.inside, 1u, __ATOMIC_SEQ_CST);
-    if (__atomic_load_n(&s_job.open, __ATOMIC_SEQ_CST)) job_work();
-    __atomic_fetch_sub(&s_job.inside, 1u, __ATOMIC_SEQ_CST);
-    return 1;
-}
-
-uint32_t cores_count(void)
-{
-    return 1u + (uint32_t)__builtin_popcount(s_on & ~s_away);
-}
-
-void cores_run(void (*fn)(void *ctx, uint32_t i), void *ctx, uint32_t n)
-{
-    uint32_t idle = s_on & ~s_away;
-
-    if (n < 2 || !idle || smp_cpu_id() != 0 || __atomic_exchange_n(&s_job.busy, 1u, __ATOMIC_ACQ_REL)) {
-        for (uint32_t i = 0; i < n; i++) fn(ctx, i);
-        return;
-    }
-    s_job.fn = fn;
-    s_job.ctx = ctx;
-    s_job.n = n;
-    s_job.next = 0;
-    __atomic_store_n(&s_job.open, 1u, __ATOMIC_SEQ_CST);
-    for (uint32_t m = idle, k = 1; m && k < n; m &= m - 1, k++) (void)smp_wake_cpu((uint32_t)__builtin_ctz(m));
-    job_work();
-    __atomic_store_n(&s_job.open, 0u, __ATOMIC_SEQ_CST);
-    while (__atomic_load_n(&s_job.inside, __ATOMIC_SEQ_CST)) __asm__ volatile("pause");
-    s_stats.jobs++;
-    __atomic_store_n(&s_job.busy, 0u, __ATOMIC_RELEASE);
-}
-
 int user_core_serve(void)
 {
     struct user_core *c = &s_core[smp_cpu_id()];
 
     if (!__atomic_load_n(&c->stack, __ATOMIC_ACQUIRE)) return 0;
-    if (job_help()) {
-        while (__atomic_load_n(&s_job.open, __ATOMIC_ACQUIRE)) __asm__ volatile("pause");
-        return 1;
-    }
     if (state_of(c) != GIVEN) return 0;
     __asm__ volatile("cli");
     if (state_take(c, GIVEN, RUNNING)) run_thread(c);

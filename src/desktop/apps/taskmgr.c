@@ -16,6 +16,7 @@
 #include "desktop/wm.h"
 #include "desktop/farfa_settings.h"
 #include "desktop/terminal.h"
+#include "kernel/sched/user_cores.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/event.h"
 #include "kernel/smp.h"
@@ -56,7 +57,6 @@ struct taskmgr {
     int            nz;
     struct tm_proc p[TASK_MAX];
     uint64_t       last_ns;
-    uint64_t       last_halt;
     uint32_t       cpu_hist[TM_HIST], mem_hist[TM_HIST];   /* tenths of a percent */
     int            nhist;
     uint32_t       cpu_now;
@@ -68,8 +68,6 @@ struct taskmgr {
 
 static struct taskmgr *s_tm;
 
-/* compositor.c: time it spent halted in its own thread, charged to task 0 */
-extern uint64_t g_compositor_halt_ns;
 
 /* ---------------------------------------------------------------- sampling */
 
@@ -90,9 +88,9 @@ static void sample(struct taskmgr *tm)
     uint64_t now = uptime_ns();
     uint64_t dt = tm->last_ns ? now - tm->last_ns : 0;
     uint64_t busy = 0;
-    uint64_t halt = __atomic_load_n(&g_compositor_halt_ns, __ATOMIC_RELAXED);
-    uint64_t halt_d = tm->last_ns ? halt - tm->last_halt : 0;
-    tm->last_halt = halt;
+    struct user_cores_stats cores;
+    user_cores_get_stats(&cores);
+    dt *= cores.cores + 1u;                                 /* what all of them could have done */
     for (uint32_t pid = 0; pid < TASK_MAX; pid++) {
         struct tm_proc *q = &tm->p[pid];
         struct task *t = task_get_by_pid(pid);
@@ -102,7 +100,6 @@ static void sample(struct taskmgr *tm)
         if (!q->used || q->pid != t->pid) { q->prev_ns = cpu; q->pct10 = 0; }
         else {
             uint64_t d = cpu >= q->prev_ns ? cpu - q->prev_ns : 0;
-            if (pid == 0) d = d > halt_d ? d - halt_d : 0;      /* waiting is not working */
             busy += d;
             q->pct10 = dt ? (uint32_t)(d * 1000ull / dt) : 0;
             if (q->pct10 > 1000) q->pct10 = 1000;
@@ -111,7 +108,7 @@ static void sample(struct taskmgr *tm)
         q->used = 1;
         q->pid = t->pid;
         q->state = t->state;
-        q->cpu_ns = pid == 0 ? (cpu > halt ? cpu - halt : 0) : cpu;
+        q->cpu_ns = cpu;
         uint32_t th = 0;
         for (uint32_t i = 0; i < t->num_threads && i < THREAD_MAX; i++)
             if (t->threads[i].state != THREAD_DEAD && t->threads[i].state != THREAD_FREE) th++;
@@ -388,7 +385,7 @@ static void page_perf(struct taskmgr *tm, app_canvas_t *c, int32_t x, int32_t y,
     u64s(smp_cpu_count(), a);
     line[0] = 0;
     cat(line, sizeof line, a); cat(line, sizeof line, smp_cpu_count() > 1 ? " c\xc5\x93urs" : " c\xc5\x93ur");
-    cat(line, sizeof line, "  \xc2\xb7  60 secondes  \xc2\xb7  part du temps o\xc3\xb9 le processeur 0 travaille");
+    cat(line, sizeof line, "  \xc2\xb7  60 secondes  \xc2\xb7  part du temps o\xc3\xb9 ils travaillent");
     app_text_fit(c, x, y, w, line, 12, 0, AW_TEXT3);
     y += 28;
     /* memory */

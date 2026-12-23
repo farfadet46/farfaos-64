@@ -102,6 +102,7 @@ struct ki_exception_registration;
 #define TASK_STACK_SIZE  32768       /* 32 KiB per kernel task stack: one packet sent takes over 4 */
 #define USER_STACK_SIZE  16384       /* 16 KiB per user task stack */
 #define SCHED_QUANTUM    5           /* ticks per time slice (50ms at 100Hz) */
+#define SCHED_QUANTUM_USER 2         /* the same for a thread caught in ring 3 */
 
 #ifdef KERNEL_TESTS
 /* Ticks charged to the running slice; SCHED_QUANTUM or more means expired. */

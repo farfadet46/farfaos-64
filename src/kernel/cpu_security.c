@@ -2115,7 +2115,7 @@ void ap_cpu_harden(uint32_t cpu_id)
      *    cpu_enable_pku() sees this AP's real PKRU xstate -- otherwise the
      *    AP could set CR4.PKE while its XCR0 lacks the PKRU component. */
     ap_apply_xcr0();
-    /* Programs and jobs run here too (user_cores.h): SSE, x87 errors reported
+    /* Programs run here too (user_cores.h): SSE, x87 errors reported
      * as exceptions (CR0.NE), as on the BSP. */
     simd_enable_sse();
     {

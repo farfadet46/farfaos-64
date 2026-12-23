@@ -18,6 +18,7 @@
  *   3. Fall back to triple fault
  * ============================================================================ */
 
+#include "kernel/sched/user_cores.h"
 #include "kernel/acpi.h"
 #include "kernel/boot_info.h"
 #include "kernel/mm/vmm.h"
@@ -2460,6 +2461,8 @@ static void acpi_storage_quiesce(void)
     extern struct vfs_node *vfs_get_drive_root(char letter);
     extern int blkdev_shutdown_all(void);
 
+    /* No program computes on while the machine closes. */
+    user_cores_pause(1);
     /* Settings changed since the periodic flush, before the volumes close. */
     if (registry_flush_checked() > 0)
         printk("[ACPI] WARNING: a registry hive could not be saved\n");
