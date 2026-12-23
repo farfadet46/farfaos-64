@@ -47,7 +47,9 @@ void usb_delay_ms(uint32_t ms);         /* sleeps when it can */
 uint64_t usb_now_us(void);              /* 0 when there is no clock yet */
 void usb_wait_step(void);               /* one step of a polling loop */
 
-/* Attach what is on the root ports. Returns the number of devices added. */
+/* Attach what is on the root ports. Returns the number of devices added.
+ * at_boot: 1 waits for the ports to settle, 2 when they already have, 0 from
+ * the thread. */
 int  usb_scan_root(struct xhci_controller *hc, int at_boot);
 /* The PC started from USB storage that is not there yet: wait for it. */
 void usb_wait_boot_disk(void);
@@ -55,3 +57,10 @@ void usb_start_thread(void);
 /* Register the disks that came, mount their volumes, drop those that left
  * (src/kernel/main/blkdev_adapters.c). From the thread, without the lock. */
 void usb_disks_follow(void);
+/* Whether a drive letter is on a USB stick that may be ejected. */
+int  usb_can_eject(char letter);
+/* Ask the thread to write everything out and let the stick go. */
+void usb_eject(char letter);
+/* 0 while it works; 1: it may be pulled out; -1: something could not be
+ * written, and it stays. */
+int  usb_eject_result(void);

@@ -1318,6 +1318,27 @@ void partition_add_device(const char *name)
     for (int i = first; i < part_count; i++) mount_data_partition(i, -1);
 }
 
+const char *partition_disk_of(char letter)
+{
+    for (int i = 0; letter && i < part_count; i++)
+        if (part_at(i)->letter == letter && part_at(i)->parent) return part_at(i)->parent->name;
+    return NULL;
+}
+
+int partition_flush_device(const char *name)
+{
+    const struct blkdev *dev = blkdev_get(name);
+    int rc = 0;
+
+    if (!dev) return -1;
+    for (int i = 0; i < part_count; i++) {
+        struct partition_info *pi = part_at(i);
+        struct vfs_node *root = pi->parent == dev && pi->letter ? vfs_get_drive_root(pi->letter) : NULL;
+        if (root && (fat32_seal_volume(root, pi->letter) != 0 || vfs_flush(root) != 0)) rc = -1;
+    }
+    return blkdev_sync(dev) == 0 ? rc : -1;
+}
+
 void partition_remove_device(const char *name)
 {
     const struct blkdev *dev = blkdev_get(name);

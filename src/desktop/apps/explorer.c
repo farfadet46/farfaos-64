@@ -37,6 +37,7 @@
 #include "desktop/lua_host.h"
 #include "desktop/farfa_settings.h"
 #include "kernel/fs/vfs.h"
+#include "kernel/drivers/usb_core.h"
 #include "kernel/mm/heap.h"
 #include "kernel/sched/task.h"
 #include "kernel/time.h"
@@ -89,7 +90,7 @@ enum {
     CMD_WALLPAPER, CMD_COPYPATH, CMD_NEWMENU, CMD_NEWTXT, CMD_NEWHTML, CMD_EDIT,
     /* FarfaOS 64, Windows 11 layout */
     CMD_SORTMENU = 40, CMD_VIEWMENU, CMD_MOREMENU, CMD_PANE, CMD_NEWTAB, CMD_NEWWIN, CMD_OPENTAB,
-    CMD_OPENWIN, CMD_SELNONE, CMD_SELINV, CMD_CLOSETAB, CMD_OPENLOC,
+    CMD_OPENWIN, CMD_SELNONE, CMD_SELINV, CMD_CLOSETAB, CMD_OPENLOC, CMD_EJECT,
     CMD_VIEW0 = 60,               /* + V_* */
     CMD_SORT0 = 70,               /* + S_* */
     CMD_SORTASC = 78, CMD_SORTDESC,
@@ -165,6 +166,7 @@ struct explorer {
     int              load_failed;
     int              recycle_full;
     uint32_t         seen_gen;        /* s_fs_gen when last loaded */
+    char             ejecting;        /* the drive being let go, or 0 */
     uint32_t         seen_mounts;     /* vfs_mount_generation() then */
     /* view */
     int              view, sort_key, sort_desc, pane_on, pc_open;
@@ -1104,6 +1106,7 @@ static int can(const struct explorer *x, int cmd)
     case CMD_OPENWIN: return c == 1 && x->sel >= 0 && x->ent[x->sel].type != VFS_FILE;
     case CMD_OPENLOC: return c == 1 && x->sel >= 0 && x->ent[x->sel].full && x->ent[x->sel].type == VFS_FILE;
     case CMD_PROPS:   return real || found || c;
+    case CMD_EJECT:   return c == 1 && drives && x->sel >= 0 && !x->ejecting && usb_can_eject(x->ent[x->sel].name[0]);
     case CMD_SELALL:
     case CMD_SELINV:  return x->n != 0;
     case CMD_SELNONE: return c != 0;
@@ -1338,6 +1341,21 @@ static void ex_tick(int h, void *ctx)
             wm_mark_dirty_internal();                        /* keep the frames (and this tick) coming */
         }
         return;
+    }
+    if (x->ejecting) {
+        int r = usb_eject_result();
+        if (!r) {
+            wm_mark_dirty_internal();                        /* ask again next frame */
+        } else if (!x->dlg.open) {
+            x->ejecting = 0;
+            const char *title = r > 0 ? "Vous pouvez retirer la cl\xc3\xa9" : "\xc3\x89jection impossible";
+            const char *text = r > 0
+                ? "Tout est \xc3\xa9" "crit. La cl\xc3\xa9 USB peut \xc3\xaatre d\xc3\xa9" "branch\xc3\xa9" "e."
+                : "Des donn\xc3\xa9" "es n'ont pas pu \xc3\xaatre \xc3\xa9" "crites. "
+                  "Ne retirez pas la cl\xc3\xa9 et r\xc3\xa9" "essayez.";
+            app_dialog_show(&x->dlg, DLG_PROPS, title, text, NULL, "Fermer", 0);
+            appwin_invalidate(h);
+        }
     }
     if ((x->seen_gen != s_fs_gen || x->seen_mounts != vfs_mount_generation()) && x->ren < 0 && !x->dlg.open) {
         /* another window changed a folder, or a USB stick came or went: read
@@ -1627,6 +1645,11 @@ static void do_cmd(struct explorer *x, int cmd)
                         "Cette action ne peut pas \xc3\xaatre annul\xc3\xa9" "e.", "Vider", "Annuler", 1);
         break;
     case CMD_PROPS: show_props(x); break;
+    case CMD_EJECT:
+        x->ejecting = x->ent[x->sel].name[0];
+        usb_eject(x->ejecting);
+        set_status(x, "\xc3\x89jection en cours\xe2\x80\xa6");
+        break;
     case CMD_COPYPATH: {
         /* the selected paths, one per line (the folder itself if nothing is selected) */
         char (*p)[FO_PATH_MAX];
@@ -2496,6 +2519,7 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
                 ITEM(CMD_OPENTAB, "Ouvrir dans un nouvel onglet", APP_ICON(ICON_ADD), 0, NULL);
                 ITEM(CMD_OPENWIN, "Ouvrir dans une nouvelle fen\xc3\xaatre", 0, 0, NULL);
             }
+            if (can(x, CMD_EJECT)) ITEM(CMD_EJECT, "\xc3\x89jecter", APP_ICON(ICON_OPEN), 1, NULL);
             if (can(x, CMD_OPENLOC))
                 ITEM(CMD_OPENLOC, "Ouvrir l'emplacement du fichier", APP_ICON(ICON_FOLDER_CLOSED), 0, NULL);
             if (can(x, CMD_EDIT)) {

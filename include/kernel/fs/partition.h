@@ -89,6 +89,11 @@ void partition_mount_filesystems(int active_slot);
 
 /* A disk registered after boot: scan it and give its data volumes letters. */
 void partition_add_device(const char *name);
+/* The disk whose volume has this letter; 0 when there is none. */
+const char *partition_disk_of(char letter);
+/* Close the volumes of a disk: write out what they still hold in memory, and
+ * mark them clean. Nothing can be written to them after. 0, or -1. */
+int partition_flush_device(const char *name);
 /* The disk is gone: take its letters and its partitions away. */
 void partition_remove_device(const char *name);
 

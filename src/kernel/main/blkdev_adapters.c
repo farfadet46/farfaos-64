@@ -26,6 +26,7 @@
  * prototype live here, so including it is what makes a signature change a
  * compile error at BOTH ends rather than at the call site only. */
 #include "main/main_internal.h"
+#include "libc/string.h"
 
 /* ---- Block device adapter wrappers ---- */
 
@@ -199,12 +200,62 @@ static int register_usb_disk(int dev_idx, int ctrl_idx, const struct usb_msc_inf
     return 0;
 }
 
+static uint8_t s_ejected[XHCI_MAX_DEVICES];     /* let go, and still plugged in */
+static volatile char s_eject_letter;
+static volatile int s_eject_result;
+
+/* The entry of the stick that has this letter, or -1. The one the system runs
+ * from has C:, and no other letter of it may go either. */
+static int usb_disk_with(char letter)
+{
+    const char *disk = partition_disk_of(letter), *system = partition_disk_of('C');
+
+    if (!disk || (system && strcmp(disk, system) == 0)) return -1;
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++)
+        if (s_usb_name[i][0] && strcmp(s_usb_name[i], disk) == 0) return i;
+    return -1;
+}
+
+int usb_can_eject(char letter)
+{
+    return letter != 'C' && letter != 'X' && usb_disk_with(letter) >= 0;
+}
+
+void usb_eject(char letter)
+{
+    s_eject_result = 0;
+    s_eject_letter = letter;
+}
+
+int usb_eject_result(void)
+{
+    return s_eject_result;
+}
+
+static void usb_eject_now(void)
+{
+    char letter = s_eject_letter;
+    int i = letter ? usb_disk_with(letter) : -1;
+
+    if (!letter) return;
+    s_eject_letter = 0;
+    if (i < 0) { s_eject_result = 1; return; }             /* pulled out already */
+    if (partition_flush_device(s_usb_name[i]) != 0) { s_eject_result = -1; return; }
+    partition_remove_device(s_usb_name[i]);
+    s_usb_name[i][0] = 0;
+    s_ejected[i] = 1;
+    s_eject_result = 1;
+}
+
 void usb_disks_follow(void)
 {
+    usb_eject_now();
     for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
         struct xhci_device *dev = xhci_get_device(i);
         const struct usb_msc_info *info = dev && dev->is_msc ? usb_msc_get_info(dev) : NULL;
 
+        if (!info) s_ejected[i] = 0;
+        if (s_ejected[i]) continue;
         if (s_usb_name[i][0] && !info) {
             partition_remove_device(s_usb_name[i]);
             s_usb_name[i][0] = 0;
