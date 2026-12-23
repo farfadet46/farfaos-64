@@ -21,6 +21,7 @@
  * Including it here keeps its _Static_assert layout gate live in every build.
  * ============================================================================ */
 
+#include "kernel/sched/user_cores.h"
 #include "kernel/mm/vmm.h"
 #include "kernel/mm/tlb.h"
 #include "kernel/pe.h"
@@ -196,6 +197,9 @@ static inline void write_cr3(uintptr_t val)
 void vmm_flush_tlb(uintptr_t virt)
 {
     __asm__ volatile ("invlpg (%0)" : : "r"(virt) : "memory");
+    /* Another thread of this program may be using the page on another CPU. */
+    if (virt < MM_USER_END)
+        user_cores_recall_root(read_cr3());
 }
 
 /* Serializes page-table walks and leaf stores, in the kernel's root and in the
@@ -1995,6 +1999,7 @@ static void user_pages_flush(uintptr_t base, const uint16_t *at, uint32_t n)
 
     if (n > TLB_SHOOTDOWN_FULL_FLUSH_PAGES) {
         tlb_flush_local_all();
+        user_cores_recall_root(read_cr3());
         return;
     }
     for (i = 0; i < n; i++)
@@ -2129,6 +2134,7 @@ static void user_leaves_take(uintptr_t root, uintptr_t va, uint64_t pages, int d
                 leaf[i] = 0;
             }
             user_pages_flush(va, at, nb);
+            user_cores_recall_root(root);
         }
         spin_unlock_irqrestore(&s_vmm_pt_lock, rflags);
         for (i = 0; drop && i < nb; i++)

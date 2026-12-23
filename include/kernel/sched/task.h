@@ -395,6 +395,8 @@ struct thread {
                                  * hook may also return). Per-thread so a sibling's
                                  * tail cannot consume this thread's provenance. */
     /* --- Suspend / resume --- */
+    uint32_t    core;           /* the other CPU it runs on, 0 for none (user_cores.h) */
+    uint32_t    core_wait;      /* it came back for the kernel: it runs here before it leaves again */
     uint32_t    suspend_count;  /* >0 = suspended (NtSuspendThread/NtResumeThread) */
     uint8_t     suspended_while_blocked; /* 1 if suspended while already in a sync wait */
     /* --- Priority (for priority-aware scheduler and PI) --- */
@@ -645,6 +647,7 @@ struct task {
      *   schedule():   exec_pending = 0 on switch-in (frame consumed)
      *   Stuck:        if exec_pending && (uptime() - exec_pending_tick) > 10 -> force-clear + WARN
      * A stuck exec_pending means the task was never scheduled in -- frame is lost. */
+    uint32_t    core_hold;          /* >0: its threads stay on the boot CPU (user_cores.h) */
     uint32_t    exec_pending;       /* 1 = exec'd frame pending, skip save on switch-out */
     uint64_t    exec_pending_tick;  /* tick when exec_pending was set (0 = not pending) */
     /* --- Process accounting: times, I/O, context switches ---
@@ -1580,6 +1583,14 @@ int thread_alloc_xsave(struct thread *thr);
 
 /* Free a thread's XSAVE/FXSAVE area and reset its FPU/PKRU state. Idempotent. */
 void thread_free_xsave(struct thread *thr);
+struct interrupt_frame;
+/* The FPU state and PKRU of a thread that is about to run, or just stopped, on
+ * the calling CPU. */
+void thread_fpu_load(struct thread *thr);
+void thread_fpu_save(struct thread *thr);
+/* At the end of an interrupt that made a thread runnable: switch to it now if
+ * this CPU was halting. Returns the frame to resume. */
+uint64_t sched_after_wake(struct interrupt_frame *frame);
 
 /* Legacy main-thread wrapper delegating to thread_alloc_xsave(&t->threads[0]). */
 void task_alloc_xsave(struct task *t);

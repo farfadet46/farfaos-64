@@ -16,6 +16,7 @@
  * Region APIs operate on thread_current() only (single-writer, no lock).
  * ============================================================================ */
 
+#include "kernel/sched/user_cores.h"
 #include "kernel/sched/apc.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/spinlock.h"
@@ -131,6 +132,7 @@ int KeInsertQueueApc(KAPC *apc, void *system_arg1, void *system_arg2,
             warn_starvation = 1;
     }
     spin_unlock_irqrestore(&t->apc_lock, flags);
+    user_core_poke(t);                      /* it is delivered on the boot CPU */
     /* KeInsertQueueApc is ISR-safe (no alloc, irqsave-locked) -- it must NOT
      * klog here. Only bump an atomic event counter; the watchdog tick (timer
      * ISR, log-safe) reports it via apc_starvation_events(). */

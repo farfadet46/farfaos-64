@@ -10,6 +10,7 @@
  * ============================================================================ */
 
 #include "kernel/sched/task.h"
+#include "kernel/sched/user_cores.h"
 #include "kernel/pm.h"
 #include "kernel/test/test_usermode.h"  /* test_usermode_capture_begin -- KERNEL_TESTS
                                           * no-op in release builds */
@@ -501,6 +502,9 @@ static inline void fpu_restore_or_defer_thread(struct thread *thr, int pku_on)
         fpu_write_pkru(thr->pkru);
 }
 
+void thread_fpu_load(struct thread *thr) { fpu_restore_or_defer_thread(thr, fpu_pku_active()); }
+void thread_fpu_save(struct thread *thr) { fpu_save_thread(thr, fpu_pku_active()); }
+
 /* Allocate a 64-byte-aligned XSAVE/FXSAVE buffer without initializing its
  * payload (used directly by fork before copying the parent snapshot, and by
  * thread_alloc_xsave_with_pku before writing fresh architectural defaults). */
@@ -726,6 +730,7 @@ static void task_slot_reset(uint32_t i)
     tasks[i].exec_pending = 0;
     tasks[i].stack_pending_free = (uint8_t *)0;
     tasks[i].cr3 = 0;
+    tasks[i].core_hold = 0;
     tasks[i].kernel_gs_base = 0;
     tasks[i].tls_bitmap = 0;
     tasks[i].tls_expansion_allocated = 0;
@@ -775,6 +780,8 @@ static void task_slot_reset(uint32_t i)
         thread_utest_cap_reset(&tasks[i].threads[j]);
 #endif
         tasks[i].threads[j].rsp = 0;
+        tasks[i].threads[j].core = 0;
+        tasks[i].threads[j].core_wait = 0;
         tasks[i].threads[j].stack_base = (uint8_t *)0;
         tasks[i].threads[j].stack_size = 0;
         tasks[i].threads[j].parent_task = 0;
@@ -2063,6 +2070,7 @@ uint64_t schedule_now(struct interrupt_frame *frame)
     tasks[next_task].exec_pending_tick = 0;
     current_task = next_task;
     current_thread = next_thread;
+    next_thr->core_wait = 0;
     sched_ticks = 0;
 
     /* Update TSS rsp0 + per-CPU syscall_rsp0 for the incoming thread's
@@ -2178,6 +2186,21 @@ uint64_t schedule_now(struct interrupt_frame *frame)
     return tasks[next_task].rsp;
 }
 
+/* 1 when the interrupted thread was only waiting for an interrupt: the
+ * instruction before the one it resumes at is HLT. A thread that jumped there
+ * is taken for one too, and only loses the rest of its slice. */
+static int was_halting(const struct interrupt_frame *frame)
+{
+    return (frame->cs & 3) == 0 && *(const uint8_t *)(uintptr_t)(frame->rip - 1u) == 0xF4u;
+}
+
+uint64_t sched_after_wake(struct interrupt_frame *frame)
+{
+    if (frame->irql >= DISPATCH_LEVEL || !was_halting(frame)) return (uint64_t)frame;
+    if (!sched_enabled && current_thread != SCHED_IDLE_TID) return (uint64_t)frame;
+    return sched_rq_bitmap_snapshot() ? schedule_now(frame) : (uint64_t)frame;
+}
+
 /* --- Preemptive scheduler (called from PIT IRQ handler) ---
  *
  * The ISR stub has already saved all registers on the current task's stack.
@@ -2196,6 +2219,7 @@ uint64_t schedule(struct interrupt_frame *frame)
     uint32_t prev_task, prev_thread;
     uint32_t next_task, next_thread;
     struct thread *prev_thr, *next_thr;
+    uint32_t core = 0;          /* where prev goes on, if not here */
 
     /* Statistical tick accounting (process accounting): charge one tick quantum
      * to the running task's user_time_ns (interrupted in ring 3) or
@@ -2228,6 +2252,9 @@ uint64_t schedule(struct interrupt_frame *frame)
         }
     }
 
+    /* The programs on the other CPUs: who came back, who can leave. */
+    user_cores_tick();
+
     /* Match schedule_now: a single-task kernel with multiple runnable
      * kernel threads must still preempt, otherwise any CPU-bound thread
      * in the sole task can monopolize the CPU even when kthread_create
@@ -2258,10 +2285,17 @@ uint64_t schedule(struct interrupt_frame *frame)
     if (frame->irql >= DISPATCH_LEVEL)
         return (uint64_t)frame;
 
+    /* A program that has computed for two ticks goes on elsewhere if a CPU is
+     * free, and leaves this one to the desktop. */
+    if (sched_ticks >= 2u && !prev_thr->rq_queued && prev_thread != SCHED_IDLE_TID &&
+        prev_thr->state == THREAD_RUNNING)
+        core = user_core_for(&tasks[prev_task], prev_thr, frame);
+
     /* When running the idle thread OR when a strictly higher-priority thread
      * is ready in the run queue, preempt immediately instead of waiting for
-     * the full SCHED_QUANTUM. */
-    if (prev_thread != SCHED_IDLE_TID && sched_ticks < SCHED_QUANTUM) {
+     * the full SCHED_QUANTUM. A thread that was only halting has no use for
+     * the rest of its slice. */
+    if (!core && prev_thread != SCHED_IDLE_TID && sched_ticks < SCHED_QUANTUM && !was_halting(frame)) {
         uint64_t bm = sched_rq_bitmap_snapshot();
         uint64_t higher_mask = (prev_thr->sched_prio > 0)
                                    ? ((1ULL << prev_thr->sched_prio) - 1ULL)
@@ -2272,7 +2306,7 @@ uint64_t schedule(struct interrupt_frame *frame)
 
     /* Time quantum expired -- switch */
     sched_ticks = 0;
-    next_thr = sched_pick_next_thread(&tasks[prev_task], prev_thr);
+    next_thr = sched_pick_next_thread(&tasks[prev_task], core ? NULL : prev_thr);
     next_task = next_thr ? next_thr->parent_task : prev_task;
     next_thread = next_thr ? next_thr->id : prev_thread;
 
@@ -2302,7 +2336,7 @@ uint64_t schedule(struct interrupt_frame *frame)
         }
         if (tasks[prev_task].state == TASK_RUNNING)
             tasks[prev_task].state = TASK_READY;
-        if (prev_thr->state == THREAD_RUNNING)
+        if (prev_thr->state == THREAD_RUNNING && !core)
             prev_thr->state = THREAD_READY;
     }
 
@@ -2361,6 +2395,7 @@ uint64_t schedule(struct interrupt_frame *frame)
     tasks[next_task].exec_pending_tick = 0;
     current_task = next_task;
     current_thread = next_thread;
+    next_thr->core_wait = 0;
 
     /* Update TSS rsp0 + per-CPU syscall_rsp0 for the incoming thread's
      * kernel stack.  Per-thread, not per-task, so each thread in a
@@ -2437,6 +2472,10 @@ uint64_t schedule(struct interrupt_frame *frame)
                  (uint64_t)(uintptr_t)next_thread_teb);
         }
     }
+
+    /* All of prev is saved by now. */
+    if (core)
+        user_core_give(core, &tasks[prev_task], prev_thr, frame);
 
     /* Return the correct RSP */
     if (next_thread == SCHED_IDLE_TID)
@@ -3637,9 +3676,14 @@ static int task_fork_held(struct interrupt_frame *frame, const struct vm_space *
  * moment, and nothing after may yield (the child's slot is not published). */
 int task_fork(struct interrupt_frame *frame)
 {
-    struct vm_space *memory = user_vm_hold(tasks[current_task].cr3);
-    int pid = task_fork_held(frame, memory);
+    struct task *parent = &tasks[current_task];
+    struct vm_space *memory = user_vm_hold(parent->cr3);
+    int pid;
 
+    parent->core_hold++;                                   /* its other threads stay still meanwhile */
+    user_cores_recall_root(parent->cr3);
+    pid = task_fork_held(frame, memory);
+    parent->core_hold--;
     user_vm_drop(memory);
     return pid;
 }

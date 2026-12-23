@@ -9,6 +9,7 @@
  * Provides: boot_phase3() and the legacy boot_desktop_init() wrapper.
  * ============================================================================ */
 
+#include "kernel/sched/user_cores.h"
 #include "kernel/types.h"
 #include "kernel/klog.h"
 #include "kernel/gdt.h"   /* bsp_entry_stack_peak_used -- boot-complete margin report */
@@ -1068,6 +1069,11 @@ void boot_phase3(void)
      * compositor and cmd.exe share level 20 in FIFO round-robin without either
      * starving the other. */
     sched_set_thread_priority(0, 0, SCHED_PRIO_USER);
+
+    /* The other CPUs are done with the boot steps: programs may use them. The
+     * test boots start them from the tests that are about them. */
+    if (!g_boot_info.config.test)
+        (void)user_cores_start();
 
     scheduler_enable();
 

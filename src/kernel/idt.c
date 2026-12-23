@@ -14,6 +14,7 @@
 #include "kernel/wer.h"
 #include "kernel/sched/task.h"
 #include "kernel/idt.h"
+#include "kernel/sched/user_cores.h"
 #include "kernel/gdt.h"
 #include "kernel/vectors.h"
 #include "kernel/klog.h"
@@ -542,6 +543,12 @@ uint64_t isr_handler(struct interrupt_frame *frame)
     struct per_cpu_data *pcpu = smp_this_cpu();
     KIRQL prev_irql = pcpu->current_irql;
 
+    /* A program on another CPU: what is its own business is settled on the
+     * boot CPU, and does not come back here (user_cores.h). */
+    int elsewhere = pcpu->cpu_id != 0 && (frame->cs & 3) == 3;
+    if (elsewhere)
+        user_core_trap(frame);
+
     /* The level belongs to the interrupted code, so it is saved with it: the
      * handler may return another thread's frame. */
     _Static_assert(sizeof(frame->irql) == sizeof(KIRQL), "the frame holds one KIRQL");
@@ -745,6 +752,8 @@ irql_restore:
     }
     if (counted_isr)
         pcpu->isr_depth--;
+    if (elsewhere)
+        user_core_after_interrupt(frame);
 
     /* ---- -18 iretq invariants ----
      * Before the asm stub's swapgs + iretq returns to ring 3, verify

@@ -21,11 +21,13 @@ section .text
 bits 64
 
 ; Per-CPU struct offsets (must match struct per_cpu_data in smp.h exactly)
+%define PCPU_CPU_ID            8        ; gs:8 = logical CPU index
 %define PCPU_SYSCALL_RSP0      24       ; gs:24 = kernel stack top
 %define PCPU_USER_RSP_SCRATCH  32       ; gs:32 = scratch for user RSP
 
 global syscall_entry
 extern syscall_dispatch_fast
+extern user_core_syscall_entry      ; user_core_switch.asm
 extern syscall_bad_return_rip
 extern transition_ring_record; fast-path transition ring hook
 extern g_transition_ring_active ; transition-ring runtime gate byte (default off)
@@ -37,6 +39,11 @@ syscall_entry:
     ; IF is clear (FMASK). No interrupts until we sti.
     ; GS = user TEB; KERNEL_GS_BASE = per-CPU data.
     swapgs                              ; GS = per-CPU; KERNEL_GS = TEB
+
+    ; The kernel runs on the boot CPU: elsewhere the program goes back there and
+    ; makes this call again (user_cores.h). R11 holds the caller's flags.
+    cmp dword [gs:PCPU_CPU_ID], 0
+    jne user_core_syscall_entry
 
     ; Save user RSP to per-CPU scratch area
     mov [gs:PCPU_USER_RSP_SCRATCH], rsp

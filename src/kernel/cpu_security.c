@@ -4,6 +4,7 @@
  * XREF: 02-kernel-core/TODO-10-kernel-security-hardening.md -
  * ============================================================================ */
 
+#include "gfx_simd.h"
 #include "kernel/cpu_security.h"
 #include "kernel/cpuid.h"
 #include "kernel/mm/vmm.h"              /* vmm_caller_range_ok */
@@ -2114,6 +2115,15 @@ void ap_cpu_harden(uint32_t cpu_id)
      *    cpu_enable_pku() sees this AP's real PKRU xstate -- otherwise the
      *    AP could set CR4.PKE while its XCR0 lacks the PKRU component. */
     ap_apply_xcr0();
+    /* Programs and jobs run here too (user_cores.h): SSE, x87 errors reported
+     * as exceptions (CR0.NE), as on the BSP. */
+    simd_enable_sse();
+    {
+        uint64_t cr0;
+        __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+        cr0 |= 1ull << 5;
+        __asm__ volatile("mov %0, %%cr0" :: "r"(cr0));
+    }
 
     /* 1b. Validate this AP's CPUID against the BSP baseline BEFORE the optional
      *     CR4/MSR enables in cpu_harden() (publish-before-enable). ap_apply_xcr0()

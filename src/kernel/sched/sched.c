@@ -7,6 +7,7 @@
 
 #include "kernel/sched/sched.h"
 #include "kernel/sched/task.h"
+#include "kernel/sched/user_cores.h"
 #include "kernel/sched/ktimer.h"
 #include "kernel/sched/event.h"
 #include "kernel/sched/semaphore.h"
@@ -872,6 +873,9 @@ void sched_task_retire_all(struct task *t)
 
     if (!t)
         return;
+    t->core_hold++;                         /* for good: a new process starts at 0 */
+    for (ti = 0; ti < t->num_threads && ti < THREAD_MAX; ti++)
+        user_core_recall(&t->threads[ti]);
 
     /* Publish TASK_DEAD, unlink every queued sibling, and record mutex waits
      * under rq->lock; complete all mutex detaches, unacked handoff releases,
@@ -908,12 +912,16 @@ void sched_task_retire_all(struct task *t)
 void sched_thread_retire(struct thread *thr)
 {
     mutex_t *wait_m;
+    uint64_t flags;
 
     if (!thr)
         return;
 
+    flags = local_irq_save();               /* it does not leave again before it is dead */
+    user_core_recall(thr);
     wait_m = thr->mutex_blocked_on;
     __atomic_store_n(&thr->state, THREAD_DEAD, __ATOMIC_RELEASE);
+    local_irq_restore(flags);
     sched_dequeue_if_queued(thr);
     sched_thread_cleanup_wait_state(thr);
     if (wait_m) {

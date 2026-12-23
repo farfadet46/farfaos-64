@@ -14,6 +14,7 @@
  * ============================================================================ */
 
 #include "kernel/smp.h"
+#include "kernel/sched/user_cores.h"
 #include "kernel/sched/irql_store.h"
 #include "kernel/msr.h"
 #include "kernel/cpu_security.h"
@@ -800,7 +801,7 @@ void ap_entry(uint32_t cpu_index)
      * can neither nest on an interrupted one nor run with IF clear. */
     __asm__ volatile("sti");
     for (;;) {
-        if (!dpc_idle_dispatch())
+        if (!dpc_idle_dispatch() && !user_core_serve())
             pm_idle_c1();   /* same STI;HLT, plus per-CPU idle accounting. A wake
                              * landing between the check above and the halt is
                              * retried by the BSP tick while the queue is

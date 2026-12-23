@@ -5,6 +5,7 @@
  * SSDT indices 0x0030-0x0047 (Process and Thread range).
  * ============================================================================ */
 
+#include "kernel/sched/user_cores.h"
 #include "kernel/nt/nt_process.h"
 #include "kernel/nt/ssdt.h"
 #include "kernel/nt/ntstatus.h"
@@ -486,6 +487,8 @@ static NTSTATUS NtSuspendThread_handler(uint64_t a1, uint64_t a2)
         thread_change_begin();
     {
         int need_remove = 0;
+        uint64_t stay = local_irq_save();   /* it does not leave again before it is stopped */
+        user_core_recall(thr);
         spin_lock_irqsave(&thr->apc_lock, &flags);
         was = thr->suspend_count;
         if (was < 127) {
@@ -501,6 +504,7 @@ static NTSTATUS NtSuspendThread_handler(uint64_t a1, uint64_t a2)
             }
         }
         spin_unlock_irqrestore(&thr->apc_lock, flags);
+        local_irq_restore(stay);
         if (need_remove)
             sched_remove_if_not_runnable(thr);
         if (other)
