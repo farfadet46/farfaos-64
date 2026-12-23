@@ -87,7 +87,7 @@ qemu-system-x86_64 \
 
 In VirtualBox, VMware or Hyper-V, enable EFI in the machine's settings and mount the ISO as an optical drive.
 
-To install FarfaOS 64 on the machine, open **Installer** on the live desktop: it lists the machine's disks, asks for confirmation (the chosen disk is erased), copies the system disk the ISO carries (768 MiB) onto it, and offers to restart. The installed system is the build's own system disk, so the installer is not on it. To try it in QEMU, add an empty disk next to the ISO (`truncate -s 2G disk.img`, then `-drive if=none,id=hd,file=disk.img,format=raw -device ide-hd,drive=hd,bus=ahci.1`), install, then boot `disk.img` alone.
+To install FarfaOS 64 on the machine, open **Installer** on the live desktop: it lists the machine's disks, asks for confirmation (the chosen disk is erased), builds a 768 MiB system disk on it from memory (the build's disk layout, its kernel and the live C:, from which the installer removes itself), and offers to restart. It reads nothing from the boot media, so it works however the ISO was booted, Ventoy included. To try it in QEMU, add an empty disk next to the ISO (`truncate -s 2G disk.img`, then `-drive if=none,id=hd,file=disk.img,format=raw -device ide-hd,drive=hd,bus=ahci.1`), install, then boot `disk.img` alone.
 
 ---
 

@@ -25,3 +25,25 @@ struct live_image_header {
     unsigned int       chunk;               /* LIVE_IMAGE_CHUNK */
     unsigned int       nchunks;             /* size / chunk, rounded up */
 };
+
+/* ---- The installer's disk skeleton (live ISO: \boot\install.skl) ----------
+ *
+ * The build's system disk with its two IXFS slots and the two copies of
+ * kernel.exe zeroed, in the chunk format above, then this trailer. The live
+ * installer (src/desktop/installer.c) writes it, writes kernel.exe (loaded
+ * by the loader as a module= payload) at fill_off[], and copies the live C:
+ * into both slots. tools/farfaos/make_skeleton.py writes it. */
+#define INSTALL_SKEL_MAGIC   0x4c454b53u      /* "SKEL" */
+#define INSTALL_SKEL_VERSION 1u
+#define INSTALL_SKEL_FILLS   4u
+
+struct install_skel_trailer {
+    unsigned int       magic;               /* INSTALL_SKEL_MAGIC */
+    unsigned int       version;             /* INSTALL_SKEL_VERSION */
+    unsigned long long disk_size;           /* = the image's size */
+    unsigned long long slot_off[2], slot_size[2];   /* IXFS slot A, B (bytes) */
+    unsigned long long kernel_size;         /* kernel.exe, bytes */
+    unsigned long long kernel_fnv;          /* its FNV-1a 64 */
+    unsigned int       nfills, pad;
+    unsigned long long fill_off[INSTALL_SKEL_FILLS];   /* where kernel.exe goes */
+};

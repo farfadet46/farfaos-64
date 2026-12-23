@@ -30,6 +30,7 @@
 #include "kernel/mm/memmap.h"     /* mm_phys_to_hhdm -- the live root image in RAM */
 #include "libc/string.h"
 #include "kernel/mm/pmm.h"
+#include "kernel/sched/spinlock.h"
 #include "libs/lz4.h"
 #include "boot/live_image.h"
 #include "boot/ab_boot_metadata.h"  /* A/B metadata write logic + validators (TODO-21 sec5/7) */
@@ -966,8 +967,24 @@ static void mount_active_ixfs(int active_slot)
  * C: volume (an IXFS image, boot.conf initrd=) into RAM. It becomes the block
  * device "live0" and is mounted as C:. Changes stay in RAM until shutdown.
  * Only used when no disk gave a C:. */
-struct live_disk { uint8_t *base; uint64_t len; };
-static struct live_disk g_live;
+/* The installer copies the live C: while it is in use: a snapshot. From
+ * live_snapshot_freeze() on (called with the volume flushed and locked,
+ * fs/ixfs.h ixfs_flush_and_hold), a write to a chunk the installer has not
+ * copied yet first saves that chunk as it was; live_snapshot_read() gives the
+ * chunk as it was at the freeze. */
+#define LIVE_SNAP_CHUNK (1u << 20)
+static int g_live_root;
+
+struct live_disk {
+    uint8_t *base;
+    uint64_t len;
+    spinlock_t lock;
+    int frozen, broken;           /* broken: a chunk could not be saved */
+    uint32_t nchunks;
+    uint8_t **saved;              /* per chunk: its content at the freeze, or NULL */
+    uint8_t *done;                /* per chunk: already copied, writes go straight */
+};
+static struct live_disk g_live = { .lock = SPINLOCK_INIT };
 
 static int live_read(uint64_t lba, uint32_t count, void *buf, void *dd)
 {
@@ -981,13 +998,99 @@ static int live_read(uint64_t lba, uint32_t count, void *buf, void *dd)
 static int live_write(uint64_t lba, uint32_t count, const void *buf, void *dd)
 {
     struct live_disk *l = dd;
-    uint64_t off = lba * 512u, n = (uint64_t)count * 512u;
+    uint64_t off = lba * 512u, n = (uint64_t)count * 512u, fl;
     if (off > l->len || n > l->len - off) return -1;
-    memcpy(l->base + off, buf, n);
+    if (n == 0) return 0;
+    uint32_t c0 = (uint32_t)(off / LIVE_SNAP_CHUNK), c1 = (uint32_t)((off + n - 1) / LIVE_SNAP_CHUNK);
+    for (;;) {
+        spin_lock_irqsave(&l->lock, &fl);
+        uint32_t need = 0xFFFFFFFFu;
+        if (l->frozen)
+            for (uint32_t c = c0; c <= c1; c++)
+                if (!l->done[c] && !l->saved[c]) { need = c; break; }
+        if (need == 0xFFFFFFFFu) {
+            memcpy(l->base + off, buf, n);
+            spin_unlock_irqrestore(&l->lock, fl);
+            return 0;
+        }
+        spin_unlock_irqrestore(&l->lock, fl);
+        uint8_t *copy = kmalloc(LIVE_SNAP_CHUNK);
+        spin_lock_irqsave(&l->lock, &fl);
+        if (!copy) l->broken = 1;
+        if (copy && l->frozen && !l->done[need] && !l->saved[need]) {
+            memcpy(copy, l->base + (uint64_t)need * LIVE_SNAP_CHUNK, LIVE_SNAP_CHUNK);
+            l->saved[need] = copy;
+            copy = NULL;
+        }
+        if (!copy && l->broken) {            /* no memory: write anyway, the copy is lost */
+            memcpy(l->base + off, buf, n);
+            spin_unlock_irqrestore(&l->lock, fl);
+            return 0;
+        }
+        spin_unlock_irqrestore(&l->lock, fl);
+        kfree(copy);
+    }
+}
+
+uint64_t live_size(void) { return g_live_root ? g_live.len : 0; }
+
+static void live_freeze_cb(void *arg)
+{
+    (void)arg;
+    uint64_t fl;
+    spin_lock_irqsave(&g_live.lock, &fl);
+    g_live.frozen = 1;
+    g_live.broken = 0;
+    spin_unlock_irqrestore(&g_live.lock, fl);
+}
+
+int live_snapshot_freeze(void)
+{
+    if (!g_live_root || g_live.frozen || (g_live.len % LIVE_SNAP_CHUNK)) return -1;
+    g_live.nchunks = (uint32_t)(g_live.len / LIVE_SNAP_CHUNK);
+    g_live.saved = kmalloc_zeroed((uint64_t)g_live.nchunks * sizeof *g_live.saved);
+    g_live.done = kmalloc_zeroed(g_live.nchunks);
+    if (!g_live.saved || !g_live.done) {
+        kfree(g_live.saved); kfree(g_live.done);
+        g_live.saved = NULL; g_live.done = NULL;
+        return -1;
+    }
+    if (ixfs_flush_and_hold(ixfs_get_root(), live_freeze_cb, NULL) != 0) {
+        kfree(g_live.saved); kfree(g_live.done);
+        g_live.saved = NULL; g_live.done = NULL;
+        return -1;
+    }
     return 0;
 }
 
-static int g_live_root;
+int live_snapshot_read(uint32_t chunk, void *dst)
+{
+    uint64_t fl;
+    if (!g_live.frozen || chunk >= g_live.nchunks) return -1;
+    uint8_t *saved;
+    spin_lock_irqsave(&g_live.lock, &fl);
+    if (g_live.broken) { spin_unlock_irqrestore(&g_live.lock, fl); return -1; }
+    saved = g_live.saved[chunk];
+    g_live.saved[chunk] = NULL;
+    if (!saved) memcpy(dst, g_live.base + (uint64_t)chunk * LIVE_SNAP_CHUNK, LIVE_SNAP_CHUNK);
+    g_live.done[chunk] = 1;
+    spin_unlock_irqrestore(&g_live.lock, fl);
+    if (saved) { memcpy(dst, saved, LIVE_SNAP_CHUNK); kfree(saved); }
+    return 0;
+}
+
+void live_snapshot_end(void)
+{
+    uint64_t fl;
+    spin_lock_irqsave(&g_live.lock, &fl);
+    g_live.frozen = 0;
+    spin_unlock_irqrestore(&g_live.lock, fl);
+    if (g_live.saved)
+        for (uint32_t c = 0; c < g_live.nchunks; c++) kfree(g_live.saved[c]);
+    kfree(g_live.saved); kfree(g_live.done);
+    g_live.saved = NULL; g_live.done = NULL;
+}
+
 int partition_live_root(void) { return g_live_root; }
 
 /* Unpack the compressed volume (boot/live_image.h) into fresh RAM. Returns

@@ -1468,6 +1468,24 @@ static int ixfs_vfs_set_times(struct vfs_node *node,
 }
 
 /* VFS-compatible flush: flush bitmap and superblock to disk */
+/* Everything written to the volume reaches its device, then fn runs with
+ * the volume still locked: no operation can change the device under it
+ * (the live installer freezes its RAM disk there, src/kernel/fs/partition.c). */
+int ixfs_flush_and_hold(struct vfs_node *root, void (*fn)(void *), void *arg)
+{
+    struct ixfs_volume *vol;
+    int rc;
+    if (!root || !root->fs_data)
+        return -1;
+    vol = ixfs_node_vol(root);
+    ixfs_vol_lock(vol);
+    rc = ixfs_vfs_flush(root);
+    if (rc == 0 && fn)
+        fn(arg);
+    ixfs_vol_unlock(vol);
+    return rc;
+}
+
 static int ixfs_vfs_flush(struct vfs_node *node)
 {
     struct ixfs_vnode *v;

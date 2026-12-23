@@ -251,6 +251,9 @@ int ixfs_init(const struct blkdev *dev);
 /* Get VFS driver and root node */
 struct vfs_fs_driver *ixfs_get_driver(void);
 struct vfs_node *ixfs_get_root(void);
+/* Flush the volume of root to its device, then call fn (may be NULL) with
+ * the volume locked: a consistent point for a block-level copy. 0 or -1. */
+int ixfs_flush_and_hold(struct vfs_node *root, void (*fn)(void *), void *arg);
 
 /* Permission check: returns 0 if access allowed, -1 if denied */
 int ixfs_check_perm(const struct ixfs_inode *inode, uint16_t uid,

@@ -6,7 +6,7 @@
 -- @description: Installe FarfaOS 64 sur un disque de ce PC, depuis le CD ou la clé USB live.
 
 -- Ce programme n'existe que sur le système live (scripts/make-iso.sh) :
--- le disque qu'il installe est le disque système du build, sans lui.
+-- il copie le système en mémoire sur le disque choisi, après s'en être retiré.
 
 local f = fenetre.ouvrir("Installer FarfaOS 64", 600, 460)
 local ecran = "accueil"     -- accueil, confirmer, copie, fini, erreur
@@ -31,7 +31,7 @@ end
 
 if not installeur or not installeur.disponible() then
   ecran = "erreur"
-  message = "Le support d'installation (CD ou clé USB FarfaOS 64) est introuvable."
+  message = "Les fichiers d'installation n'ont pas été chargés au démarrage. Démarrez sur l'ISO FarfaOS 64 (CD, clé USB ou Ventoy)."
 else
   lister()
   local etat, _, _, err = installeur.etat()   -- rouvert pendant ou après une copie

@@ -3,10 +3,11 @@
  *
  * Only on the live system (C: in RAM, fs/partition.h partition_live_root):
  * the installer (a Lua program on the live C:'s desktop, Lua table
- * "installeur") lists the disks, then copies the system disk carried by the
- * ISO (INSTALL.IMG, include/boot/live_image.h) onto the chosen one, on a
- * thread of its own. The installed disk is the build's system disk as it was
- * made: the installer is not on it.
+ * "installeur") lists the disks, then builds the chosen one from memory, on
+ * a thread of its own: the build's disk skeleton and kernel.exe (loaded by
+ * the loader as module= payloads) and the live C:, from which the installer
+ * deletes itself first. Nothing is read from the boot media, so it works
+ * however the ISO was booted (CD, stick, Ventoy).
  * ============================================================================ */
 
 #pragma once

@@ -1533,9 +1533,10 @@ $(UTEST_DIR)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(UTEST_DIR)/te
 
 ## system-disk: Create bootable GPT system disk with EFI + IXFS partitions
 SYSTEM_DISK := $(BUILD_DIR)/system-disk.img
-# The same disk, never booted, compressed (include/boot/live_image.h): what
-# the live ISO's installer writes to a PC.
-SYSTEM_DISK_INSTALL := $(BUILD_DIR)/system-disk.install
+# The same disk, never booted, without its IXFS slots and kernel copies,
+# compressed (include/boot/live_image.h): the live ISO's installer writes it
+# to a PC, then the kernel and the live C: (tools/farfaos/make_skeleton.py).
+SYSTEM_DISK_SKEL := $(BUILD_DIR)/system-disk.skl
 SYSTEM_DISK_SIZE := 768M
 EFI_SIZE := 64M
 # Shim binaries — built by bash scripts/secure-boot/build-shim.sh
@@ -1560,7 +1561,7 @@ system-disk: $(SYSTEM_DISK)
 
 $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
                 tools/make-system-disk.c $(BUILD_DIR)/tools/mkfs-ixfs scripts/stage-esp-loader.sh scripts/secure-boot/shim-hash-check.sh \
-                tools/make-live-image.c include/boot/live_image.h \
+                tools/make-live-image.c include/boot/live_image.h tools/farfaos/make_skeleton.py \
                 $(UTEST_DIR)/hello.exe
 	@echo "[DISK] Building system disk..."
 	@# The image is built as $@.new and published by one rename under the image
@@ -1629,14 +1630,14 @@ $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
 	@# bit 60) by make-system-disk; the FAT here is the on-disk content.
 	. $@.new.info && mkfs.fat -F 32 -n "RECOVERY" -s 1 --offset $$(( $$RECOVERY_OFFSET / 512 )) $@.new $$(( $$RECOVERY_SIZE / 1024 ))
 	. $@.new.info && mcopy -i $@.new@@$$RECOVERY_OFFSET $(KERNEL_BIN) ::kernel.bak
-	@# Step 5: the copy the live ISO's installer writes to a PC's disk
-	@# (scripts/make-iso.sh, INSTALL.IMG): compressed now, while no VM has
-	@# booted the disk (a booted disk carries its logs, registry and boot.conf
-	@# patches).
+	@# Step 5: the skeleton the live ISO's installer writes to a PC's disk
+	@# (scripts/make-iso.sh): made now, while no VM has booted the disk (a
+	@# booted disk carries its logs, A/B metadata and boot.conf patches).
 	$(HOST_CC) -O2 -o $(BUILD_DIR)/tools/make-live-image tools/make-live-image.c \
 		src/libs/lz4/lz4.c src/libs/lz4/lz4hc.c
-	$(BUILD_DIR)/tools/make-live-image $@.new $(SYSTEM_DISK_INSTALL).new
-	@mv -f $(SYSTEM_DISK_INSTALL).new $(SYSTEM_DISK_INSTALL)
+	python3 tools/farfaos/make_skeleton.py $@.new $@.new.info $(KERNEL_BIN) \
+		$(BUILD_DIR)/tools/make-live-image $(SYSTEM_DISK_SKEL).new
+	@mv -f $(SYSTEM_DISK_SKEL).new $(SYSTEM_DISK_SKEL)
 	$(BOOT_LOCKED) sh -c 'mv -f "$$1.new.info" "$$1.info" && mv -f "$$1.new" "$$1"' _ $@
 	@echo "[DISK] $@ created ($(SYSTEM_DISK_SIZE) GPT: EFI + BlackBox + ABMeta + Slot A + Slot B + Recovery)"
 

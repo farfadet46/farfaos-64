@@ -89,6 +89,15 @@ void partition_mount_filesystems(int active_slot);
 /* 1 when C: is the live image in RAM (booted from the ISO, no system disk). */
 int partition_live_root(void);
 
+/* The live C: as a block-level snapshot, for the installer (desktop/installer.h).
+ * live_size: the volume's bytes (0 off the live system). freeze: flush C:
+ * and fix its content as of now (0 or -1); read: chunk i (1 MiB) as it was
+ * then, each chunk once (0 or -1: lost, memory ran out); end: back to normal. */
+uint64_t live_size(void);
+int  live_snapshot_freeze(void);
+int  live_snapshot_read(uint32_t chunk, void *dst);
+void live_snapshot_end(void);
+
 /* A/B dual-slot (TODO-21): the slot whose IXFS was actually mounted as C:
  * (0=A, 1=B, -1=no IXFS mounted), and whether it differs from the slot the
  * bootloader selected. A mismatch means the selected slot's root was absent;
