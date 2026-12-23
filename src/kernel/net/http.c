@@ -313,6 +313,16 @@ static int get_once(const char *url, struct http_response *out, struct http_head
             int hr = http_parse_head((const char *)buf, len, head);
             if (hr < 0) { r = hr; break; }
             if (hr == 0) have_head = 1;
+            /* the size is known: take the whole buffer once instead of doubling it */
+            uint64_t want = (uint64_t)head->head_len + (uint64_t)head->content_length + 1;
+            if (hr == 0 && head->content_length > 0 && want > cap && want <= (uint64_t)limit + 1) {
+                uint8_t *nb = kmalloc((uint32_t)want);
+                if (!nb) { r = -ENOMEM; break; }
+                memcpy(nb, buf, len);
+                kfree(buf);
+                buf = nb;
+                cap = (uint32_t)want;
+            }
         }
         if (have_head && o && o->progress) {
             *o->progress = len - head->head_len;

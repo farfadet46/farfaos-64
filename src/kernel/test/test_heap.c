@@ -650,7 +650,7 @@ static uint8_t s_orig_reg_buf[REG_MAX_VALUE_SIZE];
  * below what the heap already holds. */
 static uint64_t s_default_cap(void)
 {
-    uint64_t cap = (uint64_t)HEAP_DEFAULT_MAX_MIB_VALUE * 1024ULL * 1024ULL;
+    uint64_t cap = (uint64_t)heap_default_max_mib() * 1024ULL * 1024ULL;
 
     return heap_get_total() > cap ? heap_get_total() : cap;
 }

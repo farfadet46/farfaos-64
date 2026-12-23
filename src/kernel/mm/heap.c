@@ -1083,7 +1083,7 @@ boot_result_t heap_init(void)
     }
     {
         const kernel_config_t *kcfg = kernel_config_get();
-        uint64_t boot_mib = HEAP_DEFAULT_MAX_MIB;
+        uint64_t boot_mib = heap_default_max_mib();
         if (kcfg && kcfg->heap_max_mib != 0U) {
             boot_mib = (uint64_t)kcfg->heap_max_mib;
             if (boot_mib < HEAP_MIN_MAX_MIB)
@@ -2329,6 +2329,17 @@ uint64_t heap_get_free(void)
 }
 
 static uint64_t s_heap_max_applied_gen = 0ULL;
+
+uint32_t heap_default_max_mib(void)
+{
+    uint64_t mib = pmm_get_total_frames() * HEAP_PAGE_SIZE / HEAP_MIB_BYTES / 8ULL;
+
+    if (mib < HEAP_DEFAULT_MAX_MIB)
+        mib = HEAP_DEFAULT_MAX_MIB;
+    if (mib > HEAP_MAX_MAX_MIB)
+        mib = HEAP_MAX_MAX_MIB;
+    return (uint32_t)mib;
+}
 
 uint64_t heap_set_max_mib_gen(uint32_t mib, uint64_t gen)
 {

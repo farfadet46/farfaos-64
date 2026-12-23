@@ -427,6 +427,7 @@ static int make_error_page(struct html_doc *d, const char *url, int err, int sta
     case -ENOENT: what = "Ce nom de site n'existe pas (DNS)."; break;
     case -ETIMEDOUT: what = "Le site ne r\xc3\xa9pond pas (d\xc3\xa9lai d\xc3\xa9pass\xc3\xa9)."; break;
     case -ECONNREFUSED: what = "Le site a refus\xc3\xa9 la connexion."; break;
+    case -ENOMEM: what = "Il n'y a pas assez de m\xc3\xa9moire pour ce fichier."; break;
     case -E2BIG: what = "La page est trop grande (plus de 4 Mo)."; break;
     case -ELOOP: what = "Trop de redirections."; break;
     case -EINVAL: what = "Adresse invalide."; break;
@@ -1667,6 +1668,7 @@ static void fetch_main(void *arg)
         int e = http_request(rq->url, &o, &r, 48u << 20, rq->force_dl ? 600000 : 120000, http_flags(rq->url));
         if (e == -E2BIG) e = -EFBIG;
         if (e) {
+            klog(LOG_WARN, "browser", "%s: error %d", (const char *)rq->url, (uint64_t)(int64_t)e);
             res->err = e;
             if (e == -EKEYREJECTED) {
                 res->cert = r.cert;

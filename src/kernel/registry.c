@@ -1820,7 +1820,7 @@ static uint64_t s_heap_max_cfg_gen;
 static void reg_publish_heap_policy_value_locked(const reg_value_t *v,
                                                  int mem_exists)
 {
-    uint32_t mib = HEAP_DEFAULT_MAX_MIB_VALUE;
+    uint32_t mib = heap_default_max_mib();
 
     if (v && v->type == REG_DWORD && v->data_size == sizeof(uint32_t))
         reg_memcpy(&mib, v->data, sizeof(uint32_t));
