@@ -28,10 +28,20 @@
  * (or a link saved from its right-click menu) goes to
  * C:\Users\Default\Downloads, with the progress in the status bar and a bar
  * to open it once saved; the page stays.
+ *
+ * JavaScript (QuickJS, desktop/js.h): a page with <script> runs on its own
+ * thread, one per window, over a document tree (desktop/dom.h). Clicks,
+ * field changes and form submissions go to it as messages; each change it
+ * makes to the tree comes back as HTML, laid out again with the scroll
+ * kept. Display > JavaScript turns it off (the page is then shown as
+ * written, with its <noscript>).
  * ============================================================================ */
 
 #include "desktop/appwin.h"
 #include "desktop/html.h"
+#include "desktop/dom.h"
+#include "desktop/js.h"
+#include "kernel/sched/event.h"
 #include "desktop/clipboard.h"
 #include "desktop/fileops.h"
 #include "desktop/wm.h"
@@ -74,6 +84,8 @@ struct br_result {
     uint32_t        cert;         /* TLS_CERT_* bits (0 = valid certificate) */
     char            final_url[BR_URL_MAX];
     struct html_doc doc;          /* parsed on the worker */
+    int             update;       /* a script changed the page shown: keep the scroll, the history */
+    uint32_t        js_errors;
     int             download;     /* 1: saved to Téléchargements (dl_name), -errno: failed */
     char            dl_name[160];
     uint32_t        dl_size;
@@ -160,9 +172,17 @@ struct browser {
     char             dl_name[160];
     uint32_t         dl_size;
     int              hover_dl;
+    /* JavaScript: the page thread (under lock), its replies (under lock) */
+    struct br_js    *js;
+    struct br_jsreply { uint8_t type; int32_t field; char *str; } jr[16];
+    int              njr;
+    int              js_enabled;
+    app_dialog_t     dlg;               /* alert() */
 };
+#define BR_JSR 16
 
-enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK, BM_FIND, BM_FAV_TOGGLE, BM_SAVE_LINK };
+enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK, BM_FIND, BM_FAV_TOGGLE, BM_SAVE_LINK,
+       BM_JS_TOGGLE };
 #define BM_FAV_BASE  100
 #define BM_HIST_BASE 200
 
@@ -385,8 +405,11 @@ static const char home_bottom[] =
     "<li><a href=\"file:C:\\FarfaOS\\Web\\Test\\index.html\">Page de test HTML5 et CSS</a></li>"
     "<li><a href=\"file:C:\\FarfaOS\\Web\\Test\\mise-en-page.html\">Mise en page : flexbox, grille, "
     "tableaux, formulaires</a></li>"
+    "<li><a href=\"file:C:\\FarfaOS\\Web\\Test\\javascript.html\">JavaScript : compteur, horloge, t\xc3\xa2" "ches, "
+    "onglets</a></li>"
     "</ul><hr><p><small>HTTPS : TLS 1.3 et 1.2, certificats v\xc3\xa9rifi\xc3\xa9s avec les autorit\xc3\xa9s "
-    "racines de Mozilla (cadenas vert). Pas de JavaScript.</small></p></body></html>";
+    "racines de Mozilla (cadenas vert). JavaScript : QuickJS, avec le DOM de base "
+    "(menu Affichage pour le couper).</small></p></body></html>";
 
 static int make_error_page(struct html_doc *d, const char *url, int err, int status, uint32_t cert)
 {
@@ -824,10 +847,17 @@ static void fld_set_value(struct html_field *f, const char *v, uint32_t n)
 }
 
 /* The field being typed into: keep its value in step with the editor. */
+static void js_field(struct browser *b, int fi, int ev);   /* the page thread (below) */
+static int js_form_send(struct browser *b, int via, int32_t button_node);
+static int js_click(struct browser *b, int32_t node, const char *follow_url);
+
 static void fld_sync(struct browser *b)
 {
     if (b->ffocus < 0 || (uint32_t)b->ffocus >= b->doc.nfields) return;
-    fld_set_value(&b->doc.fields[b->ffocus], b->fedit.text, b->fedit.len);
+    struct html_field *f = &b->doc.fields[b->ffocus];
+    if (strlen(f->value) == b->fedit.len && !memcmp(f->value, b->fedit.text, b->fedit.len)) return;
+    fld_set_value(f, b->fedit.text, b->fedit.len);
+    js_field(b, b->ffocus, (f->listen & DOM_ON_INPUT) ? FJS_EV_INPUT : 0);
 }
 
 static void fld_focus(struct browser *b, int fi)
@@ -1063,7 +1093,11 @@ static void field_click(struct browser *b, int fi, int32_t cx)
     struct html_field *f = &b->doc.fields[fi];
     if (f->disabled) return;
     switch (f->type) {
-    case HFT_CHECKBOX: fld_focus(b, -1); f->checked = !f->checked; break;
+    case HFT_CHECKBOX:
+        fld_focus(b, -1);
+        f->checked = !f->checked;
+        js_field(b, fi, (f->listen & DOM_ON_CLICK) ? FJS_EV_CLICK : (f->listen & DOM_ON_CHANGE) ? FJS_EV_CHANGE : 0);
+        break;
     case HFT_RADIO:
         fld_focus(b, -1);
         for (uint32_t i = 0; i < b->doc.nfields; i++) {
@@ -1071,8 +1105,16 @@ static void field_click(struct browser *b, int fi, int32_t cx)
             if (o->type == HFT_RADIO && o->form == f->form && !strcmp(o->name, f->name)) o->checked = 0;
         }
         f->checked = 1;
+        for (uint32_t i = 0; i < b->doc.nfields; i++)
+            if (b->doc.fields[i].type == HFT_RADIO && (int)i != fi && b->doc.fields[i].form == f->form &&
+                !strcmp(b->doc.fields[i].name, f->name)) js_field(b, (int)i, 0);
+        js_field(b, fi, (f->listen & DOM_ON_CLICK) ? FJS_EV_CLICK : (f->listen & DOM_ON_CHANGE) ? FJS_EV_CHANGE : 0);
         break;
-    case HFT_SUBMIT: case HFT_IMAGE: fld_focus(b, -1); form_submit(b, fi); break;
+    case HFT_SUBMIT: case HFT_IMAGE:
+        fld_focus(b, -1);
+        if (!js_form_send(b, fi, (f->listen & DOM_ON_CLICK) ? f->node : -1)) form_submit(b, fi);
+        break;
+    case HFT_BUTTON: fld_focus(b, -1); if (f->node >= 0) (void)js_click(b, f->node, NULL); break;
     case HFT_RESET: fld_focus(b, -1); form_reset(b, fi); break;
     case HFT_SELECT: {
         fld_focus(b, -1);
@@ -1140,7 +1182,7 @@ static int field_key(struct browser *b, const appkey_t *k)
         for (uint32_t i = 0; i < b->doc.nfields; i++)        /* the form's first submit button */
             if ((b->doc.fields[i].type == HFT_SUBMIT || b->doc.fields[i].type == HFT_IMAGE) &&
                 b->doc.fields[i].form == f->form) { via = (int)i; break; }
-        form_submit(b, via);
+        if (!js_form_send(b, via, -1)) form_submit(b, via);
         return 1;
     }
     int r = app_field_key(&b->fedit, k);
@@ -1216,6 +1258,364 @@ static void dl_file_name(const char *url, const char *ct, char *out, uint32_t ca
     }
 }
 
+/* s[0..n) contains needle (lower case), case aside */
+static int find_ci_n(const char *s, uint32_t n, const char *needle)
+{
+    uint32_t l = (uint32_t)strlen(needle);
+    for (uint32_t i = 0; i + l <= n; i++) {
+        uint32_t k = 0;
+        while (k < l && (s[i + k] | (s[i + k] >= 'A' && s[i + k] <= 'Z' ? 32 : 0)) == needle[k]) k++;
+        if (k == l) return 1;
+    }
+    return 0;
+}
+
+static void put_ref(struct browser *b);
+/* ---------------------------------------------------------------- JavaScript */
+
+/* FarfaOS: a page with scripts runs on its own thread (one per window, while
+ * the page is shown): the thread owns the page's document tree and QuickJS
+ * context (desktop/js.h). It draws the page (a new html_doc through b->done,
+ * like a load) after the scripts and after each change, and takes the
+ * user's actions from a small queue. Replies (follow a link, send a form,
+ * go elsewhere, show a message) come back through b->jr. */
+
+#define BR_JS_STACK    (1280u * 1024u)
+#define BR_JS_START_MS 5000
+#define BR_JS_CALL_MS  2000
+#define BR_JS_RENDER_MS 80
+
+enum { JM_CLICK = 1, JM_FIELD, JM_EVENT, JM_SUBMIT };
+struct br_jsmsg {
+    uint8_t  type;
+    uint8_t  ev;              /* JM_EVENT: FJS_EV_* */
+    int8_t   checked;         /* JM_FIELD: -1 unchanged */
+    int16_t  sel;             /* JM_FIELD: select index */
+    int32_t  node;
+    int32_t  node2;           /* JM_SUBMIT: the form's node */
+    int32_t  field;           /* JM_SUBMIT: the button / field the form goes through */
+    char    *str;             /* JM_CLICK: the link to follow if not prevented; JM_FIELD: the value */
+};
+#define BR_JSQ 64
+
+struct br_js {
+    struct browser *b;
+    uint32_t gen;
+    char     url[BR_URL_MAX];
+    char    *html, *css;
+    uint32_t len, css_len;
+    int      status, tls;
+    uint32_t cert;
+    event_t  wake;
+    struct br_jsmsg q[BR_JSQ];        /* under b->lock */
+    int      nq;
+    int      quit;
+};
+
+enum { JR_FOLLOW = 1, JR_SUBMIT, JR_NAV, JR_NEWWIN, JR_ALERT, JR_STATUS };
+
+/* the browser side (compositor thread): post a message */
+static void js_post(struct browser *b, const struct br_jsmsg *m)
+{
+    uint64_t irq;
+    int ok = 0;
+    spin_lock_irqsave(&b->lock, &irq);
+    struct br_js *js = b->js;
+    if (js && js->gen == b->gen && js->nq < BR_JSQ) { js->q[js->nq++] = *m; ok = 1; }
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (ok) event_set(&js->wake);
+    else kfree(m->str);
+}
+
+static int js_active(struct browser *b)
+{
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    int on = b->js && b->js->gen == b->gen;
+    spin_unlock_irqrestore(&b->lock, irq);
+    return on;
+}
+
+static void js_reply(struct browser *b, int type, int32_t field, char *str)
+{
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    if (b->njr < BR_JSR) {
+        b->jr[b->njr].type = (uint8_t)type;
+        b->jr[b->njr].field = field;
+        b->jr[b->njr].str = str;
+        b->njr++;
+        str = NULL;
+    }
+    spin_unlock_irqrestore(&b->lock, irq);
+    kfree(str);
+    appwin_invalidate(b->h);
+}
+
+static char *dup_cstr(const char *s)
+{
+    uint32_t l = (uint32_t)strlen(s);
+    char *c = kmalloc(l + 1);
+    if (c) memcpy(c, s, l + 1);
+    return c;
+}
+
+/* <script src>: fetched for the page (a local page may use local scripts) */
+static int js_fetch(void *user, const char *src, char **body, uint32_t *len)
+{
+    struct br_js *js = user;
+    char u[BR_URL_MAX];
+    *body = NULL;
+    if (resolve(js->url, src, u, sizeof u)) return -EINVAL;
+    if (starts_ci(u, "file:")) {
+        if (!starts_ci(js->url, "file:")) return -EACCES;
+        return read_file(u + 5, body, len);
+    }
+    if (!starts_ci(u, "http://") && !starts_ci(u, "https://")) return -EINVAL;
+    struct http_response r;
+    int e = http_get_ex(u, &r, 3u << 20, 15000, http_flags(u));
+    if (e) return e;
+    if (r.status != 200) { http_response_free(&r); return -ENOENT; }
+    *body = (char *)r.body;
+    *len = r.body_len;
+    r.body = NULL;
+    http_response_free(&r);
+    return 0;
+}
+
+/* Draw the page again: its HTML through the layout engine, to the window. */
+static void js_deliver(struct br_js *js, struct fjs_page *pg, int first)
+{
+    uint32_t len;
+    char *h = fjs_page_render(pg, &len);
+    if (!h && !first) return;
+    if (!h) h = dom_serialize(fjs_page_dom(pg), &len);
+    if (!h) return;
+    struct br_result *res = kmalloc_zeroed(sizeof *res);
+    if (!res) { kfree(h); return; }
+    res->gen = js->gen;
+    res->status = js->status;
+    res->tls = js->tls;
+    res->cert = js->cert;
+    res->update = !first;
+    res->js_errors = fjs_page_errors(pg);
+    copy_str(res->final_url, sizeof res->final_url, js->url);
+    res->err = html_parse_ex(&res->doc, h, len, 0, js->css, js->css_len);
+    kfree(h);
+    struct browser *b = js->b;
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    struct br_result *old = NULL;
+    if (!b->closed && res->gen == b->gen) {
+        old = b->done;
+        if (old && !old->update) { res->update = 0; }      /* the first one is not drawn yet */
+        b->done = res;
+        res = NULL;
+    }
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (old) { html_free(&old->doc); kfree(old); }
+    if (res) { html_free(&res->doc); kfree(res); }
+    appwin_invalidate(b->h);
+}
+
+static void js_requests(struct br_js *js, struct fjs_page *pg)
+{
+    int nw = 0;
+    char *s = fjs_page_take_nav(pg, &nw);
+    if (s) js_reply(js->b, nw ? JR_NEWWIN : JR_NAV, -1, s);
+    s = fjs_page_take_alert(pg);
+    if (s) js_reply(js->b, JR_ALERT, -1, s);
+    s = fjs_page_take_log(pg);
+    if (s) {
+        /* the console: into the kernel log, the last error to the status bar */
+        char *line = s, *last_err = NULL;
+        while (*line) {
+            char *e = line;
+            while (*e && *e != '\n') e++;
+            char keep = *e;
+            *e = 0;
+            klog(LOG_INFO, "js", "%s", line);
+            if (!strncmp(line, "[erreur]", 8)) last_err = line;
+            if (!keep) break;
+            line = e + 1;
+        }
+        if (last_err) js_reply(js->b, JR_STATUS, -1, dup_cstr(last_err));
+        kfree(s);
+    }
+}
+
+static void js_main(void *arg)
+{
+    struct br_js *js = arg;
+    struct browser *b = js->b;
+    struct fjs_page *pg = fjs_page_new(js->url, js->html, js->len, js_fetch, js);
+    kfree(js->html);
+    js->html = NULL;
+    if (!pg) {
+        klog(LOG_ERROR, "js", "page not made (memory?)");
+    } else {
+        fjs_page_start(pg, BR_JS_START_MS);
+        js_requests(js, pg);
+        js_deliver(js, pg, 1);
+        uint64_t last_draw = fjs_now_ms();
+        for (;;) {
+            if (__atomic_load_n(&b->closed, __ATOMIC_ACQUIRE) || js->gen != __atomic_load_n(&b->gen, __ATOMIC_ACQUIRE))
+                break;
+            struct br_jsmsg m[BR_JSQ];
+            int n = 0;
+            uint64_t irq;
+            spin_lock_irqsave(&b->lock, &irq);
+            n = js->nq;
+            memcpy(m, js->q, (size_t)n * sizeof m[0]);
+            js->nq = 0;
+            spin_unlock_irqrestore(&b->lock, irq);
+            int acted = 0;
+            for (int i = 0; i < n; i++) {
+                struct br_jsmsg *x = &m[i];
+                if (x->type == JM_FIELD) {
+                    fjs_page_field(pg, x->node, x->str, x->checked, x->sel);
+                } else if (x->type == JM_EVENT) {
+                    (void)fjs_page_event(pg, x->ev, x->node, BR_JS_CALL_MS);
+                    acted = 1;
+                } else if (x->type == JM_CLICK) {
+                    int prevented = fjs_page_event(pg, FJS_EV_CLICK, x->node, BR_JS_CALL_MS);
+                    if (!prevented && x->str) { js_reply(b, JR_FOLLOW, -1, x->str); x->str = NULL; }
+                    acted = 1;
+                } else if (x->type == JM_SUBMIT) {
+                    int prevented = x->node >= 0 && fjs_page_event(pg, FJS_EV_CLICK, x->node, BR_JS_CALL_MS);
+                    if (!prevented && x->node2 >= 0)
+                        prevented = fjs_page_event(pg, FJS_EV_SUBMIT, x->node2, BR_JS_CALL_MS);
+                    if (!prevented) js_reply(b, JR_SUBMIT, x->field, NULL);
+                    acted = 1;
+                }
+                kfree(x->str);
+            }
+            uint64_t next = 0;
+            fjs_page_timers(pg, fjs_now_ms(), &next, BR_JS_CALL_MS);
+            js_requests(js, pg);
+            uint64_t now = fjs_now_ms();
+            if (acted || now - last_draw >= BR_JS_RENDER_MS) {
+                if (fjs_page_dom(pg)->dirty) { js_deliver(js, pg, 0); last_draw = now; }
+            }
+            uint32_t wait = 500;
+            if (fjs_page_dom(pg)->dirty) wait = BR_JS_RENDER_MS;
+            if (next) { uint64_t dt = next > now ? next - now : 1; if (dt < wait) wait = (uint32_t)dt; }
+            (void)event_wait_timeout(&js->wake, wait);
+        }
+        fjs_page_free(pg);
+    }
+    /* the window may still point at us: unhook, drop what was queued */
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    if (b->js == js) b->js = NULL;
+    for (int i = 0; i < js->nq; i++) kfree(js->q[i].str);
+    js->nq = 0;
+    spin_unlock_irqrestore(&b->lock, irq);
+    kfree(js->css);
+    kfree(js);
+    put_ref(b);
+}
+
+/* A form control changed (value, ticked, chosen): the page's tree follows;
+ * ev: an event to send then (FJS_EV_*, 0 none). */
+static void js_field(struct browser *b, int fi, int ev)
+{
+    if (fi < 0 || (uint32_t)fi >= b->doc.nfields || b->doc.fields[fi].node < 0 || !js_active(b)) return;
+    const struct html_field *f = &b->doc.fields[fi];
+    struct br_jsmsg m;
+    memset(&m, 0, sizeof m);
+    m.type = JM_FIELD;
+    m.node = f->node;
+    m.checked = (f->type == HFT_CHECKBOX || f->type == HFT_RADIO) ? (int8_t)f->checked : -1;
+    m.sel = f->sel;
+    m.str = (f->type == HFT_CHECKBOX || f->type == HFT_RADIO || f->type == HFT_SELECT) ? NULL : dup_cstr(f->value);
+    js_post(b, &m);
+    if (ev) {
+        memset(&m, 0, sizeof m);
+        m.type = JM_EVENT;
+        m.ev = (uint8_t)ev;
+        m.node = f->node;
+        js_post(b, &m);
+    }
+}
+
+/* A click on an element a script listens to: 1 if the page thread got it
+ * (it follows follow_url afterwards unless a script prevents it). */
+static int js_click(struct browser *b, int32_t node, const char *follow_url)
+{
+    if (node < 0 || !js_active(b)) return 0;
+    struct br_jsmsg m;
+    memset(&m, 0, sizeof m);
+    m.type = JM_CLICK;
+    m.node = node;
+    m.str = follow_url ? dup_cstr(follow_url) : NULL;
+    js_post(b, &m);
+    return 1;
+}
+
+/* Sending a form a script watches: 1 if the page thread decides. */
+static int js_form_send(struct browser *b, int via, int32_t button_node)
+{
+    if (via < 0 || (uint32_t)via >= b->doc.nfields || !js_active(b)) return 0;
+    int form = b->doc.fields[via].form;
+    int32_t form_node = (form >= 0 && (uint32_t)form < b->doc.nforms && (b->doc.forms[form].listen & DOM_ON_SUBMIT))
+                        ? b->doc.forms[form].node : -1;
+    if (form < 0) return button_node >= 0 ? js_click(b, button_node, NULL) : 0;   /* a button outside forms */
+    if (button_node < 0 && form_node < 0) return 0;
+    struct br_jsmsg m;
+    memset(&m, 0, sizeof m);
+    m.type = JM_SUBMIT;
+    m.node = button_node;
+    m.node2 = form_node;
+    m.field = via;
+    js_post(b, &m);
+    return 1;
+}
+
+/* fetch_main: a page with scripts goes to a page thread (0), else -1. */
+static int js_start(struct browser *b, uint32_t gen, const struct br_result *res, const char *body, uint32_t len,
+                    const char *css, uint32_t css_len)
+{
+    if (!b->js_enabled || !find_ci_n(body, len, "<script")) return -1;
+    struct br_js *js = kmalloc_zeroed(sizeof *js);
+    if (!js) return -1;
+    js->b = b;
+    js->gen = gen;
+    copy_str(js->url, sizeof js->url, res->final_url);
+    js->html = kmalloc(len + 1);
+    js->css = css_len ? kmalloc(css_len + 1) : NULL;
+    if (!js->html || (css_len && !js->css)) { kfree(js->html); kfree(js->css); kfree(js); return -1; }
+    memcpy(js->html, body, len);
+    js->html[len] = 0;
+    js->len = len;
+    if (css_len) { memcpy(js->css, css, css_len); js->css[css_len] = 0; js->css_len = css_len; }
+    js->status = res->status;
+    js->tls = res->tls;
+    js->cert = res->cert;
+    event_init(&js->wake, "browser-js", EVENT_AUTO_RESET, 0);
+    uint64_t irq;
+    spin_lock_irqsave(&b->lock, &irq);
+    if (b->closed || gen != b->gen) {
+        spin_unlock_irqrestore(&b->lock, irq);
+        kfree(js->html); kfree(js->css); kfree(js);
+        return 0;
+    }
+    struct br_js *old = b->js;
+    b->js = js;
+    spin_unlock_irqrestore(&b->lock, irq);
+    if (old) event_set(&old->wake);                    /* it sees the new gen and ends */
+    __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+    if (kthread_create_detached(js_main, js, BR_JS_STACK) < 0) {
+        spin_lock_irqsave(&b->lock, &irq);
+        if (b->js == js) b->js = NULL;
+        spin_unlock_irqrestore(&b->lock, irq);
+        __atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);
+        kfree(js->html); kfree(js->css); kfree(js);
+        return -1;
+    }
+    return 0;
+}
+
 static void fetch_main(void *arg)
 {
     struct br_req *rq = arg;
@@ -1224,6 +1624,7 @@ static void fetch_main(void *arg)
     if (!res) goto out;
     res->gen = rq->gen;
     copy_str(res->final_url, sizeof res->final_url, rq->url);
+    int js_taken = 0;                         /* the page thread draws it */
 
     if (starts_ci(rq->url, "about:")) {
         res->err = make_home_page(&res->doc);
@@ -1249,7 +1650,8 @@ static void fetch_main(void *arg)
                 }
                 uint32_t cl = 0;
                 char *css = plain ? NULL : fetch_sheets(rq->url, body, len, &cl);
-                res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
+                if (!plain && !js_start(b, rq->gen, res, body, len, css, cl)) js_taken = 1;
+                else res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
                 kfree(css);
             }
         }
@@ -1312,12 +1714,18 @@ static void fetch_main(void *arg)
                 }
                 uint32_t cl = 0;
                 char *css = plain ? NULL : fetch_sheets(res->final_url, body, len, &cl);
-                res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
+                if (!plain && !js_start(b, rq->gen, res, body, len, css, cl)) js_taken = 1;
+                else res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
                 kfree(css);
                 kfree(u);
             }
             http_response_free(&r);
         }
+    }
+    if (js_taken) {
+        html_free(&res->doc);
+        kfree(res);
+        goto out;
     }
     if (res->err && !res->download && rq->force_dl) {
         res->download = res->err;
@@ -1393,6 +1801,12 @@ static void navigate_ex(struct browser *b, const char *url, int record, int user
     app_field_set(&b->addr, url);
     rq->b = b;
     rq->gen = __atomic_add_fetch(&b->gen, 1, __ATOMIC_ACQ_REL);
+    {
+        uint64_t irq;
+        spin_lock_irqsave(&b->lock, &irq);
+        if (b->js) event_set(&b->js->wake);            /* the old page's thread ends */
+        spin_unlock_irqrestore(&b->lock, irq);
+    }
     copy_str(rq->url, sizeof rq->url, url);
     b->loading = 1;
     find_clear(b);          /* matches belong to the page being left */
@@ -1869,7 +2283,35 @@ static void br_tick(int h, void *ctx)
     spin_lock_irqsave(&b->lock, &irq);
     struct br_result *res = b->done;
     b->done = NULL;
+    struct br_jsreply jr[BR_JSR];
+    int njr = b->njr;
+    memcpy(jr, b->jr, (size_t)njr * sizeof jr[0]);
+    b->njr = 0;
     spin_unlock_irqrestore(&b->lock, irq);
+    for (int i = 0; i < njr; i++) {
+        switch (jr[i].type) {
+        case JR_FOLLOW:
+        case JR_NAV:
+            if (jr[i].str && !strcmp(jr[i].str, "about:back")) go_back(b);
+            else if (jr[i].str) navigate(b, jr[i].str, 1, 0);
+            break;
+        case JR_NEWWIN: if (jr[i].str && (starts_ci(jr[i].str, "http://") || starts_ci(jr[i].str, "https://")))
+                            browser_open(jr[i].str);
+                        break;
+        case JR_SUBMIT:
+            if (b->have_doc && jr[i].field >= 0 && (uint32_t)jr[i].field < b->doc.nfields) form_submit(b, jr[i].field);
+            break;
+        case JR_ALERT:
+            app_dialog_show(&b->dlg, 1, "Message de la page", jr[i].str ? jr[i].str : "", NULL, "OK", 0);
+            break;
+        case JR_STATUS:
+            if (jr[i].str) set_status(b, jr[i].str);
+            break;
+        default: break;
+        }
+        kfree(jr[i].str);
+        appwin_invalidate(h);
+    }
     if (b->img_retry_ms) {
         if (app_now_ms() >= b->img_retry_ms) {
             b->img_retry_ms = 0;
@@ -1908,6 +2350,31 @@ static void br_tick(int h, void *ctx)
         html_free(&res->doc);
         kfree(res);
         clamp_scroll(b);
+        appwin_invalidate(h);
+        return;
+    }
+    if (res->update && b->have_doc) {
+        /* a script changed the page: the same page, drawn again */
+        int keep_focus = b->ffocus >= 0 && (uint32_t)b->ffocus < res->doc.nfields &&
+                         b->doc.nfields == res->doc.nfields;
+        html_free(&b->doc);
+        memcpy(&b->doc, &res->doc, sizeof b->doc);
+        b->doc.width = -1;
+        b->has_sel = 0;
+        b->hover_link = -1;
+        b->hover_field = -1;
+        if (keep_focus) fld_set_value(&b->doc.fields[b->ffocus], b->fedit.text, b->fedit.len);
+        else b->ffocus = -1;
+        find_clear(b);
+        if (b->find.len) find_recompute(b);
+        if (b->doc.title[0]) {
+            char title[WM_TITLE_MAX];
+            copy_str(title, 40, b->doc.title);
+            uint32_t l = (uint32_t)strlen(title);
+            copy_str(title + l, sizeof title - l, " - Navigateur");
+            wm_set_title(h, title);
+        }
+        kfree(res);
         appwin_invalidate(h);
         return;
     }
@@ -1952,6 +2419,13 @@ static void br_tick(int h, void *ctx)
              "horloge non r\xc3\xa9gl\xc3\xa9" "e : dates du certificat non v\xc3\xa9rifi\xc3\xa9" "es";
     else st = "Termin\xc3\xa9 \xe2\x80\x94 connexion s\xc3\xa9" "curis\xc3\xa9" "e (HTTPS, certificat valable)";
     set_status(b, st);
+    if (res->js_errors && !res->err) {
+        char m[120];
+        uint32_t o = fmt_u32(m, sizeof m, res->js_errors);
+        copy_str(m + o, sizeof m - o, res->js_errors > 1 ? " erreurs JavaScript sur cette page." :
+                                                         " erreur JavaScript sur cette page.");
+        set_status(b, m);
+    }
     kfree(res);
     appwin_invalidate(h);
 }
@@ -2265,9 +2739,23 @@ static void br_paint(int h, void *ctx)
         app_icon(&c, ICON_CLOSE, 16, W - 32, fy + 9);
     }
     app_menu_paint(&c, &b->menu);
+    app_dialog_paint(&c, &b->dlg);
 }
 
 /* ------------------------------------------------------------------- input */
+
+/* The DOM node listening for clicks under a client point, or -1. */
+static int32_t evt_at(struct browser *b, int32_t cx, int32_t cy)
+{
+    if (!b->have_doc || cy < BR_TOOL_H || cy >= BR_TOOL_H + view_h(b)) return -1;
+    int32_t py = cy - BR_TOOL_H + b->scroll, best = -1;
+    for (uint32_t i = 0; i < b->doc.nfrags; i++) {
+        struct html_frag *f = &b->doc.frags[i];
+        if (f->evt < 0 || (f->flags2 & HF2_FIELD)) continue;
+        if (cx >= f->x && cx < f->x + f->w && py >= f->y && py < f->y + f->h) best = f->evt;   /* the innermost */
+    }
+    return best;
+}
 
 static int link_at(struct browser *b, int32_t cx, int32_t cy)
 {
@@ -2310,12 +2798,21 @@ static void do_menu(struct browser *b, int id)
     if (id >= BM_OPT_BASE && id < BM_OPT_BASE + 64) {
         if (b->menu_field >= 0 && (uint32_t)b->menu_field < b->doc.nfields &&
             id - BM_OPT_BASE < b->doc.fields[b->menu_field].nopts)
+        {
             b->doc.fields[b->menu_field].sel = (int16_t)(id - BM_OPT_BASE);
+            js_field(b, b->menu_field, (b->doc.fields[b->menu_field].listen & DOM_ON_CHANGE) ? FJS_EV_CHANGE : 0);
+        }
         b->menu_field = -1;
         appwin_invalidate(b->h);
         return;
     }
     switch (id) {
+    case BM_JS_TOGGLE:
+        b->js_enabled = !b->js_enabled;
+        set_status(b, b->js_enabled ? "JavaScript activ\xc3\xa9 (la page se recharge)." :
+                                      "JavaScript d\xc3\xa9sactiv\xc3\xa9 (la page se recharge).");
+        navigate(b, b->url, 0, 0);
+        break;
     case BM_SAVE_LINK:
         if (b->menu_link >= 0 && (uint32_t)b->menu_link < b->doc.nlinks &&
             !resolve(b->url, b->doc.links[b->menu_link], u, sizeof u) &&
@@ -2406,6 +2903,12 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     int rpressed = (buttons & 2) && !(b->prev_buttons & 2);
     b->prev_buttons = buttons;
     int W = (int)wm_get_client_width(h);
+    if (b->dlg.open) {
+        int hv = b->dlg.hover;
+        int r = app_dialog_mouse(&b->dlg, W, (int32_t)appwin_client_h(h), cx, cy, pressed);
+        if (r != APP_DLG_NONE || hv != b->dlg.hover) appwin_invalidate(h);
+        return;
+    }
     if (b->menu.open) {
         int hv = b->menu.hover;
         int r = app_menu_mouse(&b->menu, cx, cy, pressed || rpressed);
@@ -2500,7 +3003,14 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         }
         if (!(buttons & 1)) {
             b->selecting = 0;
-            if (!b->sel_moved && b->press_link >= 0) follow(b, b->press_link);
+            if (!b->sel_moved) {
+                int32_t evt = evt_at(b, b->press_x, b->press_y);
+                char lu[BR_URL_MAX];
+                int have_link = b->press_link >= 0 && (uint32_t)b->press_link < b->doc.nlinks &&
+                                !resolve(b->url, b->doc.links[b->press_link], lu, sizeof lu);
+                if (evt >= 0 && js_click(b, evt, have_link ? lu : NULL)) { /* the page thread decides */ }
+                else if (b->press_link >= 0) follow(b, b->press_link);
+            }
             appwin_invalidate(h);
         }
         return;
@@ -2589,6 +3099,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
 static int br_key(int h, void *ctx, const appkey_t *k)
 {
     struct browser *b = ctx;
+    if (b->dlg.open) { (void)app_dialog_key(&b->dlg, k); appwin_invalidate(h); return 1; }
     if (b->menu.open) {
         int r = app_menu_key(&b->menu, k);
         if (r >= 0) do_menu(b, r);
@@ -2698,6 +3209,11 @@ static void br_destroyed(int h, void *ctx)
     __atomic_store_n(&b->closed, 1, __ATOMIC_RELEASE);
     spin_unlock_irqrestore(&b->lock, irq);
     b->dl_cancel = 1;                              /* a download in progress stops */
+    spin_lock_irqsave(&b->lock, &irq);
+    if (b->js) event_set(&b->js->wake);            /* the page thread ends */
+    for (int i = 0; i < b->njr; i++) kfree(b->jr[i].str);
+    b->njr = 0;
+    spin_unlock_irqrestore(&b->lock, irq);
     put_ref(b);                                    /* a running fetch keeps it alive */
 }
 
@@ -2731,6 +3247,7 @@ static int br_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int ma
         break;
     case 2:
         it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
+        it[n++] = (app_menu_item_t){ "JavaScript", BM_JS_TOGGLE, 1, 1, b->js_enabled ? APP_ICON(ICON_CHECK) : 0, NULL };
         break;
     case 3:
         it[n++] = (app_menu_item_t){ "Pr\xc3\xa9" "c\xc3\xa9" "dent", BM_BACK, (uint8_t)(b->nback > 0), 0,
@@ -2791,6 +3308,7 @@ void browser_open(const char *url)
     b->press_link = -1;
     b->ffocus = b->hover_field = b->menu_field = -1;
     b->hover_dl = -1;
+    b->js_enabled = 1;
     if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
     br_data_ensure();
     appwin_set_kind(h, APPK_BROWSER);

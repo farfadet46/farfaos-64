@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test JavaScript</title>
+<style>
+  body { background: #f3f4f6; }
+  .page { max-width: 860px; margin: 0 auto; }
+  .carte { background: white; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
+  h2 { color: #1d4ed8; font-size: 18px; margin-top: 0; }
+  .grand { font-size: 28px; font-weight: bold; color: #111827; }
+  .onglets { display: flex; gap: 8px; }
+  .onglet { background: #e5e7eb; padding: 6px 12px; border-radius: 6px; }
+  .actif { background: #2563eb; color: white; }
+  .ok { color: #15803d; font-weight: bold; }
+  .erreur { color: #b91c1c; font-weight: bold; }
+  .fait { text-decoration: line-through; color: #6b7280; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>JavaScript dans le Navigateur</h1>
+<p id="moteur">Si ce texte reste affiché, JavaScript ne fonctionne pas.</p>
+
+<div class="carte">
+  <h2>Compteur</h2>
+  <p class="grand" id="valeur">0</p>
+  <p><button id="plus">Ajouter 1</button> <button id="moins">Retirer 1</button> <button onclick="remise()">Remettre à zéro</button></p>
+</div>
+
+<div class="carte">
+  <h2>Horloge (setInterval)</h2>
+  <p class="grand" id="horloge">--:--:--</p>
+</div>
+
+<div class="carte">
+  <h2>Liste de tâches</h2>
+  <form id="ajout"><input id="tache" placeholder="Nouvelle tâche" size="30"> <input type="submit" value="Ajouter"></form>
+  <ul id="taches"></ul>
+  <p id="resume"></p>
+</div>
+
+<div class="carte">
+  <h2>Onglets</h2>
+  <div class="onglets"><span class="onglet actif" data-cible="un">Premier</span><span class="onglet" data-cible="deux">Deuxième</span><span class="onglet" data-cible="trois">Troisième</span></div>
+  <div id="un" class="contenu"><p>Contenu du premier onglet.</p></div>
+  <div id="deux" class="contenu" style="display: none"><p>Le deuxième onglet, affiché par un script.</p></div>
+  <div id="trois" class="contenu" style="display: none"><p>Et le troisième.</p></div>
+</div>
+
+<div class="carte">
+  <h2>Formulaire vérifié</h2>
+  <form id="inscription" action="#" method="get">
+    <p>Adresse : <input id="courriel" name="courriel" placeholder="nom@exemple.fr" size="28"> <input type="submit" value="Vérifier"></p>
+  </form>
+  <p id="verdict"></p>
+</div>
+
+<div class="carte">
+  <h2>Message</h2>
+  <p><button onclick="alert('Bonjour depuis JavaScript ! ' + navigator.userAgent)">Afficher un message</button></p>
+</div>
+</div>
+
+<script>
+document.getElementById('moteur').innerHTML =
+  '<span class="ok">JavaScript fonctionne</span> (QuickJS, ' + (typeof BigInt === 'function' ? 'ES2023' : 'ES5') + ').';
+
+let n = 0;
+const valeur = document.getElementById('valeur');
+function affiche() { valeur.textContent = n; valeur.style.color = n < 0 ? '#b91c1c' : '#111827'; }
+document.getElementById('plus').addEventListener('click', () => { n++; affiche(); });
+document.getElementById('moins').addEventListener('click', () => { n--; affiche(); });
+function remise() { n = 0; affiche(); }
+
+const horloge = document.getElementById('horloge');
+const deux = (x) => String(x).padStart(2, '0');
+function tic() { const d = new Date(); horloge.textContent = deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds()); }
+tic();
+setInterval(tic, 1000);
+
+const taches = [];
+function dessine() {
+  const ul = document.getElementById('taches');
+  ul.innerHTML = '';
+  taches.forEach((t, i) => {
+    const li = document.createElement('li');
+    li.textContent = t.texte + ' ';
+    if (t.fait) li.className = 'fait';
+    const b = document.createElement('button');
+    b.textContent = t.fait ? 'Rouvrir' : 'Fait';
+    b.addEventListener('click', () => { t.fait = !t.fait; dessine(); });
+    li.appendChild(b);
+    ul.appendChild(li);
+  });
+  const restantes = taches.filter((t) => !t.fait).length;
+  document.getElementById('resume').textContent = taches.length ? restantes + ' tâche(s) à faire sur ' + taches.length : 'Aucune tâche.';
+}
+document.getElementById('ajout').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const champ = document.getElementById('tache');
+  const v = champ.value.trim();
+  if (v) { taches.push({ texte: v, fait: false }); champ.value = ''; dessine(); }
+});
+dessine();
+
+document.querySelectorAll('.onglet').forEach((o) => o.addEventListener('click', () => {
+  document.querySelectorAll('.onglet').forEach((x) => x.classList.toggle('actif', x === o));
+  document.querySelectorAll('.contenu').forEach((c) => { c.style.display = c.id === o.dataset.cible ? '' : 'none'; });
+}));
+
+document.getElementById('inscription').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = document.getElementById('courriel').value;
+  const ok = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  const p = document.getElementById('verdict');
+  p.className = ok ? 'ok' : 'erreur';
+  p.textContent = ok ? 'Adresse valable : ' + v : 'Adresse non valable : « ' + v + ' »';
+});
+</script>
+</body>
+</html>
