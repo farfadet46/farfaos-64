@@ -24,19 +24,19 @@
 #include "desktop/farfa_settings.h"
 
 static const char *const s_file[FAPP_COUNT] = {
-    [FAPP_EXPLORER] = "explorer", [FAPP_NOTEPAD] = "notepad", [FAPP_ATELIER] = "atelier",
+    [FAPP_EXPLORER] = "explorer", [FAPP_NOTEPAD] = "notepad", [FAPP_ATELIER] = "notepad",
     [FAPP_IMAGEVIEW] = "imageview", [FAPP_TASKMGR] = "taskmgr", [FAPP_SETTINGS] = "settings",
-    [FAPP_MESAPPS] = "mesapps", [FAPP_BROWSER] = "browser", [FAPP_LUA] = "luarun",
+    [FAPP_MESAPPS] = "mesapps", [FAPP_BROWSER] = "browser", [FAPP_LUA] = "mesapps",
 };
 /* Task names last as long as the task: static. */
 static const char *const s_task[FAPP_COUNT] = {
-    [FAPP_EXPLORER] = "explorer.exe", [FAPP_NOTEPAD] = "notepad.exe", [FAPP_ATELIER] = "atelier.exe",
+    [FAPP_EXPLORER] = "explorer.exe", [FAPP_NOTEPAD] = "notepad.exe", [FAPP_ATELIER] = "notepad.exe",
     [FAPP_IMAGEVIEW] = "imageview.exe", [FAPP_TASKMGR] = "taskmgr.exe", [FAPP_SETTINGS] = "settings.exe",
-    [FAPP_MESAPPS] = "mesapps.exe", [FAPP_BROWSER] = "browser.exe", [FAPP_LUA] = "luarun.exe",
+    [FAPP_MESAPPS] = "mesapps.exe", [FAPP_BROWSER] = "browser.exe", [FAPP_LUA] = "mesapps.exe",
 };
 
 #define LAUNCH_SLOTS 8
-#define TRUSTED_MAX  32
+#define TRUSTED_MAX  TASK_MAX
 
 struct launch {
     int      used;
@@ -177,7 +177,11 @@ int farfa_app_launch(int app, const char *path)
     l->app = app;
     l->has_path = path != NULL;
     l->path[0] = 0;
-    if (l->has_path) strlcpy(l->path, path, sizeof l->path);
+    /* The Atelier is the Bloc-notes in Lua mode; a package is opened (or, for
+     * "run:", run) by Mes applications. */
+    if (app == FAPP_ATELIER) { strlcpy(l->path, "atelier:", sizeof l->path); l->has_path = 1; }
+    if (app == FAPP_LUA && path && strncmp(path, "run:", 4)) { strlcpy(l->path, "open:", sizeof l->path); }
+    if (path) strlcat(l->path, path, sizeof l->path);
 
     pid = task_create_suspended(app_loader, s_task[app]);
     if (pid <= 0) {

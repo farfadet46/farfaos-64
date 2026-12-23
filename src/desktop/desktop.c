@@ -856,7 +856,7 @@ static void desktop_open_item(int idx)
         settings_open(-1);
     } else if (it->kind == DK_INSTALL) {
         if (farfa_app_launch(FAPP_LUA, "run:" DESKTOP_INSTALLER) < 0)
-            klog(LOG_WARN, "desktop", "installer: luarun.exe would not start");
+            klog(LOG_WARN, "desktop", "installer: mesapps.exe would not start");
     } else {
         char path[280];
         uint32_t n = 0, i;

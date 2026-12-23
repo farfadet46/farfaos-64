@@ -111,5 +111,7 @@ test_loader_eif.exe
 test_faultinject.exe expects_tasks=5 expects_klog=sched:exec:%20post-commit%20failure expects_klog=sched:task_exec:%20OOM%20allocating%20argv%20address%20table expects_klog=sched:task_exec:%20no%20memory%20for%20the%20new%20address%20space expects_klog=sched:task_fork:%20cannot%20copy%20PID
 
 # §8 stress + perf phase -- run after all correctness passes.
+test_apps.exe
+test_apps_lua.exe
 test_stress_libc.exe
 test_perf_syscall.exe

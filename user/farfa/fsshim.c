@@ -1,5 +1,5 @@
 /* ============================================================================
- * vfs.c -- libfarfa: the VFS calls the application code makes, on the
+ * fsshim.c -- libfarfa: the VFS calls the application code makes, on the
  * program's own file handles (FOP_FS_*). A struct vfs_node here is the
  * program's: size and type as the kernel told them at the open, and the
  * handle in fs_data. A drive root (vfs_get_drive_root) only names a drive.

@@ -6144,10 +6144,24 @@ static int kthread_build(thread_entry_t entry, void *arg, uint32_t stack_size, i
     return (int)tid;
 }
 
+/* A kernel thread belongs to the task that makes it. Made from a program's
+ * system call it would belong to the program, whose TEB it lacks: the switch
+ * guard halts the machine the first time it runs. Refused instead (a desktop
+ * service that starts a worker runs in the compositor, remote_app_call). */
+static int kthread_in_program(void)
+{
+    struct task *t = task_current();
+    if (!t || !t->peb) return 0;
+    klog(LOG_ERROR, "sched", "kernel thread refused in program %u (\"%s\")",
+         (uint64_t)t->pid, t->name ? t->name : "?");
+    return 1;
+}
+
 static int kthread_create_state(thread_entry_t entry, void *arg, uint32_t stack_size, int suspended)
 {
     int tid;
 
+    if (kthread_in_program()) return -1;
     thread_change_begin();
     tid = kthread_build(entry, arg, stack_size, suspended);
     thread_change_end();
@@ -6162,6 +6176,7 @@ int kthread_create(thread_entry_t entry, void *arg, uint32_t stack_size)
 int kthread_create_detached(thread_entry_t entry, void *arg, uint32_t stack_size)
 {
     int tid;
+    if (kthread_in_program()) return -1;
     thread_change_begin();
     tid = kthread_build(entry, arg, stack_size, 0);
     if (tid > 0 && tid < THREAD_MAX)

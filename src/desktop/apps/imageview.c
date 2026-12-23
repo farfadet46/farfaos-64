@@ -26,6 +26,7 @@
 #include "kernel/sched/spinlock.h"
 #include "kernel/sched/task.h"
 #include "kernel/klog.h"
+#include "farfa.h"
 #include "libc/string.h"
 
 #define IV_TOOL_H    44
@@ -833,4 +834,11 @@ void imageview_open(const char *path)
     wm_raise_window(h);
     wm_focus_window(h);
     klog(LOG_INFO, "imageview", "opened '%s'", (const char *)(path && path[0] ? path : "(none)"));
+}
+
+/* imageview.exe [image] */
+int farfa_app_main(int argc, char **argv)
+{
+    imageview_open(argc > 1 && argv[1][0] ? argv[1] : NULL);
+    return 0;
 }

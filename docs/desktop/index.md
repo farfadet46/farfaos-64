@@ -10,6 +10,7 @@ One page per desktop foundation roadmap file, each following the [page contract]
 | --- | --- |
 | [Window Management Basics](window-management.md) | Window table, dragging, caption buttons and Alt+F4 today; minimize, resize, snap and hotkeys owned elsewhere |
 | [Desktop Compositor](compositor.md) | The full-repaint compositor loop, partial presents, frame timing; planned damage tracking and VSync |
+| [The applications as programs](application-programs.md) | FarfaOS: each application its own program, the service it reaches the desktop through, libfarfa |
 | [Keyboard and Mouse Input](input-system.md) | Today's direct key routing and merged pointer sources; planned modifiers, key events, Tab focus and hotkeys |
 | [Control Library](control-library.md) | Buttons, labels, text boxes, scroll bars and the Control Gallery; new controls owned by the widget roadmaps |
 | [Desktop Shell Today](desktop-shell.md) | Wallpaper, taskbar, clock and the current Start menu; Windows 11 shell owned by the graphics roadmaps |

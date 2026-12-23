@@ -44,6 +44,7 @@
 #include "kernel/errno.h"
 #include "kernel/klog.h"
 #include "kernel/input.h"
+#include "farfa.h"
 #include "libc/string.h"
 
 #define EX_PATH_MAX   512
@@ -3118,4 +3119,11 @@ void explorer_open(const char *path)
     wm_raise_window(h);
     wm_focus_window(h);
     klog(LOG_INFO, "explorer", "opened at '%s'", (const char *)(path ? (path[0] ? path : "Ce PC") : "Accueil"));
+}
+
+/* explorer.exe [dossier]: no argument opens Accueil, "" opens Ce PC. */
+int farfa_app_main(int argc, char **argv)
+{
+    explorer_open(argc > 1 ? argv[1] : NULL);
+    return 0;
 }

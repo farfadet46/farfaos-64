@@ -67,8 +67,8 @@ Changes to `HKLM\SYSTEM\DateTime\TimezoneOffsetMin` last for this session. Cross
 - [x] In `src/kernel/time.c`, `time_init()` loads the signed DWORD at `HKLM\SYSTEM\DateTime\TimezoneOffsetMin` through `src/kernel/time/timezone.c` (`timezone_set()`) without seeding the clock. Use UTC for a missing or invalid value under Q81.
 - [x] In `src/kernel/time.c`, `time_now()` returns FILETIME converted to signed Unix seconds.
 - [x] In `src/kernel/time.c`, `time_now_local()` converts the local FILETIME to seconds.
-- [x] In `src/kernel/time.c`, `time_to_datetime()` decomposes a timestamp with a minute offset into a Gregorian date and time, including leap years and weekday from elapsed days since Monday, 0001-01-01.
-- [x] In `src/kernel/time.c`, `datetime_to_time()` converts days since the epoch and seconds since midnight to UTC by subtracting the offset in seconds.
+- [x] In `src/kernel/time_civil.c` (out of `time.c`), `time_to_datetime()` decomposes a timestamp with a minute offset into a Gregorian date and time, including leap years and weekday from elapsed days since Monday, 0001-01-01.
+- [x] In `src/kernel/time_civil.c`, `datetime_to_time()` converts days since the epoch and seconds since midnight to UTC by subtracting the offset in seconds.
 - [x] In `src/kernel/time.c`, `time_set()` converts Unix seconds to FILETIME and calls `src/kernel/time/wall_clock.c` (`KeSetSystemTime()`) for privileged settings callers. NTP retains its existing discipline path.
 - [x] In `src/kernel/time.c`, `time_set_timezone()` stores the signed minute offset in the session registry and publishes the new bias on successful write.
 - [x] Define `SYS_TIME` as 55 in `include/kernel/sched/syscall.h`. In `src/kernel/sched/syscall.c`, route INT 0x80 number 55 to `src/kernel/time.c` (`time_now()`). Expose the zero-argument wrapper in `user/include/syscall.h` (`sys_time()`).

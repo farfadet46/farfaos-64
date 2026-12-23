@@ -1,0 +1,38 @@
+<!-- docs: sources=include/desktop/farfa_abi.h,src/desktop/remote_app.c,src/desktop/remote_app_more.c,src/desktop/app_launch.c,src/kernel/nt/nt_farfa.c,user/farfa reviewed=2026-12-23 -->
+# The applications as programs
+
+## What is it?
+
+Each FarfaOS application is its own program, `C:\FarfaOS\Apps\<name>.exe`, in its own address space, with its threads on every processor:
+
+| Program | Application |
+| --- | --- |
+| `explorer.exe` | Explorateur de fichiers |
+| `notepad.exe` | Bloc-notes, and the Atelier Lua (`atelier:` argument) |
+| `imageview.exe` | Visionneuse d'images |
+| `taskmgr.exe` | Gestionnaire des tâches |
+| `settings.exe` | Paramètres |
+| `mesapps.exe` | Mes applications, `.fapp` packages and the Lua programs they hold |
+| `browser.exe` | Navigateur, with its HTML, CSS, DOM and QuickJS |
+
+The kernel keeps the desktop: the window manager and compositor, the taskbar, the Start menu, the desktop icons, the terminal, the gallery and the installer engine, and the network stack with its web client (HTTP and TLS). An application that crashes, hangs or is ended from the task manager takes only its own windows with it.
+
+## How does it work?
+
+**One service.** A program reaches the desktop through one NT service, `SSDT_NtFarfaUser` (`0x03DF`, [`nt_farfa.c`](../../src/kernel/nt/nt_farfa.c)): an operation number and up to five arguments, listed with their structures in [`farfa_abi.h`](../../include/desktop/farfa_abi.h). [`remote_app.c`](../../src/desktop/remote_app.c) and [`remote_app_more.c`](../../src/desktop/remote_app_more.c) carry them out: windows, events and frames, the clipboard, files (handles of the program's own, closed with it), the settings store, the clock, processes and windows for the task manager, the machine for Paramètres, the wallpaper, USB sticks, the installer and the web client. What changes the machine (the clock, the keyboard layout, the wallpaper, the settings store, a restart) is refused to any program the desktop did not start from `C:\FarfaOS\Apps`.
+
+**Windows.** A program's window is an ordinary WM window with an appwin slot whose handlers draw nothing: a click, a key, a wheel notch, a new size or the close button becomes an event in the program's queue, read with `FOP_EVENTS`. The window manager belongs to the compositor thread, so every window operation a program asks for waits in a queue the compositor serves between two frames (`remote_app_service`, called from `appwin_render_all`). A frame is copied there from the program's pages into the window, with the scheduler held so the address space cannot go away during the copy. The close button asks the program; one that has not answered within three seconds is closed at the next click.
+
+**Starting.** [`app_launch.c`](../../src/desktop/app_launch.c) starts an application in a kernel task that reads the file, gives it its argument (the file to open) and becomes the program. The task manager and Paramètres have one window: a second start brings the first forward (`FEV_OPEN`). The old entry points (`explorer_open`, `settings_open` and the rest) are these starts now, for the Start menu, the taskbar and the desktop; inside a program, one application opening another starts that program too ([`opens.c`](../../user/farfa/opens.c)).
+
+**libfarfa.** The application code is the code that ran in the kernel, built for ring 3 against [`user/farfa`](../../user/farfa): it gives it the kernel names it was written with, done as a program does them. `kmalloc` is a size-class allocator over private pages, locks spin in user mode, events and threads are NT ones (threads get 256 KiB stacks or more; the application's own code runs in a 4 MiB one), `vfs_open` and the rest go to `FOP_FS_*`, the clock and the clipboard to their operations. The window manager has a copy in the program ([`winshim.c`](../../user/farfa/winshim.c)): each window's pixels live there, and `appwin.c` and the drawing kit (`gfx`, fonts, icons, images) paint them as before. `farfa_main_loop` reads the events, hands them to `appwin.c`, presents what was painted, and ends the program when its last window is gone.
+
+**Loading.** Programs are linked at `USER_APP_BASE` (1 GiB, [`user_range.h`](../../include/kernel/mm/user_range.h)), where up to 512 MiB of image fits; only the pages of their segments are mapped. The smaller programs (`cmd.exe` and the tests) keep the window at 8 MiB.
+
+**Tests.** The applications' own tests (HTML and CSS, JavaScript, Lua) are a program too, `test_apps.exe`, among the user tests ([`user/farfa/test`](../../user/farfa/test)); the kernel suite keeps the desktop's (file operations, keyboard, fields).
+
+## What is not done
+
+- Each program loads the fonts and icons itself at start (about half a second under QEMU without acceleration); they are not shared between programs.
+- A program draws its whole window and hands all of it over at each frame; a part of it is not enough yet.
+- The applications' programs trust the kernel's checks for files (pledge, unveil); there are no per-user file permissions beyond those.

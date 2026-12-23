@@ -16,6 +16,8 @@
 #ifndef FARFA_USER
 #include "desktop/remote_app.h"
 #else
+#include "desktop/farfa_abi.h"
+#include "farfa_sys.h"
 void wm_client_painted(int h);
 void wm_kind_hint(int h, int kind);
 #endif
@@ -117,6 +119,21 @@ static struct { char path[260]; uint64_t when; } recent[APP_RECENT_MAX];
 static int nrecent;
 static DEFINE_SPINLOCK(recent_lock);
 
+#ifdef FARFA_USER
+/* A program: the list is the desktop's (the Start menu shows it). */
+void app_recent_add(const char *path)
+{
+    (void)fs_call(FOP_RECENT_ADD, (unsigned long)path, 0, 0, 0, 0);
+}
+
+int app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms)
+{
+    uint64_t when = 0;
+    long r = fs_call(FOP_RECENT_GET, (unsigned long)i, (unsigned long)path, cap, (unsigned long)&when, 0);
+    if (when_ms) *when_ms = when;
+    return r > 0;
+}
+#else
 void app_recent_add(const char *path)
 {
     uint64_t irq;
@@ -149,6 +166,7 @@ int app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms)
     spin_unlock_irqrestore(&recent_lock, irq);
     return ok;
 }
+#endif
 
 /* ---------------------------------------------------------------- menu bar */
 

@@ -50,6 +50,8 @@ enum farfa_op {
     FOP_PROC_LIST,            /* a1 = struct farfa_proc*, a2 = max -> count */
     FOP_PROC_KILL,            /* a1 = pid -> 0, or < 0 */
     FOP_SYS_STATS,            /* a1 = struct farfa_sys* */
+    FOP_RECENT_ADD,           /* a1 = path: the Start menu's recent files */
+    FOP_RECENT_GET,           /* a1 = index, a2 = buffer, a3 = capacity, a4 = uint64_t* when (ms) -> 1, 0 */
 
     /* files: a handle is the program's own, closed with it */
     FOP_FS_OPEN = 64,         /* a1 = path, a2 = VFS_O_*, a3 = struct farfa_node* -> handle */
@@ -77,6 +79,98 @@ enum farfa_op {
     FOP_SET_SET_DWORD,        /* a1 = name, a2 = value */
     FOP_SET_GET_STR,          /* a1 = name, a2 = buffer, a3 = capacity -> 1 found, 0 not */
     FOP_SET_SET_STR,          /* a1 = name, a2 = value */
+
+    /* the desktop and the machine (changes: the FarfaOS applications only) */
+    FOP_INPUT_MODS = 128,     /* -> the MOD_* keys held now */
+    FOP_WALLPAPER_GET,        /* a1 = path buffer, a2 = capacity, a3 = mode buffer, a4 = capacity */
+    FOP_WALLPAPER_SET,        /* a1 = path, a2 = mode -> as desktop_set_wallpaper */
+    FOP_WALLPAPER_BUSY,
+    FOP_USB_CAN_EJECT,        /* a1 = letter */
+    FOP_USB_EJECT,            /* a1 = letter: starts it */
+    FOP_USB_EJECT_RESULT,
+    FOP_POWER,                /* a1 = 0: restart */
+    FOP_LIVE_ROOT,            /* -> partition_live_root() */
+    FOP_INST_AVAILABLE,
+    FOP_INST_NEEDED,          /* a1 = uint64_t* */
+    FOP_INST_LIST,            /* a1 = struct inst_disk*, a2 = max -> count */
+    FOP_INST_START,           /* a1 = disk, a2 = error buffer, a3 = capacity */
+    FOP_INST_STATUS,          /* a1 = struct farfa_inst_status* -> INST_* */
+    FOP_SYSINFO,              /* a1 = struct farfa_sysinfo* */
+    FOP_CPUID,                /* a1 = struct cpu_features*, a2 = its size */
+    FOP_SYS_SET,              /* a1 = SYSSET_*, a2 = value */
+    FOP_NET_TEST,             /* a1 = host, a2 = port, a3 = timeout ms -> 0, -1 no name, -2 no answer */
+
+    /* the web client (the Navigateur): BEGIN gives a request, RUN fetches
+     * (and waits), TAKE hands over the body and ends it */
+    FOP_HTTP_BEGIN = 160,     /* -> request id */
+    FOP_HTTP_RUN,             /* a1 = id, a2 = struct farfa_http* -> as http_request */
+    FOP_HTTP_PROGRESS,        /* a1 = id, a2 = uint32_t* received, a3 = int64_t* total */
+    FOP_HTTP_CANCEL,          /* a1 = id */
+    FOP_HTTP_TAKE,            /* a1 = id, a2 = body buffer, a3 = capacity, a4 = struct farfa_http_meta*;
+                               * a2 = a4 = NULL: only the body's size */
+    FOP_HTTP_RESOLVE,         /* a1 = base, a2 = location, a3 = out, a4 = capacity */
+};
+
+struct farfa_http {
+    const char *url;
+    const char *method;       /* NULL: GET */
+    const char *body;
+    uint32_t    body_len;
+    uint32_t    max_body;
+    const char *content_type;
+    uint32_t    timeout_ms;
+    uint32_t    flags;        /* HTTP_* */
+};
+
+struct farfa_http_meta {
+    int32_t  status;
+    uint32_t body_len;
+    uint8_t  tls;
+    uint8_t  pad[3];
+    uint32_t cert;
+    char     content_type[96];
+    char     final_url[512];
+};
+
+enum farfa_sysset {
+    SYSSET_TIMEZONE = 1,      /* minutes east of UTC */
+    SYSSET_KEYBOARD,          /* KB_LAYOUT_* */
+    SYSSET_TIME_DELTA,        /* move the clock by this many seconds */
+    SYSSET_NTP_KICK,
+    SYSSET_NTP_START,
+};
+
+#define FARFA_NICS 8
+
+struct farfa_nic {
+    uint8_t  kind, state, link, pad;
+    uint8_t  mac[6];
+    uint8_t  pad2[2];
+    uint32_t mbps;
+    char     name[48];
+};
+
+/* What Paramètres shows of the machine. */
+struct farfa_sysinfo {
+    uint32_t ip, subnet, gateway, dns;
+    uint8_t  mac[6];
+    uint8_t  configured;
+    uint8_t  pad;
+    int32_t  nic_count;
+    int32_t  nic_active;      /* index, -1 none */
+    uint32_t nic_generation;
+    struct farfa_nic nics[FARFA_NICS];
+    int32_t  ntp_state;
+    int32_t  tz_bias;         /* timezone_total_bias() */
+    int64_t  ntp_last_sync;
+    int32_t  keyboard;
+    uint32_t cpus;
+    uint64_t total_frames, used_frames;
+};
+
+struct farfa_inst_status {
+    uint64_t done, total;
+    char     err[160];
 };
 
 /* Applications FOP_OPEN starts, each as C:\FarfaOS\Apps\<name>.exe. */
@@ -115,7 +209,8 @@ struct farfa_win_entry {
 enum farfa_event_type {
     FEV_SIZE = 1,             /* x, y = client size: draw again and present */
     FEV_MOUSE,                /* x, y = client position (far away: not over it), a = buttons */
-    FEV_KEY,                  /* a = scancode | ascii << 8 | modifiers (14 bits) << 16 | pressed << 30 | extended << 31 */
+    FEV_KEY,                  /* a = scancode | ascii << 8 | modifiers (14 bits) << 16 |
+                               *     pressed << 30 | extended << 31 */
     FEV_WHEEL,                /* x, y = client position, a = notches (signed) */
     FEV_CLOSE,                /* its close button: close it, or ask first */
     FEV_DESTROYED,            /* it is gone */

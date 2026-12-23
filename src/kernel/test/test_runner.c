@@ -1102,6 +1102,7 @@ extern void test_register_dns_http(void);
 extern void test_register_nic(void);
 extern void test_register_usb_tree(void);
 extern void test_register_alpc(void);
+extern void test_register_farfa(void);
 extern void test_register_storage(void);
 extern void test_register_nvme(void);
 extern void test_register_usb_boot(void);
@@ -1375,6 +1376,7 @@ static void test_runner_register_all(void)
     test_register_nic();
     test_register_usb_tree();
     test_register_alpc();
+    test_register_farfa();
 
     /* Storage */
     test_register_storage();

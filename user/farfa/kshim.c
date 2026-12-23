@@ -11,6 +11,7 @@
 #include "kernel/time.h"
 #include "kernel/cpuid.h"
 #include "kernel/msr.h"
+#include "kernel/cpu_security.h"
 #include "kernel/sched/spinlock.h"
 #include "kernel/sched/event.h"
 #include "kernel/sched/task.h"
@@ -66,20 +67,47 @@ void spin_unlock_irqrestore(spinlock_t *s, uint64_t flags)
 void spin_lock(spinlock_t *s)   { uint64_t f; spin_lock_irqsave(s, &f); }
 void spin_unlock(spinlock_t *s) { spin_unlock_irqrestore(s, 0); }
 
-/* ---- events: an NT event, made at the first use (kept in multi_waiters,
- * which a program's event never needs) ---- */
+/* ---- events: the waiting is done on one NT event of each thread's, which
+ * an event_set wakes; the event itself needs no handle (the kernel's event_t
+ * has no end of life). Its waiter_threads[] hold those threads' handles. ---- */
 
-static long ev_handle(event_t *ev)
+#define TW_MAX 64
+static struct { uint64_t teb; long h; } s_tw[TW_MAX];
+static spinlock_t s_tw_lock = SPINLOCK_INIT;
+
+static uint64_t teb_of_this(void)
 {
-    long h = (long)(uintptr_t)__atomic_load_n(&ev->multi_waiters, __ATOMIC_ACQUIRE);
+    uint64_t teb;
+    __asm__ volatile("movq %%gs:0x30, %0" : "=r"(teb));
+    return teb;
+}
+
+/* This thread's wake-up event, made at its first wait. */
+static long my_wake(void)
+{
+    uint64_t teb = teb_of_this(), irq;
+    long h = 0;
+    spin_lock_irqsave(&s_tw_lock, &irq);
+    for (int i = 0; i < TW_MAX; i++) if (s_tw[i].teb == teb) { h = s_tw[i].h; break; }
+    spin_unlock_irqrestore(&s_tw_lock, irq);
     if (h) return h;
-    h = fs_event_new(ev->type == EVENT_MANUAL_RESET, ev->state.val != 0);
+    h = fs_event_new(0, 0);
     if (h <= 0) return 0;
-    void *expect = NULL;
-    if (!__atomic_compare_exchange_n(&ev->multi_waiters, &expect, (void *)(uintptr_t)h, 0,
-                                     __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
-        return (long)(uintptr_t)expect;   /* another thread made one first (this one stays) */
+    spin_lock_irqsave(&s_tw_lock, &irq);
+    for (int i = 0; i < TW_MAX; i++) if (!s_tw[i].teb) { s_tw[i].teb = teb; s_tw[i].h = h; break; }
+    spin_unlock_irqrestore(&s_tw_lock, irq);
     return h;
+}
+
+/* A thread ends: its wake-up event goes. */
+void farfa_wake_drop(void)
+{
+    uint64_t teb = teb_of_this(), irq;
+    long h = 0;
+    spin_lock_irqsave(&s_tw_lock, &irq);
+    for (int i = 0; i < TW_MAX; i++) if (s_tw[i].teb == teb) { h = s_tw[i].h; s_tw[i].teb = 0; s_tw[i].h = 0; break; }
+    spin_unlock_irqrestore(&s_tw_lock, irq);
+    if (h) fs_close(h);
 }
 
 void event_init(event_t *ev, const char *name, event_type_t type, int initial_state)
@@ -88,27 +116,66 @@ void event_init(event_t *ev, const char *name, event_type_t type, int initial_st
     ev->type = type;
     ev->state.val = initial_state ? 1 : 0;
     ev->name = name;
-    (void)ev_handle(ev);
 }
 
 void event_set(event_t *ev)
 {
-    long h = ev_handle(ev);
-    if (h) fs_event_set(h);
+    uint64_t irq;
+    spin_lock_irqsave(&ev->lock, &irq);
+    __atomic_store_n(&ev->state.val, 1, __ATOMIC_RELEASE);
+    for (uint32_t i = 0; i < ev->num_waiters && i < EVENT_MAX_WAITERS; i++)
+        fs_event_set((long)ev->waiter_threads[i]);
+    spin_unlock_irqrestore(&ev->lock, irq);
 }
 
-void event_wait(event_t *ev)
+void event_reset(event_t *ev)
 {
-    long h = ev_handle(ev);
-    if (h) (void)fs_event_wait(h, ~0u);
-    else fs_sleep_ms(10);
+    __atomic_store_n(&ev->state.val, 0, __ATOMIC_RELEASE);
+}
+
+/* Take the signal if it is there (auto-reset events give it to one waiter). */
+static int ev_take(event_t *ev)
+{
+    if (ev->type == EVENT_MANUAL_RESET) return __atomic_load_n(&ev->state.val, __ATOMIC_ACQUIRE) != 0;
+    int one = 1;
+    return __atomic_compare_exchange_n(&ev->state.val, &one, 0, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
 }
 
 int event_wait_timeout(event_t *ev, uint32_t timeout_ms)
 {
-    long h = ev_handle(ev);
-    if (!h) { fs_sleep_ms(timeout_ms); return 0; }
-    return fs_event_wait(h, timeout_ms);
+    long me = my_wake();
+    uint64_t start = uptime_ns(), irq;
+    for (;;) {
+        if (ev_take(ev)) return 1;
+        uint64_t spent = (uptime_ns() - start) / 1000000ull;
+        if (timeout_ms != ~0u && spent >= timeout_ms) return 0;
+        uint32_t left = timeout_ms == ~0u ? ~0u : timeout_ms - (uint32_t)spent;
+        int queued = 0;
+        if (me) {
+            spin_lock_irqsave(&ev->lock, &irq);
+            if (ev->num_waiters < EVENT_MAX_WAITERS) {
+                ev->waiter_threads[ev->num_waiters++] = (uint32_t)me;
+                queued = 1;
+            }
+            spin_unlock_irqrestore(&ev->lock, irq);
+        }
+        if (queued && !__atomic_load_n(&ev->state.val, __ATOMIC_ACQUIRE)) (void)fs_event_wait(me, left);
+        else if (!queued) fs_sleep_ms(left < 5 ? left : 5);        /* no room: look again soon */
+        if (queued) {
+            spin_lock_irqsave(&ev->lock, &irq);
+            for (uint32_t i = 0; i < ev->num_waiters; i++)
+                if (ev->waiter_threads[i] == (uint32_t)me) {
+                    ev->waiter_threads[i] = ev->waiter_threads[--ev->num_waiters];
+                    break;
+                }
+            spin_unlock_irqrestore(&ev->lock, irq);
+        }
+    }
+}
+
+void event_wait(event_t *ev)
+{
+    (void)event_wait_timeout(ev, ~0u);
 }
 
 /* ---- threads: big stacks (the code was written for the kernel's) ---- */
@@ -122,6 +189,7 @@ __attribute__((noreturn)) void farfa_thread_body(struct tstart *s)
     void *arg = s->arg;
     kfree(s);
     fn(arg);
+    farfa_wake_drop();
     fs_thread_exit();
 }
 
@@ -240,3 +308,6 @@ __attribute__((noreturn)) void __stack_chk_fail(void)
     klog(LOG_ERROR, "app", "stack smashed");
     fs_exit(134);
 }
+
+/* No CPU feature is taken for granted here: the plain code paths. */
+int cpu_feature_global_has(enum cpu_feature feature) { (void)feature; return 0; }

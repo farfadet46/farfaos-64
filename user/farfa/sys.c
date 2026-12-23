@@ -37,13 +37,21 @@ void fs_page_decommit(void *p)
     (void)nt_syscall(SSDT_NtFreeVirtualMemory, -1LL, NT_ARG(&base), NT_ARG(&size), 0x4000ULL /* decommit */);
 }
 
+void fs_close(long h)
+{
+    (void)nt_syscall(SSDT_NtClose, (unsigned long long)h);
+}
+
+/* The thread runs on its own: its handle is not kept. */
 long fs_thread(void (*entry)(void *), void *arg, unsigned long stack)
 {
     long long h = 0;
-    long st = (int)nt_syscall(SSDT_NtCreateThreadEx, NT_ARG(&h), 0x1FFFFFULL, 0ULL, -1LL,
+    long st = (int)nt_syscall(SSDT_NtCreateThreadEx, NT_ARG(&h), 0x1FFFFFULL, 0ULL, -2LL /* CURRENT_PROCESS */,
                               NT_ARG(entry), NT_ARG(arg), 0ULL, 0ULL, (unsigned long long)stack,
                               (unsigned long long)stack, 0ULL);
-    return st < 0 ? st : h;
+    if (st < 0) return st;
+    if (h) fs_close((long)h);
+    return 0;
 }
 
 __attribute__((noreturn)) void fs_thread_exit(void)

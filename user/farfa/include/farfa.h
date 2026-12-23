@@ -32,3 +32,10 @@ int  farfa_sys_stats(struct farfa_sys *out);
 int  farfa_win_list(struct farfa_win_entry *out, int max);
 int  farfa_win_close(int handle, uint32_t gen);
 int  farfa_win_switch(int handle, uint32_t gen);
+
+/* Paramètres: a change to the machine (SYSSET_*), and the network test. */
+int  farfa_sys_set(int what, int64_t value);
+int  farfa_net_test(const char *host, uint16_t port, uint32_t timeout_ms);
+
+/* Paramètres: the accent colour and the text size, for the whole desktop. */
+int  farfa_ui_set(uint32_t accent, int text_scale);

@@ -40,6 +40,7 @@
 #include "registry.h"
 #include "gfx.h"
 #include "libc/string.h"
+#include "farfa.h"
 
 /* The settings store and farfa_settings_apply are the kernel's
  * (src/desktop/farfa_settings.c); a program reaches them through libfarfa. */
@@ -164,17 +165,14 @@ static void net_test_main(void *arg)
         PUT("Pas d'adresse r\xc3\xa9seau : aucune carte n'a obtenu de configuration (DHCP).");
     } else {
         uint64_t t0 = uptime_ns();
-        uint32_t ip = 0;
-        int rc = dns_resolve("github.com", &ip, 5000);
-        if (rc) {
+        int rc = farfa_net_test("github.com", 80, 5000);   /* the name, then a connection */
+        if (rc == -1) {
             PUT("\xc3\x89" "chec : le nom github.com n'a pas pu \xc3\xaatre r\xc3\xa9solu (DNS).");
         } else {
-            int h = tcp_connect(ip, 80, 5000);
             uint64_t ms = (uptime_ns() - t0) / 1000000ull;
-            if (h < 0) {
+            if (rc != 0) {
                 PUT("Le DNS r\xc3\xa9pond, mais github.com ne r\xc3\xa9pond pas sur le port 80.");
             } else {
-                tcp_close(h);
                 char n[12];
                 int k = 0;
                 uint64_t v = ms;
@@ -997,8 +995,7 @@ static void set_tz(int m)
  * again after a reboot). */
 static void clk_adj(int32_t delta_s)
 {
-    time_t now = time_now();
-    if (now > 0 && now + delta_s >= 0) time_set(now + delta_s);
+    farfa_sys_set(SYSSET_TIME_DELTA, delta_s);
 }
 
 static void click(struct settings *st, int id)
@@ -1026,6 +1023,7 @@ static void click(struct settings *st, int id)
     if (id >= Z_ACC && id < Z_ACC + FARFA_ACCENTS) {
         aw_accent = farfa_accents[id - Z_ACC];
         farfa_set_dword("AccentColor", aw_accent);
+        farfa_ui_set(aw_accent, app_text_scale());   /* the desktop and every application */
         /* every window and the taskbar take the new colour */
         for (int k = 0; k < WM_MAX_WINDOWS; k++) if (appwin_is_app(k)) appwin_invalidate(k);
         wm_mark_dirty();
@@ -1058,6 +1056,7 @@ static void click(struct settings *st, int id)
         for (i = 0; i < 4; i++) if (txt_scales[i] == cur) idx = i;
         farfa_set_dword("TextScale", (uint32_t)txt_scales[(idx + 1) % 4]);
         app_set_text_scale(txt_scales[(idx + 1) % 4]);
+        farfa_ui_set(aw_accent, app_text_scale());
         break;
     }
     case Z_KBFIELD: st->kb_field.focused = 1; break;
@@ -1242,4 +1241,15 @@ void settings_open(int page)
     ntp_client_start();   /* FarfaOS: horloge NTP quand le reseau est la */
     wm_raise_window(h);
     wm_focus_window(h);
+}
+
+/* settings.exe [page]: one window; a second start brings it forward, on its page. */
+static void st_again(int page) { settings_open(page); }
+
+int farfa_app_main(int argc, char **argv)
+{
+    int page = argc > 1 && argv[1][0] >= '0' && argv[1][0] <= '9' ? argv[1][0] - '0' : -1;
+    farfa_on_open(st_again);
+    settings_open(page);
+    return 0;
 }

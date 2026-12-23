@@ -26,6 +26,11 @@ int farfa_app_launch(int app, const char *path);
 int remote_app_focus_pid(uint32_t pid, int arg);
 /* The calling program is one of C:\FarfaOS\Apps\: it may change settings. */
 int farfa_app_trusted(void);
-/* The operations of remote_app_extra.c (settings, network, Lua...). */
+/* Run fn(payload) in the compositor's thread and wait (kernel work that may
+ * start kernel threads, which must not belong to the calling program). The
+ * payload (at most REMOTE_CALL_PAYLOAD bytes) is copied there and back. */
+#define REMOTE_CALL_PAYLOAD 512
+int64_t remote_app_call(int64_t (*fn)(void *payload), void *payload, uint32_t size);
+/* The operations of remote_app_more.c (settings, network, Lua...). */
 int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
                     uint64_t a3, uint64_t a4, uint64_t a5);

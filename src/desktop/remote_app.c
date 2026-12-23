@@ -45,7 +45,7 @@
 #include "kernel/exec.h"
 #include "libc/string.h"
 
-#define RA_PROCS   32
+#define RA_PROCS   TASK_MAX
 #define RA_EVQ     256
 #define RA_FILES   64
 #define RA_REQS    64
@@ -85,6 +85,8 @@ struct ra_req {
     uint64_t        a[5];
     char            text[64];
     struct farfa_win_create wc;
+    int64_t       (*fn)(void *payload);   /* FOP_CALL: kernel work done here */
+    uint8_t         payload[REMOTE_CALL_PAYLOAD];
     int64_t         result;
     event_t         done;
 };
@@ -259,7 +261,7 @@ static void rw_destroyed(int h, void *ctx)
 {
     struct ra_win *w = ctx;
     uint64_t irq;
-    (void)h;
+    klog(LOG_DEBUG, "apps", "window %d of pid %u is gone", (int64_t)h, (uint64_t)(w->p ? w->p->pid : 0));
     win_event(w, FEV_DESTROYED, 0, 0, 0);
     spin_lock_irqsave(&s_lock, &irq);
     w->used = 0;
@@ -330,6 +332,7 @@ static int64_t do_present(struct ra_proc *p, struct ra_win *w, uint64_t src, uin
 static int64_t run_req(struct ra_req *r)
 {
     struct ra_proc *p = r->p;
+    if (r->fn) return r->fn(r->payload);
     struct ra_win *w = (r->op == FOP_WIN_CREATE) ? NULL : win_of(p, (int)r->a[0]);
 
     switch (r->op) {
@@ -348,6 +351,7 @@ static int64_t run_req(struct ra_req *r)
             wm_destroy_window(h);
             return -1;
         }
+        klog(LOG_DEBUG, "apps", "window %d for pid %u", (int64_t)h, (uint64_t)p->pid);
         return h;
     }
     case FOP_WIN_DESTROY:
@@ -475,6 +479,7 @@ static int64_t ask(struct ra_proc *p, uint32_t op, uint64_t a0, uint64_t a1, uin
     r->text[0] = 0;
     if (text) strlcpy(r->text, text, sizeof r->text);
     if (wc) r->wc = *wc;
+    r->fn = NULL;
     r->result = -1;
     event_init(&r->done, "farfa-req", EVENT_AUTO_RESET, 0);
     __atomic_store_n(&r->state, RQ_WAITING, __ATOMIC_RELEASE);
@@ -488,6 +493,45 @@ static int64_t ask(struct ra_proc *p, uint32_t op, uint64_t a0, uint64_t a1, uin
         }
     }
     res = r->result;
+    __atomic_store_n(&r->state, RQ_FREE, __ATOMIC_RELEASE);
+    return res;
+}
+
+/* Kernel work that must not run in a program's thread (it may start kernel
+ * threads, which would belong to the program): the compositor does it. The
+ * payload goes there and back. */
+int64_t remote_app_call(int64_t (*fn)(void *payload), void *payload, uint32_t size)
+{
+    struct ra_proc *p = proc_self();
+    struct ra_req *r = NULL;
+    uint64_t irq;
+    int64_t res;
+
+    if (!p || size > REMOTE_CALL_PAYLOAD) return -1;
+    spin_lock_irqsave(&s_lock, &irq);
+    for (int k = 0; k < RA_REQS; k++)
+        if (s_reqs[k].state == RQ_FREE) { r = &s_reqs[k]; r->state = RQ_WAITING + 100; break; }
+    spin_unlock_irqrestore(&s_lock, irq);
+    if (!r) return -1;
+    r->p = p;
+    r->op = 0;
+    r->fn = fn;
+    if (size) memcpy(r->payload, payload, size);
+    r->result = -1;
+    event_init(&r->done, "farfa-call", EVENT_AUTO_RESET, 0);
+    __atomic_store_n(&r->state, RQ_WAITING, __ATOMIC_RELEASE);
+    __atomic_store_n(&s_pending, 1u, __ATOMIC_RELEASE);
+    wm_mark_dirty();
+    while (__atomic_load_n(&r->state, __ATOMIC_ACQUIRE) == RQ_WAITING) {
+        event_wait_timeout(&r->done, 50);
+        if (__atomic_load_n(&r->state, __ATOMIC_ACQUIRE) == RQ_WAITING) {
+            __atomic_store_n(&s_pending, 1u, __ATOMIC_RELEASE);
+            wm_mark_dirty();
+        }
+    }
+    res = r->result;
+    if (size) memcpy(payload, r->payload, size);
+    r->fn = NULL;
     __atomic_store_n(&r->state, RQ_FREE, __ATOMIC_RELEASE);
     return res;
 }
@@ -767,6 +811,17 @@ int remote_app_dispatch(uint64_t op, uint64_t a1, uint64_t a2, uint64_t a3, uint
         ft.unix_local = time_now_local();
         ft.tz_offset_min = (int32_t)((ft.unix_local - ft.unix_utc) / 60);
         return user_put(a1, &ft, sizeof ft) == 0 ? 0 : -1;
+    }
+    case FOP_RECENT_ADD:
+        if (user_str(path, a1, sizeof path) != 0) return -1;
+        app_recent_add(path);
+        return 0;
+    case FOP_RECENT_GET: {
+        uint64_t when = 0;
+        uint32_t cap = (uint32_t)a3 < sizeof path ? (uint32_t)a3 : sizeof path;
+        if (!cap || !app_recent_get((int)a1, path, cap, &when)) return 0;
+        if (user_put(a2, path, (uint32_t)strlen(path) + 1) != 0 || user_put(a4, &when, sizeof when) != 0) return -1;
+        return 1;
     }
     case FOP_PROC_LIST:
         return (NTSTATUS)proc_list(a1, (uint32_t)a2);

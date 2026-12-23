@@ -6,6 +6,7 @@ long  fs_call(unsigned op, unsigned long a1, unsigned long a2, unsigned long a3,
 void *fs_pages(unsigned long bytes);
 void  fs_pages_free(void *p);
 void  fs_page_decommit(void *p);
+void  fs_close(long h);
 long  fs_thread(void (*entry)(void *), void *arg, unsigned long stack);
 __attribute__((noreturn)) void fs_thread_exit(void);
 __attribute__((noreturn)) void fs_exit(int code);

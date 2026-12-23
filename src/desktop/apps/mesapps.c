@@ -17,6 +17,7 @@
 #include "kernel/image.h"
 #include "kernel/klog.h"
 #include "kernel/mm/heap.h"
+#include "farfa.h"
 #include "libc/string.h"
 
 #define MA_MAX    48
@@ -512,4 +513,24 @@ void fapp_open_file(const char *path)
     if (appwin_attach(h, &fw_ops, f)) { wm_destroy_window(h); kfree(f); return; }
     wm_raise_window(h);
     wm_focus_window(h);
+}
+
+/* mesapps.exe: Mes applications; mesapps.exe open:<paquet> asks, then
+ * installs; mesapps.exe run:<paquet> runs it (the installer of the live
+ * system). The Lua programs it starts are windows of this program. */
+int farfa_app_main(int argc, char **argv)
+{
+    const char *a = argc > 1 ? argv[1] : NULL;
+    if (a && !strncmp(a, "run:", 4)) {
+        char err[160];
+        if (fapp_run_file(a + 4, err, sizeof err)) {
+            klog(LOG_WARN, "mesapps", "%s: %s", a + 4, err);
+            return 1;
+        }
+    } else if (a && !strncmp(a, "open:", 5)) {
+        fapp_open_file(a + 5);
+    } else {
+        mesapps_open();
+    }
+    return 0;
 }

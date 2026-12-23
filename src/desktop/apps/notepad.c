@@ -30,6 +30,7 @@
 #include "kernel/mm/heap.h"
 #include "kernel/klog.h"
 #include "kernel/input.h"
+#include "farfa.h"
 #include "libc/string.h"
 
 #define NP_MAX      (4u * 1024u * 1024u)
@@ -1789,3 +1790,12 @@ static void np_open_ex(const char *path, int atelier)
 
 void notepad_open(const char *path) { np_open_ex(path, 0); }
 void atelier_open(const char *path) { np_open_ex(path, 1); }
+
+/* notepad.exe [fichier], or notepad.exe atelier:[fichier] for the Atelier Lua. */
+int farfa_app_main(int argc, char **argv)
+{
+    const char *a = argc > 1 ? argv[1] : NULL;
+    if (a && !strncmp(a, "atelier:", 8)) atelier_open(a[8] ? a + 8 : NULL);
+    else notepad_open(a && a[0] ? a : NULL);
+    return 0;
+}

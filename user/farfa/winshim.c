@@ -1,5 +1,5 @@
 /* ============================================================================
- * wm.c -- libfarfa: the window manager as an application program sees it.
+ * winshim.c -- libfarfa: the window manager as an application program sees it.
  *
  * Each window the program opens is a real WM window (FOP_WIN_CREATE) with a
  * copy here: its client pixels, in the program's memory, which appwin.c and
@@ -21,12 +21,14 @@
 #include "desktop/farfa_abi.h"
 #include "libc/string.h"
 #include "font_mgr.h"
+#include "icon_store.h"
 #include "kernel/klog.h"
 #include "include/farfa_sys.h"
 #include "include/farfa.h"
 
 void wm_client_painted(int h);
 void wm_kind_hint(int h, int kind);
+void farfa_wake_drop(void);
 
 struct uwin {
     int       used;
@@ -172,6 +174,7 @@ int farfa_win_close(int h, uint32_t gen)                      { return (int)FCAL
 int farfa_win_switch(int h, uint32_t gen)                     { return (int)FCALL2(FOP_WIN_SWITCH, h, gen); }
 void farfa_on_open(void (*fn)(int))                           { s_on_open = fn; }
 void farfa_on_ui(void (*fn)(void))                            { s_on_ui = fn; }
+int farfa_ui_set(uint32_t accent, int text_scale)            { return (int)FCALL2(FOP_UI_SET, accent, text_scale); }
 void farfa_quit(int code)                                     { s_quit = code; wm_mark_dirty(); }
 
 /* ---- the loop ---- */
@@ -286,16 +289,23 @@ int farfa_main_loop(void)
 
 /* ---- the start ---- */
 
+/* A program without windows (a test) sets it to 0: no fonts, no icons. */
+__attribute__((weak)) const int farfa_wants_ui = 1;
+
 static int s_argc;
 static char **s_argv;
 
 static void app_thread(void *unused)
 {
     (void)unused;
-    ttf_mgr_init();                        /* the fonts, from C:\FarfaOS\Fonts */
+    if (farfa_wants_ui) {
+        ttf_mgr_init();                    /* the fonts, from C:\FarfaOS\Fonts */
+        icon_store_init();                 /* the icons, from C:\FarfaOS\Icons */
+    }
     int rc = farfa_app_main(s_argc, s_argv);
     if (rc == 0) rc = farfa_main_loop();
     klog(LOG_DEBUG, "app", "no window left: the program ends (%d)", rc);
+    farfa_wake_drop();
     fs_exit(rc < 0 ? 1 : rc);
 }
 

@@ -3320,3 +3320,10 @@ void browser_open(const char *url)
     wm_focus_window(h);
     klog(LOG_INFO, "browser", "opened '%s'", (const char *)(url ? url : BR_HOME));
 }
+
+/* browser.exe [adresse] */
+int farfa_app_main(int argc, char **argv)
+{
+    browser_open(argc > 1 && argv[1][0] ? argv[1] : NULL);
+    return 0;
+}

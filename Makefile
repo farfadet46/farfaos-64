@@ -446,7 +446,7 @@ else
 ACPICA ?= off
 endif
 
-C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/kernel/test/test_farfa.c' ! -path '*/kernel/test/test_html.c' ! -path '*/kernel/test/test_js.c' ! -path '*/acpica/*' 2>/dev/null)
+C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/acpica/*' 2>/dev/null)
 ifneq ($(ACPICA),on)
 # The OS Services Layer includes ACPICA headers, so it cannot compile without
 # the vendored tree. Pruned rather than #ifdef'd: an empty TU is not the point,
@@ -558,50 +558,22 @@ $(MBEDTLS_OBJS): $(BUILD_DIR)/libs/mbedtls/%.o: $(MBEDTLS_DIR)/%.c $(MBEDTLS_POR
 	@mkdir -p $(dir $@)
 	$(CC) $(filter-out -Werror,$(KERNEL_TU_FLAGS)) $(MBEDTLS_INC) -c $< -o $@
 $(BUILD_DIR)/kernel/net/tls.o: CFLAGS += $(MBEDTLS_INC)
-# FarfaOS: Lua 5.4 for applications written in Lua (src/desktop/lua). The
-# upstream sources, unmodified, build against the small C library of
-# src/libs/lua_port (headers in include/, code in lua_port.c). Lua numbers are
-# doubles, so these files and lua_host.c are built with SSE (the scheduler
-# saves FPU/SSE state per thread). Vendored code: warnings are not errors.
+# FarfaOS: Lua 5.4 (the Atelier, Mes applications) and QuickJS (the
+# Navigateur's JavaScript), upstream sources unmodified, against the small C
+# libraries of src/libs/lua_port and src/libs/qjs_port. Not in the kernel: the
+# applications are programs, built with these below (FARFA_LUA_OBJS,
+# FARFA_QJS_OBJS).
 LUA_DIR      := $(LIBS_DIR)/lua
 LUA_PORT     := $(LIBS_DIR)/lua_port
-LUA_SSE      := $(filter-out -mno-mmx -mno-sse -mno-sse2,$(CFLAGS)) -msse2
 LUA_SRCS     := $(wildcard $(LUA_DIR)/*.c) $(LUA_PORT)/lua_port.c
-LUA_OBJS     := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(LUA_SRCS))
-$(LUA_OBJS): $(BUILD_DIR)/libs/%.o: $(LIBS_DIR)/%.c $(wildcard $(LUA_PORT)/include/*.h) $(KERNEL_TESTS_STAMP)
-	@mkdir -p $(dir $@)
-	$(CC) $(filter-out -Werror,$(LUA_SSE)) -I$(LUA_PORT)/include -I$(LUA_DIR) -include lua_farfa.h -c $< -o $@
-	@echo "[CC/LUA] $<"
-$(BUILD_DIR)/desktop/lua/lua_host.o: $(DESKTOP_DIR)/lua/lua_host.c $(KERNEL_TESTS_STAMP) | $(GENERATED_HDRS)
-	@mkdir -p $(dir $@)
-	$(CC) $(LUA_SSE) -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) \
-		-I$(LUA_PORT)/api -I$(LUA_DIR) -c $< -o $@
-	@echo "[CC/SSE] $<"
-# FarfaOS: QuickJS for the browser's JavaScript (src/desktop/js). Upstream
-# core files, unmodified, in src/libs/quickjs; their C library is FarfaOS's
-# own (src/libs/qjs_port: headers in include/, the rest in qjs_port.c, plus
-# the Lua port's printf and x87 maths). Doubles: built with SSE like Lua.
 QJS_DIR      := $(LIBS_DIR)/quickjs
 QJS_PORT     := $(LIBS_DIR)/qjs_port
 QJS_SRCS     := $(QJS_DIR)/quickjs.c $(QJS_DIR)/dtoa.c $(QJS_DIR)/libregexp.c $(QJS_DIR)/libunicode.c \
                 $(QJS_DIR)/cutils.c $(QJS_PORT)/qjs_port.c
-QJS_OBJS     := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(QJS_SRCS))
-$(QJS_OBJS): $(BUILD_DIR)/libs/%.o: $(LIBS_DIR)/%.c $(wildcard $(QJS_PORT)/include/*.h) $(KERNEL_TESTS_STAMP)
-	@mkdir -p $(dir $@)
-	$(CC) $(filter-out -Werror -Wall -Wextra -fsanitize=% -fsanitize-trap=%,$(LUA_SSE)) -w \
-		-I$(QJS_PORT)/include -I$(QJS_DIR) -c $< -o $@
-	@echo "[CC/QJS] $<"
 JS_PRELUDE_H := $(GENERATED)/js_prelude.h
 $(JS_PRELUDE_H): $(DESKTOP_DIR)/js/prelude.js tools/farfaos/gen_c_string.py
 	@mkdir -p $(dir $@)
 	@python3 tools/farfaos/gen_c_string.py fjs_prelude $< $@
-JS_HOST_SRCS := $(wildcard $(DESKTOP_DIR)/js/*.c)
-JS_HOST_OBJS := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(JS_HOST_SRCS))
-$(JS_HOST_OBJS): $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c $(JS_PRELUDE_H) $(wildcard $(QJS_PORT)/api/*.h $(QJS_PORT)/include/*.h) $(KERNEL_TESTS_STAMP) | $(GENERATED_HDRS)
-	@mkdir -p $(dir $@)
-	$(CC) $(LUA_SSE) -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) \
-		-I$(QJS_PORT)/api -I$(QJS_DIR) -c $< -o $@
-	@echo "[CC/SSE] $<"
 # FarfaOS: the root certificates HTTPS checks sites against (Mozilla store,
 # resources/certs/README.md), as DER in a generated C array.
 CA_ROOTS_C   := $(GENERATED)/ca_roots.c
@@ -1546,17 +1518,17 @@ FARFA_CFLAGS := --target=x86_64-elf -ffreestanding -nostdlib -nostdinc -fno-pie 
                 -fno-stack-protector -std=gnu11 -O2 -g -DCONFIG_SMP -DFARFA_USER -msse2 \
                 -mcmodel=small -fno-omit-frame-pointer -MMD -MP
 FARFA_INC    := -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUILD_DIR) -Iuser/farfa/include
-FARFA_OWN    := mem kshim vfs wm opens
+FARFA_OWN    := mem kshim fsshim winshim opens sysshim netshim
 FARFA_SHARED := desktop/appwin.c libc/string.c kernel/gfx/arc_ring.c kernel/gfx/gfx_animate.c \
                 kernel/gfx/gfx_blend.c kernel/gfx/gfx_blur.c kernel/gfx/gfx_core.c kernel/gfx/gfx_effects.c \
                 kernel/gfx/gfx_gradient.c kernel/gfx/gfx_simd.c kernel/gfx/gfx_state.c kernel/gfx/gfx_text.c \
                 kernel/gfx/stb_truetype_impl.c kernel/icon_store.c desktop/farfa_icons.c desktop/font.c \
                 kernel/image_scale.c desktop/win32/win32_icons.c kernel/time_civil.c desktop/fileops.c \
-                desktop/farfa_accents.c kernel/image.c
+                desktop/farfa_accents.c kernel/image.c kernel/kchecksum.c
 FARFA_OBJS   := $(FARFA_OUT)/crt.o $(FARFA_OUT)/sys.o $(patsubst %,$(FARFA_OUT)/%.o,$(FARFA_OWN)) \
                 $(patsubst %.c,$(FARFA_OUT)/k/%.o,$(FARFA_SHARED))
 FARFA_LIB    := $(FARFA_OUT)/libfarfa.a
-FARFA_APPS   := taskmgr
+FARFA_APPS   := taskmgr explorer imageview notepad settings mesapps browser
 FARFA_EXES   := $(patsubst %,$(APPS_DIR)/%.exe,$(FARFA_APPS))
 
 $(FARFA_OUT)/crt.o: user/farfa/crt.asm
@@ -1581,16 +1553,72 @@ $(FARFA_LIB): $(FARFA_OBJS)
 $(FARFA_OUT)/apps/%.o: $(DESKTOP_DIR)/apps/%.c | $(GENERATED_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Wno-unused-function -Wno-unused-parameter $(FARFA_INC) -c $< -o $@
-$(FARFA_OUT)/%.exe: $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/%.o $(FARFA_LIB) user/farfa/app.ld
-	$(LD) -nostdlib -static -T user/farfa/app.ld -o $@ $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$*.o $(FARFA_LIB)
-	@echo "[APP] $@"
+# Lua (the Atelier, Mes applications and its programs) and QuickJS (the
+# Navigateur's JavaScript), built as in the kernel before, for ring 3.
+FARFA_LUA_OBJS := $(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(LUA_SRCS)) \
+                  $(FARFA_OUT)/lua/lua_host.o $(FARFA_OUT)/lua/fapp.o
+FARFA_QJS_OBJS := $(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(QJS_SRCS)) $(FARFA_OUT)/js/js_host.o
+$(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(LUA_SRCS)): $(FARFA_OUT)/libs/%.o: $(LIBS_DIR)/%.c $(wildcard $(LUA_PORT)/include/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w -I$(LUA_PORT)/include -I$(LUA_DIR) -include lua_farfa.h -c $< -o $@
+$(FARFA_OUT)/lua/%.o: $(DESKTOP_DIR)/lua/%.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Wno-unused-function -Wno-unused-parameter $(FARFA_INC) -I$(LUA_PORT)/api -I$(LUA_DIR) -c $< -o $@
+$(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(QJS_SRCS)): $(FARFA_OUT)/libs/%.o: $(LIBS_DIR)/%.c $(wildcard $(QJS_PORT)/include/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w -I$(QJS_PORT)/include -I$(QJS_DIR) -c $< -o $@
+$(FARFA_OUT)/js/%.o: $(DESKTOP_DIR)/js/%.c $(JS_PRELUDE_H) | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Wno-unused-function -Wno-unused-parameter $(FARFA_INC) -I$(QJS_PORT)/api -I$(QJS_DIR) -c $< -o $@
+
+FARFA_LUA_LIB := $(FARFA_OUT)/libflua.a
+$(FARFA_LUA_LIB): $(FARFA_LUA_OBJS)
+	@rm -f $@
+	$(AR) rcs $@ $^
+
+FARFA_EXTRA_notepad := $(FARFA_LUA_LIB)
+FARFA_EXTRA_mesapps := $(FARFA_LUA_LIB)
+FARFA_EXTRA_browser := $(FARFA_OUT)/apps/html.o $(FARFA_OUT)/apps/css.o $(FARFA_OUT)/apps/dom.o $(FARFA_QJS_OBJS) \
+                       $(FARFA_LUA_LIB)
+
+define FARFA_APP_RULE
+$(FARFA_OUT)/$(1).exe: $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$(1).o $(FARFA_EXTRA_$(1)) $(FARFA_LIB) user/farfa/app.ld
+	$$(LD) -nostdlib -static -T user/farfa/app.ld -o $$@ $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$(1).o $(FARFA_EXTRA_$(1)) $(FARFA_LIB)
+	@echo "[APP] $$@"
+endef
+$(foreach a,$(FARFA_APPS),$(eval $(call FARFA_APP_RULE,$(a))))
 $(APPS_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
 	@mkdir -p $(APPS_DIR)
 	llvm-objcopy-19 --strip-debug $< $@
 
+# The applications' own tests, among the user tests: test_apps.exe (the
+# Navigateur's HTML, CSS and JavaScript) and test_apps_lua.exe (Lua).
+FARFA_T := $(FARFA_OUT)/test
+$(FARFA_T)/test_lua.o: user/farfa/test/test_lua.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -DKERNEL_TESTS -w $(FARFA_INC) -I$(LUA_PORT)/api -I$(LUA_DIR) -c $< -o $@
+$(FARFA_T)/test_js.o: user/farfa/test/test_js.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -DKERNEL_TESTS -w $(FARFA_INC) -I$(QJS_PORT)/api -I$(QJS_DIR) -c $< -o $@
+$(FARFA_T)/%.o: user/farfa/test/%.c | $(GENERATED_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -DKERNEL_TESTS -w $(FARFA_INC) -c $< -o $@
+FARFA_TEST_WEB := $(FARFA_T)/test_apps.o $(FARFA_T)/test_html.o $(FARFA_T)/test_js.o $(FARFA_T)/ktest.o
+FARFA_TEST_LUA := $(FARFA_T)/test_apps_lua.o $(FARFA_T)/test_lua.o $(FARFA_T)/ktest.o
+$(FARFA_OUT)/test_apps.exe: $(FARFA_OUT)/crt.o $(FARFA_TEST_WEB) $(FARFA_EXTRA_browser) $(FARFA_LIB) user/farfa/app.ld
+	$(LD) -nostdlib -static -T user/farfa/app.ld -o $@ $(FARFA_OUT)/crt.o $(FARFA_TEST_WEB) $(FARFA_EXTRA_browser) $(FARFA_LIB)
+	@echo "[APP] $@"
+$(FARFA_OUT)/test_apps_lua.exe: $(FARFA_OUT)/crt.o $(FARFA_TEST_LUA) $(FARFA_LUA_LIB) $(FARFA_LIB) user/farfa/app.ld
+	$(LD) -nostdlib -static -T user/farfa/app.ld -o $@ $(FARFA_OUT)/crt.o $(FARFA_TEST_LUA) $(FARFA_LUA_LIB) $(FARFA_LIB)
+	@echo "[APP] $@"
+FARFA_TESTS := $(UTEST_DIR)/test_apps.exe $(UTEST_DIR)/test_apps_lua.exe
+$(FARFA_TESTS): $(UTEST_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
+	@mkdir -p $(UTEST_DIR)
+	llvm-objcopy-19 --strip-debug $< $@
+
 .PHONY: farfa-apps
-farfa-apps: $(FARFA_EXES)
--include $(FARFA_OBJS:.o=.d) $(wildcard $(FARFA_OUT)/apps/*.d)
+farfa-apps: $(FARFA_EXES) $(FARFA_TESTS)
+-include $(FARFA_OBJS:.o=.d) $(wildcard $(FARFA_OUT)/apps/*.d $(FARFA_OUT)/lua/*.d $(FARFA_OUT)/js/*.d)
 
 SYSTEM_DISK := $(BUILD_DIR)/system-disk.img
 # The same disk, never booted, without its IXFS slots and kernel copies,
@@ -1622,7 +1650,7 @@ system-disk: $(SYSTEM_DISK)
 $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
                 tools/make-system-disk.c $(BUILD_DIR)/tools/mkfs-ixfs scripts/stage-esp-loader.sh scripts/secure-boot/shim-hash-check.sh \
                 tools/make-live-image.c include/boot/live_image.h tools/farfaos/make_skeleton.py \
-                $(UTEST_DIR)/hello.exe $(FARFA_EXES)
+                $(UTEST_DIR)/hello.exe $(FARFA_EXES) $(FARFA_TESTS)
 	@echo "[DISK] Building system disk..."
 	@# The image is built as $@.new and published by one rename under the image
 	@# lock at the end, so a run booting the old image keeps its own inode and
