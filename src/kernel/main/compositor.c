@@ -594,6 +594,10 @@ void compositor_run(void)
         uint8_t clock_tick = 0;
         if (cur_sec != last_clock_sec) {
             last_clock_sec = cur_sec;
+            /* Windows with timers (a Lua program's seconde) get their tick
+             * even on an idle screen: they invalidate what they change. */
+            if (!wm_is_dragging())
+                appwin_tick_all();
             /* Detect a wall-clock minute change. RTC is a boot-time seed only,
              * not a runtime clock (and returns a frozen year-0 sentinel on
              * no-CMOS hardware); the wall clock is the runtime source and is

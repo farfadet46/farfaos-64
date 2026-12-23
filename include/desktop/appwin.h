@@ -92,6 +92,8 @@ int  appwin_is_app(int h);
 void appwin_invalidate(int h);       /* repaint on the next frame (any thread) */
 
 /* Hooks called by the compositor and the WM. */
+/* The windows' tick handlers alone, once a second (compositor). */
+void appwin_tick_all(void);
 void appwin_render_all(void);
 int  appwin_handle_mouse(int h, int32_t cx, int32_t cy, uint8_t buttons);
 int  appwin_handle_key(int h, const struct key_event *ev);

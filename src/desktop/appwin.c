@@ -310,6 +310,19 @@ void appwin_invalidate(int h)
     }
 }
 
+/* Once a second from the compositor, even when nothing else repaints: the
+ * windows' tick handlers (a Lua program's seconde, a page's timers...) run
+ * and invalidate what changed; a quiet second costs no frame. */
+void appwin_tick_all(void)
+{
+    for (int i = 0; i < APPWIN_MAX; i++) {
+        struct appwin_slot *s = &slots[i];
+        if (!s->used || !s->ops->tick) continue;
+        if (!wm_get_framebuffer(s->handle) || s->gen != wm_get_window_generation(s->handle)) continue;
+        s->ops->tick(s->handle, s->ctx);
+    }
+}
+
 void appwin_render_all(void)
 {
     for (int i = 0; i < APPWIN_MAX; i++) {
