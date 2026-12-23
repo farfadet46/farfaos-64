@@ -29,6 +29,7 @@ int               num_atapi;
 int               initialized;
 int               num_ports_total;
 int               atapi_map[AHCI_MAX_PORTS];
+int               ata_map[AHCI_MAX_PORTS];
 
 /* ---- Interrupt state ---- */
 static uint8_t    ahci_pci_bus;
@@ -1246,6 +1247,7 @@ int ahci_init(void)
                            ports[drive_idx].model,
                            size_mb,
                            ports[drive_idx].sectors);
+                    ata_map[num_drives] = drive_idx;
                     num_drives++;
                 }
             }

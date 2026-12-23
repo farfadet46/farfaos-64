@@ -352,23 +352,25 @@ int ahci_io_bounced(struct ahci_port *p, ahci_io_fn io, uint64_t lba,
 
 int ahci_read(int port_idx, uint64_t lba, uint32_t count, void *buffer)
 {
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
     /* ATAPI devices require SCSI PACKET commands, not native ATA DMA */
-    if (ports[port_idx].device_type == AHCI_DEV_ATAPI)
+    if (ports[s].device_type == AHCI_DEV_ATAPI)
         return -1;
-    return ahci_io_bounced(&ports[port_idx], ahci_rw_direct, lba, count, buffer, 0, 0);
+    return ahci_io_bounced(&ports[s], ahci_rw_direct, lba, count, buffer, 0, 0);
 }
 
 int ahci_write(int port_idx, uint64_t lba, uint32_t count,
                const void *buffer)
 {
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
     /* ATAPI devices require SCSI PACKET commands, not native ATA DMA */
-    if (ports[port_idx].device_type == AHCI_DEV_ATAPI)
+    if (ports[s].device_type == AHCI_DEV_ATAPI)
         return -1;
-    return ahci_io_bounced(&ports[port_idx], ahci_rw_direct, lba, count, (void *)buffer, 1, 0);
+    return ahci_io_bounced(&ports[s], ahci_rw_direct, lba, count, (void *)buffer, 1, 0);
 }
 
 /* ---- Force Unit Access write ---- */
@@ -378,12 +380,13 @@ int ahci_write_fua(int port_idx, uint64_t lba, uint32_t count,
 {
     struct ahci_port *p;
 
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
-    if (ports[port_idx].device_type == AHCI_DEV_ATAPI)
+    if (ports[s].device_type == AHCI_DEV_ATAPI)
         return -1;
 
-    p = &ports[port_idx];
+    p = &ports[s];
 
     if (p->fua_supported)
         return ahci_io_bounced(p, ahci_rw_direct, lba, count, (void *)buffer, 1, 1);
@@ -406,10 +409,11 @@ int ahci_flush(int port_idx)
     struct ahci_cmd_tbl *tbl;
     struct fis_reg_h2d *fis;
 
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
 
-    p = &ports[port_idx];
+    p = &ports[s];
 
     if (!p->write_cache_enabled)
         return 0;
@@ -449,10 +453,11 @@ int ahci_trim(int port_idx, uint64_t lba, uint32_t count)
     uint8_t *trim_buf;
     uint32_t entries, i;
 
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
 
-    p = &ports[port_idx];
+    p = &ports[s];
 
     if (!p->trim_supported) {
         klog(LOG_DEBUG, "ahci", "Port %u: TRIM not supported, ignoring",
@@ -526,9 +531,10 @@ int ahci_trim(int port_idx, uint64_t lba, uint32_t count)
 
 uint64_t ahci_capacity(int port_idx)
 {
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return 0;
-    return ports[port_idx].sectors;
+    return ports[s].sectors;
 }
 
 int ahci_present(void)
@@ -543,7 +549,8 @@ int ahci_drive_count(void)
 
 uint32_t ahci_sector_size(int port_idx)
 {
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return 512;
-    return ports[port_idx].sector_size;
+    return ports[s].sector_size;
 }

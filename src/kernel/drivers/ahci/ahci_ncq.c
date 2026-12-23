@@ -463,25 +463,27 @@ int ncq_sync_rw(struct ahci_port *p, uint64_t lba, uint32_t count,
 
 int ahci_ncq_read(int port_idx, uint64_t lba, uint32_t count, void *buffer)
 {
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
-    if (ports[port_idx].device_type == AHCI_DEV_ATAPI)
+    if (ports[s].device_type == AHCI_DEV_ATAPI)
         return -1;
-    if (!ports[port_idx].ncq_supported)
-        return ahci_do_rw(&ports[port_idx], lba, count, buffer, 0, 0);
-    return ncq_sync_rw(&ports[port_idx], lba, count, buffer, 0, 0);
+    if (!ports[s].ncq_supported)
+        return ahci_do_rw(&ports[s], lba, count, buffer, 0, 0);
+    return ncq_sync_rw(&ports[s], lba, count, buffer, 0, 0);
 }
 
 int ahci_ncq_write(int port_idx, uint64_t lba, uint32_t count,
                    const void *buffer)
 {
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
-    if (ports[port_idx].device_type == AHCI_DEV_ATAPI)
+    if (ports[s].device_type == AHCI_DEV_ATAPI)
         return -1;
-    if (!ports[port_idx].ncq_supported)
-        return ahci_do_rw(&ports[port_idx], lba, count, (void *)buffer, 1, 0);
-    return ncq_sync_rw(&ports[port_idx], lba, count, (void *)buffer, 1, 0);
+    if (!ports[s].ncq_supported)
+        return ahci_do_rw(&ports[s], lba, count, (void *)buffer, 1, 0);
+    return ncq_sync_rw(&ports[s], lba, count, (void *)buffer, 1, 0);
 }
 
 int ahci_submit(int port_idx, uint64_t lba, uint32_t count, void *buffer,
@@ -490,9 +492,10 @@ int ahci_submit(int port_idx, uint64_t lba, uint32_t count, void *buffer,
     struct ahci_port *p;
     int tag;
 
-    if (port_idx < 0 || port_idx >= num_drives || !ports[port_idx].active)
+    int s = ahci_drive_slot(port_idx);
+    if (s < 0 || !ports[s].active)
         return -1;
-    p = &ports[port_idx];
+    p = &ports[s];
     if (!p->ncq_supported || !use_events)
         return -1;
 

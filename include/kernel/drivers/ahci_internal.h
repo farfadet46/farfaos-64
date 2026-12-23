@@ -25,6 +25,14 @@ extern int               num_atapi;
 extern int               initialized;
 extern int               num_ports_total;
 extern int               atapi_map[AHCI_MAX_PORTS];
+/* ports[] holds disks and ATAPI drives in port order: the n-th disk (the
+ * index the ahci_* disk functions and the "sataN" block devices use) is
+ * ports[ata_map[n]], not ports[n] when an optical drive comes first. */
+extern int               ata_map[AHCI_MAX_PORTS];
+static inline int ahci_drive_slot(int drive)
+{
+    return (drive >= 0 && drive < num_drives) ? ata_map[drive] : -1;
+}
 extern int               use_events;
 extern int               ahci_clo_supported;
 extern int               ahci_ncq_capable;
