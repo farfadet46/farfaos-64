@@ -20,6 +20,7 @@
 #include "kernel/drivers/keyboard.h"
 #include "kernel/drivers/framebuffer.h"
 #include "kernel/net/net.h"
+#include "kernel/net/nic.h"
 #include "kernel/net/dns.h"
 #include "kernel/net/ntp_client.h"
 #include "kernel/net/tcp.h"
@@ -211,6 +212,7 @@ struct settings {
     int          page;
     int          hover;
     int32_t      scroll;          /* decalage vertical de la page (px) */
+    uint32_t     net_gen;         /* what the Réseau page shows */
     int32_t      content_h;       /* hauteur totale de la page (dernier paint) */
     int32_t      view_h;          /* hauteur visible du contenu (dernier paint) */
     int          drag_thumb;
@@ -677,17 +679,70 @@ static int32_t page_perso(struct settings *st, app_canvas_t *c, int32_t x, int32
     return y;
 }
 
+/* "1 Gbit/s", "100 Mbit/s", "2,5 Gbit/s" */
+static void speed_str(uint32_t mbps, char *out, uint32_t cap)
+{
+    char d[8] = { 0 };
+    uint32_t v = mbps >= 1000 ? mbps / 1000 : mbps, k = 0;
+    char t[8];
+    out[0] = 0;
+    if (!mbps) return;
+    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < 6);
+    for (uint32_t i = 0; i < k; i++) d[i] = t[k - 1 - i];
+    cat(out, cap, d);
+    if (mbps == 2500) cat(out, cap, ",5");
+    cat(out, cap, mbps >= 1000 ? " Gbit/s" : " Mbit/s");
+}
+
+/* "Intel I219-V [8086:15b8]": the code names the chip for sure. */
+static void nic_label(const struct nic *n, char *out, uint32_t cap)
+{
+    static const char hx[] = "0123456789abcdef";
+    char id[14];
+    uint32_t v = (uint32_t)n->pci.vendor_id << 16 | n->pci.device_id, o = 0;
+    id[o++] = ' '; id[o++] = '[';
+    for (int i = 0; i < 8; i++) {
+        if (i == 4) id[o++] = ':';
+        id[o++] = hx[(v >> (28 - i * 4)) & 15u];
+    }
+    id[o++] = ']';
+    id[o] = 0;
+    out[0] = 0;
+    if (n->kind == NIC_WIFI) cat(out, cap, "Wi-Fi : ");
+    cat(out, cap, n->name);
+    cat(out, cap, id);
+}
+
 static int32_t page_network(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
-    char v[64];
-    int up = net_cfg.configured;
+    char v[96], sp[24];
+    int up = net_cfg.configured, wifi = 0, usable = 0;
+    const struct nic *a = nic_active();
+    for (int i = 0; i < nic_count(); i++) {
+        const struct nic *n = nic_get(i);
+        if (n->kind == NIC_WIFI) wifi = 1;
+        if (n->state == NIC_READY) usable = 1;
+    }
+    v[0] = 0;
+    if (up && a) {
+        cat(v, sizeof v, "Ethernet, ");
+        cat(v, sizeof v, a->name);
+        speed_str(a->mbps, sp, sizeof sp);
+        if (sp[0]) { cat(v, sizeof v, ", "); cat(v, sizeof v, sp); }
+    } else if (!nic_count()) {
+        cat(v, sizeof v, "Aucune carte r\xc3\xa9seau d\xc3\xa9tect\xc3\xa9" "e");
+    } else if (!usable) {
+        cat(v, sizeof v, wifi ? "Le Wi-Fi n'est pas encore pris en charge" :
+                                "La carte de ce PC n'est pas encore prise en charge");
+    } else if (!a || !a->link) {
+        cat(v, sizeof v, "Branchez un c\xc3\xa2" "ble r\xc3\xa9seau");
+    } else {
+        cat(v, sizeof v, "C\xc3\xa2" "ble branch\xc3\xa9, en attente d'une adresse (DHCP)");
+    }
     app_round(c, x, y, w, 96, 8, AW_CARD);
     app_icon_farfa(c, FI_WEB, 40, x + 24, y + 28);
     app_text(c, x + 84, y + 24, up ? "Connect\xc3\xa9" : "Pas de connexion", 20, AF_BOLD, AW_TEXT);
-    app_text(c, x + 84, y + 54, up ? "Ethernet (carte RTL8139), adresse obtenue par DHCP"
-                                   : "Aucune adresse réseau : branchez un câble ou "
-                                     "vérifiez la carte",
-             14, 0, AW_TEXT2);
+    app_text_fit(c, x + 84, y + 54, w - 104, v, 14, 0, AW_TEXT2);
     y += 112;
     if (up) {
         ipv4s(net_cfg.ip, v);      row(c, x, y, w, "Adresse IPv4", v); y += ST_ROW_H;
@@ -695,16 +750,34 @@ static int32_t page_network(struct settings *st, app_canvas_t *c, int32_t x, int
         ipv4s(net_cfg.gateway, v); row(c, x, y, w, "Passerelle", v); y += ST_ROW_H;
         ipv4s(net_cfg.dns, v);     row(c, x, y, w, "Serveur DNS", v); y += ST_ROW_H;
     }
-    static const char hx[] = "0123456789ABCDEF";
-    int o = 0;
-    for (int i = 0; i < 6; i++) {
-        v[o++] = hx[net_cfg.mac[i] >> 4];
-        v[o++] = hx[net_cfg.mac[i] & 15];
-        if (i < 5) v[o++] = ':';
+    if (a) {
+        static const char hx[] = "0123456789ABCDEF";
+        int o = 0;
+        for (int i = 0; i < 6; i++) {
+            v[o++] = hx[a->mac[i] >> 4];
+            v[o++] = hx[a->mac[i] & 15];
+            if (i < 5) v[o++] = ':';
+        }
+        v[o] = 0;
+        row(c, x, y, w, "Adresse physique (MAC)", v);
+        y += ST_ROW_H;
     }
-    v[o] = 0;
-    row(c, x, y, w, "Adresse physique (MAC)", v);
-    y += ST_ROW_H + 18;
+    y += 18;
+    section(c, x, y, "Cartes r\xc3\xa9seau de ce PC");
+    y += 30;
+    for (int i = 0; i < nic_count(); i++) {
+        const struct nic *n = nic_get(i);
+        const char *state;
+        nic_label(n, v, sizeof v);
+        speed_str(n->mbps, sp, sizeof sp);
+        if (n->state == NIC_NO_DRIVER) state = "Pas encore prise en charge";
+        else if (n->state == NIC_FAILED) state = "Ne r\xc3\xa9pond pas";
+        else state = !n->link ? "C\xc3\xa2" "ble d\xc3\xa9" "branch\xc3\xa9" : sp[0] ? sp : "Branch\xc3\xa9" "e";
+        row(c, x, y, w, v, state);
+        y += ST_ROW_H;
+    }
+    if (!nic_count()) { row(c, x, y, w, "Aucune", NULL); y += ST_ROW_H; }
+    y += 18;
     section(c, x, y, "Diagnostic");
     y += 30;
         button(st, c, x, y, st->net_busy ? "Test en cours…" : "Tester la connexion",
@@ -1200,6 +1273,10 @@ static void st_tick(int h, void *ctx)
     if (sec != st->last_sec && (st->page == SETP_SYSTEM || st->page == SETP_TIME)) {
         st->last_sec = sec;
         appwin_invalidate(h);                          /* the clock and the uptime move */
+    }
+    if (st->net_gen != nic_generation() * 2u + net_cfg.configured) {      /* a cable, an address */
+        st->net_gen = nic_generation() * 2u + net_cfg.configured;
+        if (st->page == SETP_NETWORK) appwin_invalidate(h);
     }
     int wb = desktop_wallpaper_busy();
     if (st->page == SETP_PERSO && (wb || wb != st->wp_was_busy)) appwin_invalidate(h);
