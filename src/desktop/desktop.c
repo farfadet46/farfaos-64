@@ -20,6 +20,8 @@ static uint8_t s_prev_left;   /* left button at the last sample (desktop icons) 
 #include "desktop/font.h"       /* bitmap font -- kept for early boot fallback */
 #include "font_mgr.h"            /* TrueType fonts -- primary rendering */
 #include "kernel/fs/vfs.h"
+#include "kernel/fs/partition.h"   /* partition_live_root: the live ISO's installer */
+#include "desktop/lua_host.h"
 #include "kernel/timer.h"
 #include "kernel/drivers/rtc.h"
 #include "kernel/time/wall_clock.h"
@@ -382,8 +384,13 @@ typedef enum {
     DK_PC = 0,
     DK_RECYCLE,
     DK_SETTINGS,
+    DK_INSTALL,          /* the live ISO's installer (only there) */
     DK_FILE
 } dk_kind_t;
+
+/* On the live ISO only (C: in RAM): scripts/make-iso.sh puts the installer
+ * there; the system disk it installs does not have it. */
+#define DESKTOP_INSTALLER   "C:\\FarfaOS\\Live\\installeur.fapp"
 
 typedef struct {
     dk_kind_t     kind;
@@ -461,6 +468,8 @@ static void desktop_pos_value_name(const desktop_item_t *it, char *out, uint32_t
         src = "PosPC";
     } else if (it->kind == DK_RECYCLE) {
         src = "PosCorbeille";
+    } else if (it->kind == DK_INSTALL) {
+        src = "PosInstalleur";
     } else {
         src = "PosParametres";
     }
@@ -581,6 +590,8 @@ static void desktop_list_icons(void)
     desktop_push(DK_PC, ICON_DESKTOP_COMPUTER, "Ce PC", "", 0);
     desktop_push(DK_RECYCLE, ICON_RECYCLE_BIN_EMPTY, "Corbeille", "", 0);
     desktop_push(DK_SETTINGS, ICON_CONTROL_PANEL, "Param\xc3\xa8tres", "", 0);
+    if (partition_live_root() && fo_exists(DESKTOP_INSTALLER))
+        desktop_push(DK_INSTALL, ICON_EXE_DEFAULT, "Installer", "", 0);
 
     if (!fo_exists(DESKTOP_DIR))
         (void)vfs_mkdir_listed(DESKTOP_DIR);
@@ -841,6 +852,10 @@ static void desktop_open_item(int idx)
         explorer_open("C:\\Recycle");
     } else if (it->kind == DK_SETTINGS) {
         settings_open(-1);
+    } else if (it->kind == DK_INSTALL) {
+        char err[160];
+        if (fapp_run_file(DESKTOP_INSTALLER, err, sizeof err))
+            klog(LOG_WARN, "desktop", "installer: %s", err);
     } else {
         char path[280];
         uint32_t n = 0, i;

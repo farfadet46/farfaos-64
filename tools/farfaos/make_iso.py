@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """make_iso.py -- a bootable UEFI ISO from a FAT boot image (FarfaOS 64).
 
-Usage: make_iso.py EFI.IMG OUT.ISO [--label NAME] [--readme FILE]
+Usage: make_iso.py EFI.IMG OUT.ISO [--label NAME] [--readme FILE] [--file NAME=PATH]...
 
 No dependency (the CI image has no xorriso). It writes:
-  - ISO 9660 (level 1): a root directory with EFIBOOT.IMG (the boot image)
-    and, if given, LISEZMOI.TXT;
+  - ISO 9660 (level 1): a root directory with EFIBOOT.IMG (the boot image),
+    LISEZMOI.TXT if given, and each --file (an 8.3 upper-case NAME);
   - El Torito: one no-emulation entry for the UEFI platform (0xEF) whose
     image is EFIBOOT.IMG, so firmware boots it from a CD or DVD;
   - an MBR with one partition of type 0xEF over the same bytes, so the same
@@ -61,6 +61,12 @@ def main(argv):
         i = args.index('--label'); label = args[i + 1]; del args[i:i + 2]
     if '--readme' in args:
         i = args.index('--readme'); readme = args[i + 1]; del args[i:i + 2]
+    extra = []
+    while '--file' in args:
+        i = args.index('--file')
+        name, _, path = args[i + 1].partition('=')
+        extra.append((name.upper(), path))
+        del args[i:i + 2]
     if len(args) != 2:
         sys.stderr.write(__doc__)
         return 2
@@ -75,10 +81,17 @@ def main(argv):
     PVD, BOOTREC, TERM, LPATH, MPATH, ROOT, CATALOG = 16, 17, 18, 19, 20, 21, 22
     text_lba = 23
     efi_lba = text_lba + max(1, sectors(len(text)))
-    total = efi_lba + sectors(len(efi))
-    total = (total + 31) // 32 * 32 + 32          # room past the image, whole 64 KiB
+    nxt = efi_lba + sectors(len(efi))
+    placed = []
+    for name, path in extra:
+        size = __import__('os').path.getsize(path)
+        placed.append((name, path, nxt, size))
+        nxt += max(1, sectors(size))
+    total = (nxt + 31) // 32 * 32 + 32            # room past the files, whole 64 KiB
 
     files = [(b'EFIBOOT.IMG;1', efi_lba, len(efi))]
+    for name, path, lba, size in placed:
+        files.append(((name + ';1').encode('ascii'), lba, size))
     if readme:
         files.append((b'LISEZMOI.TXT;1', text_lba, len(text)))
     files.sort()
@@ -151,6 +164,14 @@ def main(argv):
             f.write(bytes(blk).ljust(SECTOR, b'\x00'))
         f.write(text.ljust(max(1, sectors(len(text))) * SECTOR, b'\x00'))
         f.write(efi.ljust(sectors(len(efi)) * SECTOR, b'\x00'))
+        for name, path, lba, size in placed:
+            f.seek(lba * SECTOR)
+            with open(path, 'rb') as src:
+                while True:
+                    buf = src.read(1 << 20)
+                    if not buf:
+                        break
+                    f.write(buf)
         f.truncate(total * SECTOR)
     return 0
 

@@ -26,6 +26,9 @@
  * ============================================================================ */
 
 #include "desktop/lua_host.h"
+#include "desktop/installer.h"
+#include "kernel/acpi.h"
+#include "kernel/fs/partition.h"
 #include "desktop/appwin.h"
 #include "desktop/clipboard.h"
 #include "desktop/fileops.h"
@@ -1678,6 +1681,59 @@ static int l_memoire(lua_State *L) { lua_pushinteger(L, (lua_Integer)flua_memory
 static const luaL_Reg sys_f[] = { { "version", l_version }, { "ecran", l_ecran }, { "quitter", l_quitter },
     { "memoire", l_memoire }, { NULL, NULL } };
 
+/* ------------------------------------------ installeur (live ISO only) */
+/* Registered only on the live system (C: in RAM): the installer program on
+ * the live desktop uses it; an installed system has neither. */
+
+static int l_inst_disponible(lua_State *L) { lua_pushboolean(L, inst_available()); return 1; }
+static int l_inst_taille(lua_State *L) { lua_pushinteger(L, (lua_Integer)inst_needed()); return 1; }
+
+static int l_inst_disques(lua_State *L)
+{
+    struct inst_disk d[16];
+    int n = inst_list_disks(d, 16);
+    lua_createtable(L, n, 0);
+    for (int i = 0; i < n; i++) {
+        lua_createtable(L, 0, 4);
+        lua_pushstring(L, d[i].name); lua_setfield(L, -2, "nom");
+        lua_pushstring(L, d[i].kind); lua_setfield(L, -2, "type");
+        lua_pushinteger(L, (lua_Integer)d[i].bytes); lua_setfield(L, -2, "octets");
+        lua_pushboolean(L, d[i].fits); lua_setfield(L, -2, "assez");
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+static int l_inst_installer(lua_State *L)
+{
+    char err[160];
+    if (inst_start(luaL_checkstring(L, 1), err, sizeof err) == 0) { lua_pushboolean(L, 1); return 1; }
+    lua_pushnil(L);
+    lua_pushstring(L, err);
+    return 2;
+}
+
+static int l_inst_etat(lua_State *L)
+{
+    static const char *const names[] = { "attente", "en_cours", "fini", "erreur" };
+    uint64_t done, total;
+    char err[160];
+    int st = inst_status(&done, &total, err, sizeof err);
+    lua_pushstring(L, names[st & 3]);
+    lua_pushinteger(L, (lua_Integer)done);
+    lua_pushinteger(L, (lua_Integer)total);
+    lua_pushstring(L, err);
+    return 4;
+}
+
+static int l_inst_redemarrer(lua_State *L) { (void)L; acpi_reboot(); return 0; }
+
+static const luaL_Reg inst_f[] = {
+    { "disponible", l_inst_disponible }, { "taille", l_inst_taille }, { "disques", l_inst_disques },
+    { "installer", l_inst_installer }, { "etat", l_inst_etat }, { "redemarrer", l_inst_redemarrer },
+    { NULL, NULL }
+};
+
 /* ------------------------------------------------------------ install */
 
 static void lib(lua_State *L, const char *name, const luaL_Reg *f)
@@ -1717,6 +1773,7 @@ static void install_api(lua_State *L)
     lib(L, "reglage", reglage_f);
     lib(L, "presse_papiers", pp_f);
     lib(L, "systeme", sys_f);
+    if (partition_live_root()) lib(L, "installeur", inst_f);
     lua_register(L, "print", l_print);
     lua_register(L, "rvb", l_rvb);
     lua_register(L, "theme", l_theme);

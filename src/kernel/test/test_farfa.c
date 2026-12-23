@@ -7,6 +7,8 @@
 #include "desktop/appwin.h"
 #include "desktop/clipboard.h"
 #include "desktop/lua_host.h"
+#include "desktop/installer.h"
+#include "kernel/fs/partition.h"
 #include "kernel/mm/heap.h"
 #include "kernel/drivers/keyboard.h"
 #include "kernel/input.h"
@@ -334,8 +336,23 @@ static void test_lua_run(void)
     kfree(o);
 }
 
+/* The live ISO's installer: on an installed system (C: from a disk) it
+ * offers nothing and refuses to write anywhere. */
+static void test_installer_off_live(void)
+{
+    struct inst_disk d[4];
+    char err[160];
+    TEST_ASSERT(!partition_live_root(), "the test system runs from its disk, not from RAM");
+    TEST_ASSERT(!inst_available() && inst_needed() == 0, "no installer off the live system");
+    TEST_ASSERT_EQ(inst_list_disks(d, 4), 0, "no disk offered");
+    TEST_ASSERT(inst_start("sata0", err, sizeof err) != 0 && err[0], "installing is refused, with a reason");
+    uint64_t done = 1, total = 1;
+    TEST_ASSERT_EQ(inst_status(&done, &total, err, sizeof err), INST_IDLE, "nothing started");
+}
+
 void test_register_farfa(void)
 {
+    test_suite_register_cat("FarfaOS live installer", test_installer_off_live, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS Lua manifest", test_lua_manifest, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS Lua packages", test_lua_fapp, TEST_CAT_DESKTOP);
     test_suite_register_cat("FarfaOS Lua syntax check", test_lua_check, TEST_CAT_DESKTOP);

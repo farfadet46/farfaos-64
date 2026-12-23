@@ -19,7 +19,9 @@
 #   - a boot.conf that has the loader read live.img into memory (initrd=).
 # With no system disk, the kernel unpacks that image and mounts it as C: from
 # RAM (src/kernel/fs/partition.c, mount_live_root): everything works, nothing
-# is kept after shutdown. Needs mtools, python3 and a host C compiler, like
+# is kept after shutdown. The live desktop has "Installer FarfaOS 64"
+# (resources/live/installeur.lua, src/desktop/installer.c): it writes
+# INSTALL.IMG, the system disk the ISO also carries, onto a disk of the PC. Needs mtools, python3 and a host C compiler, like
 # the system disk; no xorriso (tools/farfaos/make_iso.py writes the ISO).
 set -euo pipefail
 
@@ -35,6 +37,10 @@ for tool in mformat mcopy python3 "${HOST_CC%% *}"; do
     command -v "$tool" >/dev/null 2>&1 || { echo "make-iso: $tool missing (bash scripts/setup-deps.sh)" >&2; exit 1; }
 done
 [ -f "$DISK" ] && [ -f "$DISK.info" ] || { echo "make-iso: $DISK (and its .info) missing: build first" >&2; exit 1; }
+# The disk the installer writes: the same, compressed when it was made, before
+# any VM booted it (Makefile, system-disk recipe).
+INSTALL="${DISK%.img}.install"
+[ -f "$INSTALL" ] || { echo "make-iso: $INSTALL missing: build the system disk again" >&2; exit 1; }
 [ -d build/sysroot ] && [ -x build/tools/mkfs-ixfs ] \
     || { echo "make-iso: build/sysroot or mkfs-ixfs missing" >&2; exit 1; }
 
@@ -47,11 +53,17 @@ mcopy -s -n -i "$DISK@@$EFI_OFFSET" ::/ "$WORK/esp/"
 [ -f "$WORK/esp/EFI/BOOT/BOOTX64.EFI" ] && [ -f "$WORK/esp/boot/kernel.exe" ] \
     || { echo "make-iso: the system disk's ESP has no loader or kernel" >&2; exit 1; }
 
-# 2. The C: volume, sized from the files (rounded up to whole MiB), compressed.
-SYS_MB=$(( ( $(du -sk build/sysroot | cut -f1) + 1023 ) / 1024 ))
+# 2. The C: volume: the system's files plus the installer (the live system
+#    only: the disk it installs is the build's, without it), sized from the
+#    files (rounded up to whole MiB), compressed.
+cp -a build/sysroot "$WORK/sysroot"
+mkdir -p "$WORK/sysroot/FarfaOS/Live"
+python3 tools/farfaos/farfapack.py resources/live/installeur.lua \
+    "$WORK/sysroot/FarfaOS/Live/installeur.fapp" >/dev/null
+SYS_MB=$(( ( $(du -sk "$WORK/sysroot" | cut -f1) + 1023 ) / 1024 ))
 LIVE_MB=$(( SYS_MB * 5 / 4 + LIVE_FREE_MB ))
 build/tools/mkfs-ixfs -o "$WORK/live.ixfs" -s "${LIVE_MB}M" -l "FarfaOS 64" \
-    --populate build/sysroot >/dev/null
+    --populate "$WORK/sysroot" >/dev/null
 $HOST_CC -O2 -o build/tools/make-live-image tools/make-live-image.c \
     src/libs/lz4/lz4.c src/libs/lz4/lz4hc.c
 build/tools/make-live-image "$WORK/live.ixfs" "$WORK/esp/boot/live.img"
@@ -79,7 +91,8 @@ printf '%s\r\n' "FarfaOS 64 - image live" "" \
     "Le systeme tourne entierement en memoire : les changements sont perdus" \
     "a l'arret. Prevoir au moins 1 Go de RAM." > "$WORK/LISEZMOI.TXT"
 rm -f "$ISO.new"
-python3 tools/farfaos/make_iso.py "$WORK/efi.img" "$ISO.new" --label FARFAOS64 --readme "$WORK/LISEZMOI.TXT"
+python3 tools/farfaos/make_iso.py "$WORK/efi.img" "$ISO.new" --label FARFAOS64 --readme "$WORK/LISEZMOI.TXT" \
+    --file "INSTALL.IMG=$INSTALL"
 mv -f "$ISO.new" "$ISO"
 rm -rf "$WORK"
 echo "[ISO] $ISO ($(( $(stat -c %s "$ISO") / 1048576 )) MiB, C: live ${LIVE_MB} MiB)"
