@@ -1,4 +1,4 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md sources=include/kernel/sched/task.h,src/kernel/sched/task.c,src/kernel/drivers/lapic.c,src/kernel/nt/nt_process.c,include/kernel/nt/service_numbers.h,src/kernel/test/test_sched.c,src/kernel/sched/mutex.c reviewed=2026-09-28 order=6 -->
+<!-- docs: covers=todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md sources=include/kernel/sched/task.h,src/kernel/sched/task.c,src/kernel/drivers/lapic.c,src/kernel/nt/nt_process.c,include/kernel/nt/service_numbers.h,src/kernel/test/test_sched.c,src/kernel/sched/mutex.c reviewed=2026-12-23 order=6 -->
 # Scheduler
 
 ## What is it?
@@ -11,7 +11,7 @@ The scheduler decides which thread runs next. Today only the boot CPU dispatches
 
 Priorities run from `THREAD_PRIO_IDLE` (0) to `THREAD_PRIO_REALTIME` (31), higher meaning more important, with new threads at `THREAD_PRIO_NORMAL` (16) ([`task.h`](../../include/kernel/sched/task.h)). When a thread blocks on a mutex held by a lower-priority thread, `thread_boost_priority()` raises the direct owner (not a chain of owners, so nested inversion is still possible), and `thread_restore_priority()` drops it back to its base priority when it unlocks.
 
-Each thread has its own kernel stack (`kernel_rsp`, `kernel_stack_base`, `kernel_stack_pages` in `struct thread`), switched into `TSS.rsp0` on every context switch. The table sizes are fixed: `TASK_MAX` (32) processes and `THREAD_MAX` (16) threads per process. FPU and XSAVE state is still saved per process in `struct task`, not per thread.
+Each thread has its own kernel stack (`kernel_rsp`, `kernel_stack_base`, `kernel_stack_pages` in `struct thread`), switched into `TSS.rsp0` on every context switch. The table sizes are fixed: `TASK_MAX` (32) processes and `THREAD_MAX` (16) threads per process. FPU and XSAVE state is per thread. The slot of a finished process is given to another once nothing refers to it any more, the one free the longest first.
 
 The tick is driven by the local APIC timer, which [`lapic.c`](../../src/kernel/drivers/lapic.c) calibrates at boot with `lapic_timer_calibrate()`: it reads the frequency from MSR or CPUID where available and otherwise measures against the HPET, the ACPI PM timer or the PIT.
 
@@ -42,7 +42,7 @@ bash scripts/test.sh SUITE=sched
 - **Tick calibration as specified.** The APIC timer is calibrated; the roadmap's nanosecond tick and hypervisor timer path are open ([Scheduler Tick Calibration](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#8-scheduler-tick-calibration)).
 - **CPU frequency scaling and Worker Factory syscalls** ([CPU Frequency Scaling Hook](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#9-cpu-frequency-scaling-hook), [Worker Factory Syscalls](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#10-worker-factory-syscalls-wired-to-ssdt)).
 - **Dynamic task and thread tables** in place of the fixed 32 and 16 ([Dynamic Thread Table](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#12-dynamic-thread-table--resource-driven-thread-limits), [Dynamic Task Table](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#13-dynamic-task-table--reusable-pid-slot-allocation)).
-- **CPU bandwidth control, lost-wakeup-safe wait and wake, and per-thread FPU state** ([Process/Job CPU Bandwidth Control](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#14-processjob-cpu-bandwidth-control), [Wait/Wake Transaction Locking](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#15-waitwake-transaction-locking-lost-wakeup-class), [XSAVE / FPU State Ownership](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#16-move-xsave--fpu-state-ownership-from-struct-task-to-struct-thread)).
+- **CPU bandwidth control and lost-wakeup-safe wait and wake** ([Process/Job CPU Bandwidth Control](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#14-processjob-cpu-bandwidth-control), [Wait/Wake Transaction Locking](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#15-waitwake-transaction-locking-lost-wakeup-class), [XSAVE / FPU State Ownership](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#16-move-xsave--fpu-state-ownership-from-struct-task-to-struct-thread)).
 
 ## How does it compare with Windows 11 and Linux?
 

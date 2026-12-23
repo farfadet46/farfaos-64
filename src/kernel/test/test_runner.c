@@ -1100,6 +1100,7 @@ extern void test_register_url(void);
 extern void test_register_tcp(void);
 extern void test_register_dns_http(void);
 extern void test_register_nic(void);
+extern void test_register_usb_tree(void);
 extern void test_register_html(void);
 extern void test_register_js(void);
 extern void test_register_farfa(void);
@@ -1375,6 +1376,7 @@ static void test_runner_register_all(void)
     test_register_tcp();
     test_register_dns_http();
     test_register_nic();
+    test_register_usb_tree();
     test_register_html();
     test_register_js();
     test_register_farfa();
