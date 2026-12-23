@@ -12,6 +12,7 @@
 #include "kernel/drivers/xhci_dev.h"
 #include "kernel/drivers/usb_msc.h"
 #include "kernel/drivers/usb_legacy.h"
+#include "kernel/drivers/usb_hc.h"
 #include "kernel/boot_media.h"
 #include "kernel/klog.h"
 
@@ -51,6 +52,10 @@ void usb_boot_report(void)
         const struct xhci_controller *hc = xhci_get_controller(i);
         if (!hc)
             continue;
+        if (hc->ops) {
+            klog(LOG_INFO, "usb", "  %s #%d", hc->ops->name, (uint64_t)i);
+            continue;
+        }
         klog(LOG_INFO, "usb", "  xHCI #%d v%u.%u",
              (uint64_t)i, (uint64_t)((hc->hci_version >> 8) & 0xFF),
              (uint64_t)(hc->hci_version & 0xFF));
@@ -59,7 +64,7 @@ void usb_boot_report(void)
     uhci = usb_legacy_count(USB_LEGACY_UHCI);
     ohci = usb_legacy_count(USB_LEGACY_OHCI);
     if (ehci || uhci || ohci)
-        klog(LOG_INFO, "usb", "  legacy controllers (no driver): EHCI=%u UHCI=%u OHCI=%u",
+        klog(LOG_INFO, "usb", "  USB 1 and 2 controllers on PCI: EHCI=%u UHCI=%u OHCI=%u",
              (uint64_t)ehci, (uint64_t)uhci, (uint64_t)ohci);
 
     /* Enumerated devices. */

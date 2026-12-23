@@ -1,9 +1,5 @@
 /* ============================================================================
- * usb_legacy.c -- Boot-time legacy USB controller detection + graceful skip
- *                 (TODO-19 USB boot hardening -- boot integration)
- *
- * See usb_legacy.h for the contract. Detection + diagnostics only: pure PCI
- * config-space reads plus klog. No MMIO, no DMA, no host-controller driver.
+ * usb_legacy.c -- finds the EHCI, UHCI and OHCI controllers on PCI
  * ============================================================================ */
 
 #include "kernel/drivers/usb_legacy.h"
@@ -27,6 +23,10 @@ _Static_assert(USB_PROGIF_XHCI == XHCI_PCI_PROG_IF, "xHCI prog-if must match xhc
  * Same boot-once-then-read model as xHCI's num_controllers. */
 static uint32_t s_counts[4];
 static uint8_t  s_scanned;
+
+/* Where they are. */
+static struct { uint8_t kind, bus, dev, func; } s_place[XHCI_MAX_CONTROLLERS];
+static uint32_t s_found;
 
 usb_legacy_class_t usb_legacy_classify(uint8_t cls, uint8_t sub, uint8_t prog_if)
 {
@@ -67,10 +67,9 @@ void usb_legacy_scan(void)
     s_scanned = 1;
 
     /* Full bus walk (no bus-level "device 0 absent -> bus empty" fast skip): this
-     * scan is the no-xHCI safety net, so it must be at least as thorough as
+     * scan must be at least as thorough as
      * xhci_init's full walk -- a legacy controller on a bus whose device 0 is
-     * absent must still be found, or usb_legacy_announce would silently report no
-     * USB. Cost stays bounded by the per-device func-0-absent break below (PCI
+     * absent must still be found. Cost stays bounded by the per-device func-0-absent break below (PCI
      * requires function 0 to exist for a device to be present). */
     for (bus = 0; bus < PCI_MAX_BUS; bus++) {
         for (dev = 0; dev < PCI_MAX_DEV; dev++) {
@@ -89,6 +88,12 @@ void usb_legacy_scan(void)
                 usb_legacy_class_t lc = usb_legacy_classify(cls, sub, prog_if);
                 if (lc != USB_LEGACY_NONE) {
                     s_counts[lc]++;
+                    if (s_found < XHCI_MAX_CONTROLLERS) {
+                        s_place[s_found].kind = (uint8_t)lc;
+                        s_place[s_found].bus = (uint8_t)bus;
+                        s_place[s_found].dev = dev;
+                        s_place[s_found++].func = func;
+                    }
                     klog(LOG_INFO, "usb",
                          "Found %s controller at PCI %u:%u.%u (VID %04x)",
                          usb_legacy_class_name(lc), (uint64_t)bus, (uint64_t)dev,
@@ -109,34 +114,12 @@ void usb_legacy_scan(void)
     }
 }
 
-void usb_legacy_announce(int xhci_count)
+int usb_legacy_at(usb_legacy_class_t c, uint32_t n, uint8_t *bus, uint8_t *dev, uint8_t *func)
 {
-    uint32_t ehci, uhci, ohci;
-
-    if (xhci_count > 0)
-        return;  /* xHCI present -- the real USB path is live, nothing to announce */
-
-    ehci = s_counts[USB_LEGACY_EHCI];
-    uhci = s_counts[USB_LEGACY_UHCI];
-    ohci = s_counts[USB_LEGACY_OHCI];
-
-    if (ehci == 0 && uhci == 0 && ohci == 0)
-        return;  /* no USB controller at all -- xhci_init already logged that */
-
-    if (ehci != 0 || uhci != 0) {
-        /* USB 2.0/1.1 host controller(s) exist but we have no driver for them
-         * yet. Degrade gracefully: storage boot continues on SATA/NVMe; USB
-         * input falls back to PS/2. The EHCI/UHCI HCD is pending the USB-core
-         * abstraction work in the USB stack TODO. */
-        klog(LOG_WARN, "usb",
-             "%u EHCI + %u UHCI controller(s) present but no xHCI -- USB boot "
-             "storage via legacy controllers not yet available; continuing "
-             "without USB boot (no hang)",
-             (uint64_t)ehci, (uint64_t)uhci);
-        return;
+    for (uint32_t i = 0; i < s_found; i++) {
+        if (s_place[i].kind != (uint8_t)c || n-- != 0) continue;
+        *bus = s_place[i].bus; *dev = s_place[i].dev; *func = s_place[i].func;
+        return 1;
     }
-
-    /* OHCI-only hardware: no OHCI driver is planned for boot storage. */
-    klog(LOG_WARN, "usb",
-         "OHCI-only controller -- USB storage not supported on this hardware");
+    return 0;
 }

@@ -322,6 +322,11 @@ struct xhci_device {
     uint16_t  hub_failed;            /* ports whose device did not enumerate */
     uint64_t  buf_phys;              /* one page for descriptors */
 
+    /* On an older controller (usb_hc.h); slot_id is then the USB address */
+    uint64_t  hw_phys;               /* the interrupt endpoint's page; 0: not set up */
+    uint8_t   hw_slot, hw_index;
+    uint8_t   hw_toggle[2];          /* bulk OUT, bulk IN; UHCI: [0] of the interrupt endpoint */
+
     /* Config descriptor inline storage (avoids separate allocation) */
     uint8_t   config_data[XHCI_CONFIG_BUF_MAX];
 };
@@ -432,6 +437,9 @@ struct xhci_device *xhci_get_device(int index);
  * array. Unique across controllers, unlike the per-controller slot_id. Returns
  * -1 if dev is not a devices[] entry. Per-device class state must key off this. */
 int xhci_device_index(const struct xhci_device *dev);
+
+/* The entry itself, in use or not; NULL past the end. */
+struct xhci_device *xhci_get_device_entry(int index);
 
 /* Stop HID report polling on a device and, for a mouse, release its held buttons. */
 /* Mark a HID device that is now polling as usable for the boot load-status

@@ -18,6 +18,7 @@
 #include "kernel/drivers/xhci.h"
 #include "kernel/drivers/xhci_ring.h"
 #include "kernel/drivers/usb_core.h"
+#include "kernel/drivers/usb_hc.h"
 #include "kernel/drivers/framebuffer.h"
 #include "libc/string.h"
 #include "kernel/drivers/usb_msc.h"
@@ -283,6 +284,14 @@ static int xhci_control_transfer(struct xhci_controller *hc,
                                  void *data, uint32_t data_len,
                                  int dir_in)
 {
+    if (hc->ops) {
+        uint8_t r = hc->ops->control(hc, dev, setup, data, data ? data_len : 0, dir_in);
+        if (r == XHCI_TRB_CC_SUCCESS) return 0;
+        klog(LOG_DEBUG, "usb", "Control transfer failed (address %u, request %02x %02x, cc=%u)",
+             (uint64_t)dev->slot_id, (uint64_t)setup[0], (uint64_t)setup[1], (uint64_t)r);
+        return -1;
+    }
+
     struct xhci_trb trb;
     struct xhci_ring *ring = &dev->ep0_ring;
     uint8_t cc;
@@ -374,6 +383,16 @@ uint8_t xhci_bulk_transfer_cc(struct xhci_controller *hc,
      * A bulk endpoint streams the bytes contiguously regardless of how many
      * TRBs carry them, so this is transparent to the BOT data phase and avoids
      * chained-TD Link-TRB handling. */
+    if (hc->ops) {
+        uint32_t moved = 0;
+        uint8_t r = hc->ops->bulk(hc, dev, buf, len, dir_in, &moved);
+        if (xfer_out) *xfer_out = moved;
+        if (r != XHCI_TRB_CC_SUCCESS && r != XHCI_TRB_CC_SHORT_PKT)
+            klog(LOG_WARN, "usb", "Bulk %s failed (address %u, cc=%u)", dir_in ? "IN" : "OUT",
+                 (uint64_t)dev->slot_id, (uint64_t)r);
+        return r;
+    }
+
     const uint32_t BOUNDARY = 0x10000u;   /* 64 KiB */
     uint64_t bus = len ? mm_virt_to_dma_span_dir(buf, len, dir_in) : 0;
     uintptr_t bus_addr = (uintptr_t)bus;      /* bus address: the 64 KiB rule is physical */
@@ -488,7 +507,7 @@ static uint8_t xhci_ep_state(struct xhci_controller *hc, struct xhci_device *dev
 {
     struct xhci_ep_ctx *ep;
 
-    if (!dev->output_ctx_phys || dci == 0 || dci > 31)
+    if (hc->ops || !dev->output_ctx_phys || dci == 0 || dci > 31)
         return XHCI_EP_STATE_DISABLED;
     ep = (struct xhci_ep_ctx *)
          mm_phys_to_hhdm(dev->output_ctx_phys + (uint64_t)dci * ctx_size(hc));
@@ -666,6 +685,16 @@ int xhci_recover_endpoint(struct xhci_controller *hc, struct xhci_device *dev,
     if (dci < 2 || dci > 31)
         return -1;
 
+    if (hc->ops) {
+        if (ring != &dev->bulk_in_ring && ring != &dev->bulk_out_ring) {
+            struct xhci_device *f = (struct xhci_device *)((uintptr_t)ring - __builtin_offsetof(struct xhci_device,
+                                                                                                  int_in_ring));
+            hc->ops->int_stop(hc, f);                      /* the next report sets it up again */
+        } else {
+            dev->hw_toggle[(ep_addr & USB_EP_DIR_IN) ? 1 : 0] = 0;
+        }
+        return xhci_clear_endpoint_halt(hc, dev, ep_addr);
+    }
     state = xhci_ep_state(hc, dev, dci);
     if (state != XHCI_EP_STATE_HALTED && state != XHCI_EP_STATE_STOPPED &&
         state != XHCI_EP_STATE_RUNNING) {
@@ -781,6 +810,7 @@ static struct xhci_input_ctrl_ctx *input_begin(struct xhci_controller *hc, struc
 
 int usb_hub_configure_slot(struct xhci_controller *hc, struct xhci_device *dev)
 {
+    if (hc->ops) return 0;
     uint8_t *in = (uint8_t *)input_begin(hc, dev, XHCI_INPUT_ADD_SLOT);
 
     fill_slot_ctx((struct xhci_slot_ctx *)(in + ctx_size(hc)), dev, 1);
@@ -792,6 +822,7 @@ int usb_hub_configure_slot(struct xhci_controller *hc, struct xhci_device *dev)
  * real controllers report as babble. */
 static int set_ep0_packet(struct xhci_controller *hc, struct xhci_device *dev, uint32_t size)
 {
+    if (hc->ops) return 0;                                 /* read from max_packet_size each time */
     uint8_t *in = (uint8_t *)input_begin(hc, dev, XHCI_INPUT_ADD_EP0);
     struct xhci_ep_ctx *ep = (struct xhci_ep_ctx *)(in + 2 * ctx_size(hc));
 
@@ -812,7 +843,24 @@ static void device_free(struct xhci_device *dev)
 {
     struct xhci_controller *hc = dev->owner;
     uint32_t csz = ctx_size(hc);
-    int quiet = dev->slot_id == 0 || slot_command(hc, dev, XHCI_TRB_DISABLE_SLOT) != 0xFF;
+    int quiet;
+
+    if (hc->ops) {
+        for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+            struct xhci_device *f = &devices[i];
+            if (f != dev && f->func_of != (uint8_t)(xhci_device_index(dev) + 1)) continue;
+            hc->ops->int_stop(hc, f);
+            free_run(f->int_in_report_phys, 0x1000);
+            f->int_in_report = NULL;
+            f->int_in_report_phys = 0;
+            f->func_of = 0;
+        }
+        free_run(dev->buf_phys, 0x1000);
+        dev->buf_phys = 0;
+        dev->slot_id = 0;
+        return;
+    }
+    quiet = dev->slot_id == 0 || slot_command(hc, dev, XHCI_TRB_DISABLE_SLOT) != 0xFF;
 
     if (quiet) {
         if (dev->slot_id) hc->dcbaa[dev->slot_id] = 0;
@@ -893,6 +941,27 @@ static void hid_go_live(struct xhci_controller *hc, struct xhci_device *dev)
     else xhci_hid_mark_usable(dev);
 }
 
+/* A USB address for a device of an older controller, which answers at 0. */
+static int device_address(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    uint8_t setup[8] = { 0x00, 0x05, 1, 0, 0, 0, 0, 0 };   /* SET_ADDRESS */
+    int used;
+
+    do {
+        used = 0;
+        for (int i = 0; i < XHCI_MAX_DEVICES; i++)
+            if ((devices[i].active || devices[i].func_of) && devices[i].owner == hc && devices[i].slot_id == setup[2])
+                used = 1;
+        if (used) setup[2]++;
+    } while (used && setup[2] < 127);
+    dev->max_packet_size = dev->speed == USB_SPEED_HIGH ? 64 : 8;
+    dev->buf_phys = pmm_alloc_contiguous(1);
+    if (used || !dev->buf_phys || xhci_control_transfer(hc, dev, setup, NULL, 0, 0) != 0) return -1;
+    dev->slot_id = setup[2];
+    dev->max_dci = 1;
+    return 0;
+}
+
 /* The device is on a port that was just reset. */
 static int device_bring_up(struct xhci_controller *hc, struct xhci_device *dev)
 {
@@ -902,6 +971,11 @@ static int device_bring_up(struct xhci_controller *hc, struct xhci_device *dev)
     uint16_t max_pkt = speed_to_max_packet(dev->speed);
     const uint8_t *b;
 
+    if (hc->ops) {
+        if (device_address(hc, dev) != 0) return -1;
+        slot_id = dev->slot_id;
+        goto addressed;
+    }
     dev_zero(&cmd, sizeof(cmd));
     cmd.control = (XHCI_TRB_ENABLE_SLOT << XHCI_TRB_TYPE_SHIFT);
     if (xhci_cmd_submit(hc, &cmd) != 0) return -1;
@@ -939,6 +1013,7 @@ static int device_bring_up(struct xhci_controller *hc, struct xhci_device *dev)
     }
     dev->max_dci = 1;
     dev->max_packet_size = (uint8_t)(max_pkt > 255 ? 255 : max_pkt);
+addressed:
     g_usb_enum_stage = 4;
     usb_delay_ms(10);                                      /* recovery: 2 ms at least, USB 2.0 9.2.6.3 */
 
@@ -1157,6 +1232,12 @@ int xhci_msc_identify(struct xhci_controller *hc, struct xhci_device *dev)
          (uint64_t)dev->bulk_in_ep, (uint64_t)dev->bulk_in_max_pkt,
          (uint64_t)dev->bulk_out_ep, (uint64_t)dev->bulk_out_max_pkt);
 
+    if (hc->ops) {
+        dev->hw_toggle[0] = dev->hw_toggle[1] = 0;
+        dev->is_msc = 1;
+        return 0;
+    }
+
     /* ---- Allocate Transfer Rings for Bulk endpoints ---- */
     if (ep0_ring_init(&dev->bulk_in_ring) != 0) {
         klog(LOG_ERROR, "usb-msc", "Failed to allocate Bulk-IN Transfer Ring");
@@ -1277,6 +1358,8 @@ static int xhci_hid_queue_report(struct xhci_controller *hc,
      * leave stale key bytes that the parser would read as still-held keys. */
     if (dev->int_in_report)
         dev_zero(dev->int_in_report, hid_len(dev));
+    if (hc->ops)
+        return hc->ops->int_arm(hc, dev);
 
     dev_zero(&trb, sizeof(trb));
     trb.parameter = dev->int_in_report_phys;
@@ -1424,6 +1507,35 @@ void xhci_hid_stop_polling(struct xhci_device *dev)
         (void)mouse_usb_source_release(xhci_device_index(dev));
 }
 
+/* A report request ended: use what came, and ask for the next one. */
+static void hid_completed(struct xhci_controller *hc, struct xhci_device *dev, uint8_t cc, uint32_t actual)
+{
+    /* After an error, asking again would go on forever on a dead endpoint:
+     * stop, and let the thread (xhci_hid_service) restart it. No klog in the
+     * tick. */
+    if (cc != XHCI_TRB_CC_SUCCESS && cc != XHCI_TRB_CC_SHORT_PKT) {
+        hc->hid_ep_errors++;
+        xhci_hid_stop_polling(dev);
+        dev->rep_key = 0;
+        dev->hid_failed = 1;
+        return;
+    }
+    dev->hid_failures = 0;
+    hc->hid_reports++;
+
+    /* A report shorter than the boot protocol's is malformed: the zeroes after
+     * it would read as released keys. Parsed before the next request, which
+     * zeroes the buffer. */
+    if (actual >= (dev->hid_proto == USB_PROTO_HID_KEYBOARD ? 8u : 3u)) {
+        if (dev->hid_proto == USB_PROTO_HID_KEYBOARD) xhci_hid_parse_keyboard(dev);
+        else if (dev->hid_proto == USB_PROTO_HID_MOUSE) xhci_hid_parse_mouse(dev, actual);
+    }
+    if (xhci_hid_queue_report(hc, dev) != 0) {
+        hc->hid_requeue_fails++;
+        xhci_hid_stop_polling(dev);
+    }
+}
+
 /* Tick-mux callback (~10 ms): drain the dedicated HID event ring, deliver each
  * report into the device's report buffer, and re-queue a TRB for continuous
  * polling. Runs in BSP timer-ISR context, so it does NO per-report serial
@@ -1448,13 +1560,12 @@ void xhci_hid_poll(void)
     for (ci = 0; ci < n && budget > 0; ci++) {
         struct xhci_controller *hc = xhci_get_controller_mut(ci);
         struct xhci_trb evt;
-        if (!hc || !hc->active || !hc->hid_intr_active)
+        if (!hc || !hc->active || !hc->hid_intr_active || hc->ops)
             continue;
         while (budget > 0 && xhci_hid_event_poll(hc, &evt)) {
             uint32_t type = (evt.control & XHCI_TRB_TYPE_MASK)
                           >> XHCI_TRB_TYPE_SHIFT;
             uint8_t  slot = (uint8_t)((evt.control >> XHCI_TRB_SLOT_SHIFT) & 0xFF);
-            uint8_t  cc;
             struct xhci_device *dev;
 
             budget--;
@@ -1464,54 +1575,18 @@ void xhci_hid_poll(void)
             if (!dev || !dev->is_hid || !dev->int_in_report || !dev->int_in_polling)
                 continue;
 
-            /* Only a successful (or short-packet) completion carries a valid
-             * report. On a halt / device-removed / error completion, stop
-             * polling this device instead of re-queueing forever to a dead
-             * endpoint -- proper slot teardown is the USB hot-plug lifecycle
-             * work in the usb-stack driver TODO. (No klog here: rare, but still
-             * ISR context; the stop is observable via int_in_polling.) */
-            cc = (uint8_t)((evt.status >> XHCI_TRB_CC_SHIFT) & 0xFF);
-            if (cc != XHCI_TRB_CC_SUCCESS && cc != XHCI_TRB_CC_SHORT_PKT) {
-                hc->hid_ep_errors++;   /* diag: endpoint error completion */
-                xhci_hid_stop_polling(dev);
-                dev->rep_key = 0;
-                dev->hid_failed = 1;   /* xhci_hid_service() restarts it */
-                continue;
-            }
-            dev->hid_failures = 0;
-            hc->hid_reports++;         /* diag: a report was delivered */
-
-            /* Only parse a report that carries at least the fixed boot-protocol
-             * size. The Transfer Event TRB Transfer Length (status bits 23:0)
-             * is the residual (bytes NOT transferred), so actual = requested
-             * (hid_len) - residual. A SHORT_PKT that fell below the
-             * boot-report size is malformed; skip it (the buffer was zeroed
-             * pre-transfer, so a partial report would otherwise read as a
-             * spurious all-released keyboard report or a no-button/no-move
-             * mouse report) but keep polling. */
-            {
-                uint32_t residual = evt.status & 0x00FFFFFFu;
-                uint32_t actual = (residual <= hid_len(dev)) ? hid_len(dev) - residual : 0;
-                uint32_t min_len =
-                    (dev->hid_proto == USB_PROTO_HID_KEYBOARD) ? 8u : 3u;
-
-                /* Parse the report into input. Boot keyboards feed the shared
-                 * keyboard buffer; mouse reports drive the shared cursor state.
-                 * (Parse BEFORE re-queue: re-queue zeroes the buffer.) */
-                if (actual >= min_len) {
-                    if (dev->hid_proto == USB_PROTO_HID_KEYBOARD)
-                        xhci_hid_parse_keyboard(dev);
-                    else if (dev->hid_proto == USB_PROTO_HID_MOUSE)
-                        xhci_hid_parse_mouse(dev, actual);
-                }
-            }
-
-            /* Re-queue for the next report; on enqueue failure stop. */
-            if (xhci_hid_queue_report(hc, dev) != 0) {
-                hc->hid_requeue_fails++;   /* diag: re-queue failed */
-                xhci_hid_stop_polling(dev);
-            }
+            hid_completed(hc, dev, (uint8_t)((evt.status >> XHCI_TRB_CC_SHIFT) & 0xFF),
+                          (evt.status & 0x00FFFFFFu) <= hid_len(dev) ? hid_len(dev) - (evt.status & 0x00FFFFFFu) : 0);
         }
+    }
+
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++) {           /* the older controllers */
+        struct xhci_device *dev = &devices[i];
+        uint32_t actual = 0;
+        uint8_t cc;
+        if (!dev->active || !dev->is_hid || !dev->int_in_polling || !dev->int_in_report || !dev->owner->ops) continue;
+        cc = dev->owner->ops->int_poll(dev->owner, dev, &actual);
+        if (cc) hid_completed(dev->owner, dev, cc, actual);
     }
 }
 
@@ -1633,7 +1708,7 @@ int xhci_config_has_hid_boot(const uint8_t *cfg, uint16_t len)
 static int hid_dma_ready(struct xhci_controller *hc, struct xhci_device *dev)
 {
     if (!hc->hid_intr_active) return -1;
-    dev->int_in_report_phys = pmm_alloc_contiguous(1);
+    dev->int_in_report_phys = hc->ops ? usb_low_pages(1) : pmm_alloc_contiguous(1);
     if (dev->int_in_report_phys == 0) return -1;
     dev->int_in_report = (uint8_t *)mm_phys_to_hhdm(dev->int_in_report_phys);
     dev_zero(dev->int_in_report, 0x1000);
@@ -1897,6 +1972,9 @@ static int hid_identify_counted(struct xhci_controller *hc,
     if (!hc)
         return -1;
 
+    if (hc->ops)
+        goto configured;
+
     /* ---- Allocate Transfer Ring for the Interrupt-IN endpoint ---- */
     if (ep0_ring_init(&dev->int_in_ring) != 0) {
         klog(LOG_ERROR, "usb-hid",
@@ -1970,6 +2048,7 @@ static int hid_identify_counted(struct xhci_controller *hc,
         }
     }
 
+configured:
     hid_choose_protocol(hc, dev);
 
     dev->is_hid = 1;
@@ -2015,6 +2094,11 @@ struct xhci_device *xhci_get_device(int index)
     if (index < 0 || index >= XHCI_MAX_DEVICES)
         return NULL;
     return devices[index].active ? &devices[index] : NULL;
+}
+
+struct xhci_device *xhci_get_device_entry(int index)
+{
+    return index < 0 || index >= XHCI_MAX_DEVICES ? NULL : &devices[index];
 }
 
 /* Global, controller-independent index of a device (its slot in the shared

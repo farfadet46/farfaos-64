@@ -56,7 +56,7 @@ make run-usb                          # QEMU with an xHCI controller and a USB m
 make run-usb-ci                       # headless variant with serial to a file
 ```
 
-With a USB drive attached, serial shows `Found xHCI at PCI ...` with the vendor and device IDs, then `xHCI vX.Y ready, N slots, N ports, N intrs, N scratchpads`, then a `Device VVVV:PPPP enumerated on port N (slot N)` line for the drive, then its `INQUIRY:` identity and `READ CAPACITY: N sectors x N bytes = N MiB`. A machine with no xHCI controller logs `No xHCI controller -- continuing boot without USB (PS/2 + disk still work)` and boots on PS/2 input and SATA or NVMe storage.
+With a USB drive attached, serial shows `Found xHCI at PCI ...` with the vendor and device IDs, then `xHCI vX.Y ready, N slots, N ports, N intrs, N scratchpads`, then a `Device VVVV:PPPP enumerated on port N (slot N)` line for the drive, then its `INQUIRY:` identity and `READ CAPACITY: N sectors x N bytes = N MiB`. A machine with no xHCI controller logs `No xHCI controller` and uses its EHCI, UHCI and OHCI controllers ([USB stack](../hardware/usb-stack.md)).
 
 ## What is not implemented yet?
 

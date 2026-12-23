@@ -1,20 +1,7 @@
 /* ============================================================================
- * usb_legacy.h -- Boot-time legacy USB controller detection + graceful skip
- *                 (TODO-19 USB boot hardening -- boot integration)
+ * usb_legacy.h -- finds the EHCI, UHCI and OHCI controllers on PCI
  *
- * Scans PCI for EHCI / UHCI / OHCI host controllers and, when no xHCI is
- * available, reports exactly which legacy controller is present and degrades
- * gracefully (no hang) instead of silently leaving USB boot storage
- * unavailable. This file is DETECTION + DIAGNOSTICS only -- no MMIO, no
- * transfers, no host-controller driver.
- *
- * The actual EHCI/UHCI host-controller DRIVER (port reset, async/periodic
- * schedule, bulk transfer, shared BOT layer) is owned by the USB stack TODO:
- * the transport-agnostic usb_core HCD abstraction and the EHCI HCD live in
- * 04-drivers-hardware/TODO-10. A real fallback that drives storage requires
- * that abstraction so the MSC/BOT class layer is shared rather than duplicated;
- * until it lands, this layer makes the "zero hangs on legacy hardware" promise
- * real by classifying + logging + skipping cleanly.
+ * Classification and places only; usb_hc.c starts them.
  * ============================================================================ */
 
 #pragma once
@@ -49,9 +36,5 @@ void usb_legacy_scan(void);
 /* Number of detected controllers of a given class (valid after usb_legacy_scan). */
 uint32_t usb_legacy_count(usb_legacy_class_t c);
 
-/* Called after xhci_init() with its controller count. When no xHCI is present
- * but a legacy USB controller is, log exactly which controller exists and that
- * USB boot storage via it is pending the EHCI/UHCI HCD, then return so the boot
- * continues without a hang. OHCI-only hardware gets the explicit "not supported"
- * message. No-op when an xHCI is present or no USB controller exists at all. */
-void usb_legacy_announce(int xhci_count);
+/* Where the n-th (from 0) controller of a class is. 0 when there is none. */
+int usb_legacy_at(usb_legacy_class_t c, uint32_t n, uint8_t *bus, uint8_t *dev, uint8_t *func);

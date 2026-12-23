@@ -9,6 +9,7 @@
  * ============================================================================ */
 
 #include "kernel/drivers/usb_core.h"
+#include "kernel/drivers/usb_hc.h"
 #include "kernel/drivers/xhci_ring.h"
 #include "kernel/boot_info.h"
 #include "kernel/klog.h"
@@ -113,12 +114,17 @@ static uint32_t portsc_off(uint32_t port)
 
 static uint32_t port_read(struct xhci_controller *hc, uint32_t port)
 {
+    if (hc->ops) return hc->ops->port(hc, port) | XHCI_PORTSC_PP;
     return *(volatile uint32_t *)(hc->op_base + portsc_off(port));
 }
 
 /* Set or acknowledge `bits`, touching no other write-1 bit. */
 static void port_write(struct xhci_controller *hc, uint32_t port, uint32_t bits)
 {
+    if (hc->ops) {
+        if (bits & XHCI_PORTSC_CSC) hc->ops->port_ack(hc, port);
+        return;
+    }
     *(volatile uint32_t *)(hc->op_base + portsc_off(port)) = (port_read(hc, port) & XHCI_PORTSC_PRESERVE_MASK) | bits;
 }
 
@@ -144,6 +150,8 @@ static uint32_t port_major(struct xhci_controller *hc, uint32_t port)
 /* Reset a root port and return the speed of what is on it, 0 on failure. */
 static uint8_t root_reset(struct xhci_controller *hc, uint32_t port, int attempt)
 {
+    if (hc->ops) return hc->ops->port_reset(hc, port);
+
     int usb3 = port_major(hc, port) >= 3;
     uint32_t v = port_read(hc, port), done = XHCI_PORTSC_PRC;
 
@@ -210,7 +218,7 @@ int usb_scan_root(struct xhci_controller *hc, int at_boot)
     int ci = xhci_controller_index(hc), added = 0;
 
     if (ci < 0) return 0;
-    if (at_boot) {
+    if (at_boot == 1) {
         uint32_t a[8], b[8], calm = 0;
         int dark = 0;
         for (uint32_t p = 1; p <= hc->max_ports; p++)
@@ -403,7 +411,7 @@ static void usb_main(void *arg)
             struct xhci_controller *hc = xhci_get_controller_mut(c);
             struct xhci_trb evt;
             if (!hc || !hc->active) continue;
-            while (xhci_event_poll(hc, &evt)) { }          /* no one waits: port events, late completions */
+            while (!hc->ops && xhci_event_poll(hc, &evt)) { }          /* no one waits: port events, late completions */
             (void)usb_scan_root(hc, 0);
         }
         for (int i = 0; i < XHCI_MAX_DEVICES; i++) {

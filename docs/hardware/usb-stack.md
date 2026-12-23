@@ -3,11 +3,11 @@
 
 ## What is it?
 
-The USB stack is what lets the system use anything plugged into a USB port. FarfaOS 64 has an xHCI (USB 3) host driver that boots from USB sticks and drives keyboards, mice, tablets, hubs and storage, plugged in at any time. This roadmap turns that into a general stack: a USB core layer independent of the host controller, an EHCI fallback for USB 2 machines, full HID, isochronous transfers, and class drivers for Ethernet, serial and Bluetooth. None of its thirteen sections is complete.
+The USB stack is what lets the system use anything plugged into a USB port. FarfaOS 64 has an xHCI (USB 3) host driver that boots from USB sticks and drives keyboards, mice, tablets, hubs and storage, plugged in at any time. This roadmap turns that into a general stack: a USB core layer independent of the host controller, full HID, isochronous transfers, and class drivers for Ethernet, serial and Bluetooth. None of its thirteen sections is complete.
 
 ## How does it work?
 
-**Host controller.** `xhci_init()` in [`xhci.c`](../../src/kernel/drivers/xhci.c) finds up to `XHCI_MAX_CONTROLLERS` (4) xHCI controllers on PCI, takes ownership from the firmware and brings them up, logging `Found xHCI at PCI ...`. A machine with none carries on with `No xHCI controller -- continuing boot without USB (PS/2 + disk still work)`. Older EHCI, UHCI and OHCI controllers are detected and named by [`usb_legacy.c`](../../src/kernel/drivers/usb_legacy.c) but not driven.
+**Host controllers.** `xhci_init()` in [`xhci.c`](../../src/kernel/drivers/xhci.c) takes the xHCI (USB 3) controllers from the firmware and brings them up, logging `Found xHCI at PCI ...`. `usb_hosts_start()` in [`usb_hc.c`](../../src/kernel/drivers/usb_hc.c) then does the same for the older kinds: [EHCI](../../src/kernel/drivers/ehci.c) (USB 2), [OHCI](../../src/kernel/drivers/ohci.c) and [UHCI](../../src/kernel/drivers/uhci.c) (USB 1), logging `EHCI started at PCI ...`. All share one table of `XHCI_MAX_CONTROLLERS` (16) entries; an older one has `ops` set ([`usb_hc.h`](../../include/kernel/drivers/usb_hc.h)), eight functions for ports, control, bulk and interrupt transfers. An EHCI hands a slow device on a root port to its USB 1 companion, and reaches one behind a high-speed hub through the hub's translator. These controllers address 4 GiB, so data passes through a bounce buffer there.
 
 **Devices.** [`xhci_dev.c`](../../src/kernel/drivers/xhci_dev.c) turns a device on a freshly reset port into an entry of a table of `XHCI_MAX_DEVICES` (64): `usb_device_add()` reads the first 8 bytes of its descriptor, tells the controller the real packet size of its control endpoint, then configures it. A refused request (STALL) is cleared, since many keyboards and mice refuse one. A device with several HID interfaces, like a wireless receiver, gets an entry per interface.
 
@@ -15,7 +15,7 @@ The USB stack is what lets the system use anything plugged into a USB port. Farf
 
 **Keyboards and pointers.** A keyboard uses the boot protocol; held keys repeat, the keypad types digits and the Caps Lock lamp follows. A mouse, tablet or touch screen describes its own reports, which [`usb_hid_report.c`](../../src/kernel/drivers/usb_hid_report.c) reads (wheel, 16-bit movements, absolute positions); a mouse whose description cannot be read falls back to the boot protocol. Reports are collected on the system tick; an endpoint that fails is restarted by the thread. [USB HID Boot Protocol](../boot/usb-hid-boot-protocol.md) has the details.
 
-**Mass storage.** [`usb_msc.c`](../../src/kernel/drivers/usb_msc.c) speaks Bulk-Only Transport with reset and retry. A stick registers as a `usbN` block device and its FAT32 or NTFS volumes get drive letters when it is plugged in, and lose them when it is pulled out (`usb_disks_follow()`). It addresses one logical unit. exFAT is not supported.
+**Mass storage.** [`usb_msc.c`](../../src/kernel/drivers/usb_msc.c) speaks Bulk-Only Transport with reset and retry. A stick registers as a `usbN` block device and its FAT32 or NTFS volumes get drive letters when it is plugged in, and lose them when it is pulled out (`usb_disks_follow()`). "Éjecter" in the explorer closes its volumes and lets it go (`usb_eject()`). It addresses one logical unit. exFAT is not supported.
 
 ```mermaid
 flowchart LR
@@ -51,7 +51,7 @@ The boot log's `[INPUT] Sources:` line shows which of PS/2, USB keyboard, USB mo
 
 ## What has been tested?
 
-QEMU only: its xHCI and NEC controllers, two controllers at once, USB 1.1 hubs two deep, a keyboard, a mouse, a tablet and sticks, plugged and unplugged. USB 3 hubs, high-speed hubs and multi-interface receivers follow the specifications but have never met a real device.
+QEMU only: its xHCI and NEC controllers, two controllers at once, EHCI alone and with UHCI or OHCI companions, UHCI and OHCI alone, USB 1.1 hubs two deep, a keyboard, a mouse, a tablet and sticks, plugged and unplugged. USB 3 hubs, high-speed hubs (and so slow devices behind an EHCI's internal hub, the usual case on PCs of 2010 to 2012) and multi-interface receivers follow the specifications but have never met a real device.
 
 ## What is not implemented yet?
 
@@ -61,7 +61,6 @@ QEMU only: its xHCI and NEC controllers, two controllers at once, USB 1.1 hubs t
 - **HID beyond keyboards and pointers** (game pads, media keys, precision touchpads) ([USB HID Class Driver](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#5-usb-hid-class-driver)).
 - **PS/2 yielding to USB input** ([PS/2 ↔ USB Input Fallback](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#6-ps2--usb-input-fallback)).
 - **Multi-LUN mass storage** ([USB MSC BOT Completion](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#7-usb-msc-bot-completion)).
-- **EHCI** ([EHCI Fallback (USB 2.0)](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#10-ehci-fallback-usb-20)).
 - **Class drivers** for Ethernet ([USB CDC-ECM Ethernet](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#11-usb-cdc-ecm-ethernet)), serial ([USB CDC-ACM Serial](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#12-usb-cdc-acm-serial)) and Bluetooth ([Bluetooth HCI via USB](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#13-bluetooth-hci-via-usb)).
 
 ## How does it compare with Windows 11 and Linux?

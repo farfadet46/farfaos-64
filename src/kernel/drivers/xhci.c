@@ -11,6 +11,7 @@
 #include "kernel/drivers/xhci_ring.h"
 #include "kernel/drivers/xhci_dev.h"
 #include "kernel/drivers/usb_core.h"
+#include "kernel/drivers/usb_hc.h"
 #include "kernel/drivers/pci.h"
 #include "kernel/mm/vmm.h"
 #include "kernel/mm/pmm.h"
@@ -714,15 +715,28 @@ int xhci_init(void)
     }
 
     if (num_controllers == 0) {
-        /* Graceful degradation: no xHCI is not a boot failure -- PS/2 input and
-         * SATA/NVMe storage still work. Legacy-only USB (EHCI/UHCI/OHCI) is
-         * handled by the usb-boot-hardening fallback work, not here. */
         klog(LOG_INFO, "xhci",
-             "No xHCI controller -- continuing boot without USB (PS/2 + disk still work)");
+             "No xHCI controller");
     }
+    (void)usb_hosts_start();
     usb_wait_boot_disk();
 
     return num_controllers;
+}
+
+struct xhci_controller *usb_controller_reserve(void)
+{
+    struct xhci_controller *hc;
+
+    if (num_controllers >= XHCI_MAX_CONTROLLERS) return NULL;
+    hc = &controllers[num_controllers];
+    xhci_zero(hc, sizeof *hc);
+    return hc;
+}
+
+void usb_controller_commit(void)
+{
+    num_controllers++;
 }
 
 const struct xhci_controller *xhci_get_controller(int index)

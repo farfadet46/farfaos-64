@@ -47,7 +47,7 @@ flowchart TD
 | `xhci_route_intel_usb2_ports()` | Intel EHCI-to-xHCI USB 2.0 port routing with a bounded settle wait ([`xhci.c`](../../src/kernel/drivers/xhci.c)) |
 | `klog_disk_flush()` / `klog_disk_flush_all()` / `klog_set_deferred()` | Bounded flush, end-of-boot drain, and deferred mode ([`klog_disk.c`](../../src/kernel/klog_disk.c), [`klog.h`](../../include/kernel/klog.h)) |
 | `boot_media_probe()` / `boot_media_classify()` | Timed read and fast, medium or slow classification ([`boot_media.c`](../../src/kernel/main/boot_media.c)) |
-| `usb_legacy_scan()` / `usb_legacy_announce()` | Detects EHCI, UHCI and OHCI controllers and logs the graceful skip when there is no xHCI ([`usb_legacy.c`](../../src/kernel/drivers/usb_legacy.c)) |
+| `usb_legacy_scan()` / `usb_legacy_at()` | Finds the EHCI, UHCI and OHCI controllers that `usb_hosts_start()` brings up ([`usb_legacy.c`](../../src/kernel/drivers/usb_legacy.c)) |
 | `usb_boot_report()` | The consolidated `=== USB Boot Report ===` block ([`usb_boot_report.c`](../../src/kernel/drivers/usb_boot_report.c)) |
 | `scsi.h` | Shared SCSI sense-key constants used by the USB and AHCI drivers ([`scsi.h`](../../include/kernel/drivers/scsi.h)) |
 
@@ -62,7 +62,6 @@ There is nothing to invoke by hand: all of this runs on every boot that touches 
 
 ## What is not implemented yet?
 
-- The EHCI/UHCI host controller driver has not landed, so USB boot on pre-2012 hardware without xHCI is detected and skipped rather than served: [EHCI/UHCI Companion Controller Fallback](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#11-ehciuhci-companion-controller-fallback).
 - The xHCI command ring and the mass-storage transport are not serialized for SMP; one boot CPU is safe, concurrent hot-plug against SMP block I/O is not: [xHCI Command Ring + BOT Transport SMP Serialization](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#16-xhci-command-ring--bot-transport-smp-serialization).
 - A failed timeout abort leaves a stale transfer on the ring, and a later retry can queue behind it; forcing a re-abort or slot reset first is open: [xHCI Command Ring + BOT Transport SMP Serialization](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#16-xhci-command-ring--bot-transport-smp-serialization).
 - A control-transfer timeout returns after its bound but cannot be aborted and re-armed the way a bulk transfer can: [Bulk Transfer Timeouts](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#5-bulk-transfer-timeouts).

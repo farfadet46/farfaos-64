@@ -76,9 +76,19 @@
 /* ---- Controller state ---------------------------------------------------- */
 
 /* Maximum xHCI controllers supported (most systems have 1-2) */
-#define XHCI_MAX_CONTROLLERS 4
+#define XHCI_MAX_CONTROLLERS 16      /* the older kinds count too: up to 8 on one chipset */
+
+struct usb_host_ops;
 
 struct xhci_controller {
+    /* NULL: xHCI. Else an older controller (usb_hc.h), and of the fields below
+     * only the PCI place, the registers, max_ports and hid_* mean anything. */
+    const struct usb_host_ops *ops;
+    uint16_t  io_base;              /* UHCI */
+    uint64_t  hw_phys, frames_phys; /* its schedule, below 4 GiB */
+    uint64_t  bounce_phys;
+    uint8_t  *bounce;
+
     /* PCI location */
     uint8_t  pci_bus;
     uint8_t  pci_dev;

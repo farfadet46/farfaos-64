@@ -558,15 +558,11 @@ void boot_phase2(void)
     POST16(POST16_PCI);
     pci_scan();
     POST16(POST16_PCI_OK);
-    /* Detect legacy USB host controllers (EHCI/UHCI/OHCI) for the no-xHCI
-     * fallback diagnostic below. Detection only -- the legacy HCD is pending. */
+    /* Where the EHCI, UHCI and OHCI controllers are; xhci_init() starts them too. */
     usb_legacy_scan();
     POST16(POST16_XHCI);
-    int xhci_n = xhci_init();
+    (void)xhci_init();
     POST16(POST16_XHCI_OK);
-    /* If no xHCI but a legacy USB controller exists, log which one and skip
-     * gracefully (no hang) rather than silently leaving USB boot unavailable. */
-    usb_legacy_announce(xhci_n);
     if (g_boot_info.config.deferred) {
         /* Defer non-critical peripherals until after desktop is up */
         boot_defer("network", deferred_net_init);
