@@ -66,6 +66,29 @@ The project's interactive launchers (`bash scripts/build.sh run`, `bash scripts/
 
 ---
 
+## Live ISO
+
+Every build also writes `build/farfaos64.iso` (`bash scripts/make-iso.sh`), and each release publishes it. The ISO boots the same system with no disk at all: the whole C: drive is loaded into memory, so everything works but nothing is kept after shutdown. It boots with UEFI only, from a CD or DVD, from a USB stick (write it whole, for example with `dd`, Rufus in DD mode or Ventoy), or in a virtual machine. Give the machine at least 1 GiB of RAM.
+
+```bash
+cp /usr/share/OVMF/OVMF_VARS_4M.fd ./OVMF_VARS.fd
+
+qemu-system-x86_64 \
+    -machine q35 \
+    -smp 2 \
+    -m 2G \
+    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    -drive if=pflash,format=raw,file=./OVMF_VARS.fd \
+    -drive if=none,id=cd,file=farfaos64.iso,format=raw,media=cdrom,readonly=on \
+    -device ahci,id=ahci \
+    -device ide-cd,drive=cd,bus=ahci.0 \
+    -serial file:serial.log
+```
+
+In VirtualBox, VMware or Hyper-V, enable EFI in the machine's settings and mount the ISO as an optical drive.
+
+---
+
 ## virt-manager (libvirt)
 
 1. Create a new VM, choose **Import existing disk image** and select `system-disk.img`.

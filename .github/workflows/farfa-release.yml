@@ -14,8 +14,8 @@
 # Le pipeline build, teste en QEMU headless (scripts/test.sh), reconstruit au
 # propre, genere SHA256SUMS et publie la GitHub
 # Release avec les fichiers suivants :
-#   system-disk.img, SHA256SUMS,
-#   farfaos-64-<version>.zip (img + guide QEMU + build.log)
+#   system-disk.img, farfaos64.iso (image live : CD, DVD, cle USB), SHA256SUMS,
+#   farfaos-64-<version>.zip (img + iso + guide QEMU + build.log)
 #
 # Aucun secret requis en plus du GITHUB_TOKEN fourni par GitHub Actions
 # (permission « contents: write » ci-dessous).
@@ -113,7 +113,8 @@ jobs:
       - name: Verify disk image
         run: |
           test -s build/system-disk.img
-          ls -lh build/system-disk.img
+          test -s build/farfaos64.iso
+          ls -lh build/system-disk.img build/farfaos64.iso
 
       - name: Package archive and checksums
         id: package
@@ -125,12 +126,14 @@ jobs:
           RELEASE_DIR="build/release"
           mkdir -p "$RELEASE_DIR"
           cp build/system-disk.img "$RELEASE_DIR/system-disk.img"
+          cp build/farfaos64.iso "$RELEASE_DIR/farfaos64.iso"
           cp docs/getting-started/qemu.md "$RELEASE_DIR/QEMU-Setup-Guide.md"
           cp build/build.log "$RELEASE_DIR/build.log"
-          (cd "$RELEASE_DIR" && sha256sum system-disk.img > SHA256SUMS)
+          (cd "$RELEASE_DIR" && sha256sum system-disk.img farfaos64.iso > SHA256SUMS)
           cat "$RELEASE_DIR/SHA256SUMS"
           (cd build && zip -9 -j "$ZIP_NAME" \
             release/system-disk.img \
+            release/farfaos64.iso \
             release/SHA256SUMS \
             release/QEMU-Setup-Guide.md \
             release/build.log)
@@ -160,7 +163,8 @@ jobs:
             echo "| Fichier | Description |"
             echo "|---|---|"
             echo "| \`system-disk.img\` | Image disque GPT brute — QEMU ou cle USB |"
-            echo "| \`$ZIP_NAME\` | img + guide QEMU + build.log |"
+            echo "| \`farfaos64.iso\` | Image live (UEFI) : CD, DVD, cle USB ou machine virtuelle ; le systeme tourne en memoire, rien n'est garde a l'arret |"
+            echo "| \`$ZIP_NAME\` | img + iso + guide QEMU + build.log |"
             echo "| \`SHA256SUMS\` | Empreintes SHA-256 des images (\`sha256sum -c SHA256SUMS\`) |"
             echo ""
             echo "### Build"
@@ -199,5 +203,6 @@ jobs:
           gh release create "$TAG" \
             "$ZIP_PATH" \
             build/release/system-disk.img \
+            build/release/farfaos64.iso \
             build/release/SHA256SUMS \
             "${ARGS[@]}"

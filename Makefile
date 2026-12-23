@@ -1531,6 +1531,16 @@ $(UTEST_DIR)/hello.exe $(SYSROOT)/cmd.exe $(SYSROOT)/sysinfo.exe $(UTEST_DIR)/te
 	@cp -f tests/perf-baseline.json $(UTEST_DIR)/perf-baseline.json
 	@echo "[USER] hello/cmd + test_{harness_smoke,syscall,faultinject,smoke_boot,stress_libc,perf_syscall,libc,ipc,process,fileio,win32,loader_{elf,pe,eif}}.exe + manifests -> sysroot"
 
+## iso: the live ISO (CD, DVD, USB stick, VM), from the system disk
+ISO_IMAGE := $(BUILD_DIR)/farfaos64.iso
+.PHONY: iso
+iso: $(ISO_IMAGE)
+
+$(ISO_IMAGE): $(SYSTEM_DISK) scripts/make-iso.sh tools/make-live-image.c include/boot/live_image.h \
+              tools/farfaos/make_iso.py resources/boot/boot.conf
+	@echo "[ISO] Building the live ISO..."
+	@HOST_CC="$(HOST_CC)" bash scripts/make-iso.sh $(SYSTEM_DISK) $@
+
 ## system-disk: Create bootable GPT system disk with EFI + IXFS partitions
 SYSTEM_DISK := $(BUILD_DIR)/system-disk.img
 SYSTEM_DISK_SIZE := 768M

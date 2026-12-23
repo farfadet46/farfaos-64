@@ -95,6 +95,7 @@ Output:
 
   Primary artifacts:
     build/system-disk.img   canonical GPT disk (EFI + BlackBox + IXFS)
+    build/farfaos64.iso     live ISO (CD, DVD, USB stick): the system in RAM
     build/kernel.exe        kernel ELF
     build/kernel.map        symbol map (nm -n output)
     build/kernel.sym        KSYM binary symbol table (for BSOD resolver)
@@ -392,9 +393,9 @@ fi
 # Step counter
 STEP=0
 if $DO_CLEAN; then
-    TOTAL=8  # clean + kernel + userland + efi + sign + abi + post16 + disk
+    TOTAL=9  # clean + kernel + userland + efi + sign + abi + post16 + disk + iso
 else
-    TOTAL=7  # kernel + userland + efi + sign + abi + post16 + disk
+    TOTAL=8  # kernel + userland + efi + sign + abi + post16 + disk + iso
 fi
 
 # Clean (optional)
@@ -536,6 +537,11 @@ run_step $STEP $TOTAL "POST16 manifest" "post16-manifest" || { print_errors; ech
 # System Disk
 STEP=$((STEP + 1))
 run_step $STEP $TOTAL "System Disk" "system-disk" || { print_errors; echo "=== BUILD FAILED ===" >> "$LOG"; exit 1; }
+
+# Live ISO: the same system on a CD, DVD or USB stick, running from RAM
+# (scripts/make-iso.sh). Built from the disk just made, on every build.
+STEP=$((STEP + 1))
+run_step $STEP $TOTAL "ISO live" "iso" || { print_errors; echo "=== BUILD FAILED ===" >> "$LOG"; exit 1; }
 
 # One kernel per build. The UKI is packed at step 3, the system disk staged at
 # step 7, and before 2026-11-08 every make call in between relinked kernel.exe
