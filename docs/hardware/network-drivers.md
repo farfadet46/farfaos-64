@@ -1,62 +1,77 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-14-network-drivers.md sources=include/kernel/drivers/rtl8139.h,src/kernel/drivers/rtl8139.c,src/kernel/net/ethernet.c,include/kernel/net/net.h,src/kernel/main/boot_storage.c,include/kernel/drivers/virtio/virtio.h reviewed=2026-09-28 order=14 -->
+<!-- docs: covers=todo/04-drivers-hardware/TODO-14-network-drivers.md sources=include/kernel/drivers/rtl8139.h,src/kernel/drivers/rtl8139.c,src/kernel/net/ethernet.c,src/kernel/net/nic.c,include/kernel/net/nic.h,src/kernel/net/intel_eth.c,src/kernel/net/realtek_eth.c,src/kernel/net/dhcp.c,include/kernel/net/net.h,src/kernel/main/boot_storage.c reviewed=2026-12-23 order=14 -->
 # Network Drivers
 
 ## What is it?
 
-Network drivers connect the TCP/IP stack to a wired network card. FarfaOS 64 ships one: a built-in driver for the Realtek RTL8139, the card QEMU emulates by default. This roadmap adds Intel e1000, VirtIO-net, Realtek RTL8169/8111, Intel igc (I225/I226) and Realtek RTL8125 as loadable modules, a driver test suite, a per-driver licence record and early Wi-Fi stubs. None of its ten sections is complete.
+Network drivers connect the TCP/IP stack to a wired network card. FarfaOS 64 builds in three: Intel (PRO/1000 to I226), Realtek Gigabit and 2.5 Gbit/s (RTL8169, RTL8168/8111, RTL8101, RTL8125), and the old Realtek RTL8139. Wi-Fi chips are detected and named, but none has a driver.
 
 ## How does it work?
 
-**One card, wired straight in.** `rtl8139_init()` in [`rtl8139.c`](../../src/kernel/drivers/rtl8139.c) looks for PCI vendor `0x10EC`, device `0x8139` ([`rtl8139.h`](../../include/kernel/drivers/rtl8139.h)). It resets the chip, reads the MAC and sets up one receive ring and four transmit buffers using port I/O. A machine without the card logs `NIC not found on PCI bus` and boots on without networking, and a reset timeout or buffer allocation failure also abandons the card. A found card logs `RTL8139 NIC initialized (IRQ N)` at debug level.
+**The adapter layer.** [`nic.c`](../../src/kernel/net/nic.c) walks the PCI bus once and records every network controller, with or without a driver, up to eight. Each driver fills a `struct nic` ([`nic.h`](../../include/kernel/net/nic.h)): `send`, `recv`, `get_link`, a MAC address and a name. One adapter at a time carries traffic: `nic_choose()` keeps the one in use while it has a link, otherwise takes the fastest one with a link.
 
-**Interrupts and receive.** On a machine with an I/O APIC the driver requests its interrupt through the GSI router; otherwise it falls back to a legacy IRQ line. If routing fails (`INTx GSI N not routable -- IRQ disabled`) or the PCI IRQ line is not a valid legacy line (`not a valid ISA line -- IRQ disabled`), initialisation still succeeds and can send, but nothing ever receives: the interrupt handler is the only caller of `rtl8139_receive()`, with no polling fallback, so DHCP never completes. The interrupt handler drains the receive ring and normally copies each frame to a work item on the system work queue (`sys_wq`), so `net_rx()` runs in thread context. Two fallbacks call `net_rx()` directly inside the interrupt: early boot before `sys_wq` exists, and a failed work-item allocation. If the work queue is full, the frame is dropped. Protocol code must therefore be safe in both contexts. Error bits are handled in a DPC.
+**The `nic` thread.** It polls the receive ring (every millisecond under load, every ten when idle), reads the links twice a second and drives DHCP. The Intel and Realtek Gigabit drivers use no interrupt at all. A cable pulled out drops the address; a cable plugged in asks for a new one. The RTL8139 still receives through its interrupt.
 
-**The stack above it.** [`ethernet.c`](../../src/kernel/net/ethernet.c) is the Ethernet layer. `net_init()` copies the MAC from `rtl8139_get_mac()`, `eth_send()` calls `rtl8139_send()`, and `net_rx()` dispatches ARP and IPv4 frames. The IPv4, ICMP, UDP and DHCP code beside it belongs to the networking roadmaps. At boot, `deferred_net_init` in [`boot_storage.c`](../../src/kernel/main/boot_storage.c) brings up the card, the stack and a DHCP request, in that order.
+**Intel** ([`intel_eth.c`](../../src/kernel/net/intel_eth.c)). The chip table and workarounds come from iPXE. Chips up to the 82574 and the I217/I218/I219 use the first PRO/1000 descriptors, the 82575 and later the "advanced" ones. The PHY is powered up and told to negotiate through MDIC.
 
-**Why there is only one driver.** The Ethernet layer calls the RTL8139 functions by name. There is no driver table (the roadmap calls it `net_ops_t`) that a second card could register with, and no module loader to load one ([Kernel Module System](kernel-modules.md)). Both have to exist before the e1000 or VirtIO-net modules can ship.
+**Realtek** ([`realtek_eth.c`](../../src/kernel/net/realtek_eth.c)). One ring layout for the Gigabit family, two for the RTL8125 (revisions A/B, and D). The RTL8125 set-up comes from OpenBSD's `if_rge`. No Realtek microcode is loaded.
+
+**DHCP** ([`dhcp.c`](../../src/kernel/net/dhcp.c)) resends with growing waits, renews the lease at half its life and starts over after a refusal or an expiry.
 
 ```mermaid
 flowchart LR
-    P[PCI scan] --> R[rtl8139_init]
-    R --> I[IRQ: drain Rx ring]
-    I --> W[sys_wq worker]
-    W --> N[net_rx]
-    N --> A[ARP]
-    N --> V[IPv4 / ICMP / UDP / DHCP]
-    E[eth_send] --> S[rtl8139_send]
+    P[PCI scan] --> C[nic_init]
+    C --> I[intel_eth]
+    C --> R[realtek_eth]
+    C --> O[rtl8139]
+    T[nic thread] -->|poll| I
+    T -->|poll| R
+    T --> D[DHCP]
+    I --> N[net_rx]
+    R --> N
+    O -->|interrupt| N
 ```
+
+## What has been tested?
+
+| Driver | Tested on |
+| --- | --- |
+| RTL8139 | QEMU |
+| Intel | QEMU only: 82540EM, 82545EM, 82574L, 82576. The I21x, I22x, I350 and other chips of the table have never run |
+| Realtek Gigabit | The ring code only, on QEMU's RTL8139 in C+ mode. The chip set-up has never run |
+| RTL8125 | Never run |
 
 ## What are its interfaces?
 
 | Interface | Purpose |
 | --- | --- |
-| `rtl8139_init()`, `rtl8139_send()`, `rtl8139_get_mac()`, `rtl8139_receive()` | The one card driver ([`rtl8139.h`](../../include/kernel/drivers/rtl8139.h)) |
+| `nic_init()`, `nic_start()` | Detect the adapters, start the thread |
+| `nic_send()`, `nic_get_mac()`, `nic_active()` | The adapter in use |
+| `nic_count()`, `nic_get()`, `nic_generation()` | The list Paramètres shows, and when to redraw it |
 | `net_init()`, `eth_send()`, `net_rx()` | Ethernet layer entry points ([`net.h`](../../include/kernel/net/net.h)) |
-| `net_cfg` | The interface's MAC, IP, gateway and DNS, filled by DHCP |
-| `virtio_pci_init()`, `virtq_*()` | The VirtIO transport a VirtIO-net module would reuse ([`virtio.h`](../../include/kernel/drivers/virtio/virtio.h)) |
+| `dhcp_discover()`, `dhcp_stop()`, `dhcp_tick()` | The DHCP client |
 
 ## How do I use it?
 
-The QEMU launchers ([`run-qemu-kvm.sh`](../../scripts/machines/run-qemu-kvm.sh), [`run-qemu-tcg.sh`](../../scripts/machines/run-qemu-tcg.sh)) already attach an RTL8139 card (`-device rtl8139,netdev=net0`). Boot one and look for the driver line and the DHCP lease in the serial log; the driver line alone does not prove receive works, the lease does:
+Paramètres > Réseau et Internet lists every network card of the PC with its state and its `[vendor:device]` code. The serial log says the same:
 
 ```text
-RTL8139 NIC initialized (IRQ <n>)
+adapter Intel 82574L [8086:10d3] at 0:4.0: ready
 DHCP: IP <a.b.c.d>, GW <a.b.c.d>, DNS <a.b.c.d>
 ```
 
-The IRQ and addresses depend on the machine and the DHCP server. No unit suite covers the network driver yet.
+QEMU attaches an RTL8139 by default; `-device e1000e,netdev=net0` (or `e1000`, `igb`) tries the Intel driver. The suites "Network adapter choice", "Network adapter names" and "DHCP answer parsing" cover the pure parts.
 
 ## What is not implemented yet?
 
-- **A licence record per driver** ([License Tracking](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#1-license-tracking)).
-- **Intel e1000** ([Intel e1000 Module](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#2-intel-e1000-module)) and **VirtIO-net** ([VirtIO-net Module](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#3-virtio-net-module)).
-- **Gigabit and 2.5 GbE cards**: [RTL8169 / RTL8111](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#4-rtl8169--rtl8111-gigabit-module), [Intel igc](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#5-intel-igc-i225--i226-25-gbe-module) and [RTL8125](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#6-rtl8125-25-gbe-module).
-- **A driver test suite** ([Network Driver Test Suite](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#7-network-driver-test-suite)).
-- **Wi-Fi stubs** ([WiFi 802.11 MAC Layer Stub](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#8-wifi-80211-mac-layer-stub), [iwlwifi](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#9-intel-iwlwifi-stub-p4-stretch), [rtw89](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#10-realtek-rtw89-stub-p4-stretch)), which the [Wi-Fi Drivers](wifi-drivers.md) roadmap supersedes.
+- **Wi-Fi** ([Wi-Fi Drivers](wifi-drivers.md)): each chip family needs its own driver, its firmware and WPA2.
+- **VirtIO-net** ([VirtIO-net Module](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#3-virtio-net-module)) and USB network adapters.
+- **Broadcom, Marvell, Atheros and Aquantia** wired chips.
+- **Loadable drivers**: everything is linked into the kernel ([Kernel Module System](kernel-modules.md)).
+- **Offloads, jumbo frames, IPv6, wake on LAN.**
 
 ## How does it compare with Windows 11 and Linux?
 
-Windows 11 drives network cards through NDIS miniport drivers, some inbox and others from the vendor (the VirtIO `netkvm` driver comes from the separate virtio-win package), and Linux ships `e1000`, `virtio_net`, `r8169` and `igc` under `drivers/net/`. Both put every card behind a common driver interface (NDIS, `struct net_device`), so any number of cards can coexist. FarfaOS 64 has one built-in card driver and no such interface yet.
+Both put every card behind a common driver interface (NDIS, `struct net_device`) and let several carry traffic at once. FarfaOS 64 has the common interface but uses one adapter at a time, and polls where they use interrupts.
 
 ## See also
 

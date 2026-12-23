@@ -1,240 +1,219 @@
 /* ============================================================================
- * dhcp.c -- DHCP client
+ * dhcp.c -- DHCP client (RFC 2131)
  *
- * Performs DHCP discover/offer/request/ack to obtain IP configuration.
+ * dhcp_discover() starts; dhcp_tick(), called by the network thread
+ * (net/nic.c) while the active adapter has a link, sends again what was not
+ * answered (2 s, 4 s, ... 32 s) and renews the lease from its half on. The
+ * configuration changes only when an ACK arrives; a lease that runs out, or
+ * a NAK, starts over.
  * ============================================================================ */
 
 #include "kernel/net/net.h"
+#include "kernel/net/ntp_client.h"
+#include "kernel/csprng.h"
 #include "kernel/klog.h"
-/* --- Memory helpers --- */
-static void dhcp_memcpy(void *dst, const void *src, uint64_t n)
+#include "kernel/sched/spinlock.h"
+#include "kernel/timer.h"
+#include "libc/string.h"
+
+enum { ST_IDLE = 0, ST_SELECTING, ST_REQUESTING, ST_BOUND, ST_RENEWING };
+
+#define FIRST_RETRY_MS   2000u
+#define MAX_RETRY_MS    32000u
+#define RENEW_RETRY_MS  60000u
+#define REQUEST_TRIES       4u
+
+static DEFINE_SPINLOCK(s_lock);
+static int s_state;
+static uint32_t s_xid, s_tries, s_wait;
+static uint64_t s_sent, s_renew_at, s_expire_at;
+static struct dhcp_lease s_offer;
+
+static uint64_t now_ms(void) { return uptime_ns() / 1000000ull; }
+
+static uint8_t *opt_add(uint8_t *p, uint8_t code, uint8_t len, const void *data)
 {
-    uint8_t *d = (uint8_t *)dst;
-    const uint8_t *s = (const uint8_t *)src;
-    while (n--) *d++ = *s++;
+    *p++ = code;
+    *p++ = len;
+    memcpy(p, data, len);
+    return p + len;
 }
 
-static void dhcp_memset(void *dst, uint8_t val, uint64_t n)
-{
-    uint8_t *d = (uint8_t *)dst;
-    while (n--) *d++ = val;
-}
-
-/* DHCP state */
-static uint32_t dhcp_xid = 0x12345678;
-static uint32_t dhcp_server_ip = 0;
-static uint32_t dhcp_offered_ip = 0;
-static uint8_t  dhcp_state = 0;  /* 0=idle, 1=discover sent, 2=request sent */
-
-/* --- Add a DHCP option --- */
-static uint8_t *dhcp_add_option(uint8_t *ptr, uint8_t code,
-                                 uint8_t len, const void *data)
-{
-    *ptr++ = code;
-    *ptr++ = len;
-    dhcp_memcpy(ptr, data, len);
-    return ptr + len;
-}
-
-/* --- Send DHCP Discover --- */
-void dhcp_discover(void)
+/* Send a DISCOVER, or a REQUEST for the offer (REQUESTING) or for the
+ * address in use (RENEWING). */
+static void transmit(uint8_t type, int state, uint32_t xid, const struct dhcp_lease *of)
 {
     struct dhcp_packet pkt;
-    uint8_t *opt;
-    uint8_t msg_type;
-    uint32_t total_len;
-
-    dhcp_memset(&pkt, 0, sizeof(pkt));
-
-    pkt.op = 1;          /* BOOTREQUEST */
-    pkt.htype = 1;       /* Ethernet */
-    pkt.hlen = 6;
-    pkt.xid = htonl(dhcp_xid);
-    pkt.flags = htons(0x8000);  /* Broadcast flag */
-    dhcp_memcpy(pkt.chaddr, net_cfg.mac, MAC_LEN);
-    pkt.magic = htonl(DHCP_MAGIC_COOKIE);
-
-    /* Options */
-    opt = pkt.options;
-
-    /* Option 53: DHCP Message Type = DISCOVER */
-    msg_type = DHCP_DISCOVER;
-    opt = dhcp_add_option(opt, 53, 1, &msg_type);
-
-    /* Option 55: Parameter Request List */
-    {
-        uint8_t params[] = {1, 3, 6, 15, 26, 28};  /* Subnet, Router, DNS, Domain, MTU, Broadcast */
-        opt = dhcp_add_option(opt, 55, sizeof(params), params);
-    }
-
-    /* End option */
-    *opt++ = 0xFF;
-
-    total_len = (uint32_t)(opt - (uint8_t *)&pkt);
-
-    /* Send via UDP broadcast */
-    udp_send(0xFFFFFFFF, DHCP_CLIENT_PORT, DHCP_SERVER_PORT,
-             &pkt, total_len);
-
-    dhcp_state = 1;
-    klog(LOG_DEBUG, "net", "Discover sent");
-}
-
-/* --- Send DHCP Request --- */
-static void dhcp_request(void)
-{
-    struct dhcp_packet pkt;
-    uint8_t *opt;
-    uint8_t msg_type;
-    uint32_t total_len;
-
-    dhcp_memset(&pkt, 0, sizeof(pkt));
-
+    static const char host[] = "farfaos";
+    static const uint8_t params[] = { 1, 3, 6, 15, 28, 51, 58 };
+    uint8_t id[7];
+    memset(&pkt, 0, sizeof pkt);
     pkt.op = 1;
     pkt.htype = 1;
     pkt.hlen = 6;
-    pkt.xid = htonl(dhcp_xid);
-    pkt.flags = htons(0x8000);
-    dhcp_memcpy(pkt.chaddr, net_cfg.mac, MAC_LEN);
+    pkt.xid = htonl(xid);
+    pkt.flags = htons(0x8000);                   /* answer by broadcast */
+    if (state == ST_RENEWING) pkt.ciaddr = net_cfg.ip;
+    memcpy(pkt.chaddr, net_cfg.mac, MAC_LEN);
     pkt.magic = htonl(DHCP_MAGIC_COOKIE);
-
-    opt = pkt.options;
-
-    /* Option 53: DHCP Message Type = REQUEST */
-    msg_type = DHCP_REQUEST;
-    opt = dhcp_add_option(opt, 53, 1, &msg_type);
-
-    /* Option 50: Requested IP Address */
-    opt = dhcp_add_option(opt, 50, 4, &dhcp_offered_ip);
-
-    /* Option 54: Server Identifier */
-    opt = dhcp_add_option(opt, 54, 4, &dhcp_server_ip);
-
-    *opt++ = 0xFF;
-
-    total_len = (uint32_t)(opt - (uint8_t *)&pkt);
-
-    udp_send(0xFFFFFFFF, DHCP_CLIENT_PORT, DHCP_SERVER_PORT,
-             &pkt, total_len);
-
-    dhcp_state = 2;
-    klog(LOG_DEBUG, "net", "Request sent for %u.%u.%u.%u",
-           (uint64_t)(dhcp_offered_ip & 0xFF),
-           (uint64_t)((dhcp_offered_ip >> 8) & 0xFF),
-           (uint64_t)((dhcp_offered_ip >> 16) & 0xFF),
-           (uint64_t)((dhcp_offered_ip >> 24) & 0xFF));
-}
-
-/* --- Parse DHCP options --- */
-static void dhcp_parse_options(const uint8_t *opts, uint32_t len,
-                                uint8_t *msg_type_out)
-{
-    uint32_t i = 0;
-
-    while (i < len) {
-        uint8_t code = opts[i++];
-
-        if (code == 0xFF)   /* End */
-            break;
-        if (code == 0x00) { /* Pad */
-            continue;
-        }
-
-        if (i >= len) break;
-        uint8_t opt_len = opts[i++];
-        if (i + opt_len > len) break;
-
-        switch (code) {
-        case 1:  /* Subnet Mask */
-            if (opt_len == 4)
-                dhcp_memcpy(&net_cfg.subnet, &opts[i], 4);
-            break;
-        case 3:  /* Router (Gateway) */
-            if (opt_len >= 4)
-                dhcp_memcpy(&net_cfg.gateway, &opts[i], 4);
-            break;
-        case 6:  /* DNS Server */
-            if (opt_len >= 4)
-                dhcp_memcpy(&net_cfg.dns, &opts[i], 4);
-            break;
-        case 53: /* DHCP Message Type */
-            if (opt_len == 1 && msg_type_out)
-                *msg_type_out = opts[i];
-            break;
-        case 54: /* Server Identifier */
-            if (opt_len == 4)
-                dhcp_memcpy(&dhcp_server_ip, &opts[i], 4);
-            break;
-        default:
-            break;
-        }
-
-        i += opt_len;
+    uint8_t *o = pkt.options;
+    o = opt_add(o, 53, 1, &type);
+    id[0] = 1;
+    memcpy(id + 1, net_cfg.mac, MAC_LEN);
+    o = opt_add(o, 61, sizeof id, id);
+    if (type == DHCP_REQUEST && state != ST_RENEWING) {
+        o = opt_add(o, 50, 4, &of->ip);
+        o = opt_add(o, 54, 4, &of->server);
     }
+    o = opt_add(o, 12, sizeof host - 1, host);
+    o = opt_add(o, 55, sizeof params, params);
+    *o++ = 0xFF;
+    udp_send(0xFFFFFFFF, DHCP_CLIENT_PORT, DHCP_SERVER_PORT, &pkt, (uint32_t)(o - (uint8_t *)&pkt));
 }
 
-/* --- Handle incoming DHCP packet --- */
-void dhcp_handle(const void *data, uint32_t len)
+void dhcp_discover(void)
 {
-    const struct dhcp_packet *pkt = (const struct dhcp_packet *)data;
-    uint8_t msg_type = 0;
-    uint32_t opts_offset;
+    uint64_t fl;
+    uint32_t xid;
+    csprng_fill(&xid, sizeof xid);
+    spin_lock_irqsave(&s_lock, &fl);
+    s_xid = xid;
+    s_state = ST_SELECTING;
+    s_tries = 0;
+    s_wait = FIRST_RETRY_MS;
+    s_sent = now_ms();
+    spin_unlock_irqrestore(&s_lock, fl);
+    transmit(DHCP_DISCOVER, ST_SELECTING, xid, NULL);
+    klog(LOG_DEBUG, "net", "Discover sent");
+}
 
-    if (len < 240)  /* Minimum DHCP packet */
-        return;
+void dhcp_stop(void)
+{
+    uint64_t fl;
+    spin_lock_irqsave(&s_lock, &fl);
+    s_state = ST_IDLE;
+    net_cfg.configured = 0;
+    net_cfg.ip = 0;
+    spin_unlock_irqrestore(&s_lock, fl);
+}
 
-    /* Check op=BOOTREPLY, matching xid */
-    if (pkt->op != 2)
-        return;
-    if (ntohl(pkt->xid) != dhcp_xid)
-        return;
-
-    /* Parse options (after magic cookie) */
-    opts_offset = (uint32_t)((uint64_t)&pkt->options - (uint64_t)pkt);
-    dhcp_parse_options(pkt->options,
-                       len > opts_offset ? len - opts_offset : 0,
-                       &msg_type);
-
-    switch (msg_type) {
-    case DHCP_OFFER:
-        if (dhcp_state != 1)
-            break;
-
-        dhcp_offered_ip = pkt->yiaddr;
-
-        klog(LOG_DEBUG, "net", "Offer: %u.%u.%u.%u",
-               (uint64_t)(dhcp_offered_ip & 0xFF),
-               (uint64_t)((dhcp_offered_ip >> 8) & 0xFF),
-               (uint64_t)((dhcp_offered_ip >> 16) & 0xFF),
-               (uint64_t)((dhcp_offered_ip >> 24) & 0xFF));
-
-        dhcp_request();
+void dhcp_tick(uint64_t now)
+{
+    uint64_t fl;
+    int send = 0, restart = 0;
+    struct dhcp_lease of;
+    spin_lock_irqsave(&s_lock, &fl);
+    switch (s_state) {
+    case ST_SELECTING:
+        if (now - s_sent >= s_wait) send = DHCP_DISCOVER;
         break;
-
-    case DHCP_ACK:
-        if (dhcp_state != 2)
-            break;
-
-        net_cfg.ip = pkt->yiaddr;
-        net_cfg.configured = 1;
-        dhcp_state = 0;
-
-        klog(LOG_INFO, "net", "DHCP: IP %u.%u.%u.%u, GW %u.%u.%u.%u, DNS %u.%u.%u.%u",
-               (uint64_t)(net_cfg.ip & 0xFF),
-               (uint64_t)((net_cfg.ip >> 8) & 0xFF),
-               (uint64_t)((net_cfg.ip >> 16) & 0xFF),
-               (uint64_t)((net_cfg.ip >> 24) & 0xFF),
-               (uint64_t)(net_cfg.gateway & 0xFF),
-               (uint64_t)((net_cfg.gateway >> 8) & 0xFF),
-               (uint64_t)((net_cfg.gateway >> 16) & 0xFF),
-               (uint64_t)((net_cfg.gateway >> 24) & 0xFF),
-               (uint64_t)(net_cfg.dns & 0xFF),
-               (uint64_t)((net_cfg.dns >> 8) & 0xFF),
-               (uint64_t)((net_cfg.dns >> 16) & 0xFF),
-               (uint64_t)((net_cfg.dns >> 24) & 0xFF));
+    case ST_REQUESTING:
+        if (now - s_sent < s_wait) break;
+        if (++s_tries >= REQUEST_TRIES) restart = 1;
+        else send = DHCP_REQUEST;
         break;
-
+    case ST_BOUND:
+        if (now >= s_renew_at) { s_state = ST_RENEWING; send = DHCP_REQUEST; }
+        break;
+    case ST_RENEWING:
+        if (now >= s_expire_at) { restart = 1; net_cfg.configured = 0; net_cfg.ip = 0; }
+        else if (now - s_sent >= RENEW_RETRY_MS) send = DHCP_REQUEST;
+        break;
     default:
         break;
+    }
+    if (send) {
+        s_sent = now;
+        if (s_state != ST_RENEWING) s_wait = s_wait * 2 > MAX_RETRY_MS ? MAX_RETRY_MS : s_wait * 2;
+    }
+    int state = s_state;
+    uint32_t xid = s_xid;
+    of = s_offer;
+    spin_unlock_irqrestore(&s_lock, fl);
+    if (restart) dhcp_discover();
+    else if (send) transmit((uint8_t)send, state, xid, &of);
+}
+
+int dhcp_parse(const void *data, uint32_t len, uint32_t xid, const uint8_t mac[6], struct dhcp_lease *l)
+{
+    const struct dhcp_packet *p = data;
+    const uint32_t head = (uint32_t)__builtin_offsetof(struct dhcp_packet, options);
+    int type = 0;
+    memset(l, 0, sizeof *l);
+    if (len < head || p->op != 2 || ntohl(p->xid) != xid || ntohl(p->magic) != DHCP_MAGIC_COOKIE ||
+        memcmp(p->chaddr, mac, 6))
+        return 0;
+    l->ip = p->yiaddr;
+    const uint8_t *o = p->options;
+    uint32_t n = len - head, i = 0;
+    while (i < n) {
+        uint8_t code = o[i++];
+        if (code == 0xFF) break;
+        if (code == 0) continue;
+        if (i >= n) break;
+        uint8_t ol = o[i++];
+        if (ol > n - i) break;
+        uint32_t v = 0;
+        if (ol >= 4) memcpy(&v, o + i, 4);
+        switch (code) {
+        case 1:  if (ol == 4) l->subnet = v; break;
+        case 3:  if (ol >= 4) l->gateway = v; break;
+        case 6:  if (ol >= 4) l->dns = v; break;
+        case 51: if (ol == 4) l->lease_s = ntohl(v); break;
+        case 53: if (ol == 1) type = o[i]; break;
+        case 54: if (ol == 4) l->server = v; break;
+        case 58: if (ol == 4) l->renew_s = ntohl(v); break;
+        default: break;
+        }
+        i += ol;
+    }
+    if (!l->dns) l->dns = l->gateway;
+    if (!l->subnet) l->subnet = MAKE_IP(255, 255, 255, 0);
+    if (l->lease_s < 60) l->lease_s = l->lease_s ? 60 : 86400;
+    if (!l->renew_s || l->renew_s >= l->lease_s) l->renew_s = l->lease_s / 2;
+    return type;
+}
+
+#define IP4(v) (uint64_t)((v) & 0xFF), (uint64_t)(((v) >> 8) & 0xFF), \
+               (uint64_t)(((v) >> 16) & 0xFF), (uint64_t)(((v) >> 24) & 0xFF)
+
+void dhcp_handle(const void *data, uint32_t len)
+{
+    struct dhcp_lease l;
+    uint64_t fl, now = now_ms();
+    int request = 0, bound = 0, restart = 0, renewed = 0;
+    spin_lock_irqsave(&s_lock, &fl);
+    uint32_t xid = s_xid;
+    int type = s_state == ST_IDLE ? 0 : dhcp_parse(data, len, xid, net_cfg.mac, &l);
+    if (type == DHCP_OFFER && s_state == ST_SELECTING && l.ip) {
+        s_offer = l;
+        s_state = ST_REQUESTING;
+        s_tries = 0;
+        s_wait = FIRST_RETRY_MS;
+        s_sent = now;
+        request = 1;
+    } else if (type == DHCP_ACK && (s_state == ST_REQUESTING || s_state == ST_RENEWING) && l.ip) {
+        renewed = s_state == ST_RENEWING;
+        net_cfg.ip = l.ip;
+        net_cfg.subnet = l.subnet;
+        net_cfg.gateway = l.gateway;
+        net_cfg.dns = l.dns;
+        net_cfg.configured = 1;
+        s_renew_at = now + (uint64_t)l.renew_s * 1000u;
+        s_expire_at = now + (uint64_t)l.lease_s * 1000u;
+        s_state = ST_BOUND;
+        bound = 1;
+    } else if (type == DHCP_NAK && (s_state == ST_REQUESTING || s_state == ST_RENEWING)) {
+        net_cfg.configured = 0;
+        net_cfg.ip = 0;
+        restart = 1;
+    }
+    spin_unlock_irqrestore(&s_lock, fl);
+    if (request) transmit(DHCP_REQUEST, ST_REQUESTING, xid, &l);
+    if (restart) dhcp_discover();
+    if (bound && !renewed) {
+        klog(LOG_INFO, "net", "DHCP: IP %u.%u.%u.%u, GW %u.%u.%u.%u, DNS %u.%u.%u.%u", IP4(l.ip), IP4(l.gateway),
+             IP4(l.dns));
+        ntp_client_kick();
     }
 }

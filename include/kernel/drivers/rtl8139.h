@@ -25,6 +25,9 @@ int rtl8139_init(void);
 /* Send a raw Ethernet frame. Returns 0 on success, -1 on error. */
 int rtl8139_send(const void *data, uint32_t len);
 
+/* 1 when the cable has a link, with its speed. */
+int rtl8139_link(uint32_t *mbps);
+
 /* Get the MAC address (6 bytes). */
 void rtl8139_get_mac(uint8_t mac[6]);
 

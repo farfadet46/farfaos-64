@@ -43,7 +43,7 @@
 #include "kernel/drivers/usb_legacy.h"
 #include "kernel/drivers/usb_boot_report.h"
 #include "kernel/drivers/xhci_dev.h"
-#include "kernel/drivers/rtl8139.h"
+#include "kernel/net/nic.h"
 #include "kernel/net/net.h"
 #include "kernel/drivers/virtio_input.h"
 #include "kernel/drivers/mouse.h"
@@ -150,14 +150,14 @@ static void storage_probe_publish(uint32_t idx, uint8_t state, uint16_t err,
 
 /* ---- Deferred init wrappers --------------------------------------------- */
 
-/* Network: rtl8139 + net stack + DHCP -- not needed for desktop */
+/* Network: adapters (kernel/net/nic.h) + net stack + DHCP -- not needed for desktop */
 static boot_result_t deferred_net_init(void)
 {
     POST16(POST16_DEFERRED_NET);
-    int nic = rtl8139_init();
+    int nic = nic_init();
     if (nic < 0) {
         POST16(POST16_DEFERRED_NET_OK);
-        /* rtl8139 is an OPTIONAL NIC. Its ABSENCE is not a degraded boot, so a
+        /* A NIC is OPTIONAL. Its ABSENCE is not a degraded boot, so a
          * NIC-less machine must not emit "[BOOT-LOAD] degraded" on every clean
          * boot; a NIC that is PRESENT and would not come up is a real failure
          * and now says so, which is the split section 12 exists for. */
@@ -168,6 +168,7 @@ static boot_result_t deferred_net_init(void)
         return BOOT_DEGRADED;  /* no usable NIC -- not fatal */
     }
     net_init();
+    nic_start();
     dhcp_discover();
     POST16(POST16_DEFERRED_NET_OK);
     boot_load_record("network", BOOT_LOAD_CLASS_NET, BOOT_LOAD_LOADED,
@@ -575,12 +576,10 @@ void boot_phase2(void)
         /* Legacy: all subsystems init in-phase */
         boot_splash_status("Initializing network...");
         POST16(POST16_NIC);
-        int nic = rtl8139_init();
+        int nic = nic_init();
         POST16(POST16_NIC_OK);
         /* Only bring up the network stack when a NIC is actually present.
-         * net_init()/dhcp_discover() reach rtl8139_send(), which transmits
-         * through tx_buffers[] -- on a NIC-less machine (nic < 0) those
-         * buffers were never allocated, so transmitting is a wild write.
+         * Without one there is nothing to configure and no thread to run.
          * The deferred path gates identically (deferred_net_init early-returns
          * on nic < 0). Absent optional NIC -> SKIPPED, not a fake LOADED. */
         if (nic >= 0) {
@@ -609,6 +608,7 @@ void boot_phase2(void)
          * claim a DHCP milestone on a NIC-less boot (it would post a code for
          * work that never ran). */
         if (nic >= 0) {
+            nic_start();
             dhcp_discover();
             boot_progress(2, "DHCP", POST16_NET_OK);
         }

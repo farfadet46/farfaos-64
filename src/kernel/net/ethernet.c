@@ -6,7 +6,7 @@
 
 #include "kernel/net/net.h"
 #include "kernel/net/tcp.h"
-#include "kernel/drivers/rtl8139.h"
+#include "kernel/net/nic.h"
 #include "kernel/klog.h"
 /* Global network configuration */
 struct net_config net_cfg;
@@ -29,7 +29,7 @@ static void net_memset(void *dst, uint8_t val, uint64_t n)
 void net_init(void)
 {
     net_memset(&net_cfg, 0, sizeof(net_cfg));
-    rtl8139_get_mac(net_cfg.mac);
+    nic_get_mac(net_cfg.mac);
     net_cfg.configured = 0;
 
     arp_init();
@@ -68,7 +68,7 @@ void eth_send(const uint8_t *dst_mac, uint16_t ethertype,
         frame_len = 60;
     }
 
-    rtl8139_send(frame, frame_len);
+    (void)nic_send(frame, frame_len);
 }
 
 /* --- Process a received Ethernet frame --- */

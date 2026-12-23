@@ -110,7 +110,7 @@ To install FarfaOS 64 on the machine, open **Installer** on the live desktop: it
 | Firmware | OVMF CODE + VARS (`-drive if=pflash`) | UEFI required -- legacy BIOS will NOT boot |
 | Display | Default SDL or `-display gtk` | VGA framebuffer via GOP |
 | Serial | `-serial file:serial.log` | Captures boot log for debugging |
-| Network | `-netdev user,id=net0 -device rtl8139,netdev=net0` | RTL8139 NIC driver |
+| Network | `-netdev user,id=net0 -device rtl8139,netdev=net0` | RTL8139 driver (`e1000`, `e1000e` or `igb` instead: the Intel driver) |
 
 ---
 

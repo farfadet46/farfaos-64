@@ -7,7 +7,7 @@ A loadable module system would let drivers ship as separate `.kmod` files that t
 
 ## How does it work?
 
-**Today, every driver is built in.** Drivers are C files under `src/kernel/drivers/` linked into the one kernel image, and boot code calls each one's init function directly. The network card is the roadmap's chosen first module: `rtl8139_init()` in [`rtl8139.c`](../../src/kernel/drivers/rtl8139.c) is called straight from [`boot_storage.c`](../../src/kernel/main/boot_storage.c) on both the asynchronous and the sequential boot paths.
+**Today, every driver is built in.** Drivers are C files under `src/kernel/drivers/` linked into the one kernel image, and boot code calls each one's init function directly. The network card is the roadmap's chosen first module: `rtl8139_init()` in [`rtl8139.c`](../../src/kernel/drivers/rtl8139.c) is called by `nic_init()` in [`nic.c`](../../src/kernel/net/nic.c), itself called from [`boot_storage.c`](../../src/kernel/main/boot_storage.c).
 
 **The module format is already named.** The kernel image registry in [`kimage.h`](../../include/kernel/kimage.h) reserves `KIMAGE_TYPE_KMOD` for an ELF relocatable kernel module, next to its ELF, PE and EIF format tags. The UEFI loader can already carry module files alongside the kernel. Nothing in the kernel consumes them yet.
 

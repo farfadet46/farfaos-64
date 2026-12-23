@@ -486,6 +486,16 @@ int rtl8139_send(const void *data, uint32_t len)
     return 0;
 }
 
+int rtl8139_link(uint32_t *mbps)
+{
+    uint8_t msr;
+    if (!s_nic_ready)
+        return 0;
+    msr = inb_nic(io_base + 0x58);      /* media status: bit 2 = link down, bit 3 = 10 Mbit/s */
+    *mbps = (msr & 0x08) ? 10u : 100u;
+    return !(msr & 0x04);
+}
+
 void rtl8139_get_mac(uint8_t mac[6])
 {
     int i;

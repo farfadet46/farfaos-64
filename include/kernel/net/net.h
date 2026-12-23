@@ -123,6 +123,7 @@ struct udp_header {
 #define DHCP_OFFER    2
 #define DHCP_REQUEST  3
 #define DHCP_ACK      5
+#define DHCP_NAK      6
 
 struct dhcp_packet {
     uint8_t  op;                /* 1=BOOTREQUEST, 2=BOOTREPLY */
@@ -193,6 +194,15 @@ void udp_handle(uint32_t src_ip, const void *data, uint32_t len);
 void udp_send(uint32_t dst_ip, uint16_t src_port, uint16_t dst_port,
               const void *payload, uint32_t payload_len);
 
-/* DHCP */
-void dhcp_discover(void);
+/* DHCP (net/dhcp.c). Addresses in network order, durations in seconds. */
+struct dhcp_lease {
+    uint32_t ip, subnet, gateway, dns, server;
+    uint32_t lease_s, renew_s;
+};
+void dhcp_discover(void);          /* start over: ask for an address */
+void dhcp_stop(void);              /* no link: forget the address */
+void dhcp_tick(uint64_t now_ms);   /* resend, renew */
+/* Pure: a server's answer to xid for this MAC. Its DHCP_* type and *l, 0 if
+ * it is not one. */
+int  dhcp_parse(const void *data, uint32_t len, uint32_t xid, const uint8_t mac[6], struct dhcp_lease *l);
 void dhcp_handle(const void *data, uint32_t len);

@@ -13,7 +13,7 @@
 #include "kernel/mm/heap.h"
 #include "kernel/drivers/pci.h"
 #include "kernel/drivers/ahci.h"
-#include "kernel/drivers/rtl8139.h"
+#include "kernel/net/nic.h"
 #include "kernel/boot_info.h"
 #include "kernel/drivers/blkdev.h"
 #include "kernel/fs/vfs.h"
@@ -195,15 +195,17 @@ void hw_dump_to_log(void)
 
     /* ---- Network ---- */
     {
-        uint8_t mac[6];
-        rtl8139_get_mac(mac);
-        if (mac[0] || mac[1] || mac[2] || mac[3] || mac[4] || mac[5]) {
+        for (int i = 0; i < nic_count(); i++) {
+            const struct nic *n = nic_get(i);
             char mac_str[18];
-            mac_to_str(mac, mac_str);
-            klog(LOG_INFO, "hwdump", "Network: RTL8139 MAC=%s", mac_str);
-        } else {
-            klog(LOG_INFO, "hwdump", "Network: no NIC detected");
+            mac_to_str(n->mac, mac_str);
+            klog(LOG_INFO, "hwdump", "Network: %s [%04x:%04x] %s MAC=%s", (const char *)n->name,
+                 (uint64_t)n->pci.vendor_id, (uint64_t)n->pci.device_id,
+                 n->state == NIC_READY ? "ready" : n->state == NIC_FAILED ? "failed" : "no driver",
+                 (const char *)mac_str);
         }
+        if (!nic_count())
+            klog(LOG_INFO, "hwdump", "Network: no adapter");
     }
 
     klog(LOG_INFO, "hwdump",
