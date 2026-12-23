@@ -632,9 +632,7 @@ static int ki_seh_in_range(uint64_t p, uint64_t lo, uint64_t hi)
 /* Does `addr` fall within one of THIS thread's kernel-mode stacks? A kernel
  * thread executes on stack_base..+stack_size (kernel_rsp == 0); a ring-3 thread
  * that trapped into the kernel executes on the per-thread kernel stack
- * (kernel_stack_base..kernel_rsp, kernel_rsp being the TOP). A thread with no
- * separate kernel stack has no kernel_stack_base and is covered by the primary
- * window alone; a miss declines (safe), never corrupts. */
+ * (kernel_stack_base..kernel_rsp, kernel_rsp being the TOP). A miss declines (safe), never corrupts. */
 static int ki_seh_addr_on_kstack(const struct thread *t, uint64_t addr)
 {
     uint64_t base = (uint64_t)(uintptr_t)t->stack_base;
@@ -647,6 +645,11 @@ static int ki_seh_addr_on_kstack(const struct thread *t, uint64_t addr)
         if (ki_seh_in_range(addr, base, top))
             return 1;
     }
+    /* A program's first thread runs on the stack its task owns, and only the
+     * top of it is recorded here. */
+    if (!t->kernel_stack_base && t->kernel_rsp > TASK_STACK_SIZE &&
+        ki_seh_in_range(addr, t->kernel_rsp - TASK_STACK_SIZE, t->kernel_rsp))
+        return 1;
     return 0;
 }
 
@@ -665,6 +668,11 @@ void ki_seh_register(KI_EXCEPTION_REGISTRATION *reg)
     reg->prev = (KI_EXCEPTION_REGISTRATION *)0;
     reg->owner = (struct thread *)0;
     reg->linked = 0;
+    {
+        uint64_t rf;
+        __asm__ volatile("pushfq; pop %0" : "=r"(rf));
+        reg->irqs_off = !(rf & KI_RFLAGS_IF);
+    }
     if (!t || !ki_seh_addr_on_kstack(t, (uint64_t)(uintptr_t)reg))
         return;
     /* Record the VALIDATED owner so deregistration is owner-stable: a later
@@ -756,12 +764,6 @@ KI_EXCEPTION_DISPOSITION ki_raise_kernel_exception(EXCEPTION_RECORD *rec, CONTEX
     if (KeGetCurrentIrql() > APC_LEVEL)
         return KI_EXCEPTION_UNHANDLED;
 
-    /* Never resume a handler with interrupts disabled: the faulting code was in
-     * a cli / raw critical section, and landing in the __except body would leave
-     * IF clear after abandoning whatever would have re-enabled it. Stay terminal. */
-    if (!(frame->rflags & KI_RFLAGS_IF))
-        return KI_EXCEPTION_UNHANDLED;
-
     cpu = smp_this_cpu()->cpu_id;
     if (cpu >= MAX_CPUS)
         return KI_EXCEPTION_UNHANDLED;
@@ -807,6 +809,13 @@ KI_EXCEPTION_DISPOSITION ki_raise_kernel_exception(EXCEPTION_RECORD *rec, CONTEX
             result = KI_EXCEPTION_UNHANDLED;
             break;
         }
+
+        /* Interrupts off now but on at the KI_TRY: the faulting code was in a
+         * cli / raw critical section, and landing in the __except body would
+         * leave IF clear after abandoning whatever would have re-enabled it.
+         * Stay terminal. */
+        if (!(frame->rflags & KI_RFLAGS_IF) && !reg->irqs_off)
+            break;
 
         /* The filter and the handler body it gates MUST be told the same
          * address, or an address-selective filter declines the very fault its
@@ -860,9 +869,11 @@ KI_EXCEPTION_DISPOSITION ki_raise_kernel_exception(EXCEPTION_RECORD *rec, CONTEX
 
             /* Normalize landing RFLAGS: clear DF/AC/TF/NT/RF so the handler runs
              * with sane SysV ABI state (the ISR stub does not CLD, and a stale AC
-             * would weaken SMAP). IF is guaranteed set (checked above). */
+             * would weaken SMAP). IF is what it was at the KI_TRY. */
             frame->rflags &= ~(uint64_t)(KI_RFLAGS_DF | KI_RFLAGS_AC | KI_RFLAGS_TF |
                                          KI_RFLAGS_NT | KI_RFLAGS_RF);
+            if (reg->irqs_off)
+                frame->rflags &= ~(uint64_t)KI_RFLAGS_IF;
             result = KI_EXCEPTION_HANDLED;
             break;
         }
@@ -1072,14 +1083,12 @@ static uint64_t except_common_handler(struct interrupt_frame *frame)
         }
 
         /* Unhandled: terminal. Leave in_use SET so a fault DURING the terminal
-         * path hits the nested guard. A user fault entered from ring 3 holds no
-         * kernel spinlock, so klog + a user WER crash report are safe here (the
-         * VFS write runs at the interrupted thread's IRQL). A kernel fault does
+         * path hits the nested guard; a user fault releases it before its
+         * process ends. A kernel fault does
          * NOT reach the else branch anymore: ki_dispatch_exception owns the
          * kernel terminal (KeBugCheckExFrame, noreturn) and never returns
          * UNHANDLED for KernelMode -- the else is defense-in-depth if that
-         * contract ever changes. Ring-3 delivery + per-process termination land
-         * with the ring-3-delivery stage. */
+         * contract ever changes. */
         if (mode == UserMode) {
             /* WER's field is a DATA fault address, and the report already
              * carries RIP separately -- so a code fault reports 0 here rather
@@ -1090,28 +1099,13 @@ static uint64_t except_common_handler(struct interrupt_frame *frame)
              * report does not. */
             uint64_t fault_addr = 0;
             (void)ki_exception_data_address(&s->rec, &fault_addr);
-            /* Serial-safe hook FIRST, so the lightweight crash evidence is on the
-             * wire before the fallible VFS report (which can block/fault on
-             * degraded media -- the filed TODO-24 reentrancy risk, the likelier
-             * failure). The inverse risk (a stuck UART stalling the serial write
-             * before the VFS report runs) is CLOSED: WerpReportFault emits via
-             * serial_write_recoverable, which try-locks g_serial_lock and bounds
-             * every UART wait with a SHORT per-byte cap and a call-local budget --
-             * so a wedged transmitter costs the report its bytes rather than
-             * stalling this survivable path, and it never spends the shared
-             * terminal allowance a later panic depends on. */
             WerpReportFault((uint32_t)m->code, fault_addr);
-            wer_write_crash_report(frame, vec, fault_addr);
-            klog(LOG_ERROR, "except",
-                 "%s at %p err=0x%x -> status 0x%x (user, unhandled)",
-                 m->name, (void *)(uintptr_t)frame->rip,
-                 (uint64_t)frame->err_code, (uint64_t)(uint32_t)m->code);
-            /* Terminal action is panic_screen for now: per-process termination
-             * (mark the faulting task DEAD + hand to a guaranteed idle frame)
-             * needs the per-CPU current-thread cursor + KI_EXCEPTION_TERMINATE
-             * primitive owned by TODO-23 s5 -> XREF: 03-memory-concurrency/
-             * TODO-07-smp-phase2.md. */
-            panic_screen(frame, frame->err_code, m->name, "except.c", 0);
+            /* The program ends, not the PC: the same exit as an invalid memory
+             * access (page_fault_handler). Entered from ring 3 this thread
+             * holds no kernel lock. No crash report file here: interrupts are
+             * off, and the disk may need them. */
+            s->in_use = 0;
+            task_exit_from_fault(m->vector == VECTOR_DIVIDE_ERROR ? -8 : m->vector == VECTOR_INVALID_OPCODE ? -4 : -11);
         } else {
             panic_screen(frame, frame->err_code, m->name, "except.c", 0);
         }
@@ -1128,6 +1122,11 @@ static uint64_t except_fastfail_handler(struct interrupt_frame *frame)
 {
     uint32_t code = (uint32_t)frame->rcx;
     uint32_t cpu  = smp_this_cpu()->cpu_id;
+
+    if (frame->cs & 3) {                     /* a program: it alone ends */
+        WerpReportFault((uint32_t)STATUS_STACK_BUFFER_OVERRUN, 0);
+        task_exit_from_fault(-6);
+    }
 
     if (cpu < MAX_CPUS && !except_scratch[cpu].in_use) {
         struct except_scratch *s = &except_scratch[cpu];

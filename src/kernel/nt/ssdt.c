@@ -21,6 +21,9 @@
 #include "kernel/sched/task.h"  /* thread_current() for per-thread previous_mode */
 #include "kernel/cpu_security.h" /* __uaccess_copy / __uaccess_touch_w -- guarded user copies */
 #include "kernel/klog.h"
+#include "kernel/except.h"      /* KI_TRY: a service that trips over a user address */
+#include "kernel/mm/kimage.h"   /* __kernel_start, __kernel_end */
+#include "kernel/smp.h"
 
 /* ---- Previous-mode tracking ---------------------------------------------- */
 
@@ -90,6 +93,25 @@ void ssdt_syscall_leave(void)
         t->in_system_service = 0;
         t->previous_mode     = SSDT_KERNEL_MODE;
     }
+}
+
+/* No program has business with these addresses, and a service that wrote to one
+ * on its behalf would corrupt the kernel without any fault. Small negative
+ * numbers (pseudo handles, statuses, times) are not addresses. */
+int service_kernel_address(uint64_t v)
+{
+    return (v >= 0xFFFF800000000000ULL && v < 0xFFFFFFFF80000000ULL) ||
+           (v >= (uint64_t)(uintptr_t)__kernel_start && v < (uint64_t)(uintptr_t)__kernel_end);
+}
+
+const char *service_user_text(const char *s)
+{
+    if (!s || service_kernel_address((uint64_t)(uintptr_t)s))
+        return NULL;
+    for (uint32_t i = 0; i < 32768u; i++)
+        if (!((const volatile char *)s)[i])
+            return s;
+    return NULL;
 }
 
 /* ---- User-buffer probing ------------------------------------------------- */
@@ -590,6 +612,11 @@ ssdt_dispatch_args(uint32_t service_number, uint64_t *args, uint32_t given,
             return STATUS_ACCESS_VIOLATION;
     }
 
+    if (user)
+        for (uint32_t i = 0; i < argc; i++)
+            if (service_kernel_address(args[i]))
+                return STATUS_ACCESS_VIOLATION;
+
     /* Audited path handles its own pledge-provenance consumption + termination
      * inside ssdt_dispatch_audited (before POST hooks / after nt_audit_end). */
     if (nt_audit_hook_count() != 0)
@@ -631,17 +658,50 @@ NTSTATUS ssdt_dispatch_words(uint32_t service_number, const uint64_t words[SSDT_
     return ssdt_dispatch_args(service_number, args, SSDT_ARGC_MAX, 0, 0);
 }
 
+/* A service that trips over an address its caller gave fails; the PC goes on.
+ * Many services use such addresses directly, and one bad pointer in a program
+ * was a kernel crash. Only when nothing can be left half done: no mutex taken
+ * by this call (`ctx` is the head of the held list at its start: a program may
+ * own mutexes of its own),
+ * preemption and APCs not held off (a spinlock raises the IRQL, which the
+ * dispatcher refuses by itself). Otherwise the fault stays what it was. */
+int service_fault_filter(NTSTATUS code, void *addr, void *ctx)
+{
+    const struct thread *t = thread_current();
+
+    (void)addr;
+    if (code != STATUS_ACCESS_VIOLATION || !t || t->held_mutex_head != ctx || smp_this_cpu()->preempt_count ||
+        t->kernel_apc_disable || t->special_apc_disable)
+        return EXCEPTION_CONTINUE_SEARCH;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
 NTSTATUS ssdt_dispatch_user(uint32_t service_number,
                             uint64_t a1, uint64_t a2, uint64_t a3,
                             uint64_t a4, uint64_t user_rsp)
 {
     uint64_t args[SSDT_ARGC_MAX];   /* the rest is written by the copy, as far as it is read */
 
+    volatile NTSTATUS st = STATUS_ACCESS_VIOLATION;
+    struct thread *t = thread_current();
+    void *held = t ? t->held_mutex_head : NULL;
+    KI_EXCEPTION_FRAME(reg);
+
     args[0] = a1;
     args[1] = a2;
     args[2] = a3;
     args[3] = a4;
-    return ssdt_dispatch_args(service_number, args, SSDT_ARGC_REGS, 1, user_rsp);
+    KI_TRY_FILTER(reg, service_fault_filter, held)
+        st = ssdt_dispatch_args(service_number, args, SSDT_ARGC_REGS, 1, user_rsp);
+    KI_EXCEPT(reg)
+        static uint32_t s_said;              /* a program can do this all day */
+        if (__atomic_fetch_add(&s_said, 1u, __ATOMIC_RELAXED) < 16u)
+            klog(LOG_WARN, "sys", "service 0x%x: bad address %p from PID %u, call refused",
+                 (uint64_t)service_number, KI_EXCEPTION_ADDR(reg),
+                 (uint64_t)(task_current() ? task_current()->pid : 0));
+        st = STATUS_ACCESS_VIOLATION;
+    KI_END_TRY;
+    return st;
 }
 
 /* ---- Registration -------------------------------------------------------- */

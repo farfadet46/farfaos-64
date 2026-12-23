@@ -99,7 +99,7 @@ struct ki_exception_registration;
 #define UTEST_CAP_DEATH_NONE     0u
 #define UTEST_CAP_DEATH_KILLED   1u
 #define UTEST_CAP_DEATH_FENCED   2u
-#define TASK_STACK_SIZE  8192        /* 8 KiB per kernel task stack */
+#define TASK_STACK_SIZE  32768       /* 32 KiB per kernel task stack: one packet sent takes over 4 */
 #define USER_STACK_SIZE  16384       /* 16 KiB per user task stack */
 #define SCHED_QUANTUM    5           /* ticks per time slice (50ms at 100Hz) */
 

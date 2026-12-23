@@ -11,6 +11,8 @@
  * Provides a C-level interrupt dispatcher called from assembly stubs.
  * ============================================================================ */
 
+#include "kernel/wer.h"
+#include "kernel/sched/task.h"
 #include "kernel/idt.h"
 #include "kernel/gdt.h"
 #include "kernel/vectors.h"
@@ -586,6 +588,15 @@ uint64_t isr_handler(struct interrupt_frame *frame)
             result = handler(frame);
             goto irql_restore;
         }
+    }
+
+    /* ---- A fault of a program nothing else handled (floating point,
+     * alignment, bounds): it ends, as for the vectors of except.c. NMI, double
+     * fault and machine check are the machine's, whoever was running. ---- */
+    if (vec < 32 && (frame->cs & 3) && vec != VECTOR_NMI && vec != VECTOR_DOUBLE_FAULT &&
+        vec != VECTOR_MACHINE_CHECK) {
+        WerpReportFault(0xC0000090u /* STATUS_FLOAT_INVALID_OPERATION */, 0);
+        task_exit_from_fault(-8);
     }
 
     /* ---- Default: CPU exceptions (0-31) -- panic ---- */

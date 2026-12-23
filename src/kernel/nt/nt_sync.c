@@ -40,7 +40,8 @@ static const char *sync_oa_name(OBJECT_ATTRIBUTES *oa)
 {
     if (!oa || !oa->ObjectName || !oa->ObjectName->Buffer)
         return (const char *)0;
-    return (const char *)oa->ObjectName->Buffer;
+    return ssdt_previous_mode() == SSDT_USER_MODE ? service_user_text((const char *)oa->ObjectName->Buffer)
+                                                  : (const char *)oa->ObjectName->Buffer;
 }
 
 /* ---- Helper: resolve an open name for the object-manager lookup ----------
@@ -318,6 +319,9 @@ static NTSTATUS NtCreateMutant_handler(uint64_t a1, uint64_t a2, uint64_t a3,
     if (!out)
         return STATUS_INVALID_PARAMETER;
 
+    /* First: a mutant created owned is already held when a bad address shows */
+    if (ProbeForWriteIfUser(out, sizeof *out, sizeof *out) != STATUS_SUCCESS)
+        return STATUS_ACCESS_VIOLATION;
     name = sync_oa_name(oa);
     h = NtCreateMutex(&task_current()->handle_table, name, initial_owner);
     if (h == INVALID_HANDLE_VALUE)

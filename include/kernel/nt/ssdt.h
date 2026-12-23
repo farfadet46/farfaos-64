@@ -139,6 +139,16 @@ NTSTATUS ssdt_dispatch_user(uint32_t service_number,
 /* Register a handler and its argument count, written
  * ssdt_register(SSDT_ENTRY(service, handler)).
  * Returns 0 on success, -1 if the index or the count is out of range. */
+/* Shared by every ring-3 entry: is `v` an address only the kernel may name, and
+ * the KI_TRY filter that turns a service's fault on its caller's address into
+ * a refused call. `ctx` is the thread's held-mutex list head at entry. */
+int service_kernel_address(uint64_t v);
+/* Read a caller's string to its end now, while no lock is held: a bad address
+ * is then a refused call and not a fault under a file system's lock. Returns
+ * `s`, or NULL for one in the kernel or without an end in 32 KiB. */
+const char *service_user_text(const char *s);
+int service_fault_filter(NTSTATUS code, void *addr, void *ctx);
+
 int ssdt_register(uint32_t service_number, SSDT_HANDLER handler, uint32_t argc);
 
 /* The first service not registered with the count the contract has for it, or -1. */

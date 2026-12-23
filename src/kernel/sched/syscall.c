@@ -6,6 +6,8 @@
  * Return value placed back in frame->rax.
  * ============================================================================ */
 
+#include "kernel/except.h"
+#include "kernel/nt/ssdt.h"
 #include "kernel/sched/syscall.h"
 #include "kernel/time.h"
 #include "kernel/abi_hash.h"   /* IMPOSSIBLE_OS_ABI_HASH -- static facade over the
@@ -297,7 +299,7 @@ static NTSTATUS sys_readfile(uint64_t name_ptr, uint64_t buf_ptr,
     uint64_t to_read;
     int opened = 0;
 
-    if (!root || !name || !buf || buf_size == 0)
+    if (!root || !service_user_text(name) || !buf || buf_size == 0)
         return STATUS_INVALID_PARAMETER;
 
     /* Reading a file by name opens it for read: rpath pledge + unveil 'r'. */
@@ -329,6 +331,12 @@ static NTSTATUS sys_readfile(uint64_t name_ptr, uint64_t buf_ptr,
      * length narrowing, and the partial-read-reported-as-success behavior are
      * filed together on the retirement item. */
     to_read = file->size < buf_size ? file->size : buf_size;
+    /* the file system writes there under its lock */
+    if (ProbeForWrite(buf, to_read, 1) != STATUS_SUCCESS) {
+        if (opened)
+            vfs_close(file);
+        return STATUS_ACCESS_VIOLATION;
+    }
     vfs_read(file, 0, (uint32_t)to_read, buf);
     if (opened)
         vfs_close(file);
@@ -1276,6 +1284,7 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
     case SYS_SHMEM_CREATE: {
         const char *name = (const char *)arg1;
         uint32_t size = (uint32_t)arg2;
+        if (name && !service_user_text(name)) { ret = -1; break; }
         ret = (int64_t)ObCreateSection(&task_current()->handle_table,
                                        size, SECTION_ALL_ACCESS, name);
         break;
@@ -1334,7 +1343,7 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
          * a string that later folds under an unveiled C:\Allowed -- a traversal
          * bypass of a same-handle path-mutating setinfo. Deny on resolve failure
          * (never fall through to the raw, possibly-truncated input). */
-        if (!path || task_resolve_path(path, resolved, sizeof(resolved)) != 0) {
+        if (!service_user_text(path) || task_resolve_path(path, resolved, sizeof(resolved)) != 0) {
             ret = -1;
             break;
         }
@@ -1396,7 +1405,7 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
         const char *path = (const char *)arg1;
         uint32_t access = (uint32_t)arg2;
         HANDLE out_h;
-        if (NtOpenDirectoryObject(&task_current()->handle_table, path,
+        if (service_user_text(path) && NtOpenDirectoryObject(&task_current()->handle_table, path,
                                   access, &out_h) == 0)
             ret = (int64_t)out_h;
         else
@@ -1452,8 +1461,12 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
         ret = (int64_t)IMPOSSIBLE_OS_ABI_HASH;
         break;
     default:
-        klog(LOG_WARN, "sys", "Unknown syscall %u from PID %u",
-               syscall_nr, (uint64_t)task_current()->pid);
+    {
+        static uint32_t s_said;                      /* a program can do this all day */
+        if (__atomic_fetch_add(&s_said, 1u, __ATOMIC_RELAXED) < 16u)
+            klog(LOG_WARN, "sys", "Unknown syscall %u from PID %u",
+                 syscall_nr, (uint64_t)task_current()->pid);
+    }
         ret = -1;
         break;
     }
@@ -1465,6 +1478,49 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
      * Route the return through the exec handoff so the new image is entered
      * deterministically; a no-op (returns 'frame') for every other syscall. */
     return task_exec_take_pending_frame(frame);
+}
+
+/* Which arguments of a call are addresses: bit 0 for the first. The registers
+ * of the others hold whatever the program left there. */
+static uint32_t syscall_addresses(uint64_t nr)
+{
+    switch (nr) {
+    case SYS_WRITE: case SYS_READ: case SYS_LOG: case SYS_SIGNAL: case SYS_QUERYDIROBJ:
+    case SYS_READHANDLE: case SYS_WRITEHANDLE:
+        return 2u;
+    case SYS_READDIR: case SYS_GETPROCS: case SYS_NETINFO: case SYS_PIPE: case SYS_SHMEM_CREATE:
+    case SYS_OPENFILE: case SYS_OPENDIROBJ: case SYS_MPROTECT:
+        return 1u;
+    case SYS_READFILE: return 3u;
+    case SYS_EXEC:     return 7u;
+    default:           return 0u;
+    }
+}
+
+/* INT 0x80: syscall_handler(), with the same protection as the NT services
+ * (ssdt_dispatch_user) against the addresses a program passes. */
+static uint64_t syscall_handler_80(struct interrupt_frame *frame)
+{
+    const uint64_t nr = frame->rax;
+    const KIRQL entry_irql = KeGetCurrentIrql();
+    struct thread *t = thread_current();
+    volatile uint64_t next = (uint64_t)frame;
+    KI_EXCEPTION_FRAME(reg);
+
+    if (((syscall_addresses(nr) & 1u) && service_kernel_address(frame->rdi)) ||
+        ((syscall_addresses(nr) & 2u) && service_kernel_address(frame->rsi)) ||
+        ((syscall_addresses(nr) & 4u) && service_kernel_address(frame->rdx))) {
+        frame->rax = (uint64_t)-1;
+        return (uint64_t)frame;
+    }
+    KI_TRY_FILTER(reg, service_fault_filter, t ? (void *)t->held_mutex_head : NULL)
+        next = syscall_handler(frame);
+    KI_EXCEPT(reg)
+        syscall_restore_entry_irql(entry_irql, nr);
+        frame->rax = (uint64_t)-1;
+        next = (uint64_t)frame;
+    KI_END_TRY;
+    return next;
 }
 
 /* --- INT 0x2E handler: NT syscall compatibility path ---
@@ -1532,7 +1588,7 @@ static uint64_t syscall_handler_2e(struct interrupt_frame *frame)
 void syscall_init(void)
 {
     /* INT 0x80: legacy Linux-style syscall path (existing user-mode binaries) */
-    idt_register_handler(VECTOR_LINUX_SYSCALL, syscall_handler);
+    idt_register_handler(VECTOR_LINUX_SYSCALL, syscall_handler_80);
 
     /* INT 0x2E: NT syscall compatibility path (SSDT dispatch) */
     idt_register_handler(VECTOR_NT_SYSCALL, syscall_handler_2e);

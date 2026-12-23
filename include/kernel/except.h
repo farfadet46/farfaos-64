@@ -713,6 +713,8 @@ typedef struct ki_exception_registration {
     NTSTATUS            code;                  /* fault code delivered to the handler */
     void               *fault_addr;           /* faulting address (best-effort) */
     uint8_t             linked;               /* 1 while on the chain (idempotent pop) */
+    uint8_t             irqs_off;             /* KI_TRY ran with interrupts off, as INT 0x80
+                                               * services do: the handler gets them so too */
 } KI_EXCEPTION_REGISTRATION;
 
 /* Capture the callee-saved regs + caller RSP/RIP into `buf`, return 0. The

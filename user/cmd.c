@@ -173,6 +173,7 @@ static void cmd_help(void)
     printf("  reboot            Reboot the system\n");
     printf("  shutdown          Power off the system\n");
     printf("  exit [code]       Exit the shell\n");
+    printf("  <program> [args]  Run a program, e.g. D:\\test.exe 1\n");
 }
 
 static void cmd_echo(int argc, char **argv)
@@ -442,6 +443,26 @@ static void cmd_sysinfo(int argc, char **argv)
         printf("sysinfo: external exec failed (sysinfo.exe missing or kernel exec disabled)\n");
 }
 
+/* Anything that is not a command is a program: its path as typed, then with
+ * ".exe". 127 is run_external's "there is no such program". */
+static void run_program(char **argv)
+{
+    char path[LINE_MAX + 4];
+    int rc = run_external(argv[0], argv);
+
+    if (rc == 127 && strlen(argv[0]) < LINE_MAX) {
+        strcpy(path, argv[0]);
+        strcat(path, ".exe");
+        rc = run_external(path, argv);
+    }
+    if (rc == 127) {
+        printf("unknown command: %s\n", argv[0]);
+        printf("Type 'help' for a list of commands.\n");
+    } else if (rc < 0) {
+        printf("%s was stopped after an error.\n", argv[0]);
+    }
+}
+
 /* --- Command dispatch --- */
 static int dispatch(int argc, char **argv)
 {
@@ -482,8 +503,7 @@ static int dispatch(int argc, char **argv)
         int code = argc > 1 ? atoi(argv[1]) : 0;
         return code - 256;
     } else {
-        printf("unknown command: %s\n", argv[0]);
-        printf("Type 'help' for a list of commands.\n");
+        run_program(argv);
     }
     return 0;
 }

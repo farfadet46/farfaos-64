@@ -41,7 +41,8 @@ static const char *oa_name(OBJECT_ATTRIBUTES *oa)
 {
     if (!oa || !oa->ObjectName || !oa->ObjectName->Buffer)
         return (const char *)0;
-    return (const char *)oa->ObjectName->Buffer;
+    return ssdt_previous_mode() == SSDT_USER_MODE ? service_user_text((const char *)oa->ObjectName->Buffer)
+                                                  : (const char *)oa->ObjectName->Buffer;
 }
 
 /* Bounded path-length check (rejects unterminated or oversized inputs). */
