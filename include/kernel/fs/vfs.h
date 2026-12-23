@@ -280,6 +280,9 @@ int vfs_mount(char drive_letter, struct vfs_fs_driver *driver, struct vfs_node *
 /* Unmount a drive letter */
 int vfs_unmount(char drive_letter);
 
+/* Changes whenever a drive appears or goes away. */
+uint32_t vfs_mount_generation(void);
+
 /* Copy the UTF-8 path in -> out folded by the compiled invariant fold, so two paths a
  * file system takes for one compare equal byte for byte. 0, or -1 with `out` empty when the
  * folded path does not fit. */

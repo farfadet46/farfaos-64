@@ -397,7 +397,9 @@ appkey_t appwin_decode_key(const struct key_event *ev)
     if (ev->modifiers & MOD_SHIFT) k.mods |= AK_MOD_SHIFT;
     if (ev->modifiers & MOD_CTRL) k.mods |= AK_MOD_CTRL;
     if (ev->modifiers & MOD_ALT) k.mods |= AK_MOD_ALT;
-    switch (ev->scancode) {                     /* set-1 make codes */
+    /* The keypad shares its codes with the arrows: a digit is a digit. */
+    int digit = !ev->extended && ev->ascii >= '0' && ev->ascii <= '9';
+    switch (digit ? 0 : ev->scancode) {         /* set-1 make codes */
     case 0x48: k.code = AK_UP; return k;
     case 0x50: k.code = AK_DOWN; return k;
     case 0x4B: k.code = AK_LEFT; return k;

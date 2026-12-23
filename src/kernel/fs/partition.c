@@ -348,6 +348,7 @@ static void register_partition(const struct blkdev *parent,
                         && type_name[2] == 'I') ? 1 : 0;
     pi->ixfs_slot    = ixfs_slot;   /* A/B slot identity (-1 if not IXFS-family) */
     pi->is_recovery  = is_recovery; /* read-only recovery partition (never mounted) */
+    pi->letter       = 0;
     pi->is_ab_meta   = 0;           /* set by the GPT scan for the metadata type */
     /* No write path from a stale-map GPT fallback, nor over a parent that
      * has none: a child never publishes a capability its parent lacks. */
@@ -391,6 +392,17 @@ static void register_partition(const struct blkdev *parent,
         const struct blkdev *registered = blkdev_get(name);
         if (registered)
             pi->fs_type = probe_filesystem(registered);
+#ifndef KERNEL_TESTS
+        /* The NTFS driver reads; nothing it holds may ever reach a Windows
+         * volume, so the partition has no write path at all. */
+        if (registered && pi->fs_type == PART_FS_NTFS) {
+            (void)blkdev_unregister(name);
+            pi->read_only = 1;
+            sub.write = NULL;
+            sub.flush = NULL;
+            (void)blkdev_register(&sub);
+        }
+#endif
     }
 
     /* Log: "Disk 0, Partition 1: FAT32, 16 MiB" */
@@ -541,7 +553,7 @@ static void scan_device_in(const struct blkdev *dev, int disk_idx, uint8_t *sect
          * the same boot signature as MBR.  Try super-floppy mode. */
         int fs = probe_filesystem(dev);
         if (fs != PART_FS_UNKNOWN) {
-            printk("[RAW] %s: no partition table, raw %s volume\n",
+            klog(LOG_DEBUG, "blk", "%s: no partition table, raw %s volume",
                    dev->name, partition_fs_name(fs));
             register_partition(dev, disk_idx, 1,
                                0, dev->sector_count, "Raw Volume", NULL, -1, 0, NULL, 0);
@@ -1165,6 +1177,167 @@ static void mount_live_root(void)
     klog(LOG_INFO, "blk", "live: C: mounted from RAM (%u MiB, changes are not kept)", (uint64_t)(size >> 20));
 }
 
+/* The next letter for a data volume, or 0. X: is the diagnostics volume's. */
+static char free_letter(void)
+{
+    for (char c = 'D'; c <= 'Z'; c++)
+        if (c != 'X' && !vfs_is_mounted(c)) return c;
+    return 0;
+}
+
+/* Give partition i a drive letter if it is a data volume. `blackbox` is the
+ * index of the partition that is X:, or -1. */
+static void mount_data_partition(int i, int blackbox)
+{
+    struct partition_info *pi = part_at(i);
+    char name[16];
+    const struct blkdev *sub_dev;
+    char letter;
+
+    /* A/B root slots NEVER get a data drive letter, regardless of how
+     * their first sector probes. A slot-tagged root whose IXFS superblock
+     * is corrupt could otherwise probe as FAT32/NTFS and get mounted as
+     * D:, letting a recovery/mutation path touch the failed or standby
+     * rollback root. The GPT slot tag (ixfs_slot >= 0) is authoritative
+     * here, independent of fs_type. Root mounting is mount_active_ixfs's
+     * job (C: only). */
+    if (pi->ixfs_slot >= 0)
+        return;
+
+    /* The read-only Recovery partition (custom type GUID) NEVER gets a
+     * drive letter in normal mode -- the recovery bootloader reads it
+     * pre-EBS, and a normal-mode FAT32 mount would expose kernel.bak to
+     * mutation/deletion, defeating the never-unbootable guarantee + the
+     * GPT read-only attribute. Authoritative by type GUID, not name. */
+    if (pi->is_recovery)
+        return;
+
+    /* IXFS roots are handled by mount_active_ixfs above; the inactive
+     * slot stays unmounted (it is a root, not a data volume). */
+    if (pi->fs_type != PART_FS_FAT32 && pi->fs_type != PART_FS_NTFS)
+        return;
+
+    /* Skip EFI System Partition -- no drive letter (like Windows) */
+    if (pi->is_efi)
+        return;
+
+    letter = free_letter();
+    part_build_subdev_name(pi, name, (int)sizeof(name));
+
+    sub_dev = blkdev_get(name);
+    if (!sub_dev)
+        return;
+
+    if (pi->fs_type == PART_FS_FAT32 && i != blackbox && part_streqi(pi->gpt_name, "BlackBox")) {
+        klog(LOG_WARN, "blk", "BlackBox: %s is not the boot disk's only BlackBox, left unmounted", name);
+        return;
+    }
+
+    if (pi->fs_type == PART_FS_FAT32) {
+        struct fat32_volume *fat_vol = fat32_init(sub_dev);
+        if (!fat_vol) {
+            klog(LOG_WARN, "blk", "FAT32: failed to init %s", name);
+            return;
+        }
+        /* The boot disk's BlackBox partition mounts as X:\ */
+        if (i == blackbox) {
+            /* fat32_init ran, and reported, the repair a dirty volume needs.
+             * Mark dirty on mount (cleared on clean shutdown) */
+            fat32_mark_dirty(fat_vol);
+
+            if (vfs_mount('X', fat32_get_driver(),
+                          fat32_get_root(fat_vol)) != 0)
+                klog(LOG_WARN, "blk",
+                     "BlackBox: vfs_mount X: failed -- letter taken; "
+                     "diagnostics may target wrong volume");
+            else
+                klog(LOG_INFO, "blk",
+                     "BlackBox partition mounted as X:\\");
+        } else if (letter) {
+            if (vfs_mount(letter, fat32_get_driver(), fat32_get_root(fat_vol)) == 0)
+                pi->letter = letter;
+        }
+    } else if (pi->fs_type == PART_FS_NTFS) {
+        struct ntfs_volume *ntfs_vol = ntfs_init(sub_dev);
+        if (!ntfs_vol) {
+            klog(LOG_WARN, "blk", "NTFS: failed to init %s", name);
+            return;
+        }
+
+        /* Initialize MFT cache (must be before sysfiles, which reads MFT).
+         * Non-fatal: mount continues without caching if this fails. */
+        ntfs_cache_init(ntfs_vol, 0);
+
+        /* Load $Bitmap cluster allocation data (NTFS spec 12.1).
+         * Required before ntfs_load_sysfiles() for free space counting,
+         * and before any cluster allocation (write, create, etc.).
+         * Non-fatal: mount continues read-only without bitmap. */
+        ntfs_bitmap_load(ntfs_vol);
+
+        /* Load MFT record allocator (NTFS spec 12.3).
+         * Enables ntfs_alloc_mft_record() / ntfs_free_mft_record().
+         * Requires bitmap to be loaded first.
+         * Non-fatal: write operations will fail gracefully. */
+        ntfs_mft_alloc_load(ntfs_vol);
+
+        /* Load system metafiles ($Volume label, $Bitmap, $UpCase, $MFTMirr).
+         * Non-fatal: individual failures are logged but mount continues. */
+        ntfs_load_sysfiles(ntfs_vol);
+        if (letter) {
+            struct vfs_node *ntfs_root = ntfs_get_root(ntfs_vol);
+            if (ntfs_root) {
+                if (vfs_mount(letter, ntfs_get_driver(), ntfs_root) == 0)
+                    pi->letter = letter;
+                klog(LOG_INFO, "ntfs",
+                     "Mounted NTFS volume on drive %c: (%u sectors)",
+                     (uint64_t)letter,
+                     ntfs_vol->total_sectors);
+
+                /* Run self-test if this is the test volume.
+                 * KERNEL_TESTS-gated (release-flavor test-surface exclusion): the volume
+                 * label is attacker-controlled data, so the release
+                 * flavor drops this call site along with the TU. */
+#ifdef KERNEL_TESTS
+                ntfs_run_self_test(ntfs_vol, ntfs_root);
+#endif
+            }
+        }
+    }
+}
+
+void partition_add_device(const char *name)
+{
+    int n = blkdev_count(), first = part_count, idx = -1;
+
+    for (int i = 0; i < n; i++) {
+        const struct blkdev *d = blkdev_get_by_index(i);
+        if (d && part_streqi(d->name, name)) idx = i;
+    }
+    if (idx < 0) return;
+    scan_device(blkdev_get_by_index(idx), idx);
+    for (int i = first; i < part_count; i++) mount_data_partition(i, -1);
+}
+
+void partition_remove_device(const char *name)
+{
+    const struct blkdev *dev = blkdev_get(name);
+
+    if (!dev) return;
+    for (int i = 0; i < part_count; i++) {
+        struct partition_info *pi = part_at(i);
+        char sub[16];
+        if (pi->parent != dev) continue;
+        if (pi->letter) {
+            klog(LOG_INFO, "blk", "%c: removed", (uint64_t)pi->letter);
+            (void)vfs_unmount(pi->letter);
+            pi->letter = 0;
+        }
+        part_build_subdev_name(pi, sub, (int)sizeof sub);
+        (void)blkdev_unregister(sub);
+    }
+    (void)blkdev_unregister(name);
+}
+
 void partition_mount_filesystems(int active_slot)
 {
     int i;
@@ -1173,7 +1346,6 @@ void partition_mount_filesystems(int active_slot)
      * Special case: partition named "BlackBox" mounts as X: -- X: is the
      * reserved well-known letter for the diagnostics volume, never assigned
      * to a sequential data volume even when no BlackBox partition exists. */
-    char next_fat32_letter = 'D';
     int blackbox = -1;
 
     /* Mount the bootloader-selected root slot as C: first; the inactive slot
@@ -1211,129 +1383,6 @@ void partition_mount_filesystems(int active_slot)
         }
     }
 
-    for (i = 0; i < part_count; i++) {
-        struct partition_info *pi = part_at(i);
-        char name[16];
-        const struct blkdev *sub_dev;
-
-        /* A/B root slots NEVER get a data drive letter, regardless of how
-         * their first sector probes. A slot-tagged root whose IXFS superblock
-         * is corrupt could otherwise probe as FAT32/NTFS and get mounted as
-         * D:, letting a recovery/mutation path touch the failed or standby
-         * rollback root. The GPT slot tag (ixfs_slot >= 0) is authoritative
-         * here, independent of fs_type. Root mounting is mount_active_ixfs's
-         * job (C: only). */
-        if (pi->ixfs_slot >= 0)
-            continue;
-
-        /* The read-only Recovery partition (custom type GUID) NEVER gets a
-         * drive letter in normal mode -- the recovery bootloader reads it
-         * pre-EBS, and a normal-mode FAT32 mount would expose kernel.bak to
-         * mutation/deletion, defeating the never-unbootable guarantee + the
-         * GPT read-only attribute. Authoritative by type GUID, not name. */
-        if (pi->is_recovery)
-            continue;
-
-        /* IXFS roots are handled by mount_active_ixfs above; the inactive
-         * slot stays unmounted (it is a root, not a data volume). */
-        if (pi->fs_type != PART_FS_FAT32 && pi->fs_type != PART_FS_NTFS)
-            continue;
-
-        /* Skip EFI System Partition -- no drive letter (like Windows) */
-        if (pi->is_efi)
-            continue;
-
-        part_build_subdev_name(pi, name, (int)sizeof(name));
-
-        sub_dev = blkdev_get(name);
-        if (!sub_dev)
-            continue;
-
-        if (pi->fs_type == PART_FS_FAT32 && i != blackbox && part_streqi(pi->gpt_name, "BlackBox")) {
-            klog(LOG_WARN, "blk", "BlackBox: %s is not the boot disk's only BlackBox, left unmounted", name);
-            continue;
-        }
-
-        if (pi->fs_type == PART_FS_FAT32) {
-            struct fat32_volume *fat_vol = fat32_init(sub_dev);
-            if (!fat_vol) {
-                klog(LOG_WARN, "blk", "FAT32: failed to init %s", name);
-                continue;
-            }
-            /* The boot disk's BlackBox partition mounts as X:\ */
-            if (i == blackbox) {
-                /* fat32_init ran, and reported, the repair a dirty volume needs.
-                 * Mark dirty on mount (cleared on clean shutdown) */
-                fat32_mark_dirty(fat_vol);
-
-                if (vfs_mount('X', fat32_get_driver(),
-                              fat32_get_root(fat_vol)) != 0)
-                    klog(LOG_WARN, "blk",
-                         "BlackBox: vfs_mount X: failed -- letter taken; "
-                         "diagnostics may target wrong volume");
-                else
-                    klog(LOG_INFO, "blk",
-                         "BlackBox partition mounted as X:\\");
-            } else if (next_fat32_letter <= 'Z') {
-                vfs_mount(next_fat32_letter,
-                          fat32_get_driver(),
-                          fat32_get_root(fat_vol));
-                next_fat32_letter++;
-                /* Skip X if we reach it (reserved for BlackBox) */
-                if (next_fat32_letter == 'X')
-                    next_fat32_letter = 'Y';
-            }
-        } else if (pi->fs_type == PART_FS_NTFS) {
-            struct ntfs_volume *ntfs_vol = ntfs_init(sub_dev);
-            if (!ntfs_vol) {
-                klog(LOG_WARN, "blk", "NTFS: failed to init %s", name);
-                continue;
-            }
-
-            /* Initialize MFT cache (must be before sysfiles, which reads MFT).
-             * Non-fatal: mount continues without caching if this fails. */
-            ntfs_cache_init(ntfs_vol, 0);
-
-            /* Load $Bitmap cluster allocation data (NTFS spec 12.1).
-             * Required before ntfs_load_sysfiles() for free space counting,
-             * and before any cluster allocation (write, create, etc.).
-             * Non-fatal: mount continues read-only without bitmap. */
-            ntfs_bitmap_load(ntfs_vol);
-
-            /* Load MFT record allocator (NTFS spec 12.3).
-             * Enables ntfs_alloc_mft_record() / ntfs_free_mft_record().
-             * Requires bitmap to be loaded first.
-             * Non-fatal: write operations will fail gracefully. */
-            ntfs_mft_alloc_load(ntfs_vol);
-
-            /* Load system metafiles ($Volume label, $Bitmap, $UpCase, $MFTMirr).
-             * Non-fatal: individual failures are logged but mount continues. */
-            ntfs_load_sysfiles(ntfs_vol);
-            if (next_fat32_letter <= 'Z') {
-                struct vfs_node *ntfs_root = ntfs_get_root(ntfs_vol);
-                if (ntfs_root) {
-                    vfs_mount(next_fat32_letter,
-                              ntfs_get_driver(), ntfs_root);
-                    klog(LOG_INFO, "ntfs",
-                         "Mounted NTFS volume on drive %c: (%u sectors)",
-                         (uint64_t)next_fat32_letter,
-                         ntfs_vol->total_sectors);
-
-                    /* Run self-test if this is the test volume.
-                     * KERNEL_TESTS-gated (release-flavor test-surface exclusion): the volume
-                     * label is attacker-controlled data, so the release
-                     * flavor drops this call site along with the TU. */
-#ifdef KERNEL_TESTS
-                    ntfs_run_self_test(ntfs_vol, ntfs_root);
-#endif
-
-                    next_fat32_letter++;
-                    /* Skip X if we reach it (reserved for BlackBox) --
-                     * same reservation the FAT32 path honors above. */
-                    if (next_fat32_letter == 'X')
-                        next_fat32_letter = 'Y';
-                }
-            }
-        }
-    }
+    for (i = 0; i < part_count; i++)
+        mount_data_partition(i, blackbox);
 }

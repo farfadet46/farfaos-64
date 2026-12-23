@@ -91,6 +91,11 @@ char keyboard_scancode_ascii(uint8_t scancode);
  * keyboard_trygetchar() is source-blind. Caller filters error/rollover usages
  * (0x01-0x03). */
 void keyboard_inject_hid_key(uint8_t usage, uint8_t hid_modifiers);
+/* The same key, held down: a repeat. */
+void keyboard_repeat_hid_key(uint8_t usage, uint8_t hid_modifiers);
+/* The modifiers of a USB keyboard changed (its report's first byte). */
+void keyboard_hid_modifiers(uint8_t before, uint8_t after);
+int  keyboard_get_capslock(void);
 
 /* Maximum concurrent USB HID keyboard sources tracked for modifier state.
  * Mirrors MOUSE_USB_SOURCE_COUNT; xhci_dev.c pins XHCI_MAX_DEVICES <= this. */

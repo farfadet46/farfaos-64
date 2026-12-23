@@ -1431,7 +1431,18 @@ void keyboard_inject_hid_key(uint8_t usage, uint8_t hid_modifiers)
         case 0x50: sc = 0x4B; ext = 1u; c = (char)KEY_LEFT;  break;
         case 0x51: sc = 0x50; ext = 1u; c = (char)KEY_DOWN;  break;
         case 0x52: sc = 0x48; ext = 1u; c = (char)KEY_UP;    break;
-        default: return;
+        case 0x65: sc = 0x5D; ext = 1u; break; /* Menu */
+        default:
+            /* the keypad, always digits like the PS/2 path */
+            if (usage >= 0x54 && usage <= 0x63) {
+                static const uint8_t kp_sc[16] = { 0x35, 0x37, 0x4A, 0x4E, 0x1C, 0x4F, 0x50, 0x51,
+                                                   0x4B, 0x4C, 0x4D, 0x47, 0x48, 0x49, 0x52, 0x53 };
+                sc = kp_sc[usage - 0x54];
+                c = "/*-+\n1234567890."[usage - 0x54];
+                ext = usage == 0x54 || usage == 0x58;
+                break;
+            }
+            return;
         }
     }
 
@@ -1470,6 +1481,27 @@ void keyboard_inject_hid_key(uint8_t usage, uint8_t hid_modifiers)
         ev.extended  = ext;
         (void)input_push_key_event(&ev);
     }
+}
+
+void keyboard_repeat_hid_key(uint8_t usage, uint8_t hid_modifiers)
+{
+    if (usage != 0x39) keyboard_inject_hid_key(usage, hid_modifiers);      /* not Caps Lock */
+}
+
+/* The Win key does something of its own when pressed and released alone. */
+void keyboard_hid_modifiers(uint8_t before, uint8_t after)
+{
+    const uint8_t win = 0x88;
+
+    if (!(before & win) && (after & win))
+        s_win_alone = 1;
+    else if ((before & win) && !(after & win))
+        kb_push_win_alone((uint16_t)after);
+}
+
+int keyboard_get_capslock(void)
+{
+    return capslock_on != 0;
 }
 
 void keyboard_reset_state(void)

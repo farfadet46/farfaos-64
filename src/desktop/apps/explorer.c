@@ -165,6 +165,7 @@ struct explorer {
     int              load_failed;
     int              recycle_full;
     uint32_t         seen_gen;        /* s_fs_gen when last loaded */
+    uint32_t         seen_mounts;     /* vfs_mount_generation() then */
     /* view */
     int              view, sort_key, sort_desc, pane_on, pc_open;
     int              hover_item;
@@ -694,6 +695,7 @@ static void load_focus(struct explorer *x, const char *focus)
     free_entries(x);
     x->sel = -1; x->anchor = -1; x->hover_item = -1; x->load_failed = 0; x->ren = -1;
     x->seen_gen = s_fs_gen;
+    x->seen_mounts = vfs_mount_generation();
     x->recycle_full = fo_recycle_has_items();
     s_sort_x = x;
     if (x->searching) {
@@ -1337,8 +1339,9 @@ static void ex_tick(int h, void *ctx)
         }
         return;
     }
-    if (x->seen_gen != s_fs_gen && x->ren < 0 && !x->dlg.open) {
-        /* another window changed a folder: read ours again, keep the focus */
+    if ((x->seen_gen != s_fs_gen || x->seen_mounts != vfs_mount_generation()) && x->ren < 0 && !x->dlg.open) {
+        /* another window changed a folder, or a USB stick came or went: read
+         * ours again, keep the focus */
         char focus[VFS_MAX_NAME];
         focus[0] = 0;
         if (x->sel >= 0 && (uint32_t)x->sel < x->n) memcpy(focus, x->ent[x->sel].name, sizeof focus);

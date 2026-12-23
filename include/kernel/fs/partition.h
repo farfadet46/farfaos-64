@@ -36,6 +36,7 @@ struct partition_info {
                                      * (TODO-22); never drive-letter-mounted */
     int      read_only;             /* 1 if published from a backup GPT whose
                                      * primary is unknown: writes refused */
+    char     letter;                /* drive letter of a data volume, or 0 */
     int      is_ab_meta;            /* 1 if the A/B slot metadata partition
                                      * (GPT_GUID_AB_META, TODO-21) */
     struct gpt_guid unique_guid;    /* GPT unique partition GUID (zeroed for
@@ -85,6 +86,11 @@ const char *partition_fs_name(int fs_type);
  * matching it is mounted as C:. Pass 0 for non-A/B boots (mounts the first
  * IXFS, preserving single-slot behavior). */
 void partition_mount_filesystems(int active_slot);
+
+/* A disk registered after boot: scan it and give its data volumes letters. */
+void partition_add_device(const char *name);
+/* The disk is gone: take its letters and its partitions away. */
+void partition_remove_device(const char *name);
 
 /* 1 when C: is the live image in RAM (booted from the ISO, no system disk). */
 int partition_live_root(void);

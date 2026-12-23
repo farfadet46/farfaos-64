@@ -12,6 +12,8 @@
 #include "kernel/drivers/ahci.h"
 #include "kernel/drivers/xhci.h"
 #include "kernel/drivers/xhci_dev.h"
+#include "kernel/drivers/usb_core.h"
+#include "kernel/fs/partition.h"
 #include "kernel/drivers/usb_msc.h"
 #include "kernel/drivers/nvme.h"
 #include "kernel/drivers/blkdev.h"
@@ -135,7 +137,10 @@ static int blkdev_usb_msc_read(uint64_t lba, uint32_t count, void *buf,
     struct xhci_device *dev = xhci_get_controller_mut(ci) ? xhci_get_device(di) : NULL;
     if (!hc || !dev) return -1;
     if (lba > 0xFFFFFFFFull) return -1;   /* READ(10) carries a 32-bit LBA */
-    return usb_msc_read_sectors(hc, dev, (uint32_t)lba, count, buf);
+    usb_lock();
+    int r = dev->active ? usb_msc_read_sectors(hc, dev, (uint32_t)lba, count, buf) : -1;
+    usb_unlock();
+    return r;
 }
 
 static int blkdev_usb_msc_write(uint64_t lba, uint32_t count,
@@ -147,7 +152,10 @@ static int blkdev_usb_msc_write(uint64_t lba, uint32_t count,
     struct xhci_device *dev = xhci_get_controller_mut(ci) ? xhci_get_device(di) : NULL;
     if (!hc || !dev) return -1;
     if (lba > 0xFFFFFFFFull) return -1;   /* WRITE(10) carries a 32-bit LBA */
-    return usb_msc_write_sectors(hc, dev, (uint32_t)lba, count, buf);
+    usb_lock();
+    int r = dev->active ? usb_msc_write_sectors(hc, dev, (uint32_t)lba, count, buf) : -1;
+    usb_unlock();
+    return r;
 }
 
 static int blkdev_usb_msc_flush(void *driver_data)
@@ -157,7 +165,54 @@ static int blkdev_usb_msc_flush(void *driver_data)
     struct xhci_controller *hc = xhci_get_controller_mut(ci);
     struct xhci_device *dev = hc ? xhci_get_device(di) : NULL;
     if (!hc || !dev) return -1;
-    return usb_msc_flush(hc, dev);
+    usb_lock();
+    int r = dev->active ? usb_msc_flush(hc, dev) : -1;
+    usb_unlock();
+    return r;
+}
+
+/* The disk of USB device `dev_idx`: "usb<n>", never reused. */
+static char s_usb_name[XHCI_MAX_DEVICES][8];
+
+static int register_usb_disk(int dev_idx, int ctrl_idx, const struct usb_msc_info *info)
+{
+    static uint32_t s_next;
+    struct blkdev bd = {0};
+    uint32_t n = s_next++, k = 3;
+
+    bd.name[0] = 'u'; bd.name[1] = 's'; bd.name[2] = 'b';
+    if (n >= 100) bd.name[k++] = (char)('0' + n / 100 % 10);
+    if (n >= 10) bd.name[k++] = (char)('0' + n / 10 % 10);
+    bd.name[k++] = (char)('0' + n % 10);
+    bd.sector_size  = info->sector_size;
+    bd.sector_count = info->sector_count;
+    bd.read  = blkdev_usb_msc_read;
+    bd.write = blkdev_usb_msc_write;
+    /* WRITE(10) is issued without FUA, so a cache-enabled stick holds
+     * written data until SYNCHRONIZE CACHE; blkdev_sync reaches it. */
+    bd.flush = blkdev_usb_msc_flush;
+    /* The owning controller and the global device index */
+    bd.driver_data = MSC_PACK(ctrl_idx, dev_idx);
+    if (blkdev_register(&bd) != 0) return -1;
+    for (uint32_t i = 0; i < k; i++) s_usb_name[dev_idx][i] = bd.name[i];
+    s_usb_name[dev_idx][k] = 0;
+    return 0;
+}
+
+void usb_disks_follow(void)
+{
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+        struct xhci_device *dev = xhci_get_device(i);
+        const struct usb_msc_info *info = dev && dev->is_msc ? usb_msc_get_info(dev) : NULL;
+
+        if (s_usb_name[i][0] && !info) {
+            partition_remove_device(s_usb_name[i]);
+            s_usb_name[i][0] = 0;
+        } else if (!s_usb_name[i][0] && info) {
+            int c = xhci_controller_index(dev->owner);
+            if (c >= 0 && register_usb_disk(i, c, info) == 0) partition_add_device(s_usb_name[i]);
+        }
+    }
 }
 
 /* ---- NVMe adapter ---- */
@@ -429,19 +484,7 @@ void blkdev_register_all(uint32_t unsafe_mask)
             int ctrl_idx = xhci_controller_index(dev->owner);
             if (ctrl_idx < 0) continue;
 
-            bd = (struct blkdev){0};
-            bd.name[0]='u'; bd.name[1]='s'; bd.name[2]='b';
-            bd.name[3]='0' + (char)mi; bd.name[4]='\0';
-            bd.sector_size  = info->sector_size;
-            bd.sector_count = info->sector_count;
-            bd.read  = blkdev_usb_msc_read;
-            bd.write = blkdev_usb_msc_write;
-            /* WRITE(10) is issued without FUA, so a cache-enabled stick holds
-             * written data until SYNCHRONIZE CACHE; blkdev_sync reaches it. */
-            bd.flush = blkdev_usb_msc_flush;
-            /* Pack the owning controller + global device index into driver_data */
-            bd.driver_data = MSC_PACK(ctrl_idx, dev_idx);
-            blkdev_register(&bd);
+            (void)register_usb_disk(dev_idx, ctrl_idx, info);
         }
     }
 

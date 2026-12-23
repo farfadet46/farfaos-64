@@ -46,6 +46,7 @@ struct xhci_trb {
 #define XHCI_TRB_DISABLE_SLOT   10  /* Disable Slot Command */
 #define XHCI_TRB_ADDRESS_DEV    11  /* Address Device Command */
 #define XHCI_TRB_CONFIG_EP      12  /* Configure Endpoint Command */
+#define XHCI_TRB_EVAL_CTX       13  /* Evaluate Context Command */
 #define XHCI_TRB_RESET_EP       14  /* Reset Endpoint Command (stall recovery) */
 #define XHCI_TRB_STOP_EP        15  /* Stop Endpoint Command (abort a timed-out TRB) */
 #define XHCI_TRB_SET_TR_DEQUEUE 16  /* Set TR Dequeue Pointer Cmd (NOT 10 = Disable Slot) */

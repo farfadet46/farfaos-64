@@ -1,9 +1,8 @@
 /* ============================================================================
  * xhci_dev.c -- USB device enumeration for xHCI
  *
- * Implements the full USB enumeration sequence:
- *   1. Port scanning -- detect connected devices via PORTSC
- *   2. Port reset -- assert PR, wait for PRC
+ * Turns a device on a freshly reset port into an entry of devices[] (usb_hub.c
+ * watches the ports and resets them):
  *   3. Enable Slot -- Command TRB type 9
  *   4. Build Input Context -- Slot Context + EP0 Context
  *   5. Address Device -- Command TRB type 11
@@ -18,6 +17,9 @@
 #include "kernel/drivers/xhci_dev.h"
 #include "kernel/drivers/xhci.h"
 #include "kernel/drivers/xhci_ring.h"
+#include "kernel/drivers/usb_core.h"
+#include "kernel/drivers/framebuffer.h"
+#include "libc/string.h"
 #include "kernel/drivers/usb_msc.h"
 #include "kernel/mm/pmm.h"
 #include "kernel/mm/vmm.h"
@@ -49,11 +51,6 @@ int xhci_get_enum_stage(void) { return g_usb_enum_stage; }
 int xhci_get_ccs_count(void)  { return g_usb_ccs_count; }
 
 /* ---- MMIO / memory helpers ----------------------------------------------- */
-
-static inline uint32_t dev_read32(volatile uint8_t *base, uint32_t offset)
-{
-    return *(volatile uint32_t *)(base + offset);
-}
 
 static inline void dev_write32(volatile uint8_t *base, uint32_t offset,
                                uint32_t value)
@@ -87,13 +84,43 @@ static uint32_t ctx_size(struct xhci_controller *hc);
  * definition alongside the other recovery helpers. */
 static int xhci_abort_endpoint(struct xhci_controller *hc, struct xhci_device *dev,
                                uint32_t dci, struct xhci_ring *ring);
+static uint8_t xhci_ep_state(struct xhci_controller *hc, struct xhci_device *dev, uint32_t dci);
+static int xhci_reset_endpoint(struct xhci_controller *hc, uint8_t slot_id, uint32_t dci);
+static int xhci_set_tr_dequeue(struct xhci_controller *hc, uint8_t slot_id, uint32_t dci,
+                               struct xhci_ring *ring);
+static int hid_dma_ready(struct xhci_controller *hc, struct xhci_device *dev);
+static void hid_other_functions(struct xhci_controller *hc, struct xhci_device *dev);
 
 /* Simple microsecond-granularity busy wait */
 static void dev_delay_us(uint32_t us)
 {
     uint32_t i;
+    uint64_t start = usb_now_us();
+    if (start) {
+        while (usb_now_us() - start < us) __asm__ volatile("pause");
+        return;
+    }
     for (i = 0; i < us; i++)
         __asm__ volatile("outb %%al, $0x80" ::: "memory");
+}
+
+/* A bound for a polling loop: real time when there is a clock, else a count
+ * of 10 us steps. */
+struct deadline { uint64_t end; uint32_t steps; };
+
+static struct deadline deadline_in(uint32_t ms)
+{
+    uint64_t now = usb_now_us();
+    struct deadline d = { now ? now + (uint64_t)ms * 1000u : 0, ms * 100u };
+    return d;
+}
+
+static int deadline_passed(struct deadline *d)
+{
+    if (d->end) return usb_now_us() >= d->end;
+    if (d->steps == 0) return 1;
+    d->steps--;
+    return 0;
 }
 
 /* ---- Ring doorbell helpers ----------------------------------------------- */
@@ -115,57 +142,50 @@ static uint8_t xhci_wait_command(struct xhci_controller *hc,
                                  uint8_t *out_slot_id)
 {
     struct xhci_trb evt;
-    uint32_t timeout = 500000; /* 500 ms max */
-    uint32_t trb_type;
-    uint8_t cc;
+    /* Address Device waits for the device itself: xHCI 4.6.5 lets it be slow. */
+    struct deadline d = deadline_in(2000);
 
-    while (timeout > 0) {
-        if (xhci_event_poll(hc, &evt)) {
-            trb_type = (evt.control & XHCI_TRB_TYPE_MASK) >> XHCI_TRB_TYPE_SHIFT;
+    do {
+        while (xhci_event_poll(hc, &evt)) {
+            uint32_t trb_type = (evt.control & XHCI_TRB_TYPE_MASK) >> XHCI_TRB_TYPE_SHIFT;
             if (trb_type == XHCI_TRB_CMD_COMPLETE) {
-                cc = (evt.status >> XHCI_TRB_CC_SHIFT) & 0xFF;
                 if (out_slot_id)
                     *out_slot_id = (evt.control >> XHCI_TRB_SLOT_SHIFT) & 0xFF;
-                return cc;
+                return (evt.status >> XHCI_TRB_CC_SHIFT) & 0xFF;
             }
-            /* Consume non-command events (e.g. port status change) */
+            /* Port status changes are read from the ports themselves. */
         }
-        dev_delay_us(10);
-        timeout -= 10;
-    }
+        usb_wait_step();
+    } while (!deadline_passed(&d));
 
     klog(LOG_ERROR, "usb", "Command timed out waiting for completion");
     return 0xFF; /* Timeout sentinel */
 }
 
-/* Wait for a Transfer Event (TRB type 32), bounded by `timeout_ms` (software
- * timeout -- xHCI has no hardware transfer timeout). Returns completion code,
- * or 0xFF on timeout. Sets *out_bytes if non-NULL (Transfer Event residual:
- * bytes NOT transferred, status bits 23:0). */
-static uint8_t xhci_wait_transfer(struct xhci_controller *hc,
+/* Wait for a Transfer Event (TRB type 32) of `slot`, bounded by `timeout_ms`
+ * (xHCI has no hardware transfer timeout). Returns the completion code, or
+ * 0xFF on timeout. Sets *out_bytes if non-NULL (the residual: bytes NOT
+ * transferred, status bits 23:0). */
+static uint8_t xhci_wait_transfer(struct xhci_controller *hc, uint8_t slot,
                                   uint32_t *out_bytes, uint32_t timeout_ms)
 {
     struct xhci_trb evt;
-    uint32_t timeout = timeout_ms * 1000u;  /* us budget */
-    uint32_t trb_type;
-    uint8_t cc;
+    struct deadline d = deadline_in(timeout_ms);
 
-    while (timeout > 0) {
-        if (xhci_event_poll(hc, &evt)) {
-            trb_type = (evt.control & XHCI_TRB_TYPE_MASK) >> XHCI_TRB_TYPE_SHIFT;
-            if (trb_type == XHCI_TRB_TRANSFER_EVT) {
-                cc = (evt.status >> XHCI_TRB_CC_SHIFT) & 0xFF;
+    do {
+        while (xhci_event_poll(hc, &evt)) {
+            uint32_t trb_type = (evt.control & XHCI_TRB_TYPE_MASK) >> XHCI_TRB_TYPE_SHIFT;
+            if (trb_type == XHCI_TRB_TRANSFER_EVT &&
+                ((evt.control >> XHCI_TRB_SLOT_SHIFT) & 0xFF) == slot) {
                 if (out_bytes)
                     *out_bytes = evt.status & 0xFFFFFF; /* bits 23:0 */
-                return cc;
+                return (evt.status >> XHCI_TRB_CC_SHIFT) & 0xFF;
             }
-            /* Consume non-transfer events */
         }
-        dev_delay_us(10);
-        timeout -= 10;
-    }
+        usb_wait_step();
+    } while (!deadline_passed(&d));
 
-    klog(LOG_ERROR, "usb", "Transfer timed out waiting for completion");
+    klog(LOG_WARN, "usb", "Transfer timed out waiting for completion");
     return 0xFF;
 }
 
@@ -306,8 +326,8 @@ static int xhci_control_transfer(struct xhci_controller *hc,
     trb.status    = 0;
     trb.control   = (XHCI_TRB_STATUS_STAGE << XHCI_TRB_TYPE_SHIFT)
                   | XHCI_TRB_IOC;   /* Interrupt on completion */
-    /* Status stage direction is opposite of data stage */
-    if (has_data && !dir_in)
+    /* Opposite to the data stage, and IN when there is none (USB 2.0 8.5.3) */
+    if (!has_data || !dir_in)
         trb.control |= XHCI_TRB_DIR_IN;
 
     if (ep0_ring_enqueue(ring, &trb) != 0)
@@ -316,14 +336,18 @@ static int xhci_control_transfer(struct xhci_controller *hc,
     /* Ring doorbell: Doorbell[slot_id] = 1 (DCI for EP0) */
     dev_ring_doorbell(hc, dev->slot_id, 1);
 
-    /* Wait for transfer completion. EP0 keeps the legacy 500ms bound -- a
-     * configurable control timeout with proper EP0 abort recovery is the
-     * deferred EP0 item (the bulk timeout work does not cover EP0). */
-    cc = xhci_wait_transfer(hc, NULL, 500);
+    cc = xhci_wait_transfer(hc, dev->slot_id, NULL, 1000);
     if (cc != XHCI_TRB_CC_SUCCESS && cc != XHCI_TRB_CC_SHORT_PKT) {
-        klog(LOG_ERROR, "usb",
-             "Control transfer failed (slot %u, cc=%u)",
-             (uint64_t)dev->slot_id, (uint64_t)cc);
+        klog(LOG_DEBUG, "usb",
+             "Control transfer failed (slot %u, request %02x %02x, cc=%u)",
+             (uint64_t)dev->slot_id, (uint64_t)setup[0], (uint64_t)setup[1], (uint64_t)cc);
+        /* A refused request (STALL) halts the control pipe on the host side:
+         * without this every later request would fail too. */
+        if (cc == 0xFF)
+            (void)xhci_abort_endpoint(hc, dev, 1, ring);
+        else if (xhci_ep_state(hc, dev, 1) == XHCI_EP_STATE_HALTED &&
+                 xhci_reset_endpoint(hc, dev->slot_id, 1) == 0)
+            (void)xhci_set_tr_dequeue(hc, dev->slot_id, 1, ring);
         return -1;
     }
 
@@ -385,7 +409,7 @@ uint8_t xhci_bulk_transfer_cc(struct xhci_controller *hc,
 
         dev_write32(hc->db_base, dev->slot_id * 4, dci);
 
-        cc = xhci_wait_transfer(hc, &residual, USB_BULK_TIMEOUT_MS);
+        cc = xhci_wait_transfer(hc, dev->slot_id, &residual, USB_BULK_TIMEOUT_MS);
         if (cc == 0xFF) {
             /* No transfer event within the budget: the endpoint is Running but
              * stuck on a never-completing TRB (device gone / wedged). Abort it
@@ -678,18 +702,6 @@ static uint16_t speed_to_max_packet(uint8_t speed)
     }
 }
 
-static const char *speed_to_str(uint8_t speed)
-{
-    switch (speed) {
-    case USB_SPEED_LOW:   return "low";
-    case USB_SPEED_FULL:  return "full";
-    case USB_SPEED_HIGH:  return "high";
-    case USB_SPEED_SUPER: return "super";
-    case USB_SPEED_SUPER_PLUS: return "super+";
-    default:              return "unknown";
-    }
-}
-
 /* ---- Context size helper ------------------------------------------------- */
 
 /* Context struct size: 32 bytes if CSZ=0, 64 bytes if CSZ=1 */
@@ -700,10 +712,6 @@ static uint32_t ctx_size(struct xhci_controller *hc)
 
 /* ---- Device enumeration -------------------------------------------------- */
 
-/* Enumerate a single USB device on the given port.
- * port is 1-based (per xHCI spec -- Port 1 = PORTSC offset 0x400).
- * speed is the USB_SPEED_* constant read from PORTSC.
- * Returns 0 on success, -1 on failure. */
 /* HID probe counters; their contract is at xhci_hid_probe_counts() below. */
 static uint32_t s_hid_attempts;
 static uint32_t s_hid_usable;
@@ -723,409 +731,318 @@ static void hid_uncount_locked(struct xhci_device *dev)
     }
 }
 
-int xhci_enumerate_device(struct xhci_controller *hc,
-                                 uint8_t port, uint8_t speed)
+/* One descriptor or status read through the device's own page. Returns the
+ * page, or NULL. */
+static const uint8_t *dev_read(struct xhci_controller *hc, struct xhci_device *dev, uint8_t type, uint8_t req,
+                               uint16_t value, uint16_t index, uint16_t len)
 {
-    struct xhci_device *dev = NULL;
+    uint8_t *buf = (uint8_t *)mm_phys_to_hhdm(dev->buf_phys);
+    uint8_t setup[8] = { type, req, (uint8_t)value, (uint8_t)(value >> 8), (uint8_t)index, (uint8_t)(index >> 8),
+                         (uint8_t)len, (uint8_t)(len >> 8) };
+
+    if (!dev->buf_phys || len > 4096) return NULL;
+    dev_zero(buf, len);
+    return xhci_control_transfer(hc, dev, setup, buf, len, 1) == 0 ? buf : NULL;
+}
+
+/* The fields of a slot context that place a device in the tree. */
+static void fill_slot_ctx(struct xhci_slot_ctx *s, const struct xhci_device *dev, uint32_t entries)
+{
+    if (entries < dev->max_dci) entries = dev->max_dci;
+    s->field0 = XHCI_SCTX_ROUTE(dev->route) | XHCI_SCTX_SPEED(dev->speed) | XHCI_SCTX_ENTRIES(entries)
+              | (dev->is_hub ? XHCI_SCTX_HUB : 0);
+    s->field1 = XHCI_SCTX_ROOT_PORT(dev->port) | XHCI_SCTX_NUM_PORTS(dev->is_hub ? dev->hub_ports : 0);
+    s->field2 = XHCI_SCTX_TT_SLOT(dev->tt_slot) | XHCI_SCTX_TT_PORT(dev->tt_port)
+              | XHCI_SCTX_TTT(dev->is_hub && dev->speed == USB_SPEED_HIGH ? dev->hub_think : 0);
+    s->field3 = 0;
+}
+
+/* Run a command whose parameter is the device's input context. */
+static uint8_t slot_command(struct xhci_controller *hc, struct xhci_device *dev, uint32_t type)
+{
     struct xhci_trb cmd;
-    uint8_t cc, slot_id;
-    uint32_t portsc_offset;
-    uint32_t portsc;
-    uint32_t csz;
-    uint8_t *input_ctx;
-    struct xhci_input_ctrl_ctx *input_ctrl;
-    struct xhci_slot_ctx *slot_ctx;
-    struct xhci_ep_ctx *ep_ctx;
-    uint64_t output_ctx_phys, input_ctx_phys;
-    uint16_t max_pkt;
-    int i;
 
-    /* ---- Step 1: Reset port ---- */
-    portsc_offset = XHCI_PORTSC_BASE + (port - 1) * XHCI_PORTSC_STRIDE;
-    portsc = dev_read32(hc->op_base, portsc_offset);
-    /* Set PR (Port Reset) while preserving RW1C bits */
-    portsc = (portsc & XHCI_PORTSC_PRESERVE_MASK) | XHCI_PORTSC_PR;
-    dev_write32(hc->op_base, portsc_offset, portsc);
-
-    /* Wait for Port Reset Change (PRC) -- indicates reset complete */
-    {
-        uint32_t timeout = 500000; /* 500 ms */
-        while (timeout > 0) {
-            portsc = dev_read32(hc->op_base, portsc_offset);
-            if (portsc & XHCI_PORTSC_PRC)
-                break;
-            dev_delay_us(100);
-            timeout -= 100;
-        }
-        if (!(portsc & XHCI_PORTSC_PRC)) {
-            klog(LOG_ERROR, "usb", "Port %u: reset timed out",
-                 (uint64_t)port);
-            return -1;
-        }
-    }
-
-    /* Clear PRC by writing 1 to it (RW1C) */
-    portsc = dev_read32(hc->op_base, portsc_offset);
-    portsc = (portsc & XHCI_PORTSC_PRESERVE_MASK) | XHCI_PORTSC_PRC;
-    dev_write32(hc->op_base, portsc_offset, portsc);
-
-    /* Re-read speed after reset (may have changed for USB 2.0 devices) */
-    portsc = dev_read32(hc->op_base, portsc_offset);
-    speed = (portsc & XHCI_PORTSC_SPEED_MASK) >> XHCI_PORTSC_SPEED_SHIFT;
-
-    /* Verify port is enabled after reset */
-    if (!(portsc & XHCI_PORTSC_PED)) {
-        klog(LOG_WARN, "usb", "Port %u: not enabled after reset",
-             (uint64_t)port);
-        return -1;
-    }
-
-    g_usb_enum_stage = 2;  /* port reset complete */
-    klog(LOG_DEBUG, "usb", "Port %u: reset complete, speed=%s",
-         (uint64_t)port, speed_to_str(speed));
-
-    /* ---- Step 2: Enable Slot Command (TRB type 9) ---- */
     dev_zero(&cmd, sizeof(cmd));
-    cmd.control = (XHCI_TRB_ENABLE_SLOT << XHCI_TRB_TYPE_SHIFT);
-    if (xhci_cmd_submit(hc, &cmd) != 0) {
-        klog(LOG_ERROR, "usb", "Failed to submit Enable Slot command");
-        return -1;
-    }
+    cmd.parameter = dev->input_ctx_phys;
+    cmd.control = (type << XHCI_TRB_TYPE_SHIFT) | ((uint32_t)dev->slot_id << XHCI_TRB_SLOT_SHIFT);
+    if (type == XHCI_TRB_DISABLE_SLOT) cmd.parameter = 0;
+    if (xhci_cmd_submit(hc, &cmd) != 0) return 0xFF;
+    return xhci_wait_command(hc, NULL);
+}
 
-    cc = xhci_wait_command(hc, &slot_id);
-    if (cc != XHCI_TRB_CC_SUCCESS || slot_id == 0) {
-        klog(LOG_ERROR, "usb", "Enable Slot failed (cc=%u, slot=%u)",
-             (uint64_t)cc, (uint64_t)slot_id);
-        return -1;
-    }
-    g_usb_enum_stage = 3;  /* slot enabled */
-    klog(LOG_DEBUG, "usb", "Slot %u enabled for port %u",
-         (uint64_t)slot_id, (uint64_t)port);
+static struct xhci_input_ctrl_ctx *input_begin(struct xhci_controller *hc, struct xhci_device *dev, uint32_t add)
+{
+    struct xhci_input_ctrl_ctx *in = (struct xhci_input_ctrl_ctx *)mm_phys_to_hhdm(dev->input_ctx_phys);
 
-    /* ---- Find a free device tracking slot ---- */
-    for (i = 0; i < XHCI_MAX_DEVICES; i++) {
-        if (!devices[i].active) {
-            dev = &devices[i];
-            break;
+    dev_zero(in, 33 * ctx_size(hc));
+    in->add_flags = add;
+    return in;
+}
+
+int usb_hub_configure_slot(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    uint8_t *in = (uint8_t *)input_begin(hc, dev, XHCI_INPUT_ADD_SLOT);
+
+    fill_slot_ctx((struct xhci_slot_ctx *)(in + ctx_size(hc)), dev, 1);
+    return slot_command(hc, dev, XHCI_TRB_CONFIG_EP) == XHCI_TRB_CC_SUCCESS ? 0 : -1;
+}
+
+/* Tell the controller the real packet size of the control endpoint. A full
+ * speed device may answer in packets of 64 bytes where 8 were assumed, which
+ * real controllers report as babble. */
+static int set_ep0_packet(struct xhci_controller *hc, struct xhci_device *dev, uint32_t size)
+{
+    uint8_t *in = (uint8_t *)input_begin(hc, dev, XHCI_INPUT_ADD_EP0);
+    struct xhci_ep_ctx *ep = (struct xhci_ep_ctx *)(in + 2 * ctx_size(hc));
+
+    ep->field1 = XHCI_EPCTX_CERR(3) | XHCI_EPCTX_TYPE(XHCI_EP_TYPE_CONTROL_BI) | XHCI_EPCTX_MAXPKT(size);
+    ep->field4 = XHCI_EPCTX_AVG_TRB_LEN(8);
+    return slot_command(hc, dev, XHCI_TRB_EVAL_CTX) == XHCI_TRB_CC_SUCCESS ? 0 : -1;
+}
+
+static void free_run(uint64_t phys, uint32_t bytes)
+{
+    if (!phys) return;
+    for (uint32_t i = 0; i < (bytes + 0xFFF) / 0x1000; i++) pmm_free_frame(phys + (uint64_t)i * 0x1000);
+}
+
+/* Give the slot back, then its memory; if the controller does not answer it may
+ * still write there, and the memory is left alone. */
+static void device_free(struct xhci_device *dev)
+{
+    struct xhci_controller *hc = dev->owner;
+    uint32_t csz = ctx_size(hc);
+    int quiet = dev->slot_id == 0 || slot_command(hc, dev, XHCI_TRB_DISABLE_SLOT) != 0xFF;
+
+    if (quiet) {
+        if (dev->slot_id) hc->dcbaa[dev->slot_id] = 0;
+        ep0_ring_free(&dev->ep0_ring);
+        ep0_ring_free(&dev->bulk_in_ring);
+        ep0_ring_free(&dev->bulk_out_ring);
+        ep0_ring_free(&dev->int_in_ring);
+        free_run(dev->int_in_report_phys, 0x1000);
+        free_run(dev->buf_phys, 0x1000);
+        free_run(dev->output_ctx_phys, 32 * csz);
+        free_run(dev->input_ctx_phys, 33 * csz);
+        for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+            struct xhci_device *f = &devices[i];
+            if (f->func_of != (uint8_t)(xhci_device_index(dev) + 1)) continue;
+            ep0_ring_free(&f->int_in_ring);
+            free_run(f->int_in_report_phys, 0x1000);
+            f->int_in_report = NULL;
+            f->int_in_report_phys = 0;
+            f->func_of = 0;
         }
     }
-    if (!dev) {
-        klog(LOG_ERROR, "usb", "No free device tracking slots");
-        return -1;
-    }
-    /* A reused slot may still carry a previous device's usable count; zeroing
-     * the struct must not leak it into the HID usable total. */
-    {
+    dev->int_in_report = NULL;
+    dev->slot_id = 0;
+}
+
+/* Entries that a disk of the block layer names by index are not given to
+ * another device: its reads would land on the wrong medium. */
+static uint8_t s_retired[XHCI_MAX_DEVICES];
+
+static struct xhci_device *device_entry(void)
+{
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+        struct xhci_device *dev = &devices[i];
         uint64_t flags;
+        if (dev->active || dev->func_of || s_retired[i]) continue;
+        /* zeroing the struct must not leak a previous device's usable count */
         spin_lock_irqsave(&s_hid_count_lock, &flags);
         hid_uncount_locked(dev);
         spin_unlock_irqrestore(&s_hid_count_lock, flags);
+        dev_zero(dev, sizeof *dev);
+        return dev;
     }
-    dev_zero(dev, sizeof(struct xhci_device));
-    dev->slot_id = slot_id;
-    dev->port    = port;
-    dev->speed   = speed;
-    dev->owner   = hc;   /* slot IDs are per-controller; bind the device here */
+    klog(LOG_ERROR, "usb", "No free device tracking slots");
+    return NULL;
+}
 
-    /* ---- Step 3: Allocate Output Device Context ---- */
-    /* Output Device Context: 1 Slot + 31 Endpoint contexts.
-     * Size: 32 × ctx_size bytes.  Must be 64-byte aligned (page-aligned ok). */
-    csz = ctx_size(hc);
-    {
-        uint32_t out_ctx_bytes = 32 * csz;
-        uint32_t out_ctx_pages = (out_ctx_bytes + 0xFFF) / 0x1000;
-        output_ctx_phys = pmm_alloc_contiguous(out_ctx_pages);
-        if (output_ctx_phys == 0) {
-            klog(LOG_ERROR, "usb", "Failed to allocate Output Device Context");
-            return -1;
-        }
-        dev_zero((void *)mm_phys_to_hhdm(output_ctx_phys), out_ctx_pages * 0x1000);
-        dev->output_ctx_phys = output_ctx_phys;
+void usb_device_remove(struct xhci_device *dev)
+{
+    int idx = xhci_device_index(dev);
+
+    if (idx < 0 || !dev->active || dev->func_of) return;
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++)            /* first what is behind it */
+        if (devices[i].active && !devices[i].func_of && devices[i].hub == (uint8_t)(idx + 1))
+            usb_device_remove(&devices[i]);
+    klog(LOG_INFO, "usb", "Device %04x:%04x removed from port %u",
+         (uint64_t)dev->vendor_id, (uint64_t)dev->product_id, (uint64_t)dev->port);
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+        struct xhci_device *f = &devices[i];
+        if (f != dev && f->func_of != (uint8_t)(idx + 1)) continue;
+        if (f->is_hid) xhci_hid_stop_polling(f);
+        f->rep_key = 0;
+        f->active = 0;
     }
+    if (dev->is_msc) s_retired[idx] = 1;
+    device_free(dev);
+}
 
-    /* Store in DCBAA[slot_id] */
-    hc->dcbaa[slot_id] = output_ctx_phys;
+/* A report can arrive from here on. */
+static void hid_go_live(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    if (!dev->is_hid || !dev->int_in_report) return;
+    /* The poller is confirmed before the first TRB is queued, so no report
+     * completes without a reader, and int_in_polling is set before the
+     * doorbell, so a poller already running does not drop the first one. */
+    if (xhci_hid_start_polling() != 0) return;
+    dev->int_in_polling = 1;
+    if (xhci_hid_queue_report(hc, dev) != 0) dev->int_in_polling = 0;
+    else xhci_hid_mark_usable(dev);
+}
 
-    /* ---- Step 4: Build Input Context ---- */
-    /* Input Context layout:
-     *   [0] Input Control Context  (1 × csz bytes)
-     *   [1] Slot Context           (1 × csz bytes)
-     *   [2] EP0 Context            (1 × csz bytes)
-     *   ... up to 31 more endpoint contexts */
-    {
-        uint32_t in_ctx_bytes = 33 * csz;  /* 1 input ctrl + 32 dev ctx entries */
-        uint32_t in_ctx_pages = (in_ctx_bytes + 0xFFF) / 0x1000;
-        input_ctx_phys = pmm_alloc_contiguous(in_ctx_pages);
-        if (input_ctx_phys == 0) {
-            klog(LOG_ERROR, "usb", "Failed to allocate Input Context");
-            return -1;
-        }
-        dev_zero((void *)mm_phys_to_hhdm(input_ctx_phys), in_ctx_pages * 0x1000);
-        dev->input_ctx_phys = input_ctx_phys;
-    }
-    input_ctx = (uint8_t *)mm_phys_to_hhdm(input_ctx_phys);
+/* The device is on a port that was just reset. */
+static int device_bring_up(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    struct xhci_trb cmd;
+    uint32_t csz = ctx_size(hc);
+    uint8_t cc, slot_id = 0;
+    uint16_t max_pkt = speed_to_max_packet(dev->speed);
+    const uint8_t *b;
 
-    /* Input Control Context -- add Slot (A0) and EP0 (A1) */
-    input_ctrl = (struct xhci_input_ctrl_ctx *)input_ctx;
-    input_ctrl->add_flags = XHCI_INPUT_ADD_SLOT | XHCI_INPUT_ADD_EP0;
-    input_ctrl->drop_flags = 0;
-
-    /* Slot Context (at offset 1 × csz from Input Context start) */
-    slot_ctx = (struct xhci_slot_ctx *)(input_ctx + 1 * csz);
-    slot_ctx->field0 = XHCI_SCTX_ROUTE(0)       /* Route string = 0 for root hub */
-                     | XHCI_SCTX_SPEED(speed)
-                     | XHCI_SCTX_ENTRIES(1);     /* Context Entries = 1 (Slot+EP0) */
-    slot_ctx->field1 = XHCI_SCTX_ROOT_PORT(port); /* Root hub port number */
-    slot_ctx->field2 = 0;
-    slot_ctx->field3 = 0;
-
-    /* EP0 Context (at offset 2 × csz from Input Context start) */
-    max_pkt = speed_to_max_packet(speed);
-    dev->max_packet_size = (uint8_t)max_pkt;
-
-    /* Initialize EP0 Transfer Ring */
-    if (ep0_ring_init(&dev->ep0_ring) != 0)
-        return -1;
-
-    ep_ctx = (struct xhci_ep_ctx *)(input_ctx + 2 * csz);
-    ep_ctx->field0 = 0;  /* Interval=0 for control endpoints */
-    ep_ctx->field1 = XHCI_EPCTX_CERR(3)      /* 3 retries on error */
-                   | XHCI_EPCTX_TYPE(XHCI_EP_TYPE_CONTROL_BI)
-                   | XHCI_EPCTX_MAXPKT(max_pkt);
-    /* TR Dequeue Pointer: physical address of EP0 ring | DCS (cycle state = 1) */
-    ep_ctx->tr_dequeue = dev->ep0_ring.phys | 1;
-    ep_ctx->field4 = XHCI_EPCTX_AVG_TRB_LEN(8);  /* Average TRB = 8 (control) */
-
-    /* ---- Step 5: Address Device Command (TRB type 11) ---- */
     dev_zero(&cmd, sizeof(cmd));
-    cmd.parameter = input_ctx_phys;
-    cmd.control   = (XHCI_TRB_ADDRESS_DEV << XHCI_TRB_TYPE_SHIFT)
-                  | ((uint32_t)slot_id << XHCI_TRB_SLOT_SHIFT);
-    if (xhci_cmd_submit(hc, &cmd) != 0) {
-        klog(LOG_ERROR, "usb", "Failed to submit Address Device command");
+    cmd.control = (XHCI_TRB_ENABLE_SLOT << XHCI_TRB_TYPE_SHIFT);
+    if (xhci_cmd_submit(hc, &cmd) != 0) return -1;
+    cc = xhci_wait_command(hc, &slot_id);
+    if (cc != XHCI_TRB_CC_SUCCESS || slot_id == 0) {
+        klog(LOG_ERROR, "usb", "Enable Slot failed (cc=%u)", (uint64_t)cc);
         return -1;
     }
+    dev->slot_id = slot_id;
+    g_usb_enum_stage = 3;
 
-    cc = xhci_wait_command(hc, NULL);
+    dev->output_ctx_phys = pmm_alloc_contiguous((32 * csz + 0xFFF) / 0x1000);
+    dev->input_ctx_phys = pmm_alloc_contiguous((33 * csz + 0xFFF) / 0x1000);
+    dev->buf_phys = pmm_alloc_contiguous(1);
+    if (!dev->output_ctx_phys || !dev->input_ctx_phys || !dev->buf_phys || ep0_ring_init(&dev->ep0_ring) != 0) {
+        klog(LOG_ERROR, "usb", "No memory for a device");
+        return -1;
+    }
+    dev_zero((void *)mm_phys_to_hhdm(dev->output_ctx_phys), 32 * csz);
+    hc->dcbaa[slot_id] = dev->output_ctx_phys;
+
+    {
+        uint8_t *in = (uint8_t *)input_begin(hc, dev, XHCI_INPUT_ADD_SLOT | XHCI_INPUT_ADD_EP0);
+        struct xhci_ep_ctx *ep = (struct xhci_ep_ctx *)(in + 2 * csz);
+
+        fill_slot_ctx((struct xhci_slot_ctx *)(in + csz), dev, 1);
+        ep->field1 = XHCI_EPCTX_CERR(3) | XHCI_EPCTX_TYPE(XHCI_EP_TYPE_CONTROL_BI) | XHCI_EPCTX_MAXPKT(max_pkt);
+        ep->tr_dequeue = dev->ep0_ring.phys | 1;           /* DCS = 1 */
+        ep->field4 = XHCI_EPCTX_AVG_TRB_LEN(8);
+    }
+    cc = slot_command(hc, dev, XHCI_TRB_ADDRESS_DEV);
     if (cc != XHCI_TRB_CC_SUCCESS) {
-        klog(LOG_ERROR, "usb", "Address Device failed (slot %u, cc=%u)",
-             (uint64_t)slot_id, (uint64_t)cc);
+        klog(LOG_WARN, "usb", "Address Device failed (slot %u, cc=%u)", (uint64_t)slot_id, (uint64_t)cc);
         return -1;
     }
-    g_usb_enum_stage = 4;  /* device addressed */
-    klog(LOG_DEBUG, "usb", "Device addressed (slot %u)", (uint64_t)slot_id);
+    dev->max_dci = 1;
+    dev->max_packet_size = (uint8_t)(max_pkt > 255 ? 255 : max_pkt);
+    g_usb_enum_stage = 4;
+    usb_delay_ms(10);                                      /* recovery: 2 ms at least, USB 2.0 9.2.6.3 */
 
-    /* ---- Step 6: GET_DESCRIPTOR (Device, 18 bytes) ---- */
-    {
-        /* DMA buffer for device descriptor -- must be physically contiguous. */
-        uintptr_t desc_phys = pmm_alloc_contiguous(1);
-        struct usb_device_descriptor *desc;
-        uint8_t setup[8];
-
-        if (desc_phys == 0) {
-            klog(LOG_ERROR, "usb", "Failed to allocate descriptor buffer");
+    /* The first 8 bytes fit any packet size and give the real one. */
+    b = dev_read(hc, dev, 0x80, USB_REQ_GET_DESCRIPTOR, USB_DESC_DEVICE << 8, 0, 8);
+    if (!b) return -1;
+    if (dev->speed != USB_SPEED_SUPER && dev->speed != USB_SPEED_SUPER_PLUS) {
+        uint8_t real = b[7];
+        if (real != 8 && real != 16 && real != 32 && real != 64) {
+            klog(LOG_WARN, "usb", "Slot %u: packet size %u refused", (uint64_t)slot_id, (uint64_t)real);
             return -1;
         }
-        dev_zero((void *)mm_phys_to_hhdm(desc_phys), 0x1000);
-        desc = (struct usb_device_descriptor *)mm_phys_to_hhdm(desc_phys);
-
-        /* USB Setup Packet: GET_DESCRIPTOR (Device) */
-        setup[0] = 0x80;  /* bmRequestType: Device-to-Host, Standard, Device */
-        setup[1] = USB_REQ_GET_DESCRIPTOR;
-        setup[2] = 0x00;  /* Descriptor Index = 0 */
-        setup[3] = USB_DESC_DEVICE;  /* Descriptor Type = Device */
-        setup[4] = 0x00;  /* wIndex = 0 */
-        setup[5] = 0x00;
-        setup[6] = 18;    /* wLength = 18 (sizeof device descriptor) */
-        setup[7] = 0x00;
-
-        if (xhci_control_transfer(hc, dev, setup, desc, 18, 1) != 0) {
-            klog(LOG_ERROR, "usb", "GET_DESCRIPTOR (Device) failed (slot %u)",
-                 (uint64_t)slot_id);
-            /* Free the DMA buffer (pmm_free is not needed for this flow) */
-            return -1;
-        }
-
-        /* Parse device descriptor */
-        dev->vendor_id  = desc->idVendor;
-        dev->product_id = desc->idProduct;
-        dev->bcd_usb    = desc->bcdUSB;
-        dev->num_configurations = desc->bNumConfigurations;
-
-        /* Update max packet size from descriptor if it differs from default */
-        if (desc->bMaxPacketSize0 > 0 && desc->bMaxPacketSize0 != max_pkt) {
-            dev->max_packet_size = desc->bMaxPacketSize0;
-            /* Note: for a full implementation, we'd need to issue an
-             * Evaluate Context Command to update the EP0 max packet size.
-             * QEMU's xHCI is lenient about this. */
-        }
-
-        g_usb_enum_stage = 5;  /* device descriptor received */
-        klog(LOG_INFO, "usb",
-             "Device descriptor: USB %x.%02x, VID=%04x PID=%04x, "
-             "MaxPkt0=%u, %u configs",
-             (uint64_t)(desc->bcdUSB >> 8), (uint64_t)(desc->bcdUSB & 0xFF),
-             (uint64_t)desc->idVendor, (uint64_t)desc->idProduct,
-             (uint64_t)desc->bMaxPacketSize0,
-             (uint64_t)desc->bNumConfigurations);
+        if (real != max_pkt && set_ep0_packet(hc, dev, real) != 0) return -1;
+        dev->max_packet_size = real;
     }
 
-    /* ---- Step 7: GET_DESCRIPTOR (Configuration) -- two-stage ---- */
+    b = dev_read(hc, dev, 0x80, USB_REQ_GET_DESCRIPTOR, USB_DESC_DEVICE << 8, 0, 18);
+    if (!b) return -1;
     {
-        uintptr_t cfg_phys = pmm_alloc_contiguous(1);
-        struct usb_config_descriptor *cfg_hdr;
-        uint16_t total_len;
-        uint8_t setup[8];
+        const struct usb_device_descriptor *d = (const struct usb_device_descriptor *)b;
+        dev->vendor_id = d->idVendor;
+        dev->product_id = d->idProduct;
+        dev->bcd_usb = d->bcdUSB;
+        dev->num_configurations = d->bNumConfigurations;
+        dev->dev_class = d->bDeviceClass;
+        dev->dev_protocol = d->bDeviceProtocol;
+    }
+    g_usb_enum_stage = 5;
+    klog(LOG_INFO, "usb", "Device descriptor: USB %x.%02x, VID=%04x PID=%04x, MaxPkt0=%u, %u configs",
+         (uint64_t)(dev->bcd_usb >> 8), (uint64_t)(dev->bcd_usb & 0xFF), (uint64_t)dev->vendor_id,
+         (uint64_t)dev->product_id, (uint64_t)dev->max_packet_size, (uint64_t)dev->num_configurations);
 
-        if (cfg_phys == 0) {
-            klog(LOG_ERROR, "usb", "Failed to allocate config buffer");
-            return -1;
-        }
-        dev_zero((void *)mm_phys_to_hhdm(cfg_phys), 0x1000);
-
-        /* Stage 1: request 9-byte config descriptor header */
-        setup[0] = 0x80;
-        setup[1] = USB_REQ_GET_DESCRIPTOR;
-        setup[2] = 0x00;  /* Index 0 = first configuration */
-        setup[3] = USB_DESC_CONFIGURATION;
-        setup[4] = 0x00;
-        setup[5] = 0x00;
-        setup[6] = 9;     /* wLength = 9 */
-        setup[7] = 0x00;
-
-        if (xhci_control_transfer(hc, dev, setup, (void *)mm_phys_to_hhdm(cfg_phys), 9, 1) != 0) {
-            klog(LOG_ERROR, "usb", "GET_DESCRIPTOR (Config header) failed");
-            return -1;
-        }
-
-        cfg_hdr = (struct usb_config_descriptor *)mm_phys_to_hhdm(cfg_phys);
-        total_len = cfg_hdr->wTotalLength;
-
-        /* Validate wTotalLength -- cap at 4096 to protect against malicious devices */
-        if (total_len < 9) {
-            klog(LOG_ERROR, "usb", "Config descriptor wTotalLength too small (%u)",
-                 (uint64_t)total_len);
-            return -1;
-        }
-        if (total_len > XHCI_CONFIG_BUF_MAX) {
-            klog(LOG_WARN, "usb",
-                 "Config descriptor wTotalLength %u capped to %u",
-                 (uint64_t)total_len, (uint64_t)XHCI_CONFIG_BUF_MAX);
-            total_len = XHCI_CONFIG_BUF_MAX;
-        }
-
-        /* Stage 2: request full configuration descriptor */
-        dev_zero((void *)mm_phys_to_hhdm(cfg_phys), 0x1000);
-        setup[6] = (uint8_t)(total_len & 0xFF);
-        setup[7] = (uint8_t)(total_len >> 8);
-
-        if (xhci_control_transfer(hc, dev, setup,
-                                  (void *)mm_phys_to_hhdm(cfg_phys), total_len, 1) != 0) {
-            klog(LOG_ERROR, "usb", "GET_DESCRIPTOR (Config full) failed");
-            return -1;
-        }
-
-        /* Copy into device tracking struct */
-        dev->config_len = total_len;
+    b = dev_read(hc, dev, 0x80, USB_REQ_GET_DESCRIPTOR, USB_DESC_CONFIGURATION << 8, 0, 9);
+    if (!b) return -1;
+    {
+        uint32_t total = ((const struct usb_config_descriptor *)b)->wTotalLength;
+        if (total < 9) return -1;
+        if (total > XHCI_CONFIG_BUF_MAX) total = XHCI_CONFIG_BUF_MAX;
+        b = dev_read(hc, dev, 0x80, USB_REQ_GET_DESCRIPTOR, USB_DESC_CONFIGURATION << 8, 0, (uint16_t)total);
+        if (!b) return -1;
+        dev_copy(dev->config_data, b, total);
+        dev->config_len = (uint16_t)total;
         dev->config_buf = dev->config_data;
-        dev_copy(dev->config_data, (const void *)mm_phys_to_hhdm(cfg_phys), total_len);
-
-        cfg_hdr = (struct usb_config_descriptor *)dev->config_data;
-        dev->config_value = cfg_hdr->bConfigurationValue;
-
-        klog(LOG_DEBUG, "usb",
-             "Config descriptor: %u bytes, %u interfaces, value=%u",
-             (uint64_t)total_len,
-             (uint64_t)cfg_hdr->bNumInterfaces,
-             (uint64_t)cfg_hdr->bConfigurationValue);
+        dev->config_value = ((const struct usb_config_descriptor *)b)->bConfigurationValue;
     }
-
-    /* ---- Step 8: SET_CONFIGURATION ---- */
     {
-        uint8_t setup[8];
-        setup[0] = 0x00;  /* bmRequestType: Host-to-Device, Standard, Device */
-        setup[1] = USB_REQ_SET_CONFIG;
-        setup[2] = dev->config_value;  /* wValue = bConfigurationValue */
-        setup[3] = 0x00;
-        setup[4] = 0x00;  /* wIndex = 0 */
-        setup[5] = 0x00;
-        setup[6] = 0x00;  /* wLength = 0 */
-        setup[7] = 0x00;
-
+        uint8_t setup[8] = { 0x00, USB_REQ_SET_CONFIG, dev->config_value, 0, 0, 0, 0, 0 };
         if (xhci_control_transfer(hc, dev, setup, NULL, 0, 0) != 0) {
-            klog(LOG_ERROR, "usb", "SET_CONFIGURATION failed (slot %u)",
-                 (uint64_t)slot_id);
-            /* xhci_hid_identify never runs on this path, so a HID boot
-             * device that failed here must be counted from the descriptor
-             * already in hand, or it would read as no HID device at all. */
+            klog(LOG_WARN, "usb", "SET_CONFIGURATION failed (slot %u)", (uint64_t)slot_id);
+            /* xhci_hid_identify never runs on this path: counted here, or a
+             * keyboard that failed would read as no keyboard at all. */
             if (xhci_config_has_hid_boot(dev->config_data, dev->config_len))
                 __atomic_fetch_add(&s_hid_attempts, 1u, __ATOMIC_RELAXED);
             return -1;
         }
-        g_usb_enum_stage = 6;  /* configured */
-        klog(LOG_DEBUG, "usb", "Configuration %u set (slot %u)",
-             (uint64_t)dev->config_value, (uint64_t)slot_id);
+    }
+    g_usb_enum_stage = 6;
+    return 0;
+}
+
+struct xhci_device *usb_device_add(struct xhci_controller *hc, const struct usb_where *w)
+{
+    struct xhci_device *dev = device_entry();
+
+    if (!dev) return NULL;
+    dev->owner = hc;                                       /* slot IDs are per controller */
+    dev->port = w->root_port;
+    dev->speed = w->speed;
+    dev->route = w->route;
+    dev->depth = w->depth;
+    dev->hub = w->hub ? (uint8_t)(xhci_device_index(w->hub) + 1) : 0;
+    dev->hub_port = w->hub_port;
+    dev->tt_slot = w->tt_slot;
+    dev->tt_port = w->tt_port;
+    g_usb_enum_stage = 2;
+    if (device_bring_up(hc, dev) != 0) {
+        device_free(dev);
+        return NULL;
     }
 
-    /* ---- Step 9: MSC identification + Configure Endpoint ----
-     * Walk config descriptor to find MSC BOT interface, extract Bulk-IN/OUT
-     * endpoints, allocate Transfer Rings, and issue Configure Endpoint. */
-    xhci_msc_identify(hc, dev);
-    if (dev->is_msc) g_usb_enum_stage = 7;  /* MSC identified */
-
-    /* ---- Step 10: MSC BOT initialization (INQUIRY + READ CAPACITY) ---- */
-    if (dev->is_msc) {
-        if (usb_msc_init(hc, dev) == 0)
-            g_usb_enum_stage = 8;  /* MSC init complete */
+    if (dev->dev_class == USB_CLASS_HUB) {
+        dev->is_hub = 1;
     } else {
-        /* Not an MSC device -- probe for a HID boot keyboard/mouse and
-         * configure its Interrupt-IN endpoint (periodic report polling is
-         * added by the interrupt-transfer polling work). Boot keyboards/mice
-         * are HID-only; a composite MSC+HID device (a flash drive that is also
-         * a keyboard) is out of scope here -- it initializes as storage only,
-         * which is acceptable for boot input. */
-        xhci_hid_identify(hc, dev);
-    }
-
-    /* ---- Enumeration complete ---- */
-    dev->active = 1;
-    klog(LOG_INFO, "usb",
-         "Device %04x:%04x enumerated on port %u (slot %u)%s%s",
-         (uint64_t)dev->vendor_id, (uint64_t)dev->product_id,
-         (uint64_t)port, (uint64_t)slot_id,
-         dev->is_msc ? " [MSC]" : "",
-         dev->is_hid ? (dev->hid_proto == USB_PROTO_HID_KEYBOARD
-                        ? " [HID kbd]" : " [HID mouse]") : "");
-
-    /* Arm HID report polling AFTER the device is published active, so the tick
-     * poller (which can fire in ISR context the moment it is registered) can
-     * never drain a completion for a not-yet-active device and drop it.
-     * Publish int_in_polling BEFORE ringing the doorbell: with the poller
-     * already live from an earlier HID device, the first completion of THIS
-     * device could otherwise be drained before the gate is set and dropped. */
-    if (dev->is_hid && dev->int_in_report) {
-        /* Confirm the poller is live BEFORE queuing the first report TRB, so a
-         * failed registration (AP caller / full subscriber table) can never
-         * leave a queued/completed transfer with no consumer. Publish
-         * int_in_polling before the doorbell (the queue) so a poller already
-         * live from an earlier HID device does not drop this one's first
-         * completion. */
-        if (xhci_hid_start_polling() == 0) {
-            dev->int_in_polling = 1;
-            if (xhci_hid_queue_report(hc, dev) != 0)
-                dev->int_in_polling = 0;
+        xhci_msc_identify(hc, dev);
+        if (dev->is_msc) {
+            g_usb_enum_stage = 7;
+            dev->max_dci = (uint8_t)(XHCI_DCI(dev->bulk_in_ep, 1) > XHCI_DCI(dev->bulk_out_ep, 0)
+                                     ? XHCI_DCI(dev->bulk_in_ep, 1) : XHCI_DCI(dev->bulk_out_ep, 0));
+            if (usb_msc_init(hc, dev) == 0) g_usb_enum_stage = 8;
+        } else {
+            xhci_hid_identify(hc, dev);
         }
     }
 
-    /* USABLE means reports can actually arrive: the poller is registered and
-     * the first report TRB is queued. A recognized HID device without a
-     * dedicated interrupter, a report buffer, or a live poller was counted as
-     * an attempt in xhci_hid_probe and stays an attempt only; a device whose
- * polling later stops leaves the count again (xhci_hid_stop_polling). */
-    if (dev->is_hid && dev->int_in_polling)
-        xhci_hid_mark_usable(dev);
-
-    return 0;
+    dev->active = 1;
+    klog(LOG_INFO, "usb", "Device %04x:%04x enumerated on port %u%s (slot %u)%s%s%s",
+         (uint64_t)dev->vendor_id, (uint64_t)dev->product_id, (uint64_t)dev->port, w->hub ? " behind a hub" : "",
+         (uint64_t)dev->slot_id, dev->is_msc ? " [MSC]" : "", dev->is_hub ? " [hub]" : "",
+         dev->is_hid ? (dev->hid_proto == USB_PROTO_HID_KEYBOARD ? " [HID kbd]" : " [HID mouse]") : "");
+    hid_go_live(hc, dev);
+    if (!dev->is_hub && !dev->is_msc) hid_other_functions(hc, dev);
+    if (dev->is_hub && usb_hub_start(hc, dev) != 0)
+        klog(LOG_WARN, "usb", "Hub %04x:%04x did not start", (uint64_t)dev->vendor_id, (uint64_t)dev->product_id);
+    return dev;
 }
 
 /* ---- MSC Identification & Endpoint Configuration ----------------------- */
@@ -1210,12 +1127,12 @@ int xhci_msc_identify(struct xhci_controller *hc, struct xhci_device *dev)
                 } else if (is_in && !found_bulk_in) {
                     dev->bulk_in_addr    = ep->bEndpointAddress;
                     dev->bulk_in_ep      = ep_num;
-                    dev->bulk_in_max_pkt = ep->wMaxPacketSize;
+                    dev->bulk_in_max_pkt = ep->wMaxPacketSize & 0x07FF;
                     found_bulk_in = 1;
                 } else if (!is_in && !found_bulk_out) {
                     dev->bulk_out_addr    = ep->bEndpointAddress;
                     dev->bulk_out_ep      = ep_num;
-                    dev->bulk_out_max_pkt = ep->wMaxPacketSize;
+                    dev->bulk_out_max_pkt = ep->wMaxPacketSize & 0x07FF;
                     found_bulk_out = 1;
                 }
             }
@@ -1277,10 +1194,7 @@ int xhci_msc_identify(struct xhci_controller *hc, struct xhci_device *dev)
 
         /* Slot Context: update Context Entries to include highest DCI */
         slot_ctx = (struct xhci_slot_ctx *)(input_ctx + 1 * csz);
-        slot_ctx->field0 = XHCI_SCTX_ROUTE(0)
-                         | XHCI_SCTX_SPEED(dev->speed)
-                         | XHCI_SCTX_ENTRIES(max_dci);
-        slot_ctx->field1 = XHCI_SCTX_ROOT_PORT(dev->port);
+        fill_slot_ctx(slot_ctx, dev, max_dci);
 
         /* Bulk-IN Endpoint Context */
         ep_in_ctx = (struct xhci_ep_ctx *)(input_ctx + (dci_in + 1) * csz);
@@ -1345,6 +1259,11 @@ int xhci_msc_identify(struct xhci_controller *hc, struct xhci_device *dev)
  * report DMA buffer, with the Interrupter Target field set to 1 so its
  * completion lands on the dedicated HID event ring, then ring the endpoint
  * doorbell. Returns 0 on success. */
+static uint32_t hid_len(const struct xhci_device *dev)
+{
+    return dev->int_in_len ? dev->int_in_len : dev->int_in_max_pkt;
+}
+
 static int xhci_hid_queue_report(struct xhci_controller *hc,
                                  struct xhci_device *dev)
 {
@@ -1357,12 +1276,12 @@ static int xhci_hid_queue_report(struct xhci_controller *hc,
     /* Zero the report buffer before each transfer so a short packet cannot
      * leave stale key bytes that the parser would read as still-held keys. */
     if (dev->int_in_report)
-        dev_zero(dev->int_in_report, dev->int_in_max_pkt);
+        dev_zero(dev->int_in_report, hid_len(dev));
 
     dev_zero(&trb, sizeof(trb));
     trb.parameter = dev->int_in_report_phys;
     /* status: TRB Transfer Length (16:0) | Interrupter Target (31:22) = IR1. */
-    trb.status    = (uint32_t)dev->int_in_max_pkt | (1u << 22);
+    trb.status    = hid_len(dev) | (1u << 22);
     trb.control   = (XHCI_TRB_NORMAL << XHCI_TRB_TYPE_SHIFT) | XHCI_TRB_IOC;
 
     if (ep0_ring_enqueue(&dev->int_in_ring, &trb) != 0)
@@ -1372,14 +1291,16 @@ static int xhci_hid_queue_report(struct xhci_controller *hc,
 }
 
 /* Find an active device by owning controller + slot id. Slot IDs are scoped
- * per controller, so both must match or a multi-controller system could
+ * per controller, so both must match (and the endpoint: a receiver has a
+ * keyboard and a mouse in one slot) or a multi-controller system could
  * resolve an event to the wrong device's transfer ring / report buffer. */
-static struct xhci_device *hid_dev_by_slot(struct xhci_controller *hc, uint8_t slot)
+static struct xhci_device *hid_dev_by_slot(struct xhci_controller *hc, uint8_t slot, uint32_t dci)
 {
     int i;
     for (i = 0; i < XHCI_MAX_DEVICES; i++)
         if (devices[i].active && devices[i].owner == hc &&
-            devices[i].slot_id == slot)
+            devices[i].slot_id == slot && devices[i].is_hid &&
+            XHCI_DCI(devices[i].int_in_ep, 1) == dci)
             return &devices[i];
     return (struct xhci_device *)0;
 }
@@ -1390,6 +1311,9 @@ static struct xhci_device *hid_dev_by_slot(struct xhci_controller *hc, uint8_t s
  * (usage 0x01-0x03, set when >6 keys are held) are ignored and do NOT advance
  * the previous-report state, so they cannot look like an all-keys-released
  * event. Runs in the BSP tick-ISR context; keyboard_inject_hid_key is ISR-safe. */
+#define HID_REPEAT_DELAY_US 500000u
+#define HID_REPEAT_EVERY_US  33000u
+
 static void xhci_hid_parse_keyboard(struct xhci_device *dev)
 {
     const uint8_t *r = dev->int_in_report;
@@ -1407,9 +1331,16 @@ static void xhci_hid_parse_keyboard(struct xhci_device *dev)
             continue;
         for (j = 2; j < 8; j++)
             if (dev->hid_prev_report[j] == key) { was_held = 1; break; }
-        if (!was_held)
+        if (!was_held) {
             keyboard_inject_hid_key(key, modifiers);
+            dev->rep_key = key;
+            dev->rep_at = usb_now_us() + HID_REPEAT_DELAY_US;
+        }
     }
+    dev->rep_mod = modifiers;
+    for (i = 2; i < 8 && r[i] != dev->rep_key; i++) { }
+    if (i == 8) dev->rep_key = 0;                        /* released */
+    keyboard_hid_modifiers(dev->hid_prev_report[0], modifiers);
 
     for (i = 0; i < 8; i++)
         dev->hid_prev_report[i] = r[i];
@@ -1438,10 +1369,23 @@ void xhci_hid_decode_mouse(const uint8_t *report, int32_t *dx, int32_t *dy,
 _Static_assert(XHCI_MAX_DEVICES <= MOUSE_USB_SOURCE_COUNT,
                "every xhci_device_index() needs a mouse button slot");
 
-static void xhci_hid_parse_mouse(struct xhci_device *dev)
+static void xhci_hid_parse_mouse(struct xhci_device *dev, uint32_t len)
 {
     int32_t dx, dy;
     uint8_t buttons;
+    if (dev->pointer.valid) {
+        struct hid_pointer_event e;
+        if (!hid_pointer_decode(&dev->pointer, dev->int_in_report, len, &e)) return;
+        dx = e.x; dy = e.y;
+        if (dev->pointer.absolute) {
+            struct mouse_state at = mouse_get_state();
+            dx = (int32_t)((int64_t)e.x * (int32_t)fb_get_width() / 32768) - at.x;
+            dy = (int32_t)((int64_t)e.y * (int32_t)fb_get_height() / 32768) - at.y;
+        }
+        if (e.wheel) mouse_wheel_add(-e.wheel);
+        (void)mouse_update_relative(xhci_device_index(dev), dx, dy, e.buttons);
+        return;
+    }
     xhci_hid_decode_mouse(dev->int_in_report, &dx, &dy, &buttons);
     /* Cannot fail: dev comes from devices[], and the assert above bounds it. */
     (void)mouse_update_relative(xhci_device_index(dev), dx, dy, buttons);
@@ -1490,6 +1434,16 @@ void xhci_hid_poll(void)
 {
     int ci, n = xhci_controller_count();
     uint32_t budget = 32;   /* max events processed per tick, all controllers */
+    uint64_t now = usb_now_us();
+
+    /* A USB keyboard does not repeat a held key; the host does. */
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+        struct xhci_device *k = &devices[i];
+        if (k->active && k->int_in_polling && k->rep_key && now >= k->rep_at) {
+            k->rep_at = now + HID_REPEAT_EVERY_US;
+            keyboard_repeat_hid_key(k->rep_key, k->rep_mod);
+        }
+    }
 
     for (ci = 0; ci < n && budget > 0; ci++) {
         struct xhci_controller *hc = xhci_get_controller_mut(ci);
@@ -1506,7 +1460,7 @@ void xhci_hid_poll(void)
             budget--;
             if (type != XHCI_TRB_TRANSFER_EVT)
                 continue;
-            dev = hid_dev_by_slot(hc, slot);
+            dev = hid_dev_by_slot(hc, slot, (evt.control >> 16) & 0x1Fu);
             if (!dev || !dev->is_hid || !dev->int_in_report || !dev->int_in_polling)
                 continue;
 
@@ -1520,22 +1474,24 @@ void xhci_hid_poll(void)
             if (cc != XHCI_TRB_CC_SUCCESS && cc != XHCI_TRB_CC_SHORT_PKT) {
                 hc->hid_ep_errors++;   /* diag: endpoint error completion */
                 xhci_hid_stop_polling(dev);
+                dev->rep_key = 0;
+                dev->hid_failed = 1;   /* xhci_hid_service() restarts it */
                 continue;
             }
+            dev->hid_failures = 0;
             hc->hid_reports++;         /* diag: a report was delivered */
 
             /* Only parse a report that carries at least the fixed boot-protocol
              * size. The Transfer Event TRB Transfer Length (status bits 23:0)
              * is the residual (bytes NOT transferred), so actual = requested
-             * (int_in_max_pkt) - residual. A SHORT_PKT that fell below the
+             * (hid_len) - residual. A SHORT_PKT that fell below the
              * boot-report size is malformed; skip it (the buffer was zeroed
              * pre-transfer, so a partial report would otherwise read as a
              * spurious all-released keyboard report or a no-button/no-move
              * mouse report) but keep polling. */
             {
                 uint32_t residual = evt.status & 0x00FFFFFFu;
-                uint32_t actual = (residual <= dev->int_in_max_pkt)
-                                ? (uint32_t)dev->int_in_max_pkt - residual : 0;
+                uint32_t actual = (residual <= hid_len(dev)) ? hid_len(dev) - residual : 0;
                 uint32_t min_len =
                     (dev->hid_proto == USB_PROTO_HID_KEYBOARD) ? 8u : 3u;
 
@@ -1546,7 +1502,7 @@ void xhci_hid_poll(void)
                     if (dev->hid_proto == USB_PROTO_HID_KEYBOARD)
                         xhci_hid_parse_keyboard(dev);
                     else if (dev->hid_proto == USB_PROTO_HID_MOUSE)
-                        xhci_hid_parse_mouse(dev);
+                        xhci_hid_parse_mouse(dev, actual);
                 }
             }
 
@@ -1674,6 +1630,154 @@ int xhci_config_has_hid_boot(const uint8_t *cfg, uint16_t len)
 /* xhci_hid_identify's body, counting a recognised HID boot interface into
  * `attempts`. Production passes the live counter; the test entry point passes
  * a private one, so a fixture can never touch boot accounting. */
+static int hid_dma_ready(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    if (!hc->hid_intr_active) return -1;
+    dev->int_in_report_phys = pmm_alloc_contiguous(1);
+    if (dev->int_in_report_phys == 0) return -1;
+    dev->int_in_report = (uint8_t *)mm_phys_to_hhdm(dev->int_in_report_phys);
+    dev_zero(dev->int_in_report, 0x1000);
+    return 0;
+}
+
+/* The device entry that owns the slot of `dev` (itself unless it is one of
+ * several functions). */
+static struct xhci_device *slot_owner(struct xhci_device *dev)
+{
+    return dev->func_of ? &devices[dev->func_of - 1] : dev;
+}
+
+/* Read and parse the report descriptor of interface `iface`, whose HID
+ * descriptor is somewhere in dev->config_data after it. 1 if it is a pointer. */
+static int hid_read_pointer(struct xhci_controller *hc, struct xhci_device *dev, uint8_t iface)
+{
+    const uint8_t *c = dev->config_data;
+    uint32_t len = 0, at = 0;
+    int here = 0;
+
+    while (at + 2 <= dev->config_len && c[at] >= 2 && at + c[at] <= dev->config_len) {
+        if (c[at + 1] == USB_DESC_INTERFACE && c[at] >= 9) here = c[at + 2] == iface && c[at + 3] == 0;
+        else if (here && c[at + 1] == USB_DESC_HID && c[at] >= 9 && c[at + 6] == USB_DESC_HID_REPORT) {
+            len = (uint32_t)c[at + 7] | ((uint32_t)c[at + 8] << 8);
+            break;
+        }
+        at += c[at];
+    }
+    dev->pointer.valid = 0;
+    if (len == 0 || len > 4096) return 0;
+    const uint8_t *b = dev_read(hc, slot_owner(dev), 0x81, USB_REQ_GET_DESCRIPTOR, USB_DESC_HID_REPORT << 8, iface,
+                                (uint16_t)len);
+    return b && hid_pointer_parse(b, len, &dev->pointer) && dev->pointer.max_bytes <= 1024;
+}
+
+/* Choose what the device sends. A keyboard: the fixed 8-byte boot report. A
+ * mouse: its own report when it can be read (it has the wheel), else the boot
+ * report. SET_IDLE 0: only on change. Many devices refuse either request, and
+ * work all the same. */
+static void hid_choose_protocol(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    struct xhci_device *own = slot_owner(dev);
+    uint8_t setup[8] = { 0x21, 0x0B, 0, 0, dev->hid_iface, 0, 0, 0 };     /* SET_PROTOCOL */
+    int own_report = dev->hid_proto == USB_PROTO_HID_MOUSE &&
+                     (dev->pointer.valid || hid_read_pointer(hc, dev, dev->hid_iface));
+
+    if (!own_report) dev->pointer.valid = 0;
+    if (!dev->hid_report_only) {
+        setup[2] = own_report ? 1 : 0;
+        if (xhci_control_transfer(hc, own, setup, NULL, 0, 0) != 0 && own_report) {
+            /* It may be in either protocol: ask for the one that is certain. */
+            setup[2] = 0;
+            if (xhci_control_transfer(hc, own, setup, NULL, 0, 0) == 0) dev->pointer.valid = 0;
+        }
+    }
+    setup[1] = 0x0A; setup[2] = 0;                                         /* SET_IDLE */
+    (void)xhci_control_transfer(hc, own, setup, NULL, 0, 0);
+
+    dev->int_in_len = 0;
+    if (dev->pointer.valid && dev->pointer.max_bytes > dev->int_in_max_pkt) {
+        uint32_t m = dev->int_in_max_pkt;
+        dev->int_in_len = (uint16_t)((dev->pointer.max_bytes + m - 1) / m * m);
+    }
+}
+
+/* The interfaces after the one xhci_hid_identify() took: the mouse of a
+ * wireless receiver whose first interface is the keyboard, or a pointer that is
+ * no boot device (tablet, touch screen). Each gets an entry of its own that
+ * shares the slot; config_data holds just its interface. */
+static void hid_other_functions(struct xhci_controller *hc, struct xhci_device *dev)
+{
+    const uint8_t *c = dev->config_data;
+    uint32_t at = 0;
+
+    while (at + 2 <= dev->config_len && c[at] >= 2 && at + c[at] <= dev->config_len) {
+        uint32_t start = at, end = at + c[at];
+        int hid = c[at + 1] == USB_DESC_INTERFACE && c[at] >= 9 && c[at + 3] == 0 && c[at + 5] == USB_CLASS_HID;
+        at = end;
+        if (!hid || (dev->is_hid && c[start + 2] == dev->hid_iface)) continue;
+        while (end + 2 <= dev->config_len && c[end] >= 2 && end + c[end] <= dev->config_len &&
+               c[end + 1] != USB_DESC_INTERFACE)
+            end += c[end];
+
+        struct xhci_device *f = device_entry();
+        if (!f) return;
+        f->func_of = (uint8_t)(xhci_device_index(dev) + 1);
+        f->owner = hc;
+        f->slot_id = dev->slot_id;
+        f->port = dev->port; f->speed = dev->speed;
+        f->route = dev->route; f->depth = dev->depth;
+        f->hub = dev->hub; f->hub_port = dev->hub_port;
+        f->tt_slot = dev->tt_slot; f->tt_port = dev->tt_port;
+        f->vendor_id = dev->vendor_id; f->product_id = dev->product_id;
+        f->input_ctx_phys = dev->input_ctx_phys;
+        f->output_ctx_phys = dev->output_ctx_phys;
+        f->max_dci = dev->max_dci;
+        f->config_len = (uint16_t)(end - start);
+        dev_copy(f->config_data, c + start, f->config_len);
+        uint8_t *itf = f->config_data;
+        int boot = itf[6] == USB_SUBCLASS_HID_BOOT &&
+                   (itf[7] == USB_PROTO_HID_KEYBOARD || itf[7] == USB_PROTO_HID_MOUSE);
+        if (!boot && hid_read_pointer(hc, f, itf[2])) {
+            f->hid_report_only = 1;                        /* identified as a mouse from here */
+            itf[6] = USB_SUBCLASS_HID_BOOT;
+            itf[7] = USB_PROTO_HID_MOUSE;
+            boot = 1;
+        }
+        if (!boot || xhci_hid_identify(hc, f) != 0) {
+            f->func_of = 0;
+            f->slot_id = 0;
+            continue;
+        }
+        if (dev->max_dci < f->max_dci) dev->max_dci = f->max_dci;
+        f->active = 1;
+        hid_go_live(hc, f);
+    }
+}
+
+void xhci_hid_service(void)
+{
+    uint8_t leds = keyboard_get_capslock() ? 0x02 : 0x00;
+
+    for (int i = 0; i < XHCI_MAX_DEVICES; i++) {
+        struct xhci_device *dev = &devices[i], *own;
+        if (!dev->active || !dev->is_hid) continue;
+        own = slot_owner(dev);
+        if (dev->hid_failed && dev->hid_failures < 8) {
+            dev->hid_failed = 0;
+            dev->hid_failures++;
+            if (xhci_recover_endpoint(dev->owner, own, XHCI_DCI(dev->int_in_ep, 1), dev->int_in_addr,
+                                      &dev->int_in_ring) == 0)
+                hid_go_live(dev->owner, dev);
+        }
+        if (dev->hid_proto == USB_PROTO_HID_KEYBOARD && dev->int_in_polling && dev->leds != leds) {
+            uint8_t setup[8] = { 0x21, 0x09, 0, 2, dev->hid_iface, 0, 1, 0 };      /* SET_REPORT, output */
+            uint8_t *b = (uint8_t *)mm_phys_to_hhdm(own->buf_phys);
+            b[0] = leds;
+            dev->leds = leds;                              /* once, whatever it answers */
+            (void)xhci_control_transfer(dev->owner, own, setup, b, 1, 0);
+        }
+    }
+}
+
 static int hid_identify_counted(struct xhci_controller *hc,
                                 struct xhci_device *dev, uint32_t *attempts)
 {
@@ -1822,10 +1926,7 @@ static int hid_identify_counted(struct xhci_controller *hc,
 
         /* Slot Context: Context Entries up to the Interrupt-IN DCI */
         slot_ctx = (struct xhci_slot_ctx *)(input_ctx + 1 * csz);
-        slot_ctx->field0 = XHCI_SCTX_ROUTE(0)
-                         | XHCI_SCTX_SPEED(dev->speed)
-                         | XHCI_SCTX_ENTRIES(dci_in);
-        slot_ctx->field1 = XHCI_SCTX_ROOT_PORT(dev->port);
+        fill_slot_ctx(slot_ctx, dev, dci_in);
 
         /* Interrupt-IN Endpoint Context */
         ep_in_ctx = (struct xhci_ep_ctx *)(input_ctx + (dci_in + 1) * csz);
@@ -1869,53 +1970,19 @@ static int hid_identify_counted(struct xhci_controller *hc,
         }
     }
 
-    /* Force boot protocol (SET_PROTOCOL 0) so we get the fixed 8-byte report
-     * regardless of the device default, and SET_IDLE 0 so the device reports
-     * only on change (no duplicate reports while a key is held). HID class
-     * requests: bmRequestType 0x21 (host->device, class, interface). Best
-     * effort -- a device that NAKs these still works in its default mode. */
-    {
-        uint8_t setup[8];
-        int set_proto_rc;
-        setup[0] = 0x21; setup[1] = 0x0B;        /* SET_PROTOCOL */
-        setup[2] = 0x00; setup[3] = 0x00;        /* wValue = 0 (boot protocol) */
-        setup[4] = dev->hid_iface; setup[5] = 0; /* wIndex = interface */
-        setup[6] = 0x00; setup[7] = 0x00;        /* wLength = 0 */
-        set_proto_rc = xhci_control_transfer(hc, dev, setup, (void *)0, 0, 0);
-
-        setup[1] = 0x0A;                         /* SET_IDLE, wValue = 0 (infinite) */
-        xhci_control_transfer(hc, dev, setup, (void *)0, 0, 0);
-
-        /* Both parsers assume the fixed boot report (keyboard 8 bytes, mouse
-         * [buttons, dx, dy]). If SET_PROTOCOL(boot) was NAKed the device may
-         * stay in report protocol, so that layout is not guaranteed -- warn
-         * loudly for either device type. Boot-subclass devices default to boot
-         * protocol, so this is usually still usable. */
-        if (set_proto_rc != 0)
-            klog(LOG_WARN, "usb-hid",
-                 "%s SET_PROTOCOL(boot) failed -- report layout may differ",
-                 hid_proto == USB_PROTO_HID_KEYBOARD ? "keyboard" : "mouse");
-    }
+    hid_choose_protocol(hc, dev);
 
     dev->is_hid = 1;
+    if (dev->max_dci < XHCI_DCI(dev->int_in_ep, 1)) dev->max_dci = (uint8_t)XHCI_DCI(dev->int_in_ep, 1);
     klog(LOG_INFO, "usb-hid",
          "HID %s found on port %u (EP%u, interval field=%u, MaxPkt=%u)",
          hid_proto == USB_PROTO_HID_KEYBOARD ? "keyboard" : "mouse",
          (uint64_t)dev->port, (uint64_t)dev->int_in_ep,
          (uint64_t)dev->int_in_interval, (uint64_t)dev->int_in_max_pkt);
 
-    /* Allocate the report DMA buffer now (only when the dedicated HID
-     * interrupter is up). The first TRB queue + poller arm happen later in
-     * xhci_enumerate_device, AFTER dev->active is published, so an early tick
-     * poll cannot drain a completion for a still-inactive device. */
-    if (hc->hid_intr_active) {
-        dev->int_in_report_phys = pmm_alloc_contiguous(1);
-        if (dev->int_in_report_phys != 0) {
-            dev->int_in_report = (uint8_t *)mm_phys_to_hhdm(dev->int_in_report_phys);
-            dev_zero(dev->int_in_report, 0x1000);
-        }
-    }
-
+    /* The first TRB and the poller come later (hid_go_live), once the device is
+     * published, so an early tick cannot drop its first report. */
+    (void)hid_dma_ready(hc, dev);
     return 0;
 }
 
@@ -1935,41 +2002,7 @@ int xhci_hid_test_identify(struct xhci_device *dev, uint32_t *attempts)
 
 int xhci_enumerate_ports(struct xhci_controller *hc)
 {
-    uint32_t port;
-    uint32_t portsc;
-    uint32_t portsc_offset;
-    uint8_t speed;
-    int count = 0;
-
-    klog(LOG_DEBUG, "usb", "Scanning %u ports for connected devices",
-         (uint64_t)hc->max_ports);
-
-    for (port = 1; port <= hc->max_ports; port++) {
-        portsc_offset = XHCI_PORTSC_BASE + (port - 1) * XHCI_PORTSC_STRIDE;
-        portsc = dev_read32(hc->op_base, portsc_offset);
-
-        /* Check Current Connect Status (CCS) */
-        if (!(portsc & XHCI_PORTSC_CCS))
-            continue;
-
-        speed = (portsc & XHCI_PORTSC_SPEED_MASK) >> XHCI_PORTSC_SPEED_SHIFT;
-
-        g_usb_ccs_count++;
-        g_usb_enum_stage = 1;  /* CCS detected */
-        klog(LOG_INFO, "usb", "Port %u: device connected, speed=%s",
-             (uint64_t)port, speed_to_str(speed));
-
-        /* Clear any pending CSC (Connect Status Change) */
-        portsc = dev_read32(hc->op_base, portsc_offset);
-        if (portsc & XHCI_PORTSC_CSC) {
-            portsc = (portsc & XHCI_PORTSC_PRESERVE_MASK) | XHCI_PORTSC_CSC;
-            dev_write32(hc->op_base, portsc_offset, portsc);
-        }
-
-        /* Enumerate this device */
-        if (xhci_enumerate_device(hc, (uint8_t)port, speed) == 0)
-            count++;
-    }
+    int count = usb_scan_root(hc, 1);
 
     klog(LOG_INFO, "usb", "%u device(s) enumerated", (uint64_t)count);
     return count;

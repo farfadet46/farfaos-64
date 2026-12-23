@@ -40,6 +40,7 @@
 #include "kernel/config.h"   /* boot_arg_resolved_ival -- S27 injection keys */
 #include "kernel/drivers/pci.h"
 #include "kernel/drivers/xhci.h"
+#include "kernel/drivers/usb_core.h"
 #include "kernel/drivers/usb_legacy.h"
 #include "kernel/drivers/usb_boot_report.h"
 #include "kernel/drivers/xhci_dev.h"
@@ -241,6 +242,7 @@ static boot_result_t deferred_input_init(void)
      * froze the splash spinner. Running it here means the splash
      * is already animating when the wait happens. */
     input_probe_and_record(POST16_DEFERRED_INPUT_OK);
+    usb_start_thread();
     POST16(POST16_DEFERRED_INPUT_OK);
     return BOOT_OK;
 }
@@ -602,6 +604,7 @@ void boot_phase2(void)
         }
         /* Legacy in-phase: the deferred path does this in deferred_input_init. */
         input_probe_and_record(POST16_PCI_OK);
+        usb_start_thread();
         boot_progress(2, "PCI_NET", POST16_PCI_OK);
 
         /* DHCP fire-and-forget -- only when a NIC actually came up. Do not
@@ -938,7 +941,6 @@ void boot_phase2(void)
              "AHCI degraded -- interrupt setup suppressed, controller left polled");
     else
         ahci_setup_interrupts();
-    xhci_setup_interrupts();  /* After enumeration -- ISR would steal events from polling loops */
     blkdev_register_all(storage_unsafe);
     boot_progress(2, "STORAGE_DRV", POST16_AHCI_OK);
 

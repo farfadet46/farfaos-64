@@ -172,7 +172,3 @@ int xhci_xusb2pr_routed_count(void);
  * xhci_get_controller). Returns -1 if hc is not an active controller. Used to
  * route block I/O to a USB device's owning controller (dev->owner). */
 int xhci_controller_index(const struct xhci_controller *hc);
-
-/* Set up MSI interrupt for hot-plug event detection.
- * Called after interrupts are enabled. */
-void xhci_setup_interrupts(void);

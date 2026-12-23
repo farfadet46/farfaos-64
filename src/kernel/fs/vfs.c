@@ -379,6 +379,13 @@ void vfs_init(void)
     klog(LOG_INFO, "vfs", "VFS initialized (26 drive letters A:\\ - Z:\\)");
 }
 
+static uint32_t s_mount_gen;
+
+uint32_t vfs_mount_generation(void)
+{
+    return __atomic_load_n(&s_mount_gen, __ATOMIC_ACQUIRE);
+}
+
 int vfs_mount(char drive_letter, struct vfs_fs_driver *driver, struct vfs_node *root_node)
 {
     int idx = drive_index(drive_letter);
@@ -403,6 +410,7 @@ int vfs_mount(char drive_letter, struct vfs_fs_driver *driver, struct vfs_node *
         if (driver->priv_data)
             root_node->fs_data = driver->priv_data;
     }
+    __atomic_add_fetch(&s_mount_gen, 1u, __ATOMIC_RELEASE);
 
     klog(LOG_INFO, "vfs", "VFS: mounted \"%s\" at %c:\\",
            driver->name, mounts[idx].letter);
@@ -423,6 +431,7 @@ int vfs_unmount(char drive_letter)
     mounts[idx].mounted = 0;
     mounts[idx].driver = (struct vfs_fs_driver *)0;
     mounts[idx].root = (struct vfs_node *)0;
+    __atomic_add_fetch(&s_mount_gen, 1u, __ATOMIC_RELEASE);
 
     return 0;
 }

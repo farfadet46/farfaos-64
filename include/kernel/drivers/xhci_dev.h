@@ -11,6 +11,7 @@
 #pragma once
 
 #include "kernel/types.h"
+#include "kernel/drivers/usb_hid_report.h"
 #include "kernel/drivers/xhci_ring.h"
 
 /* Forward declarations */
@@ -27,12 +28,19 @@ struct xhci_controller;
 #define XHCI_PORTSC_SPEED_SHIFT 10
 #define XHCI_PORTSC_CSC     (1 << 17)    /* Connect Status Change (RW1C) */
 #define XHCI_PORTSC_PEC     (1 << 18)    /* Port Enabled/Disabled Change (RW1C) */
+#define XHCI_PORTSC_WRC     (1 << 19)    /* Warm Port Reset Change (RW1C) */
+#define XHCI_PORTSC_OCC     (1 << 20)    /* Over-Current Change (RW1C) */
 #define XHCI_PORTSC_PRC     (1 << 21)    /* Port Reset Change (RW1C) */
+#define XHCI_PORTSC_PLC     (1 << 22)    /* Port Link State Change (RW1C) */
+#define XHCI_PORTSC_CEC     (1 << 23)    /* Port Config Error Change (RW1C) */
+#define XHCI_PORTSC_WPR     (1u << 31)   /* Warm Port Reset, USB 3 ports (RW1S) */
+#define XHCI_PORTSC_CHANGES (XHCI_PORTSC_CSC | XHCI_PORTSC_PEC | XHCI_PORTSC_WRC | XHCI_PORTSC_OCC | \
+    XHCI_PORTSC_PRC | XHCI_PORTSC_PLC | XHCI_PORTSC_CEC)
 
 /* Preserve mask: bits that must NOT be accidentally written as 1 (RW1C bits).
  * When writing PORTSC, mask with this to avoid clearing change bits. */
-#define XHCI_PORTSC_PRESERVE_MASK  (~(uint32_t)(XHCI_PORTSC_CSC | XHCI_PORTSC_PEC | \
-    XHCI_PORTSC_PRC | XHCI_PORTSC_PED | XHCI_PORTSC_OCA))
+#define XHCI_PORTSC_PRESERVE_MASK  (~(uint32_t)(XHCI_PORTSC_CHANGES | XHCI_PORTSC_PED | \
+    XHCI_PORTSC_OCA | XHCI_PORTSC_PR | XHCI_PORTSC_WPR))
 
 /* ---- Intel EHCI->xHCI USB 2.0 port-routing settle (XUSB2PR) -------------- */
 
@@ -60,6 +68,12 @@ struct xhci_controller;
 #define USB_DESC_CONFIGURATION  0x02
 #define USB_DESC_INTERFACE      0x04
 #define USB_DESC_ENDPOINT       0x05
+#define USB_DESC_HID            0x21
+#define USB_DESC_HID_REPORT     0x22
+#define USB_DESC_HUB            0x29
+#define USB_DESC_SS_HUB         0x2A
+
+#define USB_CLASS_HUB           0x09
 
 /* ---- USB standard request codes ------------------------------------------ */
 
@@ -161,9 +175,17 @@ struct xhci_slot_ctx {
 #define XHCI_SCTX_SPEED(s)         (((uint32_t)(s) & 0xF) << 20)
 #define XHCI_SCTX_ENTRIES(n)       (((uint32_t)(n) & 0x1F) << 27)
 #define XHCI_SCTX_ROUTE(r)        ((uint32_t)(r) & 0xFFFFF)
+#define XHCI_SCTX_HUB             (1u << 26)
 
 /* Slot Context field1 helpers */
 #define XHCI_SCTX_ROOT_PORT(p)    (((uint32_t)(p) & 0xFF) << 16)
+#define XHCI_SCTX_NUM_PORTS(n)    (((uint32_t)(n) & 0xFF) << 24)
+
+/* Slot Context field2: the hub that translates for a full or low speed device,
+ * and for a hub its own think time. */
+#define XHCI_SCTX_TT_SLOT(s)      ((uint32_t)(s) & 0xFF)
+#define XHCI_SCTX_TT_PORT(p)      (((uint32_t)(p) & 0xFF) << 8)
+#define XHCI_SCTX_TTT(t)          (((uint32_t)(t) & 0x3) << 16)
 
 /* ---- xHCI Endpoint Context (§6.2.3) ------------------------------------- */
 
@@ -277,6 +299,29 @@ struct xhci_device {
     uint8_t   hid_prev_report[8];    /* last keyboard boot report (new-key diff) */
     struct xhci_controller *owner;   /* owning controller (slot IDs are per-controller) */
 
+    /* Reports beyond the boot protocol */
+    struct hid_pointer pointer;      /* .valid: the mouse sends reports of this shape */
+    uint16_t  int_in_len;            /* bytes asked per report (0: int_in_max_pkt) */
+    uint8_t   hid_report_only;       /* not a boot interface: it has no SET_PROTOCOL */
+    volatile uint8_t hid_failed;     /* the endpoint reported an error: the thread restarts it */
+    uint8_t   hid_failures;          /* in a row; a good report clears it */
+    uint8_t   rep_key, rep_mod;      /* the held key that repeats */
+    uint64_t  rep_at;                /* when it repeats next (us) */
+    uint8_t   leds;                  /* what the keyboard was last told */
+
+    /* Place in the tree */
+    uint8_t   func_of;               /* another function of devices[func_of - 1]; 0: a device */
+    uint8_t   hub;                   /* on a port of devices[hub - 1]; 0: a root port */
+    uint8_t   hub_port, depth;
+    uint32_t  route;
+    uint8_t   tt_slot, tt_port;
+    uint8_t   dev_class, dev_protocol;
+    uint8_t   max_dci;               /* highest endpoint context in use */
+    uint8_t   is_hub, hub_ports, hub_think, hub_super;
+    uint16_t  hub_power_ms;
+    uint16_t  hub_failed;            /* ports whose device did not enumerate */
+    uint64_t  buf_phys;              /* one page for descriptors */
+
     /* Config descriptor inline storage (avoids separate allocation) */
     uint8_t   config_data[XHCI_CONFIG_BUF_MAX];
 };
@@ -288,10 +333,9 @@ struct xhci_device {
  * Returns number of devices successfully enumerated. */
 int xhci_enumerate_ports(struct xhci_controller *hc);
 
-/* Enumerate a single device on the given port.
- * Used by hot-plug ISR for newly connected devices.
- * Returns 0 on success, -1 on failure. */
-int xhci_enumerate_device(struct xhci_controller *hc, uint8_t port, uint8_t speed);
+/* From the "usb" thread, under usb_lock(): restart failed HID endpoints and
+ * keep the Caps Lock lamps right. */
+void xhci_hid_service(void);
 
 /* Walk config descriptor to find MSC BOT interface, extract Bulk-IN/OUT
  * endpoints, allocate Transfer Rings, and issue Configure Endpoint command.
