@@ -282,7 +282,7 @@ void vmm_fw_root_destroy(uintptr_t root);
  * plus headroom for the fixed guards (heap end, IST stacks, AP stacks, user
  * ELF range). task.c pins that relation with a _Static_assert, so growing
  * TASK_MAX or THREAD_MAX without resizing the table fails the build. */
-#define VMM_MAX_GUARD_PAGES 672
+#define VMM_MAX_GUARD_PAGES 1248
 
 /* vmm_install_stack_guard() results. Every failure leaves the mapping INTACT,
  * the checks running before any PTE is touched, but they differ in whether the

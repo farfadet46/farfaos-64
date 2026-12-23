@@ -46,7 +46,7 @@
  * Stress note: the launcher spawns each binary exactly once. Stress
  * iteration is the BINARY's responsibility (see user/test/
  * test_stress_libc.c). Kernel task slots are monotonic so a
- * launcher-side loop would exhaust TASK_MAX (32) after ~20 binaries. */
+ * launcher-side loop would exhaust TASK_MAX (64) after ~50 binaries. */
 /* Opt-in binaries: a filename starting with UTEST_OPT_IN_PREFIX is planned
  * ONLY when `utest_filter=` names it exactly (no `*`). Naming one is
  * additive, as GoogleTest's --gtest_also_run_disabled_tests is: the default

@@ -71,7 +71,7 @@ struct ki_exception_registration;
 #define THREAD_FREE     4   /* slot reaped by thread_join, safe to reuse */
 
 /* Limits */
-#define TASK_MAX         32          /* max concurrent tasks */
+#define TASK_MAX         64          /* max concurrent tasks (each FarfaOS application is one) */
 #define THREAD_MAX       16          /* max threads per task */
 /* Per-process current-directory cap. Pinned equal to VFS_MAX_PATH by a
  * _Static_assert in task.c so cwd strings never truncate at the VFS boundary. */
