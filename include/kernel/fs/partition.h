@@ -86,6 +86,9 @@ const char *partition_fs_name(int fs_type);
  * IXFS, preserving single-slot behavior). */
 void partition_mount_filesystems(int active_slot);
 
+/* 1 when C: is the live image in RAM (booted from the ISO, no system disk). */
+int partition_live_root(void);
+
 /* A/B dual-slot (TODO-21): the slot whose IXFS was actually mounted as C:
  * (0=A, 1=B, -1=no IXFS mounted), and whether it differs from the slot the
  * bootloader selected. A mismatch means the selected slot's root was absent;

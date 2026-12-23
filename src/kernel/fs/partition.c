@@ -27,6 +27,11 @@
 #include "kernel/grow_table.h"
 #include "kernel/boot_info.h"   /* g_boot_info.boot_partition_guid -- A/B boot-disk binding */
 #include "kernel/printk.h"
+#include "kernel/mm/memmap.h"     /* mm_phys_to_hhdm -- the live root image in RAM */
+#include "libc/string.h"
+#include "kernel/mm/pmm.h"
+#include "libs/lz4.h"
+#include "boot/live_image.h"
 #include "boot/ab_boot_metadata.h"  /* A/B metadata write logic + validators (TODO-21 sec5/7) */
 
 /* ---- Partition storage ----
@@ -956,6 +961,107 @@ static void mount_active_ixfs(int active_slot)
         (void)try_mount_ixfs_as_c(first);
 }
 
+/* ---- Live boot (FarfaOS 64 ISO) --------------------------------------------
+ * Booted from the ISO, there is no system disk: the loader has read the whole
+ * C: volume (an IXFS image, boot.conf initrd=) into RAM. It becomes the block
+ * device "live0" and is mounted as C:. Changes stay in RAM until shutdown.
+ * Only used when no disk gave a C:. */
+struct live_disk { uint8_t *base; uint64_t len; };
+static struct live_disk g_live;
+
+static int live_read(uint64_t lba, uint32_t count, void *buf, void *dd)
+{
+    struct live_disk *l = dd;
+    uint64_t off = lba * 512u, n = (uint64_t)count * 512u;
+    if (off > l->len || n > l->len - off) return -1;
+    memcpy(buf, l->base + off, n);
+    return 0;
+}
+
+static int live_write(uint64_t lba, uint32_t count, const void *buf, void *dd)
+{
+    struct live_disk *l = dd;
+    uint64_t off = lba * 512u, n = (uint64_t)count * 512u;
+    if (off > l->len || n > l->len - off) return -1;
+    memcpy(l->base + off, buf, n);
+    return 0;
+}
+
+static int g_live_root;
+int partition_live_root(void) { return g_live_root; }
+
+/* Unpack the compressed volume (boot/live_image.h) into fresh RAM. Returns
+ * the volume's direct-map address, or NULL (bad image, no memory). */
+static uint8_t *live_unpack(const uint8_t *src, uint64_t len, uint64_t *size_out)
+{
+    struct live_image_header h;
+    if (len < sizeof h) return NULL;
+    memcpy(&h, src, sizeof h);
+    if (h.magic != LIVE_IMAGE_MAGIC || h.version != LIVE_IMAGE_VERSION || h.chunk != LIVE_IMAGE_CHUNK ||
+        h.size < 65536u || (h.size & 511u) || h.size > LIVE_IMAGE_MAX ||
+        h.nchunks != (h.size + h.chunk - 1u) / h.chunk)
+        return NULL;
+    uint64_t pages = (h.size + 4095u) / 4096u;
+    uintptr_t phys = pmm_alloc_contiguous(pages);
+    uint8_t *dst = phys ? mm_phys_to_hhdm(phys) : NULL;
+    if (!dst) {
+        if (phys) pmm_free_contiguous(phys, pages);
+        klog(LOG_WARN, "blk", "live: no %u MiB of contiguous memory for C:", (uint64_t)(h.size >> 20));
+        return NULL;
+    }
+    uint64_t at = sizeof h;
+    for (uint32_t c = 0; c < h.nchunks; c++) {
+        uint64_t off = (uint64_t)c * h.chunk;
+        uint64_t want = h.size - off < h.chunk ? h.size - off : h.chunk;
+        uint32_t clen;
+        if (len - at < 4u) goto bad;
+        memcpy(&clen, src + at, 4);
+        at += 4u;
+        if (clen == 0u) { memset(dst + off, 0, want); continue; }
+        if (clen > len - at) goto bad;
+        if (lz4_decompress(src + at, clen, dst + off, want) != (int)want) goto bad;
+        at += clen;
+    }
+    *size_out = h.size;
+    return dst;
+bad:
+    pmm_free_contiguous(phys, pages);
+    klog(LOG_WARN, "blk", "live: the C: image is damaged");
+    return NULL;
+}
+
+static void mount_live_root(void)
+{
+    const struct boot_payload_desc *d =
+        boot_payload_find(&g_boot_info, (uint32_t)BOOT_PAYLOAD_INITRD, 0u);
+    if (!d || d->length < 64u) return;
+    const uint8_t *src = mm_phys_to_hhdm(d->phys_start);
+    if (!src || !mm_phys_to_hhdm(d->phys_start + d->length - 1u)) return;
+    uint64_t size = 0;
+    uint8_t *base = live_unpack(src, d->length, &size);
+    if (!base) return;
+    g_live.base = base;
+    g_live.len = size;
+    struct blkdev dev;
+    memset(&dev, 0, sizeof dev);
+    memcpy(dev.name, "live0", 6);
+    dev.sector_size = 512u;
+    dev.sector_count = size / 512u;
+    dev.read = live_read;
+    dev.write = live_write;
+    dev.driver_data = &g_live;
+    dev.active = 1;
+    if (blkdev_register(&dev) < 0) return;
+    const struct blkdev *reg = blkdev_get("live0");
+    if (!reg || ixfs_init(reg) != 0) {
+        klog(LOG_WARN, "blk", "live: the image in RAM is not an IXFS volume");
+        return;
+    }
+    vfs_mount('C', ixfs_get_driver(), ixfs_get_root());
+    g_live_root = 1;
+    klog(LOG_INFO, "blk", "live: C: mounted from RAM (%u MiB, changes are not kept)", (uint64_t)(size >> 20));
+}
+
 void partition_mount_filesystems(int active_slot)
 {
     int i;
@@ -970,6 +1076,8 @@ void partition_mount_filesystems(int active_slot)
     /* Mount the bootloader-selected root slot as C: first; the inactive slot
      * and the metadata partition deliberately get no drive letter. */
     mount_active_ixfs(active_slot);
+    if (!vfs_is_mounted('C'))
+        mount_live_root();
 
     /* X: is the one BlackBox partition on the disk the loader booted from.
      * A BlackBox on another disk, or two on the boot disk, is never repaired,

@@ -17541,6 +17541,19 @@ static void esp_check_fat_bpb(EFI_BLOCK_IO_PROTOCOL *bio,
                                "(partition < 16 MiB; likely test image)\n");
             return;
         }
+        /* UEFI 2.10 13.3.1.1: removable media (a CD, a USB stick) may
+         * carry a FAT12/FAT16 system partition. The live ISO's is FAT16:
+         * El Torito cannot describe a boot image past 32 MiB, and FAT32
+         * needs more clusters than that holds (scripts/make-iso.sh). The
+         * same image on a stick that reports itself fixed, or on a virtual
+         * disk, is under 32 MiB: no valid FAT32 can be that small. */
+        if (m->RemovableMedia || m->ReadOnly ||
+            (partition_size_mib > 0 && partition_size_mib < 32)) {
+            g_boot_info_ptr->esp_filesystem_type = 1;
+            serial_early_print("[BOOT] ESP integrity: FAT16 ESP OK "
+                               "(removable media or under 32 MiB)\n");
+            return;
+        }
         boot_fatal(BOOT_ERR_ESP_BPB,
                    "ESP filesystem is FAT16 on a non-tiny ESP",
                    "FAT16 only allowed on test ESPs under 16 MiB; "
