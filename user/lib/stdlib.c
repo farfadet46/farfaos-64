@@ -2,6 +2,8 @@
  * stdlib.c -- Standard library functions
  * ============================================================================ */
 
+#include "ntsys.h"
+#include "string.h"
 #include "stdlib.h"
 #include "syscall.h"
 
@@ -132,38 +134,137 @@ long labs(long n)
 }
 
 /* --- Memory allocation ---
- * Simple bump allocator with a static 64 KiB arena.
- * free() is a no-op (no reclamation). Sufficient for simple programs. */
+ * Blocks with a 16-byte header, in address order inside regions taken from the
+ * system: a small one in the image first, then 1 MiB or more at a time. First
+ * fit; a freed block joins its free neighbours. One thread at a time, like the
+ * rest of this library. */
 
-#define HEAP_SIZE (64 * 1024)   /* 64 KiB */
+struct block {
+    size_t        size;             /* bytes after the header, a multiple of 16; bit 0: free */
+    struct block *next;             /* next in the region, NULL at its end */
+};
 
-static char heap_arena[HEAP_SIZE];
-static size_t heap_offset = 0;
+#define HEAP_FIRST  (64 * 1024)
+#define HEAP_REGION (1024 * 1024)
+#define HEAP_MAX    ((size_t)1 << 40)
+
+static struct block  s_first[HEAP_FIRST / sizeof(struct block)];
+static struct region { struct block *head; struct region *next; } s_region0, *s_regions;
+
+static void region_open(struct region *r, void *mem, size_t bytes)
+{
+    r->head = (struct block *)mem;
+    r->head->size = (bytes - sizeof(struct block)) | 1u;
+    r->head->next = NULL;
+    r->next = s_regions;
+    s_regions = r;
+}
+
+static int region_take(size_t need)
+{
+    unsigned long base = 0, bytes = need + sizeof(struct region) + sizeof(struct block) + 64;
+
+    bytes = bytes < HEAP_REGION ? HEAP_REGION : (bytes + 0xFFFF) & ~0xFFFFUL;
+    if ((int)nt_syscall(SSDT_NtAllocateVirtualMemory, -1L, NT_ARG(&base), 0L, NT_ARG(&bytes),
+                        0x3000L /* commit, reserve */, 0x04L /* read, write */) < 0 || !base)
+        return -1;
+    region_open((struct region *)base, (void *)((base + sizeof(struct region) + 15) & ~15UL),
+                (bytes - sizeof(struct region) - 16) & ~15UL);
+    return 0;
+}
+
+static void *block_use(struct block *b, size_t need)
+{
+    size_t have = b->size & ~(size_t)1;
+
+    if (have >= need + 2 * sizeof(struct block)) {          /* split */
+        struct block *rest = (struct block *)((char *)(b + 1) + need);
+        rest->size = (have - need - sizeof(struct block)) | 1u;
+        rest->next = b->next;
+        b->next = rest;
+        have = need;
+    }
+    b->size = have;
+    return b + 1;
+}
 
 void *malloc(size_t size)
 {
-    size_t aligned;
-    void *ptr;
+    size_t need = (size + 15) & ~(size_t)15;
 
-    if (size == 0)
+    if (size == 0 || size > HEAP_MAX)
         return NULL;
-
-    /* Align to 16 bytes */
-    aligned = (size + 15) & ~15UL;
-
-    if (heap_offset + aligned > HEAP_SIZE)
-        return NULL;
-
-    ptr = &heap_arena[heap_offset];
-    heap_offset += aligned;
-
-    return ptr;
+    if (!s_regions)
+        region_open(&s_region0, s_first, sizeof s_first);
+    for (int pass = 0; pass < 2; pass++) {
+        for (struct region *r = s_regions; r; r = r->next)
+            for (struct block *b = r->head; b; b = b->next)
+                if ((b->size & 1u) && (b->size & ~(size_t)1) >= need)
+                    return block_use(b, need);
+        if (pass || region_take(need) != 0)
+            return NULL;
+    }
+    return NULL;
 }
 
 void free(void *ptr)
 {
-    /* No-op: bump allocator doesn't reclaim memory */
-    (void)ptr;
+    struct block *b = (struct block *)ptr - 1;
+
+    if (!ptr)
+        return;
+    for (struct region *r = s_regions; r; r = r->next) {
+        struct block *before = NULL, *at = r->head;
+        while (at && at != b) { before = at; at = at->next; }
+        if (!at)
+            continue;
+        if (b->size & 1u)
+            return;                                         /* freed twice */
+        b->size |= 1u;
+        if (b->next && (b->next->size & 1u)) {
+            b->size += (b->next->size & ~(size_t)1) + sizeof(struct block);
+            b->next = b->next->next;
+        }
+        if (before && (before->size & 1u)) {
+            before->size += (b->size & ~(size_t)1) + sizeof(struct block);
+            before->next = b->next;
+        }
+        return;
+    }
+}
+
+void *calloc(size_t count, size_t size)
+{
+    void *p;
+
+    if (size && count > HEAP_MAX / size)
+        return NULL;
+    p = malloc(count * size);
+    if (p)
+        memset(p, 0, count * size);
+    return p;
+}
+
+void *realloc(void *ptr, size_t size)
+{
+    size_t old;
+    void *p;
+
+    if (!ptr)
+        return malloc(size);
+    if (size == 0) {
+        free(ptr);
+        return NULL;
+    }
+    old = ((struct block *)ptr - 1)->size;
+    if (size <= old)
+        return ptr;
+    p = malloc(size);
+    if (!p)
+        return NULL;
+    memcpy(p, ptr, old);
+    free(ptr);
+    return p;
 }
 
 /* --- Command-line tokenizer (Windows quoting) --- */

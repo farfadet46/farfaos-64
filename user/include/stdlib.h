@@ -19,8 +19,10 @@ char *utoa(unsigned int value, char *buf, int base);
 int  abs(int n);
 long labs(long n);
 
-/* Memory allocation (static arena) */
+/* Memory allocation: grows with what the program asks for */
 void *malloc(size_t size);
+void *calloc(size_t count, size_t size);
+void *realloc(void *ptr, size_t size);
 void  free(void *ptr);
 
 /* Process control */
