@@ -225,7 +225,10 @@ void user_cores_tick(void)
         uint32_t st = state_of(c);
         if (st == BACK) { take_back(cpu); continue; }
         if (st == GIVEN) (void)smp_wake_cpu(cpu);          /* the first call came too early */
-        if (hz) __atomic_fetch_add(&c->task->user_time_ns, NSEC_PER_SEC / hz, __ATOMIC_RELAXED);
+        if (hz) {
+            __atomic_fetch_add(&c->task->user_time_ns, NSEC_PER_SEC / hz, __ATOMIC_RELAXED);
+            __atomic_fetch_add(&g_cpu_busy_ns, NSEC_PER_SEC / hz, __ATOMIC_RELAXED);
+        }
         if (c->task->signals.pending) ask_back(cpu);
     }
     while (s_on & ~s_away) {

@@ -56,7 +56,7 @@ struct taskmgr {
     struct zone    z[TM_ZONES];
     int            nz;
     struct tm_proc p[TASK_MAX];
-    uint64_t       last_ns;
+    uint64_t       last_ns, last_busy;
     uint32_t       cpu_hist[TM_HIST], mem_hist[TM_HIST];   /* tenths of a percent */
     int            nhist;
     uint32_t       cpu_now;
@@ -87,7 +87,10 @@ static void sample(struct taskmgr *tm)
 {
     uint64_t now = uptime_ns();
     uint64_t dt = tm->last_ns ? now - tm->last_ns : 0;
-    uint64_t busy = 0;
+    /* The machine's own count: a process that came and went between two samples
+     * is in no row. */
+    uint64_t all = __atomic_load_n(&g_cpu_busy_ns, __ATOMIC_RELAXED), busy = all - tm->last_busy;
+    tm->last_busy = all;
     struct user_cores_stats cores;
     user_cores_get_stats(&cores);
     dt *= cores.cores + 1u;                                 /* what all of them could have done */
@@ -100,7 +103,6 @@ static void sample(struct taskmgr *tm)
         if (!q->used || q->pid != t->pid) { q->prev_ns = cpu; q->pct10 = 0; }
         else {
             uint64_t d = cpu >= q->prev_ns ? cpu - q->prev_ns : 0;
-            busy += d;
             q->pct10 = dt ? (uint32_t)(d * 1000ull / dt) : 0;
             if (q->pct10 > 1000) q->pct10 = 1000;
             q->prev_ns = cpu;

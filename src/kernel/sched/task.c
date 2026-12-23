@@ -2214,6 +2214,8 @@ uint64_t sched_after_wake(struct interrupt_frame *frame)
  *
  * If no switch needed, return the same frame pointer.
  */
+uint64_t g_cpu_busy_ns;
+
 uint64_t schedule(struct interrupt_frame *frame)
 {
     uint32_t prev_task, prev_thread;
@@ -2245,6 +2247,7 @@ uint64_t schedule(struct interrupt_frame *frame)
         /* A thread caught waiting in HLT did not use the tick. */
         if (hz && current_task < TASK_MAX && current_thread != SCHED_IDLE_TID && !was_halting(frame)) {
             uint64_t quantum_ns = NSEC_PER_SEC / hz;
+            __atomic_fetch_add(&g_cpu_busy_ns, quantum_ns, __ATOMIC_RELAXED);
             struct task *cur = &tasks[current_task];
             if ((frame->cs & 3) == 3)
                 __atomic_fetch_add(&cur->user_time_ns, quantum_ns, __ATOMIC_RELAXED);
