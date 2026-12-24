@@ -35,6 +35,8 @@ The kernel keeps the desktop: the window manager and compositor, the taskbar, th
 
 **Preferences.** What Paramètres sets for every application (double-click delay, high contrast, the time and date formats) is `struct aw_prefs` in `desktop/appwin.h`; a program gets it with `FOP_UI`, again at each `FEV_UI`. The mouse speed, the left-handed buttons, the cursor size, the screen saver and the screen going off are the desktop's: Paramètres saves the setting, then `SYSSET_APPLY` has the desktop read the store again. The session lock, the screen saver and the screen off are `lock_screen.c`: the compositor hands it the screen and the keys while it shows; the password is an Argon2i hash in the store, which no program can read (`FOP_PASSWORD` changes it).
 
+**When a program cannot start.** The launcher watches each application it starts (`app_launch_watch`, from the compositor four times a second): one that ends before showing a window, or shows none for 30 s, opens the **Journal du système** (`src/desktop/journal.c`), a window of the desktop itself with the kernel's log, the reason in red. Ctrl+Maj+J opens it too. Its « Enregistrer » writes the log to the first other drive that takes a file (a USB stick), else to Documents.
+
 **Tests.** The applications' own tests (HTML and CSS, JavaScript, Lua) are a program too, `test_apps.exe`, among the user tests ([`user/farfa/test`](../../user/farfa/test)); the kernel suite keeps the desktop's (file operations, keyboard, fields).
 
 ## What is not done

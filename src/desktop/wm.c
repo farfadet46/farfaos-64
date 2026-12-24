@@ -25,6 +25,7 @@
 #include "desktop/gallery.h"
 #include "desktop/appwin.h"
 #include "desktop/lock_screen.h"
+#include "desktop/journal.h"
 #include "desktop/clipboard.h"
 #include "kernel/mm/heap.h"
 #include "desktop/shell.h"
@@ -2380,6 +2381,14 @@ static int input_dispatch_core(struct key_event ev,
          * every key goes to its search field. */
         if (shell_handle_key(&ev))
             return 1;
+
+        /* Ctrl+Maj+J: the Journal du système (a window of the desktop's own,
+         * which opens even when no program can start). */
+        if (ev.pressed && !ev.extended && ev.scancode == 0x24u &&
+            (ev.modifiers & MOD_CTRL) && (ev.modifiers & MOD_SHIFT)) {
+            journal_open(NULL);
+            return 1;
+        }
 
         /* Ctrl+Maj+Échap: the Gestionnaire des tâches, whatever has focus. */
         if (ev.pressed && !ev.extended && ev.scancode == 0x01u &&

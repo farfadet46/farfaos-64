@@ -37,6 +37,7 @@
 #include "kernel/sched/event.h"
 #include "ui_access.h"
 #include "desktop/lock_screen.h"
+#include "desktop/journal.h"
 #include "desktop/remote_app.h"
 
 void desktop_present_drag(desktop_rect_t drag, int clock_tick, desktop_swap_fn swap)
@@ -603,6 +604,18 @@ void compositor_run(void)
                 last_clock_min = cur_min;
                 clock_tick = 1;
             }
+        }
+
+        /* FarfaOS: applications that end without a window open the Journal
+         * du système (app_launch.c), checked four times a second. */
+        {
+            static uint64_t s_watch_ns;
+            uint64_t wn = mono_ns();
+            if (wn - s_watch_ns >= 250000000ull) {
+                s_watch_ns = wn;
+                app_launch_watch();
+            }
+            journal_poll();
         }
 
         /* FarfaOS: the lock screen, the screen saver and the screen off take

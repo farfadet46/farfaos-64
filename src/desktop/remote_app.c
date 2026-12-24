@@ -950,6 +950,13 @@ int remote_app_dispatch(uint64_t op, uint64_t a1, uint64_t a2, uint64_t a3, uint
     }
 }
 
+int remote_app_pid_has_window(uint32_t pid)
+{
+    for (int h = 0; h < WM_MAX_WINDOWS; h++)
+        if (s_wins[h].used && s_wins[h].p && s_wins[h].p->pid == pid && !s_wins[h].p->dead) return 1;
+    return 0;
+}
+
 int remote_app_focus_pid(uint32_t pid, int arg)
 {
     for (int i = 0; i < RA_PROCS; i++) {

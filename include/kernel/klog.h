@@ -266,6 +266,10 @@ const klog_entry_t *klog_get_ring_snapshot(uint32_t *out_count,
  * already hold s_klog_lock). Never use outside a crash collector. */
 uint32_t klog_panic_snapshot(klog_entry_t *out, uint32_t max);
 
+/* The last `max` entries (oldest first) outside a crash: the Journal du
+ * système. Lock-free; 0 when the ring came round to the copy. */
+uint32_t klog_copy_recent(klog_entry_t *out, uint32_t max);
+
 /* Set minimum level that appears on the framebuffer.
  * Default: LOG_INFO (i.e., DEBUG is serial-only).
  * Set to LOG_DEBUG to show everything on screen. */

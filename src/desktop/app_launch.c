@@ -29,6 +29,8 @@
 #include "desktop/lua_host.h"
 #include "desktop/farfa_settings.h"
 #include "kernel/kchecksum.h"
+#include "kernel/timer.h"
+#include "desktop/journal.h"
 
 static const char *const s_file[FAPP_COUNT] = {
     [FAPP_EXPLORER] = "explorer", [FAPP_NOTEPAD] = "notepad", [FAPP_ATELIER] = "notepad",
@@ -46,6 +48,8 @@ static const char *const s_task[FAPP_COUNT] = {
 static struct { uint32_t pid; char name[40]; } s_native[TASK_MAX];
 
 #define LAUNCH_SLOTS 8
+#define WATCH_SLOTS  8
+static struct { uint32_t pid; uint64_t born, start; char name[40]; } s_watch[WATCH_SLOTS];
 #define TRUSTED_MAX  TASK_MAX
 
 struct launch {
@@ -285,8 +289,56 @@ int farfa_app_launch(int app, const char *path)
         s_last[app].pid = (uint32_t)pid;
         s_last[app].born = nt ? nt->create_time_ns : 0;
     }
+    {
+        /* watched until it shows a window (app_launch_watch) */
+        struct task *nt = task_get_by_pid((uint32_t)pid);
+        int quiet = app == FAPP_MESAPPS && path && !strncmp(path, "run:", 4);   /* starts another, then ends */
+        spin_lock_irqsave(&s_launch_lock, &irq);
+        for (int i = 0; i < WATCH_SLOTS && !quiet; i++)
+            if (!s_watch[i].pid) {
+                s_watch[i].pid = (uint32_t)pid;
+                s_watch[i].born = nt ? nt->create_time_ns : 0;
+                s_watch[i].start = uptime_ns();
+                strlcpy(s_watch[i].name, tname, sizeof s_watch[i].name);
+                break;
+            }
+        spin_unlock_irqrestore(&s_launch_lock, irq);
+    }
     task_resume_initial((uint32_t)pid);
     return pid;
+}
+
+/* The compositor, each turn: an application that ends before showing a
+ * window, or shows none for 30 s, opens the Journal du système, saying so:
+ * on a machine where programs cannot start, that is where to read why. */
+void app_launch_watch(void)
+{
+    char msg[160];
+    msg[0] = 0;
+    uint64_t irq, now = uptime_ns();
+    spin_lock_irqsave(&s_launch_lock, &irq);
+    for (int i = 0; i < WATCH_SLOTS; i++) {
+        if (!s_watch[i].pid) continue;
+        struct task *t = task_get_by_pid(s_watch[i].pid);
+        int alive = t && t->state != TASK_DEAD && t->create_time_ns == s_watch[i].born;
+        if (alive && remote_app_pid_has_window(s_watch[i].pid)) {
+            s_watch[i].pid = 0;
+        } else if (!alive) {
+            if (!msg[0])
+                snprintf(msg, sizeof msg, "%s s'est arr\xc3\xaat\xc3\xa9 avant d'ouvrir sa fen\xc3\xaatre. "
+                         "Voici le journal : les lignes en rouge disent pourquoi.", s_watch[i].name);
+            klog(LOG_ERROR, "apps", "%s (pid %u) ended before showing a window", s_watch[i].name, s_watch[i].pid);
+            s_watch[i].pid = 0;
+        } else if (now - s_watch[i].start > 30000000000ull) {
+            if (!msg[0])
+                snprintf(msg, sizeof msg, "%s ne montre pas de fen\xc3\xaatre apr\xc3\xa8s 30 secondes. "
+                         "Voici le journal.", s_watch[i].name);
+            klog(LOG_WARN, "apps", "%s (pid %u): no window after 30 s", s_watch[i].name, s_watch[i].pid);
+            s_watch[i].pid = 0;
+        }
+    }
+    spin_unlock_irqrestore(&s_launch_lock, irq);
+    if (msg[0]) journal_request(msg);
 }
 
 /* ---- the entry points the desktop already calls ---- */

@@ -1844,6 +1844,14 @@ uint32_t __attribute__((minsize)) klog_panic_snapshot(klog_entry_t *out, uint32_
     return out ? klog_ring_copy(klog_ring, &klog_ring_seq, out, max) : 0u;
 }
 
+/* The same copy for the Journal du système (desktop/journal.c): lock-free, so
+ * a busy logger never waits on a reader; 0 when the ring came round to the
+ * copy (the caller tries again). */
+uint32_t klog_copy_recent(klog_entry_t *out, uint32_t max)
+{
+    return out ? klog_ring_copy(klog_ring, &klog_ring_seq, out, max) : 0u;
+}
+
 /* Fill one entry: level, tag, coarse timestamp, CPU/pid/tid context and the
  * formatted message. Called with s_klog_lock held; consumes `ap`. */
 static void klog_entry_fill(klog_entry_t *e, log_level_t level, const char *subsystem,
