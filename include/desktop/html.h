@@ -121,6 +121,12 @@ struct html_form {
     int32_t  node;            /* its DOM node (pages with scripts), -1 none */
 };
 
+/* A <video> (FarfaOS): drawn as image img (its poster, or a dark box), playing src. */
+struct html_video {
+    int16_t  img;             /* index in imgs */
+    char    *src;             /* heap: the video's address, "" until a <source> gives it */
+};
+
 typedef int (*html_measure_fn)(const char *s, uint32_t len, int size, int flags);
 
 struct html_doc {
@@ -146,6 +152,8 @@ struct html_doc {
     uint32_t          nfields, fields_cap;
     struct html_form *forms;
     uint32_t          nforms, forms_cap;
+    struct html_video *videos;
+    uint32_t          nvideos, videos_cap;
     int32_t           height; /* laid-out height */
     int32_t           width;  /* width of the last layout */
 };

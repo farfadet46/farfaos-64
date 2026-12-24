@@ -64,6 +64,8 @@ def main() -> int:
         shutil.copy(SRC / asset, out / asset)
     (out / "index.html").write_text(fill((SRC / "accueil.tmpl").read_text(encoding="utf-8")), encoding="utf-8")
     shutil.copy(ROOT / "resources" / "brand" / "farfa-desktop-preview.jpg", out / "bureau.jpg")
+    # the Navigateur's <video> test page (gh-pages/video)
+    shutil.copytree(SRC / "video", out / "video")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     print(f"build_err: {len(codes)} error pages in {out}/err")
     return 0

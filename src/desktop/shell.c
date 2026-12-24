@@ -537,7 +537,10 @@ static void open_path(const char *path, int dir)
     }
     {
         const char *e = ext_of(path);
-        if ((e[0] | 0x20) == 'w' && (e[1] | 0x20) == 'a' && (e[2] | 0x20) == 'v' && !e[3]) {
+        char x[5] = { 0 };
+        for (int i = 0; i < 4 && e[i]; i++) x[i] = (char)(e[i] | 0x20);
+        if (!e[3] && (!strcmp(x, "wav") || !strcmp(x, "mp4") || !strcmp(x, "m4v") || !strcmp(x, "m4a") ||
+                      !strcmp(x, "mov"))) {
             app_recent_add(path); player_open(path); return;
         }
     }

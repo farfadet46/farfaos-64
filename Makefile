@@ -455,7 +455,7 @@ else
 ACPICA ?= off
 endif
 
-C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/acpica/*' 2>/dev/null)
+C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/libs/h264bsd/*' ! -path '*/libs/faad2/*' ! -path '*/libs/media_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/acpica/*' 2>/dev/null)
 ifneq ($(ACPICA),on)
 # The OS Services Layer includes ACPICA headers, so it cannot compile without
 # the vendored tree. Pruned rather than #ifdef'd: an empty TU is not the point,
@@ -1580,6 +1580,31 @@ $(FARFA_OUT)/js/%.o: $(DESKTOP_DIR)/js/%.c $(JS_PRELUDE_H) | $(GENERATED_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(FARFA_CFLAGS) -Wall -Wextra -Wno-unused-function -Wno-unused-parameter $(FARFA_INC) -I$(QJS_PORT)/api -I$(QJS_DIR) -c $< -o $@
 
+# FarfaOS: video (src/desktop/apps/media.c): H.264 Baseline by h264bsd, AAC by
+# FAAD2, upstream sources unmodified, against the small C library of
+# src/libs/media_port (src/libs/PROVENANCE.md).
+MEDIA_PORT   := $(LIBS_DIR)/media_port
+H264_SRCS    := $(wildcard $(LIBS_DIR)/h264bsd/*.c)
+FAAD_SRCS    := $(wildcard $(LIBS_DIR)/faad2/libfaad/*.c)
+FAAD_DEFS    := -DHAVE_STDINT_H=1 -DHAVE_STRING_H=1 -DHAVE_MEMCPY=1 '-DPACKAGE_VERSION="2.11.4"' -DAPPLY_DRC
+FARFA_MEDIA_OBJS := $(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(H264_SRCS) $(FAAD_SRCS)) \
+                    $(FARFA_OUT)/libs/media_port/media_port.o $(FARFA_OUT)/libs/media_port/media_glue.o
+MEDIA_HDRS   := $(wildcard $(MEDIA_PORT)/include/*.h $(MEDIA_PORT)/*.h)
+$(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(H264_SRCS)): $(FARFA_OUT)/libs/%.o: $(LIBS_DIR)/%.c $(MEDIA_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w -I$(MEDIA_PORT)/include -c $< -o $@
+$(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(FAAD_SRCS)): $(FARFA_OUT)/libs/%.o: $(LIBS_DIR)/%.c $(MEDIA_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w -I$(MEDIA_PORT)/include -I$(LIBS_DIR)/faad2/include -I$(LIBS_DIR)/faad2/libfaad \
+		$(FAAD_DEFS) -c $< -o $@
+$(FARFA_OUT)/libs/media_port/%.o: $(MEDIA_PORT)/%.c $(MEDIA_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -Wall -I$(MEDIA_PORT)/include -I$(LIBS_DIR)/faad2/include -c $< -o $@
+FARFA_MEDIA_LIB := $(FARFA_OUT)/libfmedia.a
+$(FARFA_MEDIA_LIB): $(FARFA_MEDIA_OBJS)
+	@rm -f $@
+	$(AR) rcs $@ $^
+
 FARFA_LUA_LIB := $(FARFA_OUT)/libflua.a
 $(FARFA_LUA_LIB): $(FARFA_LUA_OBJS)
 	@rm -f $@
@@ -1588,7 +1613,10 @@ $(FARFA_LUA_LIB): $(FARFA_LUA_OBJS)
 FARFA_EXTRA_notepad := $(FARFA_LUA_LIB)
 FARFA_EXTRA_mesapps := $(FARFA_LUA_LIB)
 FARFA_EXTRA_settings := $(FARFA_OUT)/apps/settings_pages.o
+# media.o first, then the decoders, then lc_* maths (in the Lua library)
+FARFA_EXTRA_lecteur := $(FARFA_OUT)/apps/mplayer.o $(FARFA_OUT)/apps/media.o $(FARFA_MEDIA_LIB) $(FARFA_LUA_LIB)
 FARFA_EXTRA_browser := $(FARFA_OUT)/apps/html.o $(FARFA_OUT)/apps/css.o $(FARFA_OUT)/apps/dom.o $(FARFA_QJS_OBJS) \
+                       $(FARFA_OUT)/apps/mplayer.o $(FARFA_OUT)/apps/media.o $(FARFA_MEDIA_LIB) \
                        $(FARFA_LUA_LIB)
 
 define FARFA_APP_RULE

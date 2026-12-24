@@ -25,6 +25,8 @@ Source under `src/libs/`, except ACPICA which lives at `src/kernel/acpica/` (see
 | Mbed TLS | Copyright The Mbed TLS Contributors | Apache-2.0 OR GPL-2.0-or-later | https://github.com/Mbed-TLS/mbedtls |
 | Lua 5.4.7 (applications written in Lua) | Copyright (C) 1994-2024 Lua.org, PUC-Rio | MIT | https://www.lua.org |
 | QuickJS (JavaScript in the browser) | Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon | MIT | https://bellard.org/quickjs |
+| h264bsd (H.264 video in the Lecteur and the browser) | Copyright (C) 2009 The Android Open Source Project; Copyright (c) 2013-2022 Sam Leitch | Apache-2.0 (the AOSP decoder) and MIT (Sam Leitch's code) | https://github.com/oneam/h264bsd |
+| FAAD2 (AAC sound in the Lecteur and the browser) | Copyright (C) 2003-2005 M. Bakker, Nero AG, and the FAAD2 contributors | GPL-2.0-or-later (used under version 3) | https://github.com/knik0/faad2 |
 | iPXE (Intel chip table and workarounds in `src/kernel/net/intel_eth.c`; Realtek Gigabit set-up in `src/kernel/net/realtek_eth.c`) | Copyright (C) 2012 Michael Brown | GPL-2.0-or-later (used under version 3) | https://ipxe.org |
 | OpenBSD if_rge (Realtek RTL8125 set-up, in `src/kernel/net/realtek_eth.c`) | Copyright (c) 2019, 2020, 2023-2026 Kevin Lo | ISC | https://www.openbsd.org |
 | Mozilla CA certificate store (root certificates for HTTPS) | Mozilla Foundation and the CA owners | MPL-2.0 | https://wiki.mozilla.org/CA/Included_Certificates |

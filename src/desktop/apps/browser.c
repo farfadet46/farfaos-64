@@ -55,6 +55,8 @@
 #include "kernel/errno.h"
 #include "kernel/klog.h"
 #include "libc/string.h"
+#include "farfa.h"
+#include "mplayer.h"
 
 #define BR_URL_MAX   1024
 #define BR_HIST      16
@@ -113,6 +115,8 @@ struct br_img_req {
     char            url[BR_URL_MAX];
     int32_t         w, h;
 };
+
+struct br_video;
 
 struct browser {
     int              h;
@@ -178,6 +182,7 @@ struct browser {
     int              njr;
     int              js_enabled;
     app_dialog_t     dlg;               /* alert() */
+    struct br_video *video;             /* the <video> playing (one at a time), or NULL */
 };
 #define BR_JSR 16
 
@@ -1928,8 +1933,11 @@ static int img_busy_count(struct browser *b)
 static int img_resolve(struct browser *b, int16_t idx, char *out, uint32_t cap)
 {
     if (idx < 0 || (uint32_t)idx >= b->doc.nimgs) return 0;
+    if (!b->doc.imgs[idx] || !b->doc.imgs[idx][0]) return 0;       /* a <video> with no poster */
     return resolve(b->url, b->doc.imgs[idx], out, cap) == 0;
 }
+
+static int video_of(const struct browser *b, int16_t idx);
 
 /* html_layout_ex callback: natural size if already decoded. */
 static void br_img_size(void *user, int16_t idx, int32_t *w, int32_t *h)
@@ -1939,6 +1947,7 @@ static void br_img_size(void *user, int16_t idx, int32_t *w, int32_t *h)
     struct br_img_ent *e;
     uint64_t irq;
     *w = 0; *h = 0;
+    if (b->doc.nvideos && video_of(b, idx) >= 0) return;           /* a <video>: its own size */
     if (!img_resolve(b, idx, url, sizeof url)) return;
     spin_lock_irqsave(&b->lock, &irq);
     e = img_find(b, url);
@@ -2085,9 +2094,276 @@ static void br_img_kick_all(struct browser *b)
 /* Draw one image fragment: the scaled copy when ready (blitted under the
  * lock so eviction cannot free it mid-blit), else a placeholder box
  * with the alt text. */
+/* ---- <video> (FarfaOS): downloaded whole, then played in its box (mplayer.c) ---- */
+
+#define BR_VIDEO_MAX (128u << 20)          /* the largest video downloaded */
+#define BR_VIDEO_BAR 4                     /* the progress line at the box's foot */
+
+enum { BV_LOADING = 1, BV_READY, BV_FAILED };
+
+struct br_video {
+    struct mplayer mp;
+    struct browser *b;
+    int refs;                              /* the browser and the thread */
+    int img;                               /* the box: image index in the page */
+    char url[BR_URL_MAX];
+    uint8_t *data;
+    uint32_t len;
+    volatile int state;                    /* BV_* */
+    volatile uint32_t got;                 /* bytes downloaded */
+    volatile int64_t total;                /* -1 unknown */
+    volatile int cancel;
+    char msg[120];
+    volatile uint32_t box_w, box_h;        /* the box's size (paint) */
+};
+
+/* The video drawn as image idx, or -1. */
+static int video_of(const struct browser *b, int16_t idx)
+{
+    for (uint32_t i = 0; i < b->doc.nvideos; i++)
+        if (b->doc.videos[i].img == idx) return (int)i;
+    return -1;
+}
+
+static void bv_put(struct br_video *v)
+{
+    if (__atomic_sub_fetch(&v->refs, 1, __ATOMIC_ACQ_REL) != 0) return;
+    mplayer_free(&v->mp);
+    kfree(v->data);
+    kfree(v);
+}
+
+static long bv_read(void *ctx, uint64_t off, void *buf, uint32_t n)
+{
+    struct br_video *v = ctx;
+    if (off >= v->len) return 0;
+    if (n > v->len - off) n = (uint32_t)(v->len - off);
+    memcpy(buf, v->data + off, n);
+    return n;
+}
+
+static void bv_size(void *u, uint32_t *w, uint32_t *h)
+{
+    struct br_video *v = u;
+    *w = v->box_w;
+    *h = v->box_h;
+}
+
+static void bv_repaint(void *u)
+{
+    struct br_video *v = u;
+    if (!__atomic_load_n(&v->b->closed, __ATOMIC_ACQUIRE)) appwin_invalidate(v->b->h);
+}
+
+static void bv_main(void *arg)
+{
+    struct br_video *v = arg;
+    struct browser *b = v->b;
+    int e = 0;
+    if (starts_ci(v->url, "file:")) {
+        char *body = NULL;
+        uint32_t len = 0;
+        e = read_file(v->url + 5, &body, &len);
+        if (!e) { v->data = (uint8_t *)body; v->len = len; }
+    } else {
+        struct http_opts o;
+        memset(&o, 0, sizeof o);
+        o.progress = &v->got;
+        o.total = &v->total;
+        o.cancel = &v->cancel;
+        struct http_response r;
+        e = http_request(v->url, &o, &r, BR_VIDEO_MAX, 60000, http_flags(v->url));
+        if (!e && r.status != 200) {
+            snprintf(v->msg, sizeof v->msg,
+                     "La vid\xc3\xa9o n'a pas pu \xc3\xaatre t\xc3\xa9l\xc3\xa9" "charg\xc3\xa9" "e (erreur %d).",
+                     r.status);
+            http_response_free(&r);
+            e = -ENOENT;
+        } else if (!e) {
+            v->data = r.body;
+            v->len = r.body_len;
+            r.body = NULL;
+            http_response_free(&r);
+        }
+    }
+    if (e && !v->msg[0])
+        copy_str(v->msg, sizeof v->msg, e == -E2BIG ? "Vid\xc3\xa9o trop grande (plus de 128 Mo)."
+                 : "La vid\xc3\xa9o n'a pas pu \xc3\xaatre t\xc3\xa9l\xc3\xa9" "charg\xc3\xa9" "e.");
+    if (!e && !v->cancel) {
+        if (media_open(&v->mp.m, bv_read, v, v->len) != 0) {
+            copy_str(v->msg, sizeof v->msg, v->mp.m.error);
+            e = -EINVAL;
+        }
+    }
+    if (e || v->cancel) {
+        v->state = BV_FAILED;
+        bv_repaint(v);
+        bv_put(v);
+        put_ref(b);
+        return;
+    }
+    v->mp.size = bv_size;
+    v->mp.repaint = bv_repaint;
+    v->mp.user = v;
+    if (v->mp.m.has_audio) v->mp.stream = farfa_audio_open(v->mp.m.rate, v->mp.m.channels);
+    v->mp.seek_ms = 0;
+    if (!v->mp.quit) v->mp.playing = 1;
+    if (v->mp.m.note[0]) copy_str(v->msg, sizeof v->msg, v->mp.m.note);
+    v->state = BV_READY;
+    bv_repaint(v);
+    mplayer_run(&v->mp);
+    bv_put(v);
+    put_ref(b);
+}
+
+/* Stop the video playing (navigation, a closed window, another video). */
+static void br_video_stop(struct browser *b)
+{
+    struct br_video *v = b->video;
+    if (!v) return;
+    b->video = NULL;
+    v->cancel = 1;
+    v->mp.quit = 1;
+    v->mp.playing = 0;
+    bv_put(v);
+}
+
+/* A click in video vi's box (x relative to it, h its height). */
+static void br_video_click(struct browser *b, int vi, int32_t rx, int32_t ry, int32_t w, int32_t h)
+{
+    struct html_video *hv = &b->doc.videos[vi];
+    struct br_video *v = b->video;
+    if (v && v->img == hv->img && v->state != BV_FAILED) {
+        if (v->state != BV_READY) return;                       /* still downloading */
+        if (ry >= h - 14 && v->mp.m.duration_ms) {              /* the foot: go to that place */
+            mplayer_seek(&v->mp, (int64_t)rx * v->mp.m.duration_ms / (w > 0 ? w : 1));
+        } else {
+            mplayer_toggle(&v->mp);
+        }
+        appwin_invalidate(b->h);
+        return;
+    }
+    br_video_stop(b);
+    if (!hv->src || !hv->src[0]) return;
+    v = kmalloc_zeroed(sizeof *v);
+    if (!v) return;
+    mplayer_init(&v->mp);                                  /* here: a stop during the download stays */
+    v->total = -1;
+    v->b = b;
+    v->img = hv->img;
+    v->box_w = (uint32_t)w;
+    v->box_h = (uint32_t)h;
+    if (resolve(b->url, hv->src, v->url, sizeof v->url)) { kfree(v); return; }
+    if (starts_ci(v->url, "file:") && !starts_ci(b->url, "file:")) { kfree(v); return; }   /* as for scripts */
+    v->state = BV_LOADING;
+    v->refs = 2;
+    __atomic_add_fetch(&b->refs, 1, __ATOMIC_ACQ_REL);        /* the thread keeps the browser */
+    b->video = v;
+    if (kthread_create_detached(bv_main, v, 262144u) < 0) {
+        b->video = NULL;
+        v->refs = 1;
+        bv_put(v);
+        put_ref(b);
+    }
+    appwin_invalidate(b->h);
+}
+
+/* The video's box: its picture, else its poster or black, and a play button. */
+static void br_paint_video(app_canvas_t *pg, struct browser *b, const struct html_frag *f, int32_t y, int vi)
+{
+    struct html_video *hv = &b->doc.videos[vi];
+    struct br_video *v = b->video && b->video->img == hv->img ? b->video : NULL;
+    int drawn = 0;
+    app_fill(pg, f->x, y, f->w, f->h, 0xFF000000u);
+    if (v) { v->box_w = f->w; v->box_h = f->h; }
+    if (v && v->state == BV_READY && v->mp.m.has_video)
+        drawn = mplayer_blit(&v->mp, &pg->s, f->x, y, f->w, f->h);
+    if (!drawn) {                                               /* the poster */
+        char url[BR_URL_MAX];
+        uint64_t irq;
+        if (img_resolve(b, f->img, url, sizeof url)) {
+            spin_lock_irqsave(&b->lock, &irq);
+            struct br_img_ent *e = img_find(b, url);
+            if (e && !e->busy && !e->failed && e->img.pixels) {
+                gfx_surface_t s;
+                memset(&s, 0, sizeof s);
+                s.pixels = e->img.pixels;
+                s.width = e->img.width;
+                s.height = e->img.height;
+                s.stride = e->img.width;
+                s.owner = GFX_BORROWED;
+                s.storage = e->img.pixels;
+                s.storage_width = e->img.width;
+                s.storage_height = e->img.height;
+                uint32_t iw = e->img.width < f->w ? e->img.width : f->w;
+                uint32_t ih = e->img.height < f->h ? e->img.height : f->h;
+                gfx_blit(&pg->s, f->x + (f->w - (int32_t)iw) / 2, y + (f->h - (int32_t)ih) / 2, &s, 0, 0, iw, ih);
+            }
+            spin_unlock_irqrestore(&b->lock, irq);
+        }
+    }
+    int32_t cx = f->x + f->w / 2, cy = y + f->h / 2;
+    char line[140];
+    line[0] = 0;
+    int playing = v && v->state == BV_READY && v->mp.playing;
+    if (!playing) {                                             /* the play button */
+        app_round(pg, cx - 32, cy - 32, 64, 64, 32, 0x60FFFFFFu);
+        app_round(pg, cx - 30, cy - 30, 60, 60, 30, 0xD0101010u);
+        for (int k = 0; k < 24; k++) {
+            int wv = k < 12 ? k : 24 - k;
+            app_fill(pg, cx - 8, cy - 12 + k, wv + 1, 1, 0xFFFFFFFFu);
+        }
+    }
+    if (v && v->state == BV_LOADING) {
+        uint32_t got = v->got;
+        int64_t tot = v->total;
+        if (tot > 0) snprintf(line, sizeof line, "Chargement de la vid\xc3\xa9o\xe2\x80\xa6 %u %%",
+                              (uint32_t)((uint64_t)got * 100 / (uint64_t)tot));
+        else snprintf(line, sizeof line, "Chargement de la vid\xc3\xa9o\xe2\x80\xa6 %u Ko", got / 1024);
+    } else if (v && v->msg[0]) {
+        copy_str(line, sizeof line, v->msg);
+    } else if (!hv->src || !hv->src[0]) {
+        copy_str(line, sizeof line, "Aucune vid\xc3\xa9o MP4 \xc3\xa0 lire ici.");
+    }
+    if (line[0]) {
+        int tw = app_text_w(line, 13, 0);
+        int32_t tx = cx - tw / 2;
+        if (tx < f->x + 6) tx = f->x + 6;
+        app_round(pg, tx - 6, cy + 38, tw + 12, 22, 6, 0xC0000000u);
+        app_text_fit(pg, tx, cy + 41, (int32_t)f->w - 12, line, 13, 0, 0xFFFFFFFFu);
+    }
+    if (v && v->state == BV_READY && v->mp.m.duration_ms) {   /* where it is */
+        int32_t fill = (int32_t)((uint64_t)v->mp.at_ms * f->w / v->mp.m.duration_ms);
+        if (fill > f->w) fill = f->w;
+        app_fill(pg, f->x, y + f->h - BR_VIDEO_BAR, f->w, BR_VIDEO_BAR, 0x80FFFFFFu);
+        app_fill(pg, f->x, y + f->h - BR_VIDEO_BAR, fill, BR_VIDEO_BAR, 0xFFFF3B30u);
+    }
+}
+
+/* A video's box under (cx, cy): its index, and the click relative to it. */
+static int video_at(struct browser *b, int32_t cx, int32_t cy, int32_t *rx, int32_t *ry, int32_t *w, int32_t *h)
+{
+    if (!b->have_doc || !b->doc.nvideos || cy < BR_TOOL_H || cy >= BR_TOOL_H + view_h(b)) return -1;
+    int32_t py = cy - BR_TOOL_H + b->scroll;
+    for (uint32_t i = 0; i < b->doc.nfrags; i++) {
+        struct html_frag *f = &b->doc.frags[i];
+        if (!(f->flags & HF_IMAGE)) continue;
+        if (cx < f->x || cx >= f->x + f->w || py < f->y || py >= f->y + f->h) continue;
+        int vi = video_of(b, f->img);
+        if (vi < 0) continue;
+        *rx = cx - f->x; *ry = py - f->y; *w = f->w; *h = f->h;
+        return vi;
+    }
+    return -1;
+}
+
 static void br_paint_img(app_canvas_t *pg, struct browser *b,
                          const struct html_frag *f, int32_t y)
 {
+    {
+        int vi = b->doc.nvideos ? video_of(b, f->img) : -1;
+        if (vi >= 0) { br_paint_video(pg, b, f, y, vi); return; }
+    }
     char url[BR_URL_MAX];
     uint64_t irq;
     int have = 0;
@@ -2359,6 +2635,12 @@ static void br_tick(int h, void *ctx)
         /* a script changed the page: the same page, drawn again */
         int keep_focus = b->ffocus >= 0 && (uint32_t)b->ffocus < res->doc.nfields &&
                          b->doc.nfields == res->doc.nfields;
+        if (b->video) {                               /* a video playing stays if the page still has it */
+            int keep = 0;
+            for (uint32_t i = 0; i < res->doc.nvideos; i++)
+                if (res->doc.videos[i].img == b->video->img) keep = 1;
+            if (!keep) br_video_stop(b);
+        }
         html_free(&b->doc);
         memcpy(&b->doc, &res->doc, sizeof b->doc);
         b->doc.width = -1;
@@ -2385,6 +2667,7 @@ static void br_tick(int h, void *ctx)
     b->menu.open = 0;   /* a finished load closes any open menu */
     b->ffocus = -1;
     b->hover_field = -1;
+    br_video_stop(b);
     if (b->have_doc) html_free(&b->doc);
     memcpy(&b->doc, &res->doc, sizeof b->doc);
     b->have_doc = 1;
@@ -3049,6 +3332,16 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     if (!pressed) return;
+    {
+        int32_t rx, ry, vw, vh2;
+        int vi = video_at(b, cx, cy, &rx, &ry, &vw, &vh2);
+        if (vi >= 0) {
+            b->addr.focused = 0;
+            b->find.focused = 0;
+            br_video_click(b, vi, rx, ry, vw, vh2);
+            return;
+        }
+    }
     int was_focused = b->addr.focused;
     b->addr.focused = 0;
     b->find.focused = 0;
@@ -3211,6 +3504,7 @@ static void br_destroyed(int h, void *ctx)
     __atomic_store_n(&b->closed, 1, __ATOMIC_RELEASE);
     spin_unlock_irqrestore(&b->lock, irq);
     b->dl_cancel = 1;                              /* a download in progress stops */
+    br_video_stop(b);
     spin_lock_irqsave(&b->lock, &irq);
     if (b->js) event_set(&b->js->wake);            /* the page thread ends */
     for (int i = 0; i < b->njr; i++) kfree(b->jr[i].str);

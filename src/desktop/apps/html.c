@@ -169,6 +169,7 @@ struct parser {
     int center;
     int oom;
     int cap_field;            /* text goes to this field's value (a <button>), -1 none */
+    int cur_video;            /* the <video> being read (its <source>s), -1 none */
 };
 
 static struct style *cur(struct parser *p) { return &p->st[p->depth]; }
@@ -377,6 +378,7 @@ enum {
     T_S, T_STRIKE, T_DEL, T_INS, T_MARK, T_SUB, T_SUP, T_Q, T_CITE, T_VAR, T_DFN, T_ABBR,
     T_DETAILS, T_SUMMARY, T_FIELDSET, T_LEGEND, T_HGROUP, T_DIALOG, T_TBODY, T_THEAD, T_TFOOT,
     T_WBR, T_META, T_LINK, T_BASE, T_AREA, T_COL, T_EMBED, T_PARAM, T_SOURCE, T_TRACK,
+    T_VIDEO,
 };
 static const char *const tag_names[] = {
     "", "a", "b", "strong", "i", "em", "code", "tt", "kbd", "samp", "pre", "h1", "h2", "h3",
@@ -388,6 +390,7 @@ static const char *const tag_names[] = {
     "s", "strike", "del", "ins", "mark", "sub", "sup", "q", "cite", "var", "dfn", "abbr",
     "details", "summary", "fieldset", "legend", "hgroup", "dialog", "tbody", "thead", "tfoot",
     "wbr", "meta", "link", "base", "area", "col", "embed", "param", "source", "track",
+    "video",
 };
 
 static int tag_id(const char *s, uint32_t n)
@@ -646,6 +649,18 @@ static int add_img(struct parser *p, const char *src, const char *alt, int hw, i
     d->img_hint_w[d->nimgs] = hw;
     d->img_hint_h[d->nimgs] = hh;
     return (int)d->nimgs++;
+}
+
+/* A <video>: an image (its poster) laid out at its size, and its address. */
+static int add_video(struct parser *p, int img, const char *src)
+{
+    struct html_doc *d = p->d;
+    if (grow((void **)&d->videos, &d->videos_cap, d->nvideos + 1, sizeof *d->videos, 64)) return -1;
+    struct html_video *v = &d->videos[d->nvideos];
+    v->img = (int16_t)img;
+    v->src = NULL;
+    if (img_dup(&v->src, src ? src : "")) return -1;
+    return (int)d->nvideos++;
 }
 
 /* Leading integer of a width/height attribute ("640", "640px"); 0 = none. */
@@ -1109,6 +1124,18 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
     }
 
     if (is_void(t)) {
+        if (t == T_SOURCE) {                      /* a <video>'s file: the first MP4 (or untyped) one */
+            if (p->cur_video >= 0 && (uint32_t)p->cur_video < p->d->nvideos) {
+                struct html_video *vd = &p->d->videos[p->cur_video];
+                char tv[64];
+                int mp4 = !get_attr(attrs, an, "type", tv, sizeof tv) || !strncmp(tv, "video/mp4", 9);
+                if (!vd->src[0] && mp4 && get_attr(attrs, an, "src", v, sizeof v) && v[0]) {
+                    char *ns = NULL;
+                    if (!img_dup(&ns, v)) { kfree(vd->src); vd->src = ns; }
+                }
+            }
+            return;
+        }
         if (t == T_INPUT && (display == CSS_DISPLAY_NONE || cur(p)->hidden)) { input_field(p, attrs, an, 0); return; }
         if (display == CSS_DISPLAY_NONE || cur(p)->hidden) return;
         switch (t) {
@@ -1216,6 +1243,25 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
         e->form = (int16_t)add_form(p, act, post);
     }
     if (e->hidden) return;
+    if (t == T_VIDEO) {                           /* a box to play it in; the fallback inside is hidden */
+        char srcv[600], post[600];
+        int vw = img_attr_int(attrs, an, "width"), vh = img_attr_int(attrs, an, "height");
+        if (vw <= 0) vw = vh > 0 ? vh * 16 / 9 : 640;
+        if (vh <= 0) vh = vw * 9 / 16;
+        if (!get_attr(attrs, an, "src", srcv, sizeof srcv)) srcv[0] = 0;
+        if (!get_attr(attrs, an, "poster", post, sizeof post)) post[0] = 0;
+        block_break(p, 4);
+        int idx = add_img(p, post, "vid\xc3\xa9o", vw, vh);
+        if (idx >= 0) {
+            uint32_t before = p->d->nruns;
+            add_run(p, HR_IMAGE, 0, 0, 0);
+            if (p->d->nruns > before) p->d->runs[p->d->nruns - 1].img = (int16_t)idx;
+            p->cur_video = add_video(p, idx, srcv);
+        }
+        block_break(p, 4);
+        e->hidden = 1;
+        return;
+    }
     /* table borders and cell padding (the border attribute) */
     if (t == T_TABLE) {
         int tb = img_attr_int(attrs, an, "border");
@@ -1355,6 +1401,7 @@ static void open_tag(struct parser *p, int t, const char *name, uint32_t nlen, c
 static void close_tag(struct parser *p, int t, const char *name, uint32_t nlen)
 {
     int i;
+    if (t == T_VIDEO) p->cur_video = -1;
     if (t == T_BR) { line_break(p); return; }       /* </br> is a <br> */
     if (t == T_BODY || t == T_HTML) return;         /* keep them: trailing text still belongs */
     for (i = p->depth; i > 0; i--) {
@@ -1544,6 +1591,7 @@ int html_parse_ex(struct html_doc *d, const char *s, uint32_t n, int plain, cons
     p->st[0].evt = -1;
     p->st[0].node = -1;
     p->cap_field = -1;
+    p->cur_video = -1;
     p->at_line_start = 1;
     if (plain) {
         p->st[0].pre = 1; p->st[0].flags = HF_MONO; p->st[0].size = 13;
@@ -1652,6 +1700,8 @@ void html_free(struct html_doc *d)
     kfree(d->fields);
     for (uint32_t i = 0; i < d->nforms; i++) kfree(d->forms[i].action);
     kfree(d->forms);
+    for (uint32_t i = 0; i < d->nvideos; i++) kfree(d->videos[i].src);
+    kfree(d->videos);
     memset(d, 0, sizeof *d);
 }
 

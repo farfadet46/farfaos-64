@@ -284,8 +284,8 @@ static int ext_is(const char *name, const char *list)
 #define EXT_TEXT  "txt md log ini cfg conf json xml csv c h asm py sh bat lua"
 #define EXT_IMAGE "png jpg jpeg bmp gif tga ico"
 #define EXT_PROG  "exe dll sys efi"
-#define EXT_AUDIO "mp3 wav ogg flac"
-#define EXT_VIDEO "mp4 mkv avi mpg mpeg webm"
+#define EXT_AUDIO "mp3 wav ogg flac m4a"
+#define EXT_VIDEO "mp4 m4v mov mkv avi mpg mpeg webm"
 
 static int is_recycle(const char *path) { return !name_cmp(path, FO_RECYCLE) || !name_cmp(path, FO_RECYCLE "\\"); }
 
@@ -901,9 +901,9 @@ static void open_entry(struct explorer *x, int i)
     if (ext_is(e->name, "fapp")) { fapp_open_file(p); return; }
     if (ext_is(e->name, EXT_TEXT)) { notepad_open(p); return; }
     if (ext_is(e->name, "png jpg jpeg bmp gif tga")) { imageview_open(p); return; }
-    if (ext_is(e->name, "wav")) { player_open(p); return; }
-    if (ext_is(e->name, EXT_AUDIO)) {
-        set_status(x, "Le Lecteur ne lit encore que les fichiers WAV.");
+    if (ext_is(e->name, "wav mp4 m4v m4a mov")) { player_open(p); return; }
+    if (ext_is(e->name, EXT_AUDIO) || ext_is(e->name, EXT_VIDEO)) {
+        set_status(x, "Le Lecteur lit les fichiers WAV et MP4 (H.264, AAC).");
         appwin_invalidate(x->h);
         return;
     }
