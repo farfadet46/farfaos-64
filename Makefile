@@ -1293,9 +1293,19 @@ $(SYSROOT)/FarfaOS/Web/Aide/.stamp: $(WEBAIDE_SRCS) | $(SYSROOT)/.dirs-stamp
 	@cp $(WEBAIDE_SRCS) $(SYSROOT)/FarfaOS/Web/Aide/
 	@touch $@
 
+# FarfaOS: examples for the Lecteur and the Navigateur's <video>, in the
+# user's folders (Vidéos, Musique); the stamp stays in the system folder.
+MEDIA_VIDEOS := $(wildcard resources/media/videos/*)
+MEDIA_MUSIC  := $(wildcard resources/media/musique/*)
+$(SYSROOT)/FarfaOS/Web/.media-stamp: $(MEDIA_VIDEOS) $(MEDIA_MUSIC) | $(SYSROOT)/.dirs-stamp
+	@mkdir -p $(SYSROOT)/Users/Default/Videos $(SYSROOT)/Users/Default/Music $(SYSROOT)/FarfaOS/Web
+	@cp $(MEDIA_VIDEOS) $(SYSROOT)/Users/Default/Videos/
+	@cp $(MEDIA_MUSIC) $(SYSROOT)/Users/Default/Music/
+	@touch $@
+
 sysroot-wallpapers: $(SYSROOT)/FarfaOS/Web/Wallpaper/default.jpg $(SYSROOT)/FarfaOS/Web/Wallpaper/.farfa-stamp \
                     $(SYSROOT)/FarfaOS/Web/Test/.stamp $(SYSROOT)/FarfaOS/Lua/Exemples/.stamp \
-                    $(SYSROOT)/FarfaOS/Web/Aide/.stamp
+                    $(SYSROOT)/FarfaOS/Web/Aide/.stamp $(SYSROOT)/FarfaOS/Web/.media-stamp
 
 ## sysroot-cursors: Copy Adwaita XCursor files → sysroot
 $(SYSROOT)/$(CURSOR_GUEST_DIR)/.stamp: $(CURSOR_SRCS) | $(SYSROOT)/.dirs-stamp
