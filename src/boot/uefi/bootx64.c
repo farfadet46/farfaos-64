@@ -1598,7 +1598,7 @@ static void watchdog_reset(void)
  *   - Byte mode: 1 byte per character, supports full ASCII
  *   - Alignment pattern at (22, 22)
  *
- * URL format: https://github.com/farfadet46/farfaos-64/err/XXXX
+ * URL format: https://farfadet46.github.io/farfaos-64/err/XXXX
  * where XXXX is the 4-digit hex error code from S13.
  * Verified module-for-module against segno (spec-compliant QR library).
  * ============================================================================ */
@@ -1899,13 +1899,13 @@ static void qr_render_to_fb(const UINT8 matrix[QR_SIZE][QR_SIZE],
  * another. The 4-hex width matches the gh-pages/err/<code>/ static
  * page layout AND the BOOT_ERR_REGISTRY_MAX domain (currently
  * 0x001C, well under 16 bits); the upper 16 bits of err_code carry
- * no information today. Buffer must be at least 50 bytes (45-byte
+ * no information today. Buffer must be at least 50 bytes (44-byte
  * prefix + 4 hex + NUL). Returns the URL length excluding NUL. */
 #define RECOVERY_URL_MIN_BUF 50
 static UINTN format_recovery_url(char *buf, UINTN size, UINT32 err_code)
 {
     static const char hex_lc[] = "0123456789abcdef";
-    static const char prefix[] = "https://github.com/farfadet46/farfaos-64/err/";
+    static const char prefix[] = "https://farfadet46.github.io/farfaos-64/err/";
     UINTN i;
 
     if (size < RECOVERY_URL_MIN_BUF) {

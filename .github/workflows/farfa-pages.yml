@@ -1,0 +1,51 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# FarfaOS 64 — pages des codes d'erreur du démarrage (GitHub Pages)
+#
+# L'écran d'erreur du chargeur UEFI affiche, et met dans son QR code,
+# https://farfadet46.github.io/farfaos-64/err/<code>. Ce workflow construit
+# ces pages (scripts/site/build_err.py, depuis gh-pages/err) et les publie.
+#
+# À faire une fois dans GitHub : Settings > Pages > Build and deployment >
+# Source : « GitHub Actions ».
+# ──────────────────────────────────────────────────────────────────────────────
+name: Pages des erreurs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gh-pages/**'
+      - 'scripts/site/build_err.py'
+      - 'src/boot/uefi/efi.h'
+      - '.github/workflows/farfa-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Construire les pages
+        run: python3 scripts/site/build_err.py --out _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publier
+        id: deployment
+        uses: actions/deploy-pages@v4
