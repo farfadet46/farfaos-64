@@ -1,497 +1,498 @@
 const BOOT_ERROR_PAGES = {
     '0000': {
         symbol: 'BOOT_ERR_OK',
-        title: 'No fatal boot error was recorded',
-        summary: 'The bootloader error registry does not currently contain a failure for this boot. This route mainly exists so the QR and recovery flow always have a stable home.',
-        stage: 'Registry state',
-        screen: 'No bootloader failure screen should be present for this code.',
+        title: 'Aucune erreur de démarrage enregistrée',
+        summary: 'Le registre d\'erreurs du chargeur ne contient aucun échec pour ce démarrage. Cette page existe surtout pour que le QR code et la procédure de dépannage aient toujours une adresse stable.',
+        stage: 'État du registre',
+        screen: 'Aucun écran d\'échec du chargeur ne devrait s\'afficher pour ce code.',
         checks: [
-            'If you arrived here from a QR code, confirm the scanned code really shows 0000.',
-            'If the machine still failed to boot, capture the serial log because the failure likely happened after the bootloader handoff.',
-            'Cold reboot once to rule out a stale NVRAM value.'
+            'Si vous venez d\'un QR code, vérifiez que le code scanné est bien 0000.',
+            'Si la machine n\'a quand même pas démarré, récupérez le journal série : l\'échec s\'est sans doute produit après le passage au noyau.',
+            'Éteignez complètement puis rallumez une fois, pour écarter une valeur NVRAM périmée.'
         ],
         recovery: [
-            'Retry the boot once.',
-            'If the failure repeats, collect the serial log or a photo of the on-screen error.',
-            'Report the exact platform, firmware version, and storage device layout.'
+            'Relancez le démarrage une fois.',
+            'Si l\'échec se répète, récupérez le journal série ou une photo de l\'erreur à l\'écran.',
+            'Signalez la plateforme exacte, la version du firmware et la disposition des disques.'
         ]
     },
     '0001': {
         symbol: 'BOOT_ERR_ELF_CORRUPT',
-        title: 'Kernel image failed ELF validation',
-        summary: 'The bootloader rejected kernel.exe because its ELF headers or loadable segments were malformed, out of bounds, oversized, or overlapping protected boot memory.',
-        stage: 'Kernel image validation',
-        screen: 'Look for a message like "Kernel ELF corrupt" on serial or the boot error screen.',
+        title: 'L\'image du noyau n\'a pas passé la vérification ELF',
+        summary: 'Le chargeur a refusé kernel.exe : ses en-têtes ELF ou ses segments chargeables étaient malformés, hors limites, trop grands, ou chevauchaient la mémoire protégée du démarrage.',
+        stage: 'Vérification de l\'image du noyau',
+        screen: 'Cherchez un message du type « Kernel ELF corrupt » sur le port série ou l\'écran d\'erreur.',
         checks: [
-            'Confirm kernel.exe was copied completely to the EFI System Partition.',
-            'Rebuild with the normal project build flow so BOOTX64.EFI and kernel.exe come from the same tree state.',
-            'If you copied files manually, replace the file rather than overwriting a partially mounted image.'
+            'Vérifiez que kernel.exe a été copié en entier sur la partition système EFI.',
+            'Recompilez avec la procédure normale du projet, pour que BOOTX64.EFI et kernel.exe viennent du même état des sources.',
+            'Si vous avez copié les fichiers à la main, remplacez le fichier plutôt que d\'écraser une image montée à moitié.'
         ],
         recovery: [
-            'Boot another OS and mount the EFI System Partition.',
-            'Replace the current kernel.exe with a freshly built copy.',
-            'If the rebuilt file still fails, inspect recent linker-script or ELF layout changes.'
+            'Démarrez un autre système et montez la partition système EFI.',
+            'Remplacez kernel.exe par une copie fraîchement compilée.',
+            'Si le fichier recompilé échoue encore, examinez les changements récents du script de liaison ou de la disposition ELF.'
         ]
     },
     '0002': {
         symbol: 'BOOT_ERR_EXIT_BS_FAIL',
-        title: 'UEFI could not complete ExitBootServices',
-        summary: 'Firmware kept changing the memory map or otherwise refused the handoff from Boot Services to the kernel, even after the bootloader retried with a fresh map key.',
-        stage: 'UEFI handoff',
-        screen: 'Serial usually shows repeated ExitBootServices retries followed by a critical failure.',
+        title: 'L\'UEFI n\'a pas pu terminer ExitBootServices',
+        summary: 'Le firmware a continué de modifier la carte mémoire, ou a refusé le passage des services de démarrage au noyau, même après que le chargeur a réessayé avec une nouvelle clé de carte.',
+        stage: 'Passage UEFI vers le noyau',
+        screen: 'Le journal série montre en général plusieurs tentatives d\'ExitBootServices suivies d\'un échec critique.',
         checks: [
-            'Disconnect unnecessary USB devices, docks, and removable media.',
-            'Disable unusual firmware features that mutate the memory map during boot.',
-            'Update the motherboard or laptop UEFI firmware if an update is available.'
+            'Débranchez les périphériques USB, stations d\'accueil et supports amovibles inutiles.',
+            'Désactivez les options inhabituelles du firmware qui modifient la carte mémoire pendant le démarrage.',
+            'Mettez à jour le firmware UEFI de la carte mère ou du portable si une mise à jour existe.'
         ],
         recovery: [
-            'Power the machine off completely, then boot again.',
-            'Try the same media on another machine or in another firmware mode to separate loader bugs from firmware bugs.',
-            'Capture the serial log so the retry count and last firmware status can be analyzed.'
+            'Éteignez complètement la machine, puis redémarrez.',
+            'Essayez le même support sur une autre machine ou dans un autre mode du firmware, pour distinguer un bogue du chargeur d\'un bogue du firmware.',
+            'Récupérez le journal série pour analyser le nombre de tentatives et le dernier état renvoyé par le firmware.'
         ]
     },
     '0003': {
         symbol: 'BOOT_ERR_KERNEL_NOT_FOUND',
-        title: 'The requested kernel image was not found',
-        summary: 'The bootloader could not find the kernel image required for this boot. When a SPLIT or SAFE boot entry selects an authoritative kernel path, only that path on the boot device is checked; otherwise the loader searches its default ambient kernel paths.',
-        stage: 'Kernel discovery',
-        screen: 'The error screen shows "Kernel load failed" and the serial log prints either the authoritative path that missed or the default paths searched.',
+        title: 'L\'image du noyau demandée est introuvable',
+        summary: 'Le chargeur n\'a pas trouvé l\'image du noyau nécessaire à ce démarrage. Quand une entrée de démarrage SPLIT ou SAFE impose un chemin de noyau, seul ce chemin sur le disque de démarrage est vérifié ; sinon le chargeur cherche à ses emplacements par défaut.',
+        stage: 'Recherche du noyau',
+        screen: 'L\'écran d\'erreur affiche « Kernel load failed » et le journal série donne soit le chemin imposé qui manquait, soit les chemins par défaut essayés.',
         checks: [
-            'Check the serial log for "authoritative SPLIT path" to see if a configured boot entry named a specific kernel path on the boot device.',
-            'For ambient boots without an authoritative entry path, verify one of these paths exists on the boot volume or intended fallback volume: \\boot\\kernel.exe, \\kernel.exe, or \\EFI\\FarfaOS\\kernel.exe.',
-            'Confirm the firmware is booting the intended EFI System Partition; authoritative entries and staged payloads require the kernel on the boot device.'
+            'Cherchez « authoritative SPLIT path » dans le journal série pour savoir si une entrée de démarrage imposait un chemin précis sur le disque de démarrage.',
+            'Sans chemin imposé, vérifiez que l\'un de ces fichiers existe sur le volume de démarrage ou le volume de secours prévu : \\boot\\kernel.exe, \\kernel.exe ou \\EFI\\FarfaOS\\kernel.exe.',
+            'Vérifiez que le firmware démarre bien sur la partition système EFI voulue : les entrées à chemin imposé et les charges préparées exigent le noyau sur le disque de démarrage.'
         ],
         recovery: [
-            'Mount the volume that holds your FarfaOS 64 kernel from another OS.',
-            'If a SPLIT or SAFE boot entry named a specific path, restore the kernel image at that exact path on the boot device or correct the selected boot entry.',
-            'For ambient boots, restore a fresh kernel.exe at the path and volume your installation updates (ambient search checks \\boot\\kernel.exe, then \\kernel.exe, then \\EFI\\FarfaOS\\kernel.exe, and a copy on the boot device takes precedence over other volumes), or rebuild the boot media if the file is already present.'
+            'Depuis un autre système, montez le volume qui contient le noyau de FarfaOS 64.',
+            'Si une entrée SPLIT ou SAFE imposait un chemin, remettez l\'image du noyau à cet endroit exact sur le disque de démarrage, ou corrigez l\'entrée choisie.',
+            'Sinon, remettez un kernel.exe neuf à l\'emplacement mis à jour par votre installation (dans l\'ordre : \\boot\\kernel.exe, \\kernel.exe, \\EFI\\FarfaOS\\kernel.exe ; une copie sur le disque de démarrage passe avant les autres volumes), ou refaites le support de démarrage si le fichier est déjà là.'
         ]
     },
     '0004': {
         symbol: 'BOOT_ERR_NO_SERIAL',
-        title: 'No usable serial port was detected',
-        summary: 'The bootloader could not find a working serial console through SPCR or the COM1/COM2 probe path. On many systems this is non-fatal, but the registry keeps the code reserved for serial-detection failures.',
-        stage: 'Early diagnostics',
-        screen: 'The system may still continue without serial output, so on-screen diagnostics matter more than serial for this code.',
+        title: 'Aucun port série utilisable détecté',
+        summary: 'Le chargeur n\'a trouvé aucune console série en état de marche, ni par la table SPCR ni en testant COM1 et COM2. Sur beaucoup de machines ce n\'est pas bloquant, mais le code reste réservé aux échecs de détection du port série.',
+        stage: 'Diagnostic précoce',
+        screen: 'Le système peut continuer sans sortie série : pour ce code, ce qui s\'affiche à l\'écran compte plus que le port série.',
         checks: [
-            'If you expected serial logs, confirm the platform actually exposes a UART.',
-            'Check firmware settings for serial console or console redirection support.',
-            'If using a VM, verify serial redirection is enabled in the virtual machine settings.'
+            'Si vous attendiez un journal série, vérifiez que la machine possède vraiment un UART.',
+            'Cherchez dans le firmware une option de console série ou de redirection de console.',
+            'Dans une machine virtuelle, vérifiez que la redirection série est activée dans ses réglages.'
         ],
         recovery: [
-            'Retry with framebuffer output enabled so the graphical error screen remains available.',
-            'Enable or reconnect the expected serial console path.',
-            'If the hardware has no UART, treat this as a diagnostics limitation rather than a primary boot failure.'
+            'Réessayez avec l\'affichage graphique activé, pour garder l\'écran d\'erreur graphique.',
+            'Activez ou rebranchez la console série attendue.',
+            'Si la machine n\'a pas d\'UART, c\'est une limite du diagnostic, pas la cause de l\'échec.'
         ]
     },
     '0005': {
         symbol: 'BOOT_ERR_NO_GOP',
-        title: 'No usable GOP framebuffer was available',
-        summary: 'Firmware did not provide a Graphics Output Protocol mode the bootloader could use. The boot path can fall back to headless operation, but the error code remains documented because the graphical error screen depends on GOP.',
-        stage: 'Display bring-up',
-        screen: 'On affected systems the QR or graphical screen may be missing because no framebuffer was available.',
+        title: 'Aucun affichage GOP utilisable',
+        summary: 'Le firmware n\'a fourni aucun mode Graphics Output Protocol utilisable par le chargeur. Le démarrage peut continuer sans écran, mais le code reste documenté car l\'écran d\'erreur graphique dépend du GOP.',
+        stage: 'Mise en route de l\'affichage',
+        screen: 'Sur les machines touchées, le QR code ou l\'écran graphique peuvent manquer, faute d\'affichage.',
         checks: [
-            'Confirm UEFI boot is enabled and legacy VGA or CSM modes are disabled.',
-            'Update GPU or motherboard firmware if GOP support is known to be broken.',
-            'If using a VM, verify the selected display adapter exposes GOP to UEFI firmware.'
+            'Vérifiez que le démarrage UEFI est activé et que les modes VGA hérité ou CSM sont désactivés.',
+            'Mettez à jour le firmware de la carte graphique ou de la carte mère si son GOP est connu pour être défaillant.',
+            'Dans une machine virtuelle, vérifiez que la carte graphique choisie fournit le GOP au firmware UEFI.'
         ],
         recovery: [
-            'Boot once with serial logging enabled so failures are still visible without a framebuffer.',
-            'Try another firmware display mode or another graphics device.',
-            'If headless boot is acceptable for the test, continue collecting serial logs instead of relying on the QR screen.'
+            'Démarrez une fois avec le journal série activé, pour voir les erreurs même sans affichage.',
+            'Essayez un autre mode d\'affichage du firmware ou une autre carte graphique.',
+            'Si un démarrage sans écran suffit pour le test, continuez avec le journal série plutôt qu\'avec le QR code.'
         ]
     },
     '0006': {
         symbol: 'BOOT_ERR_MMAP_OVERFLOW',
-        title: 'The firmware memory map exceeded the bootloader budget',
-        summary: 'Firmware reported more memory descriptors than the bootloader could safely preserve in the boot_info handoff. The registry reserves this code for overflow-driven boot failures.',
-        stage: 'Memory map capture',
-        screen: 'Serial may mention that the memory map was larger than the supported entry cap.',
+        title: 'La carte mémoire du firmware dépasse la capacité du chargeur',
+        summary: 'Le firmware a signalé plus de descripteurs de mémoire que le chargeur ne peut en transmettre sans risque au noyau dans boot_info. Le code est réservé aux échecs dus à ce débordement.',
+        stage: 'Lecture de la carte mémoire',
+        screen: 'Le journal série peut indiquer que la carte mémoire dépassait le nombre d\'entrées pris en charge.',
         checks: [
-            'Reboot after unplugging extra PCIe, USB, or Thunderbolt devices that can inflate firmware mappings.',
-            'If this is a server or workstation platform, capture how many descriptors firmware reported.',
-            'Make sure bootloader and kernel are from a build that includes the 512-entry expansion.'
+            'Redémarrez après avoir débranché les cartes PCIe, périphériques USB ou Thunderbolt en trop, qui peuvent gonfler la carte du firmware.',
+            'Sur un serveur ou une station de travail, notez combien de descripteurs le firmware a signalés.',
+            'Vérifiez que le chargeur et le noyau viennent d\'une version qui accepte 512 entrées.'
         ],
         recovery: [
-            'Retry after a cold boot.',
-            'Reduce attached hardware and test again.',
-            'Collect the serial output showing descriptor count before filing a bootloader bug.'
+            'Réessayez après un arrêt complet.',
+            'Réduisez le matériel branché et réessayez.',
+            'Récupérez la sortie série qui montre le nombre de descripteurs avant de signaler un bogue du chargeur.'
         ]
     },
     '0007': {
         symbol: 'BOOT_ERR_CONF_INVALID',
-        title: 'boot.conf contained invalid values',
-        summary: 'The boot configuration file contained malformed or out-of-range settings severe enough to stop boot or invalidate the requested boot path.',
-        stage: 'Configuration parsing',
-        screen: 'Serial warnings normally identify the offending key before the loader stops.',
+        title: 'boot.conf contient des valeurs invalides',
+        summary: 'Le fichier de configuration du démarrage contenait des réglages malformés ou hors limites, assez graves pour arrêter le démarrage ou invalider le mode demandé.',
+        stage: 'Lecture de la configuration',
+        screen: 'Les avertissements du journal série nomment en général la clé fautive avant l\'arrêt du chargeur.',
         checks: [
-            'Inspect boot.conf for unknown keys, invalid booleans, or impossible numeric ranges.',
-            'Start from a minimal config if the file has been edited by hand.',
-            'If the file was generated by tooling, verify line endings and encoding stayed plain text.'
+            'Cherchez dans boot.conf des clés inconnues, des booléens invalides ou des nombres hors de leurs limites.',
+            'Si le fichier a été modifié à la main, repartez d\'une configuration minimale.',
+            'S\'il a été produit par un outil, vérifiez qu\'il est resté en texte brut (fins de ligne, encodage).'
         ],
         recovery: [
-            'Rename the current boot.conf and retry with a known-good minimal file.',
-            'Restore only the settings you actually need.',
-            'If the boot succeeds, reintroduce custom keys one at a time.'
+            'Renommez le boot.conf actuel et réessayez avec un fichier minimal qui fonctionne.',
+            'Remettez seulement les réglages dont vous avez vraiment besoin.',
+            'Si le démarrage réussit, rajoutez vos clés une par une.'
         ]
     },
     '0008': {
         symbol: 'BOOT_ERR_ALLOC_FAIL',
-        title: 'The bootloader could not allocate the kernel buffer',
-        summary: 'All kernel buffer allocation sizes failed, which usually means the firmware memory map was too fragmented or a conflicting reservation blocked the candidate ranges.',
-        stage: 'Kernel staging buffer allocation',
-        screen: 'The serial log should mention that 32, 16, and 8 MiB allocation attempts all failed.',
+        title: 'Le chargeur n\'a pas pu réserver la mémoire du noyau',
+        summary: 'Toutes les tailles de réservation essayées pour le noyau ont échoué : la mémoire du firmware était trop morcelée, ou une réservation en conflit bloquait les zones possibles.',
+        stage: 'Réservation de la mémoire du noyau',
+        screen: 'Le journal série doit indiquer l\'échec des tentatives à 32, 16 et 8 Mio.',
         checks: [
-            'Power cycle the machine to clear firmware-side fragmentation.',
-            'Remove extra devices and large DMA-capable peripherals for the retry.',
-            'Confirm the bootloader has not been mixed with a stale kernel that expects a different handoff layout.'
+            'Éteignez et rallumez la machine pour effacer le morcellement côté firmware.',
+            'Pour le nouvel essai, retirez les périphériques en trop, surtout les gros périphériques DMA.',
+            'Vérifiez que le chargeur n\'est pas mélangé avec un ancien noyau qui attend une autre disposition de passage.'
         ],
         recovery: [
-            'Retry after a full shutdown rather than a warm reboot.',
-            'Test the same image in a VM or on another machine to separate platform memory issues from image issues.',
-            'If reproducible on one platform only, capture the serial log and firmware version.'
+            'Réessayez après un arrêt complet plutôt qu\'un simple redémarrage.',
+            'Testez la même image dans une machine virtuelle ou sur une autre machine, pour distinguer un problème de mémoire de la plateforme d\'un problème d\'image.',
+            'Si cela n\'arrive que sur une machine, récupérez le journal série et la version du firmware.'
         ]
     },
     '0009': {
         symbol: 'BOOT_ERR_MMAP_GEOMETRY',
-        title: 'Firmware reported invalid memory map geometry',
-        summary: 'The memory map descriptor size, count, or byte geometry was internally inconsistent, making the map unsafe to parse or copy into boot_info.',
-        stage: 'Memory map validation',
-        screen: 'Serial usually reports "Memory map geometry invalid" before the bootloader halts.',
+        title: 'Le firmware a fourni une carte mémoire incohérente',
+        summary: 'La taille des descripteurs, leur nombre ou la taille totale de la carte mémoire ne concordaient pas : la carte ne pouvait pas être lue ni copiée sans risque dans boot_info.',
+        stage: 'Vérification de la carte mémoire',
+        screen: 'Le journal série affiche en général « Memory map geometry invalid » avant l\'arrêt du chargeur.',
         checks: [
-            'Update the machine firmware or UEFI implementation if possible.',
-            'Disable experimental firmware features that alter memory discovery.',
-            'If this happens only on one platform, compare descriptor size and map size from the serial log.'
+            'Mettez à jour le firmware de la machine si possible.',
+            'Désactivez les options expérimentales du firmware qui modifient la détection de la mémoire.',
+            'Si cela n\'arrive que sur une machine, comparez la taille des descripteurs et de la carte dans le journal série.'
         ],
         recovery: [
-            'Retry once after a cold boot.',
-            'If it still fails, keep the exact code and firmware version for a bug report.',
-            'Test another firmware build or another machine if available.'
+            'Réessayez une fois après un arrêt complet.',
+            'Si l\'échec persiste, notez le code exact et la version du firmware pour le signalement.',
+            'Testez une autre version du firmware ou une autre machine si possible.'
         ]
     },
     '000a': {
         symbol: 'BOOT_ERR_MMAP_GETMAP_FAIL',
-        title: 'GetMemoryMap failed before the UEFI handoff',
-        summary: 'UEFI returned an error when the bootloader asked for the current memory map, so the loader could not build a trustworthy handoff for the kernel.',
-        stage: 'Memory map retrieval',
-        screen: 'The boot error screen or serial output should explicitly mention GetMemoryMap failure.',
+        title: 'GetMemoryMap a échoué avant le passage au noyau',
+        summary: 'L\'UEFI a renvoyé une erreur quand le chargeur a demandé la carte mémoire : il n\'a pas pu préparer un passage fiable vers le noyau.',
+        stage: 'Lecture de la carte mémoire',
+        screen: 'L\'écran d\'erreur ou la sortie série doit mentionner l\'échec de GetMemoryMap.',
         checks: [
-            'Retry after removing extra boot devices and USB peripherals.',
-            'Make sure the firmware is not in a broken compatibility mode.',
-            'If the issue appears after a firmware update, test the previous firmware revision if possible.'
+            'Réessayez après avoir retiré les disques et périphériques USB en trop.',
+            'Vérifiez que le firmware n\'est pas dans un mode de compatibilité défaillant.',
+            'Si le problème est apparu après une mise à jour du firmware, essayez si possible la version précédente.'
         ],
         recovery: [
-            'Cold boot and retry once.',
-            'Update or downgrade firmware if the failure began after a platform change.',
-            'Capture the EFI status code and serial log for debugging.'
+            'Éteignez complètement et réessayez une fois.',
+            'Mettez à jour ou revenez à l\'ancien firmware si l\'échec a commencé après un changement de la machine.',
+            'Récupérez le code d\'état EFI et le journal série pour le diagnostic.'
         ]
     },
     '000b': {
         symbol: 'BOOT_ERR_WATCHDOG_TIMEOUT',
-        title: 'UEFI watchdog reset the machine during boot',
-        summary: 'The bootloader took too long in a pre-kernel stage and firmware reset the system through the UEFI watchdog safety timer.',
-        stage: 'Pre-kernel timeout',
-        screen: 'You may not see a persistent error screen because firmware can reset the machine automatically when the timer expires.',
+        title: 'Le chien de garde UEFI a redémarré la machine',
+        summary: 'Le chargeur a mis trop longtemps dans une étape avant le noyau, et le firmware a redémarré le système par son minuteur de sécurité (watchdog UEFI).',
+        stage: 'Délai dépassé avant le noyau',
+        screen: 'Il est possible qu\'aucun écran d\'erreur ne reste affiché : le firmware redémarre tout seul à l\'expiration du minuteur.',
         checks: [
-            'Look for repeated short boot loops that end before the kernel starts.',
-            'Disconnect slow or problematic peripherals that may stall GOP, storage, or USB enumeration.',
-            'If possible, capture the last serial lines before the reboot.'
+            'Repérez des redémarrages en boucle qui s\'arrêtent avant le lancement du noyau.',
+            'Débranchez les périphériques lents ou capricieux qui peuvent bloquer l\'affichage, les disques ou l\'USB.',
+            'Si possible, récupérez les dernières lignes du journal série avant le redémarrage.'
         ],
         recovery: [
-            'Retry with minimal hardware attached.',
-            'If the machine loops immediately, try a different USB port, disk, or firmware configuration.',
-            'Report the exact stage where the serial log stopped.'
+            'Réessayez avec le minimum de matériel branché.',
+            'Si la machine boucle tout de suite, essayez un autre port USB, un autre disque ou une autre configuration du firmware.',
+            'Signalez l\'étape exacte où le journal série s\'arrête.'
         ]
     },
     '000c': {
         symbol: 'BOOT_ERR_EBS_MMAP_FAIL',
-        title: 'GetMemoryMap failed during ExitBootServices retry',
-        summary: 'The bootloader entered its ExitBootServices retry path but could not retrieve a fresh memory map for a later attempt, leaving no safe way to continue the handoff.',
-        stage: 'UEFI handoff retry',
-        screen: 'Serial should show ExitBootServices retry activity followed by GetMemoryMap failure on a retry attempt.',
+        title: 'GetMemoryMap a échoué pendant une nouvelle tentative d\'ExitBootServices',
+        summary: 'Le chargeur réessayait ExitBootServices mais n\'a pas pu obtenir une nouvelle carte mémoire pour la tentative suivante : il n\'y avait plus de moyen sûr de continuer.',
+        stage: 'Nouvelle tentative de passage au noyau',
+        screen: 'Le journal série doit montrer les tentatives d\'ExitBootServices puis l\'échec de GetMemoryMap pendant l\'une d\'elles.',
         checks: [
-            'Treat this like a firmware instability bug first: unplug hot-plug style devices and retry.',
-            'Avoid warm reboots if the platform has firmware that mutates runtime tables between boots.',
-            'Capture the full serial log because the sequence of retry failures matters.'
+            'Traitez-le d\'abord comme une instabilité du firmware : débranchez les périphériques branchables à chaud et réessayez.',
+            'Évitez les simples redémarrages si le firmware modifie ses tables d\'un démarrage à l\'autre.',
+            'Récupérez le journal série complet : l\'ordre des échecs compte.'
         ],
         recovery: [
-            'Shut the machine down completely and retry.',
-            'If reproducible, try the same image on another machine or VM to isolate the firmware.',
-            'Include the code 000C and the last retry lines when reporting the issue.'
+            'Éteignez complètement la machine et réessayez.',
+            'Si cela se reproduit, essayez la même image sur une autre machine ou une machine virtuelle pour isoler le firmware.',
+            'Joignez le code 000C et les dernières lignes des tentatives à votre signalement.'
         ]
     },
     '000d': {
         symbol: 'BOOT_ERR_BOOT_INFO_RESERVED',
-        title: 'The boot_info handoff range was already reserved',
-        summary: 'Firmware or another early allocation already owned the physical pages reserved for boot_info, so the loader stopped instead of corrupting the kernel handoff block.',
-        stage: 'boot_info reservation',
-        screen: 'The serial log should mention that the boot_info range was already owned by firmware.',
+        title: 'La zone de passage boot_info était déjà occupée',
+        summary: 'Le firmware, ou une réservation précoce, occupait déjà les pages physiques prévues pour boot_info : le chargeur s\'est arrêté plutôt que d\'abîmer le bloc transmis au noyau.',
+        stage: 'Réservation de boot_info',
+        screen: 'Le journal série doit indiquer que la zone boot_info appartenait déjà au firmware.',
         checks: [
-            'Verify BOOTX64.EFI and kernel.exe were built together after the latest boot_info changes.',
-            'Retry on another machine to see whether the reservation conflict is firmware-specific.',
-            'If chainloading or using custom firmware tools, disable them for the next attempt.'
+            'Vérifiez que BOOTX64.EFI et kernel.exe ont été compilés ensemble.',
+            'Réessayez sur une autre machine pour savoir si le conflit vient de ce firmware.',
+            'Si vous enchaînez un autre gestionnaire de démarrage ou des outils de firmware, désactivez-les pour le prochain essai.'
         ],
         recovery: [
-            'Rebuild the project and refresh the EFI boot files together.',
-            'Power cycle and retry once to clear transient firmware allocations.',
-            'If the failure persists, report the platform, firmware version, and whether another boot manager is involved.'
+            'Recompilez le projet et remplacez ensemble les fichiers de démarrage EFI.',
+            'Éteignez et rallumez, puis réessayez une fois, pour effacer des réservations passagères du firmware.',
+            'Si l\'échec persiste, signalez la machine, la version du firmware et la présence éventuelle d\'un autre gestionnaire de démarrage.'
         ]
     },
     '000e': {
         symbol: 'BOOT_ERR_ESP_TYPE_GUID',
-        title: 'EFI System Partition has the wrong GPT partition type',
-        summary: 'The boot drive\'s ESP did not carry the canonical EFI System Partition GUID (C12A7328-F81F-11D2-BA4B-00A0C93EC93B), so the loader refused to trust it as the boot volume.',
-        stage: 'ESP integrity check',
-        screen: 'The serial log identifies the partition that failed the type-GUID check.',
+        title: 'La partition système EFI n\'a pas le bon type GPT',
+        summary: 'La partition système EFI du disque de démarrage ne portait pas l\'identifiant standard (C12A7328-F81F-11D2-BA4B-00A0C93EC93B) : le chargeur a refusé de lui faire confiance.',
+        stage: 'Vérification de la partition EFI',
+        screen: 'Le journal série nomme la partition qui a échoué au contrôle du type.',
         checks: [
-            'Confirm the boot drive uses GPT (not MBR) with a properly typed ESP.',
-            'Verify the ESP GUID with a partition tool (gdisk, parted, diskpart).',
-            'Make sure the firmware is booting from the intended drive, not a recovery volume with a different layout.'
+            'Vérifiez que le disque de démarrage est en GPT (pas en MBR) avec une partition EFI correctement typée.',
+            'Contrôlez l\'identifiant de la partition EFI avec un outil de partitionnement (gdisk, parted, diskpart).',
+            'Vérifiez que le firmware démarre sur le bon disque, et pas sur un volume de secours organisé autrement.'
         ],
         recovery: [
-            'Recreate the ESP with the correct EFI System Partition type GUID.',
-            'Reflash or restore the boot drive image if it was produced by a tool that wrote the wrong partition type.',
-            'If the platform supports it, switch firmware to UEFI mode (not legacy/CSM).'
+            'Recréez la partition EFI avec le bon type « EFI System Partition ».',
+            'Réécrivez ou restaurez l\'image du disque de démarrage si l\'outil utilisé a écrit un mauvais type de partition.',
+            'Si la machine le permet, passez le firmware en mode UEFI (pas en mode hérité/CSM).'
         ]
     },
     '000f': {
         symbol: 'BOOT_ERR_ESP_BPB',
-        title: 'EFI System Partition FAT BPB sanity check failed',
-        summary: 'The FAT BIOS Parameter Block on the ESP did not pass basic sanity checks (signature, sector size, cluster count), so the loader refused to read kernel.exe from a possibly corrupt filesystem.',
-        stage: 'ESP integrity check',
-        screen: 'The serial log shows which BPB field tripped the sanity check.',
+        title: 'Le système de fichiers FAT de la partition EFI est incohérent',
+        summary: 'Le bloc de paramètres FAT (BPB) de la partition EFI n\'a pas passé les contrôles de base (signature, taille de secteur, nombre de clusters) : le chargeur a refusé de lire kernel.exe sur un système de fichiers peut-être abîmé.',
+        stage: 'Vérification de la partition EFI',
+        screen: 'Le journal série indique quel champ du BPB a échoué.',
         checks: [
-            'Run a filesystem repair on the ESP from a working OS (chkdsk, fsck.vfat).',
-            'Confirm the ESP was formatted as FAT32 with standard parameters.',
-            'Try booting the same image on another machine to rule out drive-level corruption.'
+            'Réparez le système de fichiers de la partition EFI depuis un système qui marche (chkdsk, fsck.vfat).',
+            'Vérifiez que la partition EFI est formatée en FAT32 avec des paramètres standard.',
+            'Essayez la même image sur une autre machine pour écarter un disque abîmé.'
         ],
         recovery: [
-            'Reformat the ESP as FAT32 and copy the boot files back from a known-good source.',
-            'If the drive is failing, replace it before recreating the ESP.',
-            'Report the BPB field that failed when filing an issue.'
+            'Reformatez la partition EFI en FAT32 et recopiez les fichiers de démarrage depuis une source saine.',
+            'Si le disque est défaillant, remplacez-le avant de recréer la partition EFI.',
+            'Indiquez le champ du BPB en cause dans votre signalement.'
         ]
     },
     '0010': {
         symbol: 'BOOT_ERR_ESP_MISSING_FILES',
-        title: 'Required boot files are missing from the EFI System Partition',
-        summary: 'The loader checked for the canonical FarfaOS 64 boot files on the ESP and at least one was absent, so it stopped instead of half-booting an incomplete install.',
-        stage: 'ESP integrity check',
-        screen: 'The serial log lists the file that was expected but not found.',
+        title: 'Des fichiers de démarrage manquent sur la partition EFI',
+        summary: 'Le chargeur a cherché les fichiers de démarrage de FarfaOS 64 sur la partition EFI et au moins l\'un d\'eux manquait : il s\'est arrêté plutôt que de démarrer une installation incomplète.',
+        stage: 'Vérification de la partition EFI',
+        screen: 'Le journal série nomme le fichier attendu mais absent.',
         checks: [
-            'Mount the ESP from a working OS and verify \\EFI\\BOOT\\BOOTX64.EFI and \\boot\\kernel.exe exist.',
-            'Confirm the install/copy step that should have placed those files actually completed.',
-            'If using a custom layout, make sure the firmware boot entry points at the file you copied.'
+            'Depuis un système qui marche, montez la partition EFI et vérifiez que \\EFI\\BOOT\\BOOTX64.EFI et \\boot\\kernel.exe existent.',
+            'Vérifiez que l\'étape d\'installation ou de copie de ces fichiers s\'est bien terminée.',
+            'Avec une disposition personnalisée, vérifiez que l\'entrée de démarrage du firmware vise bien le fichier copié.'
         ],
         recovery: [
-            'Copy the missing files to the ESP from a known-good build.',
-            'Rerun the install step that produces the boot files.',
-            'If using A/B slots, verify the active slot still has its files intact.'
+            'Copiez les fichiers manquants sur la partition EFI depuis une version saine.',
+            'Relancez l\'étape d\'installation qui produit les fichiers de démarrage.',
+            'Avec les emplacements A/B, vérifiez que l\'emplacement actif a toujours tous ses fichiers.'
         ]
     },
     '0011': {
         symbol: 'BOOT_ERR_ROLLBACK_REFUSE',
-        title: 'Anti-rollback refused to boot an older firmware/kernel',
-        summary: 'The bootloader\'s anti-rollback policy compared the candidate slot\'s shipped version with the platform\'s required floor and refused to load an image older than the floor allowed.',
-        stage: 'A/B slot rollback gate',
-        screen: 'The serial log shows the shipped version and the required floor.',
+        title: 'Retour à une version plus ancienne refusé',
+        summary: 'La protection anti-retour du chargeur a comparé la version de l\'emplacement choisi au minimum exigé par la machine, et a refusé une image plus ancienne que ce minimum.',
+        stage: 'Contrôle anti-retour des emplacements A/B',
+        screen: 'Le journal série montre la version livrée et le minimum exigé.',
         checks: [
-            'Verify which slot is being booted (firmware boot order vs. \\boot\\bootmgr indicator).',
-            'Confirm whether you intentionally tried to roll back to an older slot.',
-            'Check whether a forced-rollback override is required for this recovery action.'
+            'Vérifiez quel emplacement démarre (ordre de démarrage du firmware ou indicateur \\boot\\bootmgr).',
+            'Vérifiez si vous avez volontairement voulu revenir à un emplacement plus ancien.',
+            'Vérifiez si ce dépannage demande un retour forcé.'
         ],
         recovery: [
-            'Boot the newer slot (active or fallback) instead of the rolled-back one.',
-            'If a deliberate downgrade is required, follow the documented forced-rollback procedure.',
-            'If the floor itself is wrong, restore an authoritative copy of the rollback policy variable.'
+            'Démarrez l\'emplacement le plus récent (actif ou de secours) plutôt que l\'ancien.',
+            'Si un retour en arrière est voulu, suivez la procédure documentée de retour forcé.',
+            'Si c\'est le minimum lui-même qui est faux, restaurez une copie fiable de la variable de la politique anti-retour.'
         ]
     },
     '0012': {
         symbol: 'BOOT_ERR_UKI_PAYLOAD',
-        title: 'UKI signed-payload copy or allocate failed',
-        summary: 'While unpacking a Unified Kernel Image, the loader could not allocate or copy the signed payload section into a measured-and-mapped buffer, so the boot was aborted before the kernel was launched.',
-        stage: 'UKI extraction',
-        screen: 'The serial log shows which UKI section failed and the EFI status code.',
+        title: 'Copie ou réservation du contenu signé de l\'UKI impossible',
+        summary: 'En dépaquetant une image noyau unifiée (UKI), le chargeur n\'a pas pu réserver ou copier la section signée dans une zone mesurée et adressable : le démarrage s\'est arrêté avant le lancement du noyau.',
+        stage: 'Extraction de l\'UKI',
+        screen: 'Le journal série indique la section de l\'UKI en cause et le code d\'état EFI.',
         checks: [
-            'Confirm the UKI on disk is not truncated (compare expected vs. actual file size).',
-            'Verify the firmware advertises enough free EfiLoaderData/EfiLoaderCode pages.',
-            'Try booting on another machine to rule out platform memory-pressure quirks.'
+            'Vérifiez que l\'UKI sur le disque n\'est pas tronquée (taille attendue et taille réelle).',
+            'Vérifiez que le firmware annonce assez de pages libres EfiLoaderData/EfiLoaderCode.',
+            'Essayez une autre machine pour écarter un manque de mémoire propre à la plateforme.'
         ],
         recovery: [
-            'Reflash the UKI from a known-good build.',
-            'Free up firmware-side variable storage if the platform exposes that as a contributing factor.',
-            'Switch to a non-UKI boot path temporarily if your build supports it.'
+            'Réécrivez l\'UKI depuis une version saine.',
+            'Libérez de la place dans le stockage des variables du firmware si la plateforme l\'indique comme cause possible.',
+            'Passez temporairement à un démarrage sans UKI si votre version le permet.'
         ]
     },
     '0013': {
         symbol: 'BOOT_ERR_UKI_DISK_OVERRIDE',
-        title: 'UKI on-disk content disagreed with the trust policy',
-        summary: 'The on-disk UKI carried a payload that the configured trust policy refused (signature mismatch, missing PCR pin, or override that was not whitelisted), so the loader stopped instead of measuring an untrusted image.',
-        stage: 'UKI trust policy',
-        screen: 'The serial log shows which trust check rejected the UKI.',
+        title: 'Le contenu de l\'UKI sur le disque contredit la politique de confiance',
+        summary: 'L\'UKI du disque contenait quelque chose que la politique de confiance refuse (signature différente, empreinte PCR absente, ou remplacement non autorisé) : le chargeur s\'est arrêté plutôt que de mesurer une image non fiable.',
+        stage: 'Politique de confiance de l\'UKI',
+        screen: 'Le journal série indique quel contrôle de confiance a rejeté l\'UKI.',
         checks: [
-            'Compare the UKI signature/PCR digest against the value the platform was sealed to.',
-            'Check whether the policy file (boot.conf or NVRAM-stored override) was updated incorrectly.',
-            'Verify the platform\'s Secure Boot keys still trust the signing chain that produced the UKI.'
+            'Comparez la signature ou l\'empreinte PCR de l\'UKI à la valeur sur laquelle la machine a été scellée.',
+            'Vérifiez si le fichier de politique (boot.conf ou remplacement enregistré en NVRAM) a été modifié par erreur.',
+            'Vérifiez que les clés Secure Boot de la machine font toujours confiance à la chaîne qui a signé l\'UKI.'
         ],
         recovery: [
-            'Reflash the UKI from a build signed by the trusted chain.',
-            'If the trust policy itself was changed by mistake, restore an authoritative copy.',
-            'Re-seal the platform to the new measurements only after auditing the change.'
+            'Réécrivez l\'UKI depuis une version signée par la chaîne de confiance.',
+            'Si la politique de confiance a été changée par erreur, restaurez une copie fiable.',
+            'Ne rescellez la machine sur les nouvelles mesures qu\'après avoir vérifié le changement.'
         ]
     },
     '0014': {
         symbol: 'BOOT_ERR_FW_SETUP_RESET_RET',
-        title: 'Firmware did not restart into setup',
-        summary: 'You asked for firmware setup with F10, the bootloader asked the firmware to restart, and the restart call returned instead of restarting. UEFI does not allow that call to return.',
-        stage: 'Firmware setup transition',
-        screen: 'The screen says the F10 firmware setup transition failed.',
+        title: 'Le firmware n\'a pas redémarré dans ses réglages',
+        summary: 'Vous avez demandé les réglages du firmware avec F10, le chargeur a demandé au firmware de redémarrer, et l\'appel de redémarrage est revenu au lieu de redémarrer. L\'UEFI ne permet pas ce retour.',
+        stage: 'Passage aux réglages du firmware',
+        screen: 'L\'écran indique que le passage aux réglages du firmware par F10 a échoué.',
         checks: [
-            'Power the machine off and on: the setup request was already written, so the next start may enter setup.',
-            'Check whether a firmware update is available for this machine.',
-            'Note the firmware vendor and version if it happens every time.'
+            'Éteignez et rallumez la machine : la demande est déjà enregistrée, le prochain démarrage peut entrer dans les réglages.',
+            'Vérifiez si une mise à jour du firmware existe pour cette machine.',
+            'Notez le fabricant et la version du firmware si cela arrive à chaque fois.'
         ],
         recovery: [
-            'Do a full power cycle.',
-            'Enter firmware setup with the vendor key shown at power on, instead of F10 in the boot menu.',
-            'Report the platform and firmware version if the failure repeats.'
+            'Faites un arrêt complet puis rallumez.',
+            'Entrez dans les réglages du firmware avec la touche du fabricant affichée à l\'allumage, plutôt que F10 dans le menu de démarrage.',
+            'Signalez la machine et la version du firmware si l\'échec se répète.'
         ]
     },
     '0015': {
         symbol: 'BOOT_ERR_TFTP_NOT_FOUND',
-        title: 'The network boot server does not have the file',
-        summary: 'Network boot reached the server, and the server reported that it has no such file.',
-        stage: 'Network boot',
-        screen: 'The serial log shows the network boot failure and the file that was requested.',
+        title: 'Le serveur de démarrage réseau n\'a pas le fichier',
+        summary: 'Le démarrage réseau a joint le serveur, qui a répondu qu\'il n\'avait pas ce fichier.',
+        stage: 'Démarrage réseau',
+        screen: 'Le journal série montre l\'échec du démarrage réseau et le fichier demandé.',
         checks: [
-            'Confirm the file exists on the TFTP server under the path the client asks for.',
-            'Check the TFTP server root directory and file permissions.',
-            'Check the boot file name your DHCP server hands out.'
+            'Vérifiez que le fichier existe sur le serveur TFTP, au chemin demandé par la machine.',
+            'Vérifiez le dossier racine du serveur TFTP et les droits du fichier.',
+            'Vérifiez le nom du fichier de démarrage donné par votre serveur DHCP.'
         ],
         recovery: [
-            'Copy the missing file to the server and retry.',
-            'Correct the DHCP boot file name if it is wrong.',
-            'Boot from local media in the meantime if it is available.'
+            'Copiez le fichier manquant sur le serveur et réessayez.',
+            'Corrigez le nom du fichier de démarrage dans le DHCP s\'il est faux.',
+            'En attendant, démarrez depuis un support local si vous en avez un.'
         ]
     },
     '0016': {
         symbol: 'BOOT_ERR_TFTP_TIMEOUT',
-        title: 'The network boot server did not respond',
-        summary: 'Network boot got no response from the server after its retries.',
-        stage: 'Network boot',
-        screen: 'The serial log shows the network boot failure.',
+        title: 'Le serveur de démarrage réseau ne répond pas',
+        summary: 'Le démarrage réseau n\'a reçu aucune réponse du serveur après plusieurs essais.',
+        stage: 'Démarrage réseau',
+        screen: 'Le journal série montre l\'échec du démarrage réseau.',
         checks: [
-            'Confirm the TFTP server is running and reachable from this network segment.',
-            'Check the cable, switch port and any firewall between the machine and the server.',
-            'Check that DHCP gives the machine the right server address.'
+            'Vérifiez que le serveur TFTP tourne et qu\'il est joignable depuis ce réseau.',
+            'Vérifiez le câble, le port du commutateur et les pare-feu entre la machine et le serveur.',
+            'Vérifiez que le DHCP donne à la machine la bonne adresse de serveur.'
         ],
         recovery: [
-            'Start or restart the TFTP service and retry.',
-            'Fix the network path, then reboot.',
-            'Boot from local media in the meantime if it is available.'
+            'Démarrez ou redémarrez le service TFTP et réessayez.',
+            'Réparez le chemin réseau, puis redémarrez.',
+            'En attendant, démarrez depuis un support local si vous en avez un.'
         ]
     },
     '0017': {
         symbol: 'BOOT_ERR_TFTP_OVER_CAP',
-        title: 'A network boot file is larger than allowed',
-        summary: 'The server is offering a file larger than the per-file cap the network boot client accepts, so the client refused it.',
-        stage: 'Network boot',
-        screen: 'The serial log shows the network boot failure.',
+        title: 'Un fichier de démarrage réseau est trop gros',
+        summary: 'Le serveur propose un fichier plus gros que la limite par fichier acceptée par le démarrage réseau : il a été refusé.',
+        stage: 'Démarrage réseau',
+        screen: 'Le journal série montre l\'échec du démarrage réseau.',
         checks: [
-            'Compare the file on the server with the one your build produced.',
-            'Make sure the server path points at the intended file, not a whole disk image.',
-            'Check whether the file was corrupted or appended to on the server.'
+            'Comparez le fichier du serveur avec celui produit par votre compilation.',
+            'Vérifiez que le chemin du serveur vise bien le bon fichier, et pas une image disque entière.',
+            'Vérifiez si le fichier a été abîmé ou rallongé sur le serveur.'
         ],
         recovery: [
-            'Replace the file on the server with the correct build output.',
-            'Correct the path if it pointed at the wrong file.',
-            'Boot from local media in the meantime if it is available.'
+            'Remplacez le fichier du serveur par le bon résultat de compilation.',
+            'Corrigez le chemin s\'il visait le mauvais fichier.',
+            'En attendant, démarrez depuis un support local si vous en avez un.'
         ]
     },
     '0018': {
         symbol: 'BOOT_ERR_TFTP_DEVICE',
-        title: 'The network boot transfer failed',
-        summary: 'The network device or the firmware network protocol reported a failure during the transfer, for a reason other than a missing file, a timeout or an oversized file.',
-        stage: 'Network boot',
-        screen: 'The serial log shows the network boot failure.',
+        title: 'Le transfert du démarrage réseau a échoué',
+        summary: 'La carte réseau ou le protocole réseau du firmware a signalé un échec pendant le transfert, pour une autre raison qu\'un fichier absent, un délai dépassé ou un fichier trop gros.',
+        stage: 'Démarrage réseau',
+        screen: 'Le journal série montre l\'échec du démarrage réseau.',
         checks: [
-            'Retry once to rule out a transient network fault.',
-            'Check that network boot is enabled in firmware setup.',
-            'Check whether a firmware update is available for the network device.'
+            'Réessayez une fois pour écarter une panne réseau passagère.',
+            'Vérifiez que le démarrage réseau est activé dans les réglages du firmware.',
+            'Vérifiez si une mise à jour du firmware existe pour la carte réseau.'
         ],
         recovery: [
-            'Power cycle the machine and retry.',
-            'Try another network port or adapter if one is available.',
-            'Boot from local media in the meantime if it is available.'
+            'Éteignez et rallumez la machine, puis réessayez.',
+            'Essayez un autre port ou une autre carte réseau si possible.',
+            'En attendant, démarrez depuis un support local si vous en avez un.'
         ]
     },
     '0019': {
         symbol: 'BOOT_ERR_HHDM_FAIL',
-        title: 'The bootloader could not build the kernel memory map',
-        summary: 'The bootloader could not build the higher-half direct map the kernel needs. Causes include a CPU without NX support, NX failing to enable, an arena that overlaps reserved memory or runs out of room, and physical RAM beyond the 64 TiB window.',
-        stage: 'Page table setup',
-        screen: 'The screen and serial log name the cause, such as "CPU lacks NX support" or "HHDM arena exhausted".',
+        title: 'Le chargeur n\'a pas pu préparer la mémoire du noyau',
+        summary: 'Le chargeur n\'a pas pu construire la projection directe de la mémoire (HHDM) dont le noyau a besoin. Causes possibles : un processeur sans NX, NX qui ne s\'active pas, une zone qui chevauche de la mémoire réservée ou manque de place, ou plus de 64 Tio de mémoire physique.',
+        stage: 'Préparation des tables de pages',
+        screen: 'L\'écran et le journal série donnent la cause, par exemple « CPU lacks NX support » ou « HHDM arena exhausted ».',
         checks: [
-            'Read the exact message on the screen or serial log.',
-            'If it names NX, check that NX or XD is enabled in firmware setup.',
-            'Note the amount of installed memory and the firmware version.'
+            'Lisez le message exact à l\'écran ou dans le journal série.',
+            'S\'il parle de NX, vérifiez que NX ou XD est activé dans les réglages du firmware.',
+            'Notez la quantité de mémoire installée et la version du firmware.'
         ],
         recovery: [
-            'Enable NX or XD in firmware setup if it is disabled, then reboot.',
-            'Update the firmware if the memory layout looks wrong.',
-            'Report the exact message and platform if the failure repeats.'
+            'Activez NX ou XD dans les réglages du firmware s\'il est désactivé, puis redémarrez.',
+            'Mettez à jour le firmware si la disposition de la mémoire semble fausse.',
+            'Signalez le message exact et la machine si l\'échec se répète.'
         ]
     },
     '001a': {
         symbol: 'BOOT_ERR_STORE_REJECTED',
-        title: 'The boot entry store could not be used',
-        summary: 'The file EFI/FarfaOS/bootentries.json exists but could not be read or failed validation, so the machine started its fallback entry. This is not a fatal error: the machine still boots, and your saved selection is ignored until the file is fixed.',
-        stage: 'Boot entry selection',
-        screen: 'An advisory notice appears for eight seconds with the reason and, when known, the line and column in the file. Serial shows the same.',
+        title: 'Le fichier des entrées de démarrage est inutilisable',
+        summary: 'Le fichier EFI/FarfaOS/bootentries.json existe mais n\'a pas pu être lu ou n\'a pas passé la vérification : la machine a démarré sur son entrée de secours. Ce n\'est pas bloquant : elle démarre, mais votre choix enregistré est ignoré tant que le fichier n\'est pas réparé.',
+        stage: 'Choix de l\'entrée de démarrage',
+        screen: 'Un avertissement s\'affiche huit secondes avec la raison et, si elle est connue, la ligne et la colonne dans le fichier. Le journal série dit la même chose.',
         checks: [
-            'Read the reason and position in the notice or the serial log.',
-            'If you edited the file by hand, check that edit first, then its checksum: a stale crc32 is reported as a checksum mismatch with no position.',
-            'Validate the file with tools/boot-entry-validate.'
+            'Lisez la raison et la position dans l\'avertissement ou le journal série.',
+            'Si vous avez modifié le fichier à la main, vérifiez d\'abord cette modification, puis sa somme de contrôle : un crc32 périmé est signalé comme une somme qui ne correspond pas, sans position.',
+            'Validez le fichier avec tools/boot-entry-validate.'
         ],
         recovery: [
-            'Boot normally, since the fallback entry works, and repair the file from the running system.',
-            'Delete the file if you do not need custom boot entries: a missing store is normal.',
-            'Restore the file from a backup if you have one.'
+            'Démarrez normalement (l\'entrée de secours fonctionne) et réparez le fichier depuis le système.',
+            'Supprimez le fichier si vous n\'avez pas besoin d\'entrées personnalisées : son absence est normale.',
+            'Restaurez le fichier depuis une sauvegarde si vous en avez une.'
         ]
     },
     '001b': {
         symbol: 'BOOT_ERR_KERNEL_ACCESS',
-        title: 'The kernel image could not be opened or read',
-        summary: 'Firmware refused access to the kernel image or returned a media, filesystem, or I/O error while reading it. Unlike 0x0003 (confirmed missing file) or 0x0001 (corrupt ELF structure), the loader never received a complete readable image to validate.',
-        stage: 'Kernel image load',
-        screen: 'The error screen shows 0x001B with the loader detail and waits ten seconds before resetting. Serial logs show the failing operation and UEFI status=0x... value.',
+        title: 'L\'image du noyau n\'a pas pu être ouverte ou lue',
+        summary: 'Le firmware a refusé l\'accès à l\'image du noyau, ou a renvoyé une erreur de support, de système de fichiers ou d\'entrée/sortie pendant sa lecture. Contrairement à 0x0003 (fichier absent) ou 0x0001 (ELF abîmé), le chargeur n\'a jamais reçu d\'image complète à vérifier.',
+        stage: 'Chargement de l\'image du noyau',
+        screen: 'L\'écran d\'erreur affiche 0x001B avec le détail du chargeur et attend dix secondes avant de redémarrer. Le journal série donne l\'opération en échec et la valeur status=0x... de l\'UEFI.',
         checks: [
-            'Inspect the serial log for [FAIL] Security/policy denial, [FAIL] Cannot open root volume, [FAIL] Kernel load search failed, or [FAIL] Cannot read the kernel file with its UEFI status=0x... code.',
-            'Check UEFI Secure Boot policy and firmware security logs if status=0x... indicates EFI_SECURITY_VIOLATION or EFI_ACCESS_DENIED.',
-            'Verify the boot disk cable, storage controller, and EFI System Partition filesystem integrity if status=0x... indicates a media or I/O error.'
+            'Cherchez dans le journal série [FAIL] Security/policy denial, [FAIL] Cannot open root volume, [FAIL] Kernel load search failed ou [FAIL] Cannot read the kernel file, avec son code UEFI status=0x....',
+            'Vérifiez la politique Secure Boot et les journaux de sécurité du firmware si status=0x... indique EFI_SECURITY_VIOLATION ou EFI_ACCESS_DENIED.',
+            'Vérifiez le câble du disque de démarrage, le contrôleur de stockage et le système de fichiers de la partition EFI si status=0x... indique une erreur de support ou d\'entrée/sortie.'
         ],
         recovery: [
-            'Run a filesystem check on the EFI System Partition from recovery media or another OS.',
-            'Re-seat or test the boot storage device if firmware reported a media or I/O error.',
-            'If Secure Boot policy rejected the binary, enroll the expected signing key or restore the signed kernel image.'
+            'Vérifiez le système de fichiers de la partition EFI depuis un support de secours ou un autre système.',
+            'Rebranchez ou testez le disque de démarrage si le firmware a signalé une erreur de support ou d\'entrée/sortie.',
+            'Si la politique Secure Boot a refusé le fichier, enregistrez la clé de signature attendue ou remettez l\'image du noyau signée.'
         ]
     },
     '001c': {
         symbol: 'BOOT_ERR_AB_METADATA',
-        title: 'The A/B slot metadata cannot be trusted',
-        summary: 'The boot disk uses two system slots (A/B) and the loader could not read or record which slot to boot: the parent disk could not be resolved, its two partition tables disagree or overlap, the metadata copies are unreadable or damaged, the disk changed during selection, or the boot attempt for the chosen slot could not be written. Booting anyway could skip a rollback that should happen, so the loader stops.',
-        stage: 'A/B slot selection',
-        screen: 'The error screen shows 0x001C with the A/B detail line (for example "A/B: boot attempt not recorded") and waits ten seconds before resetting.',
+        title: 'Les informations des emplacements A/B ne sont pas fiables',
+        summary: 'Le disque de démarrage utilise deux emplacements système (A/B) et le chargeur n\'a pas pu lire ou enregistrer lequel démarrer : disque parent introuvable, deux tables de partitions en désaccord ou qui se chevauchent, copies des informations illisibles ou abîmées, disque changé pendant le choix, ou tentative de démarrage impossible à enregistrer. Démarrer quand même pourrait sauter un retour en arrière qui devait avoir lieu : le chargeur s\'arrête.',
+        stage: 'Choix de l\'emplacement A/B',
+        screen: 'L\'écran d\'erreur affiche 0x001C avec la ligne de détail A/B (par exemple « A/B: boot attempt not recorded ») et attend dix secondes avant de redémarrer.',
         checks: [
-            'Read the A/B line in the serial log: it names whether the disk, the partition tables, the metadata copies or the attempt write failed.',
-            'Check that the boot disk was not removed or swapped while the machine started.',
-            'If the attempt write or flush failed, test the disk for write errors.'
+            'Lisez la ligne A/B du journal série : elle dit si c\'est le disque, les tables de partitions, les copies des informations ou l\'écriture de la tentative qui a échoué.',
+            'Vérifiez que le disque de démarrage n\'a pas été retiré ou changé pendant le démarrage.',
+            'Si l\'écriture de la tentative a échoué, testez le disque pour des erreurs d\'écriture.'
         ],
         recovery: [
-            'Boot recovery media and repair or reflash the boot disk, which rewrites both partition tables and the A/B metadata.',
-            'Replace the boot disk if it reports write or flush errors.'
+            'Démarrez sur un support de secours et réparez ou réécrivez le disque de démarrage, ce qui réécrit les deux tables de partitions et les informations A/B.',
+            'Remplacez le disque de démarrage s\'il signale des erreurs d\'écriture.'
         ]
     }
 };
+
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -537,15 +538,15 @@ function buildOverview() {
     const entries = Object.entries(BOOT_ERROR_PAGES).sort(([a], [b]) => a.localeCompare(b));
     return `
         <section class="hero-card">
-            <span class="eyebrow"><span class="dot"></span> Boot recovery</span>
+            <span class="eyebrow"><span class="dot"></span> Dépannage du démarrage</span>
             <div class="overview-copy">
-                <h1><span class="gradient-text">FarfaOS 64</span><br>Boot error recovery</h1>
-                <p>These pages back the bootloader QR codes and structured boot error registry. Scan a code on the boot failure screen or open any route under <code>/err/XXXX</code> to get the matching recovery steps.</p>
-                <p>If you are debugging a real machine, keep the exact error code, the on-screen title, and the last serial lines together. The bootloader registry is intentionally narrow so the code maps to a small set of likely recovery actions.</p>
+                <h1><span class="gradient-text">FarfaOS 64</span><br>Erreurs de démarrage</h1>
+                <p>Ces pages correspondent aux QR codes affichés par le chargeur de démarrage. Scannez le code de l'écran d'erreur, ou ouvrez une adresse <code>/err/XXXX</code>, pour obtenir la marche à suivre.</p>
+                <p>Si vous dépannez une vraie machine, gardez ensemble le code exact, le titre affiché à l'écran et les dernières lignes du journal série. Chaque code est volontairement précis : il mène à peu de pistes possibles.</p>
             </div>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="${escapeHtml(homeHref)}">Project homepage</a>
-                <a class="btn btn-secondary" href="{{repo_url}}" target="_blank" rel="noopener">Source code</a>
+                <a class="btn btn-primary" href="${escapeHtml(homeHref)}">Accueil du projet</a>
+                <a class="btn btn-secondary" href="https://github.com/farfadet46/farfaos-64" target="_blank" rel="noopener">Code source</a>
             </div>
         </section>
         <section class="registry-grid">
@@ -567,8 +568,8 @@ function buildErrorPage(code, entry) {
     return `
         <section class="hero-shell">
             <section class="hero-card">
-                <span class="eyebrow"><span class="dot"></span> Boot recovery code</span>
-                <h1><span class="gradient-text">Error 0x${formatCode(code)}</span><br>${escapeHtml(entry.title)}</h1>
+                <span class="eyebrow"><span class="dot"></span> Code de dépannage du démarrage</span>
+                <h1><span class="gradient-text">Erreur 0x${formatCode(code)}</span><br>${escapeHtml(entry.title)}</h1>
                 <p class="hero-summary">${escapeHtml(entry.summary)}</p>
                 <div class="code-banner">
                     <span>0x${formatCode(code)}</span>
@@ -576,39 +577,39 @@ function buildErrorPage(code, entry) {
                     <span>${escapeHtml(entry.symbol)}</span>
                 </div>
                 <div class="hero-actions">
-                    <a class="btn btn-primary" href="${escapeHtml(registryHref)}">All boot codes</a>
-                    <a class="btn btn-secondary" href="${escapeHtml(homeHref)}">Project homepage</a>
+                    <a class="btn btn-primary" href="${escapeHtml(registryHref)}">Tous les codes</a>
+                    <a class="btn btn-secondary" href="${escapeHtml(homeHref)}">Accueil du projet</a>
                 </div>
             </section>
 
             <section class="meta-grid">
                 <article class="meta-card">
-                    <span class="label">Boot stage</span>
+                    <span class="label">Étape du démarrage</span>
                     <strong>${escapeHtml(entry.stage)}</strong>
                 </article>
                 <article class="meta-card">
-                    <span class="label">What to look for</span>
+                    <span class="label">Ce qu'on voit</span>
                     <strong>${escapeHtml(entry.screen)}</strong>
                 </article>
             </section>
 
             <section class="panel-grid">
                 <article class="panel">
-                    <h2>What to check first</h2>
+                    <h2>À vérifier d'abord</h2>
                     <ul>
                         ${entry.checks.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
                     </ul>
                     <div class="panel-callout">
-                        <p><strong>Tip:</strong> Keep the exact code <code>0x${formatCode(code)}</code> with any serial log or photo you share. The code is the fastest path back to the matching failure site in the bootloader.</p>
+                        <p><strong>Astuce :</strong> joignez le code exact <code>0x${formatCode(code)}</code> à tout journal série ou photo que vous partagez. C'est le moyen le plus rapide de retrouver l'endroit de l'échec dans le chargeur.</p>
                     </div>
                 </article>
                 <article class="panel">
-                    <h2>Recovery steps</h2>
+                    <h2>Pour s'en sortir</h2>
                     <ol>
                         ${entry.recovery.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
                     </ol>
                     <div class="panel-callout">
-                        <p><strong>Still stuck?</strong> Report the hardware model, firmware version, storage layout, and whether the same image boots in a VM or on another machine.</p>
+                        <p><strong>Toujours bloqué ?</strong> Signalez le modèle de la machine, la version du firmware, la disposition des disques, et si la même image démarre dans une machine virtuelle ou sur une autre machine.</p>
                     </div>
                 </article>
             </section>
@@ -619,33 +620,33 @@ function buildErrorPage(code, entry) {
 function buildUnknownPage(code) {
     const homeHref = getHomeHref();
     const registryHref = getRegistryHref();
-    const label = code ? `0x${formatCode(code)}` : 'unknown';
+    const label = code ? `0x${formatCode(code)}` : 'inconnu';
     return `
         <section class="hero-shell">
             <section class="hero-card">
-                <span class="eyebrow"><span class="dot"></span> Boot recovery</span>
-                <h1><span class="gradient-text">Unknown code</span><br>${escapeHtml(label)}</h1>
-                <p class="hero-summary">This code is not currently listed in the published bootloader registry. It may be from a newer build, a typo in the URL, or a future error code that has not been documented here yet.</p>
+                <span class="eyebrow"><span class="dot"></span> Dépannage du démarrage</span>
+                <h1><span class="gradient-text">Code inconnu</span><br>${escapeHtml(label)}</h1>
+                <p class="hero-summary">Ce code n'est pas encore dans la liste publiée. Il peut venir d'une version plus récente, d'une faute dans l'adresse, ou d'un nouveau code pas encore documenté ici.</p>
                 <div class="hero-actions">
-                    <a class="btn btn-primary" href="${escapeHtml(registryHref)}">Browse known codes</a>
-                    <a class="btn btn-secondary" href="${escapeHtml(homeHref)}">Project homepage</a>
+                    <a class="btn btn-primary" href="${escapeHtml(registryHref)}">Voir les codes connus</a>
+                    <a class="btn btn-secondary" href="${escapeHtml(homeHref)}">Accueil du projet</a>
                 </div>
             </section>
             <section class="panel-grid">
                 <article class="panel">
-                    <h2>What to do now</h2>
+                    <h2>Que faire maintenant</h2>
                     <ol>
-                        <li>Double-check the scanned or typed URL for the exact four-digit hex code.</li>
-                        <li>Capture the full on-screen title and the last serial lines if they are available.</li>
-                        <li>Report the code together with the boot media build you are using.</li>
+                        <li>Vérifiez que l'adresse scannée ou tapée contient bien le code hexadécimal à quatre chiffres.</li>
+                        <li>Notez le titre complet affiché à l'écran et les dernières lignes du journal série si vous les avez.</li>
+                        <li>Signalez le code avec la version du support de démarrage utilisé.</li>
                     </ol>
                 </article>
                 <article class="panel">
-                    <h2>Why this can happen</h2>
+                    <h2>Pourquoi cela arrive</h2>
                     <ul>
-                        <li>The bootloader registry gained a new code before the site was updated.</li>
-                        <li>The QR code or copied URL was mistyped.</li>
-                        <li>The route hit the fallback handler for a missing static page.</li>
+                        <li>Le chargeur a reçu un nouveau code avant la mise à jour du site.</li>
+                        <li>Le QR code ou l'adresse copiée contient une erreur.</li>
+                        <li>L'adresse a abouti à la page de secours, faute de page dédiée.</li>
                     </ul>
                 </article>
             </section>
@@ -661,15 +662,15 @@ function render() {
 
     const code = getRequestedCode();
     if (!code) {
-        document.title = 'FarfaOS 64 -- Boot error recovery';
+        document.title = 'FarfaOS 64 — Erreurs de démarrage';
         app.innerHTML = buildOverview();
         return;
     }
 
     const entry = BOOT_ERROR_PAGES[code];
     document.title = entry
-        ? `FarfaOS 64 -- Error 0x${formatCode(code)}`
-        : `FarfaOS 64 -- Unknown boot error ${formatCode(code)}`;
+        ? `FarfaOS 64 — Erreur 0x${formatCode(code)}`
+        : `FarfaOS 64 — Code de démarrage inconnu ${formatCode(code)}`;
     app.innerHTML = entry ? buildErrorPage(code, entry) : buildUnknownPage(code);
 }
 
