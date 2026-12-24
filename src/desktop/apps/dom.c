@@ -737,8 +737,84 @@ int32_t dom_by_id(const struct dom *d, const char *id)
 
 #define SEL_PARTS 8
 #define SEL_ITEMS 6
-struct sel_item { char kind; char name[32]; char value[64]; };   /* kind: t # . [ = (attr=value) * */
-struct sel_part { struct sel_item it[SEL_ITEMS]; int n; int comb; };   /* comb: to the left: 1 desc, 2 child */
+/* kind: t # . [ (has the attribute) a (attribute op value) * : (pseudo-class) */
+struct sel_item {
+    char kind;
+    char op;                  /* a: = ~ ^ $ * | */
+    uint8_t icase;            /* a: [x="v" i] */
+    uint8_t pseudo;           /* : PS_* */
+    int16_t na, nb;           /* :nth-*(an+b) */
+    char name[32];
+    char value[64];           /* a: the value; :not(): the selector inside */
+};
+/* comb: to the left: 1 descendant, 2 child, 3 next sibling (+), 4 a sibling before (~) */
+struct sel_part { struct sel_item it[SEL_ITEMS]; int n; int comb; };
+
+enum { PS_NEVER = 1, PS_FIRST, PS_LAST, PS_ONLY, PS_NTH, PS_NTH_LAST, PS_ROOT, PS_EMPTY, PS_NOT, PS_CHECKED,
+       PS_DISABLED, PS_ENABLED, PS_LINK, PS_FIRST_TYPE, PS_LAST_TYPE, PS_ONLY_TYPE, PS_ANY, PS_DEFINED };
+
+static const struct { const char *name; uint8_t ps; } pseudo_names[] = {
+    { "first-child", PS_FIRST }, { "last-child", PS_LAST }, { "only-child", PS_ONLY },
+    { "nth-child", PS_NTH }, { "nth-last-child", PS_NTH_LAST }, { "root", PS_ROOT }, { "empty", PS_EMPTY },
+    { "not", PS_NOT }, { "checked", PS_CHECKED }, { "disabled", PS_DISABLED }, { "enabled", PS_ENABLED },
+    { "link", PS_LINK }, { "any-link", PS_LINK }, { "first-of-type", PS_FIRST_TYPE },
+    { "last-of-type", PS_LAST_TYPE }, { "only-of-type", PS_ONLY_TYPE }, { "is", PS_ANY }, { "where", PS_ANY },
+    /* states a page has no way to be in here: they match nothing */
+    { "hover", PS_NEVER }, { "focus", PS_NEVER }, { "active", PS_NEVER }, { "visited", PS_NEVER },
+    { "focus-within", PS_NEVER }, { "focus-visible", PS_NEVER }, { "target", PS_NEVER },
+    { "defined", PS_DEFINED }, { "scope", PS_ROOT },
+};
+
+/* "odd", "even", "3", "2n+1", "-n+3": a and b. 0 or -1. */
+static int parse_nth(const char *s, uint32_t n, int16_t *a, int16_t *b)
+{
+    char t[32];
+    uint32_t k = 0;
+    for (uint32_t i = 0; i < n && k + 1 < sizeof t; i++) if (!is_ws(s[i])) t[k++] = lc(s[i]);
+    t[k] = 0;
+    if (!strcmp(t, "odd")) { *a = 2; *b = 1; return 0; }
+    if (!strcmp(t, "even")) { *a = 2; *b = 0; return 0; }
+    const char *p = t;
+    int sign = 1, v = 0, have = 0;
+    char *nn = strchr(t, 'n');
+    if (nn) {
+        if (*p == '-') { sign = -1; p++; } else if (*p == '+') p++;
+        while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; have = 1; }
+        if (p != nn) return -1;
+        *a = (int16_t)(sign * (have ? v : 1));
+        p = nn + 1;
+        if (!*p) { *b = 0; return 0; }
+    } else {
+        *a = 0;
+    }
+    sign = 1; v = 0; have = 0;
+    if (*p == '-') { sign = -1; p++; } else if (*p == '+') p++;
+    while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; have = 1; }
+    if (*p || !have) return -1;
+    *b = (int16_t)(sign * v);
+    return 0;
+}
+
+/* The end of a bracketed or parenthesised run starting at i (on the opener). */
+static uint32_t skip_group(const char *s, uint32_t n, uint32_t i)
+{
+    char open = s[i], close = open == '(' ? ')' : ']';
+    int depth = 0;
+    char q = 0;
+    for (; i < n; i++) {
+        if (q) { if (s[i] == q) q = 0; continue; }
+        if (s[i] == '"' || s[i] == '\'') { q = s[i]; continue; }
+        if (s[i] == open) depth++;
+        else if (s[i] == close && --depth == 0) return i;
+    }
+    return n;
+}
+
+static int name_char(char c)
+{
+    return c == '-' || c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (unsigned char)c >= 0x80 || c == '\\';
+}
 
 /* One selector of a list: its parts, left to right. 0 or -1. */
 static int parse_sel(const char *s, uint32_t n, struct sel_part *p, int *np)
@@ -750,47 +826,92 @@ static int parse_sel(const char *s, uint32_t n, struct sel_part *p, int *np)
         while (i < n && is_ws(s[i])) { i++; if (k && !comb) comb = 1; }
         if (i >= n) break;
         if (s[i] == '>') { comb = 2; i++; continue; }
-        if (s[i] == '+' || s[i] == '~') return -1;
+        if (s[i] == '+') { comb = 3; i++; continue; }
+        if (s[i] == '~') { comb = 4; i++; continue; }
         if (k >= SEL_PARTS) return -1;
         struct sel_part *pp = &p[k];
         memset(pp, 0, sizeof *pp);
         pp->comb = k ? (comb ? comb : 1) : 0;
         comb = 0;
-        while (i < n && !is_ws(s[i]) && s[i] != '>') {
+        while (i < n && !is_ws(s[i]) && s[i] != '>' && s[i] != '+' && s[i] != '~') {
             if (pp->n >= SEL_ITEMS) return -1;
             struct sel_item *it = &pp->it[pp->n];
             char c = s[i];
             uint32_t st, l;
             if (c == '*') { it->kind = '*'; i++; pp->n++; continue; }
-            if (c == '#' || c == '.') { it->kind = c; i++; }
-            else if (c == '[') {
+            if (c == '[') {
+                uint32_t end = skip_group(s, n, i);
                 i++;
+                while (i < end && is_ws(s[i])) i++;
                 st = i;
-                while (i < n && s[i] != ']' && s[i] != '=' && s[i] != '~' && s[i] != '^' && s[i] != '$' &&
-                       s[i] != '*' && s[i] != '|') i++;
+                while (i < end && s[i] != '=' && s[i] != '~' && s[i] != '^' && s[i] != '$' && s[i] != '*' &&
+                       s[i] != '|' && !is_ws(s[i])) i++;
                 l = i - st < sizeof it->name - 1 ? i - st : sizeof it->name - 1;
                 for (uint32_t q = 0; q < l; q++) it->name[q] = lc(s[st + q]);
+                while (i < end && is_ws(s[i])) i++;
                 it->kind = '[';
-                if (i < n && s[i] != ']' && s[i] != '=') return -1;   /* ~= ^= and friends */
-                if (i < n && s[i] == '=') {
+                if (i < end) {
+                    char op = s[i] == '=' ? '=' : s[i];
+                    if (op != '=') { i++; if (i >= end || s[i] != '=') return -1; }
                     i++;
-                    char qc = (i < n && (s[i] == '"' || s[i] == '\'')) ? s[i++] : 0;
+                    while (i < end && is_ws(s[i])) i++;
+                    char qc = (i < end && (s[i] == '"' || s[i] == '\'')) ? s[i++] : 0;
                     st = i;
-                    while (i < n && (qc ? s[i] != qc : s[i] != ']')) i++;
+                    while (i < end && (qc ? s[i] != qc : !is_ws(s[i]))) i++;
                     l = i - st < sizeof it->value - 1 ? i - st : sizeof it->value - 1;
                     memcpy(it->value, s + st, l);
-                    it->kind = '=';
-                    if (qc && i < n) i++;
+                    if (qc && i < end) i++;
+                    while (i < end && is_ws(s[i])) i++;
+                    if (i < end && (s[i] == 'i' || s[i] == 'I')) { it->icase = 1; i++; }
+                    else if (i < end && (s[i] == 's' || s[i] == 'S')) i++;
+                    while (i < end && is_ws(s[i])) i++;
+                    if (i < end) return -1;
+                    it->kind = 'a';
+                    it->op = op;
                 }
-                if (i < n && s[i] == ']') i++;
+                if (!it->name[0]) return -1;
+                i = end < n ? end + 1 : n;
                 pp->n++;
                 continue;
-            } else if (c == ':') return -1;                  /* pseudo-classes: not supported */
+            }
+            if (c == ':') {
+                i++;
+                int element = i < n && s[i] == ':';
+                if (element) i++;
+                st = i;
+                while (i < n && name_char(s[i])) i++;
+                l = i - st;
+                uint32_t arg = 0, arg_len = 0;
+                if (i < n && s[i] == '(') {
+                    uint32_t end = skip_group(s, n, i);
+                    arg = i + 1;
+                    arg_len = end > arg ? end - arg : 0;
+                    i = end < n ? end + 1 : n;
+                }
+                it->kind = ':';
+                if (element || (l == 6 && !memcmp(s + st, "before", 6)) || (l == 5 && !memcmp(s + st, "after", 5))) {
+                    it->pseudo = PS_NEVER;                   /* ::before and friends are not elements */
+                    pp->n++;
+                    continue;
+                }
+                for (uint32_t q = 0; q < sizeof pseudo_names / sizeof pseudo_names[0]; q++)
+                    if (strlen(pseudo_names[q].name) == l && !memcmp(pseudo_names[q].name, s + st, l))
+                        it->pseudo = pseudo_names[q].ps;
+                if (!it->pseudo) return -1;
+                if (it->pseudo == PS_NTH || it->pseudo == PS_NTH_LAST) {
+                    if (parse_nth(s + arg, arg_len, &it->na, &it->nb)) return -1;
+                } else if (it->pseudo == PS_NOT || it->pseudo == PS_ANY) {
+                    if (!arg_len || arg_len >= sizeof it->value) return -1;
+                    memcpy(it->value, s + arg, arg_len);
+                    it->value[arg_len] = 0;
+                }
+                pp->n++;
+                continue;
+            }
+            if (c == '#' || c == '.') { it->kind = c; i++; }
             else it->kind = 't';
             st = i;
-            while (i < n && (s[i] == '-' || s[i] == '_' || (s[i] >= '0' && s[i] <= '9') ||
-                             (s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z') ||
-                             (unsigned char)s[i] >= 0x80)) i++;
+            while (i < n && name_char(s[i])) i++;
             l = i - st < sizeof it->name - 1 ? i - st : sizeof it->name - 1;
             if (!l) return -1;
             for (uint32_t q = 0; q < l; q++) it->name[q] = it->kind == 't' ? lc(s[st + q]) : s[st + q];
@@ -799,7 +920,7 @@ static int parse_sel(const char *s, uint32_t n, struct sel_part *p, int *np)
         k++;
     }
     *np = k;
-    return k ? 0 : -1;
+    return k && !comb ? 0 : -1;
 }
 
 static int has_class(const char *list, const char *c)
@@ -815,6 +936,108 @@ static int has_class(const char *list, const char *c)
     return 0;
 }
 
+static int eq_n(const char *a, const char *b, uint32_t n, int icase)
+{
+    for (uint32_t i = 0; i < n; i++) {
+        char x = a[i], y = b[i];
+        if (icase) { x = lc(x); y = lc(y); }
+        if (x != y) return 0;
+    }
+    return 1;
+}
+
+/* [name op value] against the attribute's value v */
+static int attr_op(const char *v, const struct sel_item *it)
+{
+    uint32_t vl = (uint32_t)strlen(v), wl = (uint32_t)strlen(it->value);
+    int ic = it->icase;
+    switch (it->op) {
+    case '=': return vl == wl && eq_n(v, it->value, vl, ic);
+    case '^': return wl && vl >= wl && eq_n(v, it->value, wl, ic);
+    case '$': return wl && vl >= wl && eq_n(v + vl - wl, it->value, wl, ic);
+    case '*':
+        if (!wl) return 0;
+        for (uint32_t i = 0; i + wl <= vl; i++) if (eq_n(v + i, it->value, wl, ic)) return 1;
+        return 0;
+    case '|': return (vl == wl && eq_n(v, it->value, vl, ic)) ||
+                     (vl > wl && v[wl] == '-' && eq_n(v, it->value, wl, ic));
+    case '~': {
+        if (!wl) return 0;
+        const char *p = v;
+        while (*p) {
+            while (*p && is_ws(*p)) p++;
+            const char *st = p;
+            while (*p && !is_ws(*p)) p++;
+            if ((uint32_t)(p - st) == wl && eq_n(st, it->value, wl, ic)) return 1;
+        }
+        return 0;
+    }
+    default: return 0;
+    }
+}
+
+static int32_t elem_prev(const struct dom *d, int32_t i)
+{
+    for (i = d->n[i].prev; i >= 0; i = d->n[i].prev) if (d->n[i].type == DOM_ELEM) return i;
+    return -1;
+}
+
+static int32_t elem_next(const struct dom *d, int32_t i)
+{
+    for (i = d->n[i].next; i >= 0; i = d->n[i].next) if (d->n[i].type == DOM_ELEM) return i;
+    return -1;
+}
+
+/* its place among its element siblings (1-based), counted from the end or not, of its tag or not */
+static int sib_index(const struct dom *d, int32_t node, int from_end, int same_tag)
+{
+    int k = 1;
+    for (int32_t i = from_end ? elem_next(d, node) : elem_prev(d, node); i >= 0;
+         i = from_end ? elem_next(d, i) : elem_prev(d, i))
+        if (!same_tag || !strcmp(d->n[i].tag, d->n[node].tag)) k++;
+    return k;
+}
+
+static int nth_ok(int a, int b, int idx)
+{
+    if (!a) return idx == b;
+    int m = idx - b;
+    return m % a == 0 && m / a >= 0;
+}
+
+static int match_list(const struct dom *d, int32_t node, const char *sel);
+
+static int match_pseudo(const struct dom *d, int32_t node, const struct sel_item *it)
+{
+    const struct dom_node *x = &d->n[node];
+    switch (it->pseudo) {
+    case PS_NEVER: return 0;
+    case PS_FIRST: return elem_prev(d, node) < 0;
+    case PS_LAST: return elem_next(d, node) < 0;
+    case PS_ONLY: return elem_prev(d, node) < 0 && elem_next(d, node) < 0;
+    case PS_NTH: return nth_ok(it->na, it->nb, sib_index(d, node, 0, 0));
+    case PS_NTH_LAST: return nth_ok(it->na, it->nb, sib_index(d, node, 1, 0));
+    case PS_FIRST_TYPE: return sib_index(d, node, 0, 1) == 1;
+    case PS_LAST_TYPE: return sib_index(d, node, 1, 1) == 1;
+    case PS_ONLY_TYPE: return sib_index(d, node, 0, 1) == 1 && sib_index(d, node, 1, 1) == 1;
+    case PS_ROOT: return node == d->html;
+    case PS_EMPTY:
+        for (int32_t c = x->first; c >= 0; c = d->n[c].next)
+            if (d->n[c].type == DOM_ELEM || (d->n[c].type == DOM_TEXT && d->n[c].text && d->n[c].text[0])) return 0;
+        return 1;
+    case PS_CHECKED: return dom_get_attr(d, node, "checked") || dom_get_attr(d, node, "selected");
+    case PS_DISABLED: return dom_get_attr(d, node, "disabled") != NULL;
+    case PS_ENABLED: return !dom_get_attr(d, node, "disabled") &&
+                            (!strcmp(x->tag, "input") || !strcmp(x->tag, "button") || !strcmp(x->tag, "select") ||
+                             !strcmp(x->tag, "textarea") || !strcmp(x->tag, "option"));
+    case PS_LINK: return (!strcmp(x->tag, "a") || !strcmp(x->tag, "area")) && dom_get_attr(d, node, "href");
+    case PS_NOT: return match_list(d, node, it->value) == 0;
+    case PS_ANY: return match_list(d, node, it->value) == 1;
+    case PS_DEFINED: return 1;
+    default: return 0;
+    }
+}
+
 static int match_part(const struct dom *d, int32_t node, const struct sel_part *p)
 {
     const struct dom_node *x = &d->n[node];
@@ -828,7 +1051,8 @@ static int match_part(const struct dom *d, int32_t node, const struct sel_part *
         case '#': v = dom_get_attr(d, node, "id"); if (!v || strcmp(v, it->name)) return 0; break;
         case '.': v = dom_get_attr(d, node, "class"); if (!v || !has_class(v, it->name)) return 0; break;
         case '[': if (!dom_get_attr(d, node, it->name)) return 0; break;
-        case '=': v = dom_get_attr(d, node, it->name); if (!v || strcmp(v, it->value)) return 0; break;
+        case 'a': v = dom_get_attr(d, node, it->name); if (!v || !attr_op(v, it)) return 0; break;
+        case ':': if (!match_pseudo(d, node, it)) return 0; break;
         default: return 0;
         }
     }
@@ -839,13 +1063,24 @@ static int match_from(const struct dom *d, int32_t node, const struct sel_part *
 {
     if (!match_part(d, node, &p[k])) return 0;
     if (k == 0) return 1;
-    if (p[k].comb == 2) {
+    switch (p[k].comb) {
+    case 2: {
         int32_t par = d->n[node].parent;
         return par >= 0 && match_from(d, par, p, k - 1);
     }
-    for (int32_t a = d->n[node].parent; a >= 0; a = d->n[a].parent)
-        if (match_from(d, a, p, k - 1)) return 1;
-    return 0;
+    case 3: {
+        int32_t pr = elem_prev(d, node);
+        return pr >= 0 && match_from(d, pr, p, k - 1);
+    }
+    case 4:
+        for (int32_t pr = elem_prev(d, node); pr >= 0; pr = elem_prev(d, pr))
+            if (match_from(d, pr, p, k - 1)) return 1;
+        return 0;
+    default:
+        for (int32_t a = d->n[node].parent; a >= 0; a = d->n[a].parent)
+            if (match_from(d, a, p, k - 1)) return 1;
+        return 0;
+    }
 }
 
 /* A selector list: each selector into parts; matches node? (-1: not understood) */
@@ -855,7 +1090,15 @@ static int match_list(const struct dom *d, int32_t node, const char *sel)
     int any = 0;
     while (*s) {
         const char *e = s;
-        while (*e && *e != ',') e++;
+        int depth = 0;
+        char q = 0;
+        for (; *e; e++) {                               /* a comma outside () [] and quotes */
+            if (q) { if (*e == q) q = 0; continue; }
+            if (*e == '"' || *e == '\'') q = *e;
+            else if (*e == '(' || *e == '[') depth++;
+            else if ((*e == ')' || *e == ']') && depth) depth--;
+            else if (*e == ',' && !depth) break;
+        }
         struct sel_part parts[SEL_PARTS];
         int np = 0;
         if (parse_sel(s, (uint32_t)(e - s), parts, &np) < 0) return -1;
