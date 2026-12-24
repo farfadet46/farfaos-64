@@ -16,7 +16,8 @@
 # Release avec les fichiers suivants :
 #   system-disk.img, farfaos64.iso (image live : CD, DVD, cle USB), SHA256SUMS,
 #   farfaos-64-<version>.zip (img + iso + guide QEMU + build.log),
-#   farfaos64-kit.tar.gz (le kit pour ecrire des applications en C)
+#   farfaos64-kit.tar.gz (le kit pour ecrire des applications en C),
+#   farfaos64-kit-lua.zip (le kit des applications en Lua)
 #
 # Aucun secret requis en plus du GITHUB_TOKEN fourni par GitHub Actions
 # (permission « contents: write » ci-dessous).
@@ -121,7 +122,8 @@ jobs:
         run: |
           make sdk
           test -s build/farfaos64-kit.tar.gz
-          ls -lh build/farfaos64-kit.tar.gz
+          test -s build/farfaos64-kit-lua.zip
+          ls -lh build/farfaos64-kit.tar.gz build/farfaos64-kit-lua.zip
 
       - name: Package archive and checksums
         id: package
@@ -137,7 +139,9 @@ jobs:
           cp docs/getting-started/qemu.md "$RELEASE_DIR/QEMU-Setup-Guide.md"
           cp build/build.log "$RELEASE_DIR/build.log"
           cp build/farfaos64-kit.tar.gz "$RELEASE_DIR/farfaos64-kit.tar.gz"
-          (cd "$RELEASE_DIR" && sha256sum system-disk.img farfaos64.iso farfaos64-kit.tar.gz > SHA256SUMS)
+          cp build/farfaos64-kit-lua.zip "$RELEASE_DIR/farfaos64-kit-lua.zip"
+          (cd "$RELEASE_DIR" && sha256sum system-disk.img farfaos64.iso farfaos64-kit.tar.gz farfaos64-kit-lua.zip \
+             > SHA256SUMS)
           cat "$RELEASE_DIR/SHA256SUMS"
           (cd build && zip -9 -j "$ZIP_NAME" \
             release/system-disk.img \
@@ -174,6 +178,7 @@ jobs:
             echo "| \`farfaos64.iso\` | Image live (UEFI) : CD, DVD, cle USB ou machine virtuelle ; le systeme tourne en memoire, rien n'est garde a l'arret |"
             echo "| \`$ZIP_NAME\` | img + iso + guide QEMU + build.log |"
             echo "| \`farfaos64-kit.tar.gz\` | Le kit pour ecrire des applications en C (Linux) : voir \`LISEZMOI.md\` dans l'archive |"
+            echo "| \`farfaos64-kit-lua.zip\` | Le kit des applications en Lua (Windows, Linux, macOS ; Python 3) : guide, exemples, \`farfapack.py\` |"
             echo "| \`SHA256SUMS\` | Empreintes SHA-256 des fichiers (\`sha256sum -c SHA256SUMS\`) |"
             echo ""
             echo "### Build"
@@ -214,5 +219,6 @@ jobs:
             build/release/system-disk.img \
             build/release/farfaos64.iso \
             build/release/farfaos64-kit.tar.gz \
+            build/release/farfaos64-kit-lua.zip \
             build/release/SHA256SUMS \
             "${ARGS[@]}"

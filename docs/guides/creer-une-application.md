@@ -196,18 +196,18 @@ Le format `.fapp` est celui de FarfaOS 2. Les applications Lua de FarfaOS 2 qui 
 
 ### Sur un PC (facultatif)
 
-Vous pouvez aussi écrire le programme sur un PC avec votre éditeur préféré, puis fabriquer le paquet avec Python 3 :
+Vous pouvez aussi écrire le programme sur un PC avec votre éditeur préféré, puis fabriquer le paquet avec Python 3. Le **kit Lua** (`farfaos64-kit-lua.zip`, joint à chaque version sur la page Releases) contient l'outil, les six exemples et ce guide ; voir [kit-lua.md](kit-lua.md).
 
 ```sh
-python3 tools/farfaos/farfapack.py mon-appli.lua
-# écrit mon-appli.fapp (ou <id>.fapp) à côté du programme
+python3 farfapack.py mon-appli.lua
+# écrit <id>.fapp à côté du programme
 ```
 
 Copiez ensuite le `.fapp` sur la clé ou le disque de FarfaOS, puis double-cliquez dessus.
 
 ## 9. La suite
 
-- **C** : de vrais programmes compilés sur un PC, qui tourneront isolés du système. Si l'un plante, seul lui se fermera.
+- **C** : c'est déjà possible, avec le kit C (`farfaos64-kit.tar.gz`, page Releases) : de vrais programmes compilés sur un PC sous Linux, isolés du système. Voir [kit-c.md](kit-c.md).
 - **Python** : MicroPython, avec les mêmes fonctions de fenêtre et de dessin que Lua.
 
 Les programmes Lua écrits aujourd'hui continueront de marcher.

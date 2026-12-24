@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# make-sdk.sh -- build the application kit, build/farfaos64-kit.tar.gz:
+# make-sdk.sh -- build the application kits: build/farfaos64-kit.tar.gz (C),
+# and build/farfaos64-kit-lua.zip (Lua, below). The C kit holds
 # the headers an application includes, libfarfa, the start code, the link
 # script, farfapack.py, the example and its guide. The example is built from
 # the unpacked kit to check it is complete. Run by "make sdk".
@@ -52,3 +53,30 @@ rm -rf build/kit/essai
 
 tar -C build/kit -czf build/farfaos64-kit.tar.gz farfaos64-kit
 echo "make-sdk: build/farfaos64-kit.tar.gz ($n headers, version $VERSION)"
+
+# The Lua kit: the guide, the Atelier's examples and farfapack.py, as a zip
+# (Windows users open it as it is). Every example must make a package.
+LUA=build/kit/farfaos64-kit-lua
+mkdir -p "$LUA/exemples"
+cp resources/lua/exemples/*.lua "$LUA/exemples/"
+cp tools/farfaos/farfapack.py "$LUA/"
+cp docs/guides/kit-lua.md "$LUA/LISEZMOI.md"
+cp docs/guides/creer-une-application.md "$LUA/GUIDE.md"
+cp LICENSE "$LUA/LICENCE.txt"
+echo "$VERSION" > "$LUA/VERSION"
+rm -rf build/kit/essai-lua && mkdir -p build/kit/essai-lua
+for f in "$LUA"/exemples/*.lua; do
+    python3 "$LUA/farfapack.py" "$f" "build/kit/essai-lua/$(basename "$f" .lua).fapp" >/dev/null
+done
+rm -rf build/kit/essai-lua
+rm -f build/farfaos64-kit-lua.zip
+python3 - <<'PY'
+import os, zipfile
+root = "build/kit"
+with zipfile.ZipFile("build/farfaos64-kit-lua.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    for d, _, files in os.walk(os.path.join(root, "farfaos64-kit-lua")):
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            z.write(p, os.path.relpath(p, root))
+PY
+echo "make-sdk: build/farfaos64-kit-lua.zip ($(ls "$LUA"/exemples | wc -l) examples)"
