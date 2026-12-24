@@ -31,6 +31,7 @@ enum {
     Z_HC = 290, Z_CLOCK = 292, Z_DATE = 295,
     Z_UNAME = 300, Z_UNAME_SAVE, Z_UCOL = 310, Z_PW_OLD = 320, Z_PW_NEW, Z_PW_NEW2, Z_PW_SAVE,
     Z_PW_DEL, Z_LOCK_NOW, Z_UPD_CHECK = 330, Z_UPD_OPEN,
+    Z_VOL = 340, Z_MUTE = 352, Z_SND_TEST,                                    /* Z_VOL + 0..10 */
 };
 
 #define PW_FIELD_MAX 64
@@ -87,6 +88,8 @@ struct settings {
     int          upd_state;           /* 0 not checked, 1 up to date, 2 newer, 3 error */
     char         upd_msg[200];
     char         upd_url[200];
+    /* Son */
+    volatile int snd_busy;            /* the test sound plays */
 };
 
 /* settings.c */
@@ -125,6 +128,7 @@ int32_t page_display(struct settings *st, app_canvas_t *c, int32_t x, int32_t y,
 int32_t page_access(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
 int32_t page_account(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
 int32_t page_update(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
+int32_t page_sound(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
 int32_t region_part(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
 /* 1 if the zone was one of these pages'. */
 int     pages_click(struct settings *st, int id);

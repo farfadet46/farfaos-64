@@ -286,6 +286,7 @@ void browser_open(const char *url);       /* NULL: home page */
 void taskmgr_open(void);                  /* Gestionnaire des tâches (one window) */
 void notepad_open(const char *path);      /* Bloc-notes; NULL: a new document */
 void imageview_open(const char *path);    /* Visionneuse d'images; NULL: empty window */
+void player_open(const char *path);       /* Lecteur (sons WAV) */
 
 /* Monotonic milliseconds (for double clicks and timers). */
 uint64_t app_now_ms(void);

@@ -13,6 +13,8 @@
 #include "desktop/desktop.h"
 #include "desktop/installer.h"
 #include "desktop/lock_screen.h"
+#include "kernel/audio.h"
+#include "kernel/drivers/hda.h"
 #include "desktop/appwin.h"
 #include "desktop/wm.h"
 #include "kernel/boot_info.h"
@@ -295,6 +297,11 @@ static int64_t do_sysset(void *a)
         wm_mark_dirty();
         return 0;
     case SYSSET_LOCK: return lock_now();
+    case SYSSET_VOLUME:
+        audio_set_volume(c->value & 0xFF, (c->value & 0x100) != 0);
+        farfa_set_dword("Volume", c->value & 0xFF);
+        farfa_set_dword("Muted", (c->value & 0x100) ? 1 : 0);
+        return 0;
     default: return -1;
     }
 }
@@ -562,6 +569,57 @@ int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
         }
         kfree(base); kfree(loc); kfree(out);
         return r;
+    }
+    case FOP_AUDIO_OPEN: {
+        struct task *t = task_current();
+        if (!audio_present() || !t) return -1;
+        return audio_open((uint32_t)a1, (uint32_t)a2, t->pid, t->create_time_ns);
+    }
+    case FOP_AUDIO_WRITE: {
+        struct task *t = task_current();
+        static int16_t buf[2048 * 2];     /* one writer at a time: s_audio_lock */
+        static DEFINE_SPINLOCK(s_audio_lock);
+        int s = (int)a1;
+        uint32_t frames = (uint32_t)a3, taken = 0;
+        if (!t || !audio_owned_by(s, t->pid) || !a2) return -1;
+        /* in pieces of 2048 frames (1 or 2 samples each) */
+        while (taken < frames) {
+            uint32_t n = frames - taken < 2048 ? frames - taken : 2048;
+            uint64_t irq;
+            spin_lock_irqsave(&s_audio_lock, &irq);
+            int rc = copy_from_user(buf, (const void *)(a2 + (uint64_t)taken * 2u * audio_channels(s)),
+                                    n * 2u * audio_channels(s));
+            uint32_t got = rc == 0 ? audio_write(s, buf, n) : 0;
+            spin_unlock_irqrestore(&s_audio_lock, irq);
+            taken += got;
+            if (got < n) break;                              /* the ring is full */
+        }
+        return (int)taken;
+    }
+    case FOP_AUDIO_QUEUED: {
+        struct task *t = task_current();
+        return t && audio_owned_by((int)a1, t->pid) ? (int)audio_queued((int)a1) : -1;
+    }
+    case FOP_AUDIO_FLUSH: {
+        struct task *t = task_current();
+        if (!t || !audio_owned_by((int)a1, t->pid)) return -1;
+        audio_flush((int)a1);
+        return 0;
+    }
+    case FOP_AUDIO_CLOSE: {
+        struct task *t = task_current();
+        if (!t || !audio_owned_by((int)a1, t->pid)) return -1;
+        audio_close((int)a1);
+        return 0;
+    }
+    case FOP_AUDIO_INFO: {
+        struct farfa_audio ai;
+        memset(&ai, 0, sizeof ai);
+        ai.present = (uint32_t)audio_present();
+        ai.volume = audio_volume();
+        ai.muted = (uint32_t)audio_muted();
+        if (hda_name()) strlcpy(ai.device, hda_name(), sizeof ai.device);
+        return put(a1, &ai, sizeof ai);
     }
     case FOP_DISPLAY_MODES: {
         struct farfa_mode m;

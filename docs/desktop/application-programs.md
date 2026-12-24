@@ -37,6 +37,8 @@ The kernel keeps the desktop: the window manager and compositor, the taskbar, th
 
 **When a program cannot start.** The launcher watches each application it starts (`app_launch_watch`, from the compositor four times a second): one that ends before showing a window, or shows none for 30 s, opens the **Journal du système** (`src/desktop/journal.c`), a window of the desktop itself with the kernel's log, the reason in red. Ctrl+Maj+J opens it too. Its « Enregistrer » writes the log to the first other drive that takes a file (a USB stick), else to Documents.
 
+**Sound.** `src/kernel/drivers/hda.c` drives an Intel HD Audio controller (polled CORB/RIRB, the analogue outputs of the first codec that has one, a 64 KiB DMA ring at 48 kHz 16-bit stereo kept 170 ms ahead) from `src/kernel/audio.c`, a mixer of up to eight streams, each resampled as it is written. A program opens a stream with `FOP_AUDIO_OPEN` (rate, channels), writes with `FOP_AUDIO_WRITE`, follows it with `FOP_AUDIO_QUEUED`; the stream closes with the program. The Lecteur (`apps/lecteur.c`) plays WAV files with it; Paramètres > Son sets the general volume (`SYSSET_VOLUME`).
+
 **Tests.** The applications' own tests (HTML and CSS, JavaScript, Lua) are a program too, `test_apps.exe`, among the user tests ([`user/farfa/test`](../../user/farfa/test)); the kernel suite keeps the desktop's (file operations, keyboard, fields).
 
 ## What is not done

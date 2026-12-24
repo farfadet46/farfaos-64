@@ -88,6 +88,16 @@ int farfa_password(const char *old_pw, const char *new_pw)
     return (int)FCALL2(FOP_PASSWORD, old_pw, new_pw);
 }
 
+int farfa_audio_open(uint32_t rate, uint32_t channels) { return (int)FCALL2(FOP_AUDIO_OPEN, rate, channels); }
+int farfa_audio_write(int s, const int16_t *pcm, uint32_t frames)
+{
+    return (int)FCALL3(FOP_AUDIO_WRITE, s, pcm, frames);
+}
+int farfa_audio_queued(int s) { return (int)FCALL1(FOP_AUDIO_QUEUED, s); }
+int farfa_audio_flush(int s) { return (int)FCALL1(FOP_AUDIO_FLUSH, s); }
+int farfa_audio_close(int s) { return (int)FCALL1(FOP_AUDIO_CLOSE, s); }
+int farfa_audio_info(struct farfa_audio *out) { return (int)FCALL1(FOP_AUDIO_INFO, out); }
+
 static struct cpu_features s_cpu;
 static int s_cpu_ok;
 const struct cpu_features *cpuid_get(void)

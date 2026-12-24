@@ -9,6 +9,7 @@
 #include "kernel/drivers/keyboard.h"
 #include "kernel/drivers/mouse.h"
 #include "desktop/lock_screen.h"
+#include "kernel/audio.h"
 #include "cursor.h"
 #include "kernel/time.h"
 #include "kernel/boot_info.h"
@@ -121,6 +122,7 @@ void farfa_prefs_apply(void)
     uint32_t df = farfa_get_dword("DateFormat", AW_DATE_SLASH);
     aw_prefs.date_fmt = (int32_t)(df < AW_DATE_COUNT ? df : AW_DATE_SLASH);
     lock_set_idle(farfa_get_dword("ScreenSaverMin", 0), farfa_get_dword("ScreenOffMin", 0));
+    audio_set_volume(farfa_get_dword("Volume", 80), farfa_get_dword("Muted", 0) != 0);
 }
 
 void farfa_settings_apply(void)

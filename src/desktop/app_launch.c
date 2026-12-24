@@ -36,12 +36,14 @@ static const char *const s_file[FAPP_COUNT] = {
     [FAPP_EXPLORER] = "explorer", [FAPP_NOTEPAD] = "notepad", [FAPP_ATELIER] = "notepad",
     [FAPP_IMAGEVIEW] = "imageview", [FAPP_TASKMGR] = "taskmgr", [FAPP_SETTINGS] = "settings",
     [FAPP_MESAPPS] = "mesapps", [FAPP_BROWSER] = "browser", [FAPP_LUA] = "mesapps",
+    [FAPP_PLAYER] = "lecteur",
 };
 /* Task names last as long as the task: static. */
 static const char *const s_task[FAPP_COUNT] = {
     [FAPP_EXPLORER] = "explorer.exe", [FAPP_NOTEPAD] = "notepad.exe", [FAPP_ATELIER] = "notepad.exe",
     [FAPP_IMAGEVIEW] = "imageview.exe", [FAPP_TASKMGR] = "taskmgr.exe", [FAPP_SETTINGS] = "settings.exe",
     [FAPP_MESAPPS] = "mesapps.exe", [FAPP_BROWSER] = "browser.exe", [FAPP_LUA] = "mesapps.exe",
+    [FAPP_PLAYER] = "lecteur.exe",
 };
 
 /* A native program's task name, "<id>.exe" (task names are not copied). */
@@ -347,6 +349,7 @@ void explorer_open(const char *path)  { (void)farfa_app_launch(FAPP_EXPLORER, pa
 void notepad_open(const char *path)   { (void)farfa_app_launch(FAPP_NOTEPAD, path); }
 void atelier_open(const char *path)   { (void)farfa_app_launch(FAPP_ATELIER, path); }
 void imageview_open(const char *path) { (void)farfa_app_launch(FAPP_IMAGEVIEW, path); }
+void player_open(const char *path)    { (void)farfa_app_launch(FAPP_PLAYER, path); }
 void browser_open(const char *url)    { (void)farfa_app_launch(FAPP_BROWSER, url); }
 void taskmgr_open(void)               { (void)farfa_app_launch(FAPP_TASKMGR, NULL); }
 void mesapps_open(void)               { (void)farfa_app_launch(FAPP_MESAPPS, NULL); }

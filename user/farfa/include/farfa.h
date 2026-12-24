@@ -47,3 +47,13 @@ int  farfa_boot_resolution(uint32_t w, uint32_t h);
 /* Paramètres > Comptes: change the password (new "" removes it): 0, -1 the
  * old one is wrong, -2 refused. Both NULL: 1 if a password is set. */
 int  farfa_password(const char *old_pw, const char *new_pw);
+/* Sound: a stream at `rate` Hz, 1 or 2 channels (-1: no sound card). Write
+ * 16-bit samples (interleaved when stereo): the frames taken, fewer when the
+ * stream's second of sound is full (write the rest later). queued: frames
+ * (48 kHz) still to be heard. The stream closes with the program. */
+int  farfa_audio_open(uint32_t rate, uint32_t channels);
+int  farfa_audio_write(int s, const int16_t *pcm, uint32_t frames);
+int  farfa_audio_queued(int s);
+int  farfa_audio_flush(int s);
+int  farfa_audio_close(int s);
+int  farfa_audio_info(struct farfa_audio *out);

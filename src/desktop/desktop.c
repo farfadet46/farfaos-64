@@ -11,6 +11,7 @@
 #include "desktop/appwin.h"
 #include "desktop/shell.h"
 #include "desktop/farfa_settings.h"
+#include "kernel/audio.h"
 #include "desktop/fileops.h"
 
 static uint8_t s_prev_left;   /* left button at the last sample (desktop icons) */
@@ -58,6 +59,7 @@ void desktop_init(void)
 {
     theme_init();
     farfa_settings_apply();             /* FarfaOS: accent colour, keyboard layout */
+    audio_start();                      /* FarfaOS: the sound card, in a thread of its own */
     /* Load wallpaper from Registry path (JPEG/PNG, runtime decoded). First, because decoding
      * borrows one run of about 15 MB: a small machine may have only one that long, and the
      * tree's pool below is kept for good. */

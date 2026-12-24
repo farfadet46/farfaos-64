@@ -19,6 +19,7 @@
 #include "kernel/klog.h"
 #include "build_info.h"
 #include "farfa.h"
+#include "farfa_sys.h"
 #include "libc/string.h"
 
 /* ------------------------------------------------------------- helpers */
@@ -594,6 +595,96 @@ int32_t page_update(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, 
     return y;
 }
 
+/* ------------------------------------------------------------------ Son */
+
+/* Two notes (E5 then A5), each fading out: generated, then played. */
+static void chime_main(void *arg)
+{
+    struct settings *st = arg;
+    const uint32_t rate = 48000, n = rate * 7 / 10;
+    int16_t *pcm = kmalloc(n * sizeof(int16_t));
+    int s = pcm ? farfa_audio_open(rate, 1) : -1;
+    if (s >= 0) {
+        static const float freq[2] = { 659.25f, 880.0f };
+        for (uint32_t i = 0; i < n; i++) pcm[i] = 0;
+        for (int k = 0; k < 2; k++) {
+            /* a sine by rotation: (c, s) turns by w at each sample */
+            float w = 6.2831853f * freq[k] / (float)rate;
+            float cw = 1.0f - w * w / 2.0f + w * w * w * w / 24.0f, sw = w - w * w * w / 6.0f;
+            float x = 1.0f, y = 0.0f, env = 1.0f;
+            uint32_t from = (uint32_t)k * rate * 22 / 100;
+            for (uint32_t i = from; i < n; i++) {
+                float nx = x * cw - y * sw, ny = x * sw + y * cw;
+                float r = 1.5f - 0.5f * (nx * nx + ny * ny);   /* keep the length at 1 */
+                x = nx * r; y = ny * r;
+                if (i - from < 240) env = (float)(i - from) / 240.0f;   /* 5 ms attack */
+                else env *= 0.99985f;
+                int32_t v = pcm[i] + (int32_t)(y * env * 9000.0f);
+                pcm[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+            }
+        }
+        uint32_t done = 0;
+        while (done < n) {
+            int w = farfa_audio_write(s, pcm + done, n - done);
+            if (w < 0) break;
+            done += (uint32_t)w;
+            if (done < n) fs_sleep_ms(20);
+        }
+        while (farfa_audio_queued(s) > 0) fs_sleep_ms(20);
+        farfa_audio_close(s);
+    }
+    kfree(pcm);
+    st->snd_busy = 0;
+    appwin_invalidate(st->h);
+    put_ref(st);
+}
+
+int32_t page_sound(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
+{
+    struct farfa_audio ai;
+    memset(&ai, 0, sizeof ai);
+    (void)farfa_audio_info(&ai);
+    section(c, x, y, "Sortie");
+    y += 30;
+    setting_card(c, x, y, w, FI_AUDIO, ai.present ? ai.device : "Aucune carte son",
+                 ai.present ? "Haut-parleurs, casque et sortie ligne de la carte son."
+                            : "FarfaOS lit le son des cartes Intel HD Audio, celles de presque tous les PC.",
+                 ai.present ? button_w("Tester le son") + 20 : 0);
+    if (ai.present)
+        button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, st->snd_busy ? "Lecture\xe2\x80\xa6" : "Tester le son",
+                 Z_SND_TEST, 1, !st->snd_busy);
+    y += ST_CARD_H + 24;
+
+    section(c, x, y, "Volume");
+    y += 32;
+    {
+        char v[16];
+        int32_t bx = x + 4, bw = w - 140 > 420 ? 420 : w - 140, step = bw / 10;
+        uint32_t vol = ai.volume;
+        app_round(c, bx, y + 12, bw, 6, 3, 0xFF3A3A3Au);
+        app_round(c, bx, y + 12, (int32_t)((uint64_t)vol * (uint64_t)bw / 100u) > 6
+                                  ? (int32_t)((uint64_t)vol * (uint64_t)bw / 100u) : 6, 6, 3,
+                  ai.muted ? 0xFF6A6A6Au : AW_ACCENT);
+        int32_t kx = bx + (int32_t)((uint64_t)vol * (uint64_t)bw / 100u);
+        app_round(c, kx - 8, y + 7, 16, 16, 8, ai.muted ? 0xFF8A8A8Au : AW_TEXT);
+        for (int i = 0; i <= 10; i++) zone(st, bx + i * step - step / 2, y, step, 30, Z_VOL + i);
+        snprintf(v, sizeof v, "%u %%", vol);
+        app_text(c, bx + bw + 20, y + 6, v, 15, AF_BOLD, AW_TEXT);
+        y += 48;
+    }
+    setting_card(c, x, y, w, -1, "Couper le son",
+                 "Plus aucun son ne sort, jusqu'\xc3\xa0 ce que vous le remettiez.", 70);
+    toggle_r(st, c, x + w - 18, y, (int)ai.muted, Z_MUTE);
+    y += ST_CARD_H + 12;
+    note(c, x, &y, w, "Le Lecteur lit les fichiers WAV : double-cliquez dessus dans l'Explorateur.");
+    return y;
+}
+
+static void set_volume(uint32_t vol, int muted)
+{
+    (void)farfa_sys_set(SYSSET_VOLUME, (int64_t)((vol > 100 ? 100 : vol) | (muted ? 0x100u : 0u)));
+}
+
 /* ------------------------------------------------------------ Formats */
 
 static const char *const clock_l[] = { "24 heures (14:05)", "12 heures (2:05 PM)" };
@@ -678,6 +769,27 @@ int pages_click(struct settings *st, int id)
         return 1;
     }
     if (id == Z_UPD_OPEN) { if (st->upd_url[0]) browser_open(st->upd_url); return 1; }
+    if (id >= Z_VOL && id <= Z_VOL + 10) {
+        set_volume((uint32_t)(id - Z_VOL) * 10u, 0);
+        return 1;
+    }
+    if (id == Z_MUTE) {
+        struct farfa_audio ai;
+        memset(&ai, 0, sizeof ai);
+        (void)farfa_audio_info(&ai);
+        set_volume(ai.volume, !ai.muted);
+        return 1;
+    }
+    if (id == Z_SND_TEST) {
+        if (st->snd_busy) return 1;
+        st->snd_busy = 1;
+        __atomic_add_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
+        if (farfa_thread(chime_main, st, 0) != 0) {
+            __atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL);
+            st->snd_busy = 0;
+        }
+        return 1;
+    }
     return 0;
 }
 

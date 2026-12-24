@@ -102,6 +102,12 @@ enum farfa_op {
     FOP_DISPLAY_MODES,        /* a1 = struct farfa_mode*, a2 = max -> count (the firmware's modes) */
     FOP_BOOT_RES,             /* a1 = width, a2 = height (0, 0: automatic) -> 0, or < 0 */
     FOP_PASSWORD,             /* a1 = old password, a2 = new one ("": none) -> 0, -1 wrong, -2 refused */
+    FOP_AUDIO_OPEN,           /* a1 = rate (Hz), a2 = channels (1, 2) -> stream, or -1 (no sound) */
+    FOP_AUDIO_WRITE,          /* a1 = stream, a2 = int16 samples, a3 = frames -> frames taken */
+    FOP_AUDIO_QUEUED,         /* a1 = stream -> frames still to be heard (48 kHz) */
+    FOP_AUDIO_FLUSH,          /* a1 = stream: drop what is queued (pause, seek) */
+    FOP_AUDIO_CLOSE,          /* a1 = stream */
+    FOP_AUDIO_INFO,           /* a1 = struct farfa_audio* -> 0 */
 
     /* the web client (the Navigateur): BEGIN gives a request, RUN fetches
      * (and waits), TAKE hands over the body and ends it */
@@ -143,6 +149,16 @@ enum farfa_sysset {
     SYSSET_NTP_START,
     SYSSET_APPLY,             /* read the settings store again and apply it all */
     SYSSET_LOCK,              /* lock the session now (when a password is set) */
+    SYSSET_VOLUME,            /* value = volume 0-100, | 0x100 muted */
+};
+
+/* The sound (FOP_AUDIO_INFO). */
+struct farfa_audio {
+    uint32_t present;         /* 1: an output plays */
+    uint32_t volume;          /* 0-100 */
+    uint32_t muted;
+    uint32_t pad;
+    char     device[48];      /* "Realtek ALC887", or "" */
 };
 
 /* A display mode the firmware offers (FOP_DISPLAY_MODES). */
@@ -190,7 +206,7 @@ struct farfa_inst_status {
  * it runs as an ordinary program, without the rights of the system ones. */
 enum farfa_app {
     FAPP_EXPLORER = 1, FAPP_NOTEPAD, FAPP_ATELIER, FAPP_IMAGEVIEW, FAPP_TASKMGR,
-    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_NATIVE, FAPP_COUNT
+    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_NATIVE, FAPP_PLAYER, FAPP_COUNT
 };
 /* A format-3 package: a 512-byte header, the icon, then the program at a
  * 4 KiB boundary; header and icon take FAPP_NATIVE_SLACK at most. */

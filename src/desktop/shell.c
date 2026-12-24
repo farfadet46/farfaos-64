@@ -535,6 +535,12 @@ static void open_path(const char *path, int dir)
             return;
         }
     }
+    {
+        const char *e = ext_of(path);
+        if ((e[0] | 0x20) == 'w' && (e[1] | 0x20) == 'a' && (e[2] | 0x20) == 'v' && !e[3]) {
+            app_recent_add(path); player_open(path); return;
+        }
+    }
     if (is_image_path(path) && !default_app_is("DefautImage", "explorateur")) {
         app_recent_add(path); imageview_open(path); return;
     }

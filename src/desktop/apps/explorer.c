@@ -901,6 +901,12 @@ static void open_entry(struct explorer *x, int i)
     if (ext_is(e->name, "fapp")) { fapp_open_file(p); return; }
     if (ext_is(e->name, EXT_TEXT)) { notepad_open(p); return; }
     if (ext_is(e->name, "png jpg jpeg bmp gif tga")) { imageview_open(p); return; }
+    if (ext_is(e->name, "wav")) { player_open(p); return; }
+    if (ext_is(e->name, EXT_AUDIO)) {
+        set_status(x, "Le Lecteur ne lit encore que les fichiers WAV.");
+        appwin_invalidate(x->h);
+        return;
+    }
     if (ext_is(e->name, EXT_WEB)) {
         char url[EX_PATH_MAX + 8];
         memcpy(url, "file:", 5);

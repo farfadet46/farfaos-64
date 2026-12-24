@@ -290,6 +290,7 @@ int32_t setting_card(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int icon,
 static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
     [SETP_SYSTEM]   = { "Syst\xc3\xa8me",            FI_SETTINGS },
     [SETP_DISPLAY]  = { "\xc3\x89" "cran et veille",  FI_IMAGE },
+    [SETP_SOUND]    = { "Son",                       FI_AUDIO },
     [SETP_MOUSE]    = { "Souris",                    -2 },   /* drawn by hand */
     [SETP_PERSO]    = { "Personnalisation",          FI_IMAGE },
     [SETP_ACCESS]   = { "Accessibilit\xc3\xa9",      FI_INFO },
@@ -932,6 +933,7 @@ static void st_paint(int h, void *ctx)
             case SETP_APPS:      end = page_apps(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_DISPLAY:   end = page_display(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_MOUSE:     end = page_mouse(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_SOUND:     end = page_sound(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_ACCESS:    end = page_access(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_ACCOUNT:   end = page_account(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_UPDATE:    end = page_update(st, &sub, ST_PAD, -st->scroll, w - 14); break;
@@ -1128,7 +1130,8 @@ static void st_tick(int h, void *ctx)
         st->net_gen = nic_generation() * 2u + net_cfg.configured;
         if (st->page == SETP_NETWORK) appwin_invalidate(h);
     }
-    if ((st->page == SETP_UPDATE && st->upd_busy) || (st->page == SETP_ACCOUNT && st->pw_busy))
+    if ((st->page == SETP_UPDATE && st->upd_busy) || (st->page == SETP_ACCOUNT && st->pw_busy) ||
+        (st->page == SETP_SOUND && st->snd_busy))
         appwin_invalidate(h);                          /* a check, a password being saved */
     int wb = desktop_wallpaper_busy();
     if (st->page == SETP_PERSO && (wb || wb != st->wp_was_busy)) appwin_invalidate(h);

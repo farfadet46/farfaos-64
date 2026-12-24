@@ -265,6 +265,11 @@ GIT_HASH       := $(shell git rev-parse --short=8 HEAD 2>/dev/null || echo "unkn
 GIT_BRANCH     := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
 # The release this build belongs to (the newest farfa-v* tag at or before it): Paramètres >
 # Mises à jour compares it with the newest one published on GitHub.
+# Sound for "make run": an Intel HD Audio card, heard through PulseAudio /
+# PipeWire when it answers, else ALSA, else not at all (QEMU_SOUND= to drop it).
+QEMU_AUDIODEV  := $(shell if command -v pactl >/dev/null 2>&1 && pactl info >/dev/null 2>&1; then echo pa; \
+                     elif [ -d /dev/snd ]; then echo alsa; else echo none; fi)
+QEMU_SOUND     ?= -audiodev $(QEMU_AUDIODEV),id=snd0 -device intel-hda -device hda-output,audiodev=snd0
 GIT_RELEASE    := $(shell git describe --tags --abbrev=0 --match 'farfa-v*' 2>/dev/null || echo "farfa-v0.0.0")
 # ONE build time per build. scripts/build.sh runs make several times (kernel,
 # signing, ABI check, system disk), and minting the time per invocation made
@@ -1532,7 +1537,7 @@ FARFA_SHARED := desktop/appwin.c libc/string.c kernel/gfx/arc_ring.c kernel/gfx/
 FARFA_OBJS   := $(FARFA_OUT)/crt.o $(FARFA_OUT)/sys.o $(patsubst %,$(FARFA_OUT)/%.o,$(FARFA_OWN)) \
                 $(patsubst %.c,$(FARFA_OUT)/k/%.o,$(FARFA_SHARED))
 FARFA_LIB    := $(FARFA_OUT)/libfarfa.a
-FARFA_APPS   := taskmgr explorer imageview notepad settings mesapps browser
+FARFA_APPS   := taskmgr explorer imageview notepad settings mesapps browser lecteur
 FARFA_EXES   := $(patsubst %,$(APPS_DIR)/%.exe,$(FARFA_APPS))
 
 $(FARFA_OUT)/crt.o: user/farfa/crt.asm
@@ -1781,6 +1786,7 @@ run-only:
 		-device rtl8139,netdev=net0 \
 		-netdev user,id=net0 \
 		-device virtio-tablet-pci \
+		$(QEMU_SOUND) \
 		-rtc base=localtime \
 		-no-reboot
 
