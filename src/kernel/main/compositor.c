@@ -36,6 +36,8 @@
 #include "kernel/pm.h"
 #include "kernel/sched/event.h"
 #include "ui_access.h"
+#include "desktop/lock_screen.h"
+#include "desktop/remote_app.h"
 
 void desktop_present_drag(desktop_rect_t drag, int clock_tick, desktop_swap_fn swap)
 {
@@ -603,6 +605,24 @@ void compositor_run(void)
             }
         }
 
+        /* FarfaOS: the lock screen, the screen saver and the screen off take
+         * the whole screen and the mouse (lock_screen.c); keys go to them
+         * through input_dispatch. Never before the first frame: that frame
+         * is the boot's acceptance and unlocks the framebuffer. */
+        if (!first_frame && lock_frame(mx, my, mb, cursor_moved || btn_changed)) {
+            /* the keys go to the lock screen (input_dispatch, lock_take_key);
+             * wm_needs_redraw, skipped here, is where they are read otherwise */
+            input_drain_key_events();
+            /* programs go on working behind it: their windows, their calls */
+            remote_app_service();
+            prev_mx = mx;
+            prev_my = my;
+            prev_mb = mb;
+            registry_flush();
+            pm_idle_c1();
+            continue;
+        }
+
         /* Check if any window content changed (e.g., terminal output) */
         uint8_t wm_dirty = wm_needs_redraw();
 
@@ -694,6 +714,10 @@ void compositor_run(void)
                              "CRASH_TEST: Deliberate pre-presentation panic",
                              __FILE__, __LINE__);
             }
+
+            /* A cursor size chosen in Paramètres: loaded here, in the
+             * thread that draws it. */
+            cursor_poll_size();
 
             /* Restore cursor, full composite, draw cursor, flip */
             cursor_rect_t old_cursor = cursor_capture();

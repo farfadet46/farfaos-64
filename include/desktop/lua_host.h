@@ -59,7 +59,7 @@ int  lua_id_valid(const char *id);
 #define FAPP_HDR 512
 struct fapp_info {
     struct lua_manifest m;
-    uint32_t fmt;                 /* 1: ELF (FarfaOS 2, not runnable here), 2: Lua */
+    uint32_t fmt;                 /* 1: ELF (FarfaOS 2, not runnable here), 2: Lua, 3: C (kit) */
     uint32_t api, vnum;
     uint32_t icon_off, icon_len, code_off, code_len;
 };

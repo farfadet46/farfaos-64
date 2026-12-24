@@ -39,3 +39,11 @@ int  farfa_net_test(const char *host, uint16_t port, uint32_t timeout_ms);
 
 /* Paramètres: the accent colour and the text size, for the whole desktop. */
 int  farfa_ui_set(uint32_t accent, int text_scale);
+/* Paramètres > Écran et veille: the firmware's display modes (count), and
+ * the resolution of the next start in boot.conf (0, 0: automatic): 0, -2 no
+ * boot.conf found, -3 it could not be written. */
+int  farfa_display_modes(struct farfa_mode *out, int max);
+int  farfa_boot_resolution(uint32_t w, uint32_t h);
+/* Paramètres > Comptes: change the password (new "" removes it): 0, -1 the
+ * old one is wrong, -2 refused. Both NULL: 1 if a password is set. */
+int  farfa_password(const char *old_pw, const char *new_pw);

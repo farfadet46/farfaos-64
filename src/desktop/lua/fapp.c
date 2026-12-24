@@ -5,7 +5,8 @@
  * tools/farfaos/farfapack.py) installs here:
  *
  *   0    "FAPP"
- *   4    u16 format (1: 32-bit ELF, FarfaOS 2 only; 2: Lua 5.4 source)
+ *   4    u16 format (1: 32-bit ELF, FarfaOS 2 only; 2: Lua 5.4 source;
+ *        3: x86-64 program made with the kit, at a 4 KiB boundary)
  *   6    u16 header size (512)
  *   8    u32 API version asked for
  *   12   u32 version number (major * 10000 + minor * 100 + patch)
@@ -241,7 +242,7 @@ int fapp_parse(const uint8_t *p, uint32_t n, struct fapp_info *fi, char *err, ui
     fi->icon_off = rd32(p + 480); fi->icon_len = rd32(p + 484);
     fi->code_off = rd32(p + 488); fi->code_len = rd32(p + 492);
     uint32_t crc = rd32(p + 496), res_off = rd32(p + 500), res_len = rd32(p + 504);
-    if (hs != FAPP_HDR || (fi->fmt != 1 && fi->fmt != 2))
+    if (hs != FAPP_HDR || fi->fmt < 1 || fi->fmt > 3)
         return fail(err, errcap, "Paquet d'un format inconnu (FarfaOS plus r\xc3\xa9" "cent ?).");
     if (fi->code_off < FAPP_HDR || fi->code_off > n || fi->code_len > n - fi->code_off ||
         (fi->icon_len && (fi->icon_off < FAPP_HDR || fi->icon_off > n || fi->icon_len > n - fi->icon_off)) ||
@@ -271,7 +272,7 @@ int fapp_install(const char *path, char *err, uint32_t errcap)
     if (!p) { scopy(err, "Paquet introuvable ou illisible.", errcap); return -1; }
     struct fapp_info fi;
     if (fapp_parse(p, n, &fi, err, errcap)) { kfree(p); return -1; }
-    if (fi.fmt != 2) {
+    if (fi.fmt == 1) {
         kfree(p);
         scopy(err, "Ce paquet contient un programme en C de FarfaOS 2 : il ne fonctionne pas sur FarfaOS 64.", errcap);
         return -1;

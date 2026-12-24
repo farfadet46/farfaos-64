@@ -12,6 +12,13 @@
 #include "kernel/mm/vmm.h"
 #include "desktop/desktop.h"
 #include "desktop/installer.h"
+#include "desktop/lock_screen.h"
+#include "desktop/appwin.h"
+#include "desktop/wm.h"
+#include "kernel/boot_info.h"
+#include "kernel/fs/vfs.h"
+#include "kernel/klog.h"
+#include "kernel/drivers/framebuffer.h"
 #include "kernel/input.h"
 #include "kernel/drivers/usb_core.h"
 #include "kernel/acpi.h"
@@ -24,6 +31,7 @@
 #include "kernel/net/http.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/spinlock.h"
+#include "kernel/sched/event.h"
 #include "kernel/drivers/keyboard.h"
 #include "kernel/time.h"
 #include "kernel/time/timezone.h"
@@ -56,6 +64,52 @@ static int put(uint64_t dst, const void *src, uint32_t n)
 {
     if (!ok_range(dst, n)) return -1;
     return copy_to_user((void *)dst, src, n) == 0 ? 0 : -1;
+}
+
+/* ---- work that needs a deep stack ----
+ * A program's threads have 8 KiB of kernel stack: enough for the service's
+ * own work, not for a name lookup, a TCP connection or a TLS handshake. Those
+ * run on a kernel thread with a large stack (made by the compositor: a
+ * program may not create kernel threads), the program's thread waiting.
+ * fn owns arg (and frees it): if the program is ended meanwhile, the work
+ * finishes on its own. */
+struct deep_job {
+    int64_t (*fn)(void *arg);
+    void    *arg;
+    int64_t  result;
+    event_t  done;
+    volatile int finished, refs;
+};
+
+static void deep_main(void *a)
+{
+    struct deep_job *j = a;
+    j->result = j->fn(j->arg);
+    __atomic_store_n(&j->finished, 1, __ATOMIC_RELEASE);
+    event_set(&j->done);
+    if (__atomic_sub_fetch(&j->refs, 1, __ATOMIC_ACQ_REL) == 0) kfree(j);
+}
+
+static int64_t deep_spawn(void *payload)
+{
+    struct deep_job *j = *(struct deep_job **)payload;
+    return kthread_create_detached(deep_main, j, 256u << 10) < 0 ? -1 : 0;
+}
+
+static int64_t run_deep(int64_t (*fn)(void *arg), void *arg)
+{
+    struct deep_job *j = kmalloc_zeroed(sizeof *j);
+    if (!j) { kfree(arg); return -1; }
+    j->fn = fn;
+    j->arg = arg;
+    j->refs = 2;
+    event_init(&j->done, "farfa-deep", EVENT_AUTO_RESET, 0);
+    if (remote_app_call(deep_spawn, &j, sizeof j) != 0) { kfree(arg); kfree(j); return -1; }
+    while (!__atomic_load_n(&j->finished, __ATOMIC_ACQUIRE))
+        (void)event_wait_timeout(&j->done, 100);
+    int64_t r = j->result;
+    if (__atomic_sub_fetch(&j->refs, 1, __ATOMIC_ACQ_REL) == 0) kfree(j);
+    return r;
 }
 
 /* ---- the web client's requests ---- */
@@ -112,11 +166,30 @@ static int64_t http_begin(void)
     return id;
 }
 
+struct http_job {
+    struct http_slot *h;
+    char *url, *method, *ctype, *body;
+    struct http_opts o;
+    uint32_t max_body, timeout_ms, flags;
+};
+
+static int64_t http_job_main(void *a)
+{
+    struct http_job *j = a;
+    int64_t r = http_request(j->url, &j->o, &j->h->r, j->max_body, j->timeout_ms, j->flags);
+    j->h->running = 0;
+    j->h->done = 1;
+    kfree(j->url); kfree(j->method); kfree(j->ctype); kfree(j->body);
+    kfree(j);
+    return r;
+}
+
 static int64_t http_run(struct http_slot *h, uint64_t ureq)
 {
     struct farfa_http q;
     char *url = NULL, *method = NULL, *ctype = NULL, *body = NULL;
     struct http_opts o;
+    struct http_job *j = NULL;
     int64_t r = -1;
 
     if (h->running || h->done) return -1;
@@ -141,11 +214,20 @@ static int64_t http_run(struct http_slot *h, uint64_t ureq)
     o.progress = &h->progress;
     o.total = &h->total;
     o.cancel = &h->cancel;
+    j = kmalloc_zeroed(sizeof *j);
+    if (!j) goto out;
+    j->h = h;
+    j->url = url; j->method = method; j->ctype = ctype; j->body = body;
+    j->o = o;
+    j->o.method = q.method ? method : NULL;
+    j->o.content_type = q.content_type ? ctype : NULL;
+    j->max_body = q.max_body ? q.max_body : (1u << 20);
+    j->timeout_ms = q.timeout_ms ? q.timeout_ms : 15000;
+    j->flags = q.flags;
     h->running = 1;
-    r = http_request(url, &o, &h->r, q.max_body ? q.max_body : (1u << 20), q.timeout_ms ? q.timeout_ms : 15000,
-                     q.flags);
-    h->running = 0;
-    h->done = 1;
+    r = run_deep(http_job_main, j);              /* frees j and the strings */
+    if (r == -1 && h->running && !h->done) { h->running = 0; h->done = 1; }
+    return r;
 out:
     kfree(url); kfree(method); kfree(ctype); kfree(body);
     return r;
@@ -206,10 +288,97 @@ static int64_t do_sysset(void *a)
     }
     case SYSSET_NTP_KICK: ntp_client_kick(); return 0;
     case SYSSET_NTP_START: ntp_client_start(); return 0;
+    case SYSSET_APPLY:
+        farfa_prefs_apply();
+        remote_app_ui_changed();                    /* every program draws again */
+        for (int k = 0; k < WM_MAX_WINDOWS; k++) if (appwin_is_app(k)) appwin_invalidate(k);
+        wm_mark_dirty();
+        return 0;
+    case SYSSET_LOCK: return lock_now();
     default: return -1;
     }
 }
+
+/* Paramètres > Écran et veille: Resolution=WxH (or auto) in the boot.conf of
+ * the EFI partition, read by the loader at the next start. The partition has
+ * no drive letter: it gets one for this, then is written back and freed. */
+static int boot_conf_resolution(uint32_t w, uint32_t h)
+{
+    char path[40], line[32];
+    struct vfs_stat st;
+    char letter = 0;
+    for (char d = 'Y'; d > 'D' && !letter; d--)          /* a free letter, from the end */
+        if (!vfs_get_drive_root(d)) letter = d;
+    if (!letter || partition_esp_mount(letter) != 0) return -2;
+    strlcpy(path, "A:\\EFI\\FarfaOS\\boot.conf", sizeof path);
+    path[0] = letter;
+    if (vfs_stat(path, &st) != 0 || st.type == VFS_DIRECTORY || st.size >= 64 * 1024) {
+        (void)partition_esp_unmount(letter);
+        return -2;
+    }
+    if (w) snprintf(line, sizeof line, "Resolution=%ux%u", w, h);
+    else strlcpy(line, "Resolution=auto", sizeof line);
+    uint32_t n = (uint32_t)st.size, cap = n + sizeof line + 4, o = 0;
+    char *in = kmalloc(n + 1), *out = kmalloc(cap);
+    struct vfs_node *f = in && out ? vfs_open(path, VFS_O_READ) : NULL;
+    int r = -3;
+    if (f) {
+        int got = vfs_read(f, 0, n, (uint8_t *)in);
+        vfs_close(f);
+        if (got == (int)n) {
+            int done = 0;
+            for (uint32_t i = 0; i < n;) {
+                uint32_t e = i;
+                while (e < n && in[e] != '\n') e++;
+                if (!done && e - i >= 11 && !memcmp(in + i, "Resolution=", 11)) {
+                    uint32_t l = (uint32_t)strlen(line);
+                    memcpy(out + o, line, l); o += l;
+                    if (e > i && in[e - 1] == '\r') out[o++] = '\r';
+                    done = 1;
+                } else {
+                    memcpy(out + o, in + i, e - i); o += e - i;
+                }
+                if (e < n) out[o++] = '\n';
+                i = e + 1;
+            }
+            if (!done) {
+                uint32_t l = (uint32_t)strlen(line);
+                if (o && out[o - 1] != '\n') out[o++] = '\n';
+                memcpy(out + o, line, l); o += l;
+                out[o++] = '\n';
+            }
+            f = vfs_open(path, VFS_O_WRITE | VFS_O_TRUNC);
+            if (f) {
+                int wr = vfs_write(f, 0, o, (const uint8_t *)out);
+                vfs_flush(f);
+                vfs_close(f);
+                r = wr == (int)o ? 0 : -3;
+            }
+        }
+    }
+    kfree(in);
+    kfree(out);
+    if (partition_esp_unmount(letter) != 0 && r == 0) r = -3;
+    klog(r ? LOG_WARN : LOG_INFO, "settings", "%s: %s -> %d", path, line, r);
+    return r;
+}
 static int64_t do_reboot(void *a) { (void)a; acpi_reboot(); return -1; }
+
+struct net_test { char host[128]; uint16_t port; uint32_t timeout_ms; };
+static int64_t net_test_main(void *a)
+{
+    struct net_test *t = a;
+    uint32_t ip = 0;
+    int64_t r = 0;
+    if (dns_resolve(t->host, &ip, t->timeout_ms) != 0) r = -1;
+    else {
+        int h = tcp_connect(ip, t->port, t->timeout_ms);
+        if (h < 0) r = -2;
+        else tcp_close(h);
+    }
+    kfree(t);
+    return r;
+}
 
 int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
                     uint64_t a3, uint64_t a4, uint64_t a5)
@@ -232,14 +401,14 @@ int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
         uint32_t cap = (uint32_t)a3 < sizeof val ? (uint32_t)a3 : sizeof val;
         int found;
         if (!cap || get_str(name, a1, sizeof name) != 0) return -1;
-        found = farfa_get_str(name, val, cap);
+        found = strcmp(name, "PasswordHash") ? farfa_get_str(name, val, cap) : 0;   /* never handed out */
         if (!found) val[0] = 0;
         if (put(a2, val, (uint32_t)strlen(val) + 1) != 0) return -1;
         return found;
     }
     case FOP_SET_SET_STR:
         if (!farfa_app_trusted() || get_str(name, a1, sizeof name) != 0 ||
-            get_str(val, a2, sizeof val) != 0) return -1;
+            get_str(val, a2, sizeof val) != 0 || !strcmp(name, "PasswordHash")) return -1;
         farfa_set_str(name, val);
         return 0;
 
@@ -394,15 +563,39 @@ int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
         kfree(base); kfree(loc); kfree(out);
         return r;
     }
+    case FOP_DISPLAY_MODES: {
+        struct farfa_mode m;
+        uint32_t n = g_boot_info.gop_mode_count, k = 0;
+        if (n > BOOT_GOP_MODE_MAX) n = BOOT_GOP_MODE_MAX;
+        for (uint32_t i = 0; i < n && k < (uint32_t)a2; i++) {
+            m.width = g_boot_info.gop_modes[i].width;
+            m.height = g_boot_info.gop_modes[i].height;
+            m.current = m.width == fb_get_width() && m.height == fb_get_height();
+            m.pad = 0;
+            if (put(a1 + (uint64_t)k * sizeof m, &m, sizeof m) != 0) return -1;
+            k++;
+        }
+        return (int)k;
+    }
+    case FOP_BOOT_RES:
+        if (!farfa_app_trusted() || a1 > 16384 || a2 > 16384 || (!a1 != !a2)) return -1;
+        return boot_conf_resolution((uint32_t)a1, (uint32_t)a2);
+    case FOP_PASSWORD: {
+        char o[64], nw[64];
+        if (!a1 && !a2) return lock_has_password();
+        if (!farfa_app_trusted() || get_str(o, a1, sizeof o) != 0 || get_str(nw, a2, sizeof nw) != 0) return -2;
+        int r = lock_set_password(o, nw);
+        memset(o, 0, sizeof o);
+        memset(nw, 0, sizeof nw);
+        return r;
+    }
     case FOP_NET_TEST: {
-        char host[128];
-        uint32_t ip = 0;
-        if (get_str(host, a1, sizeof host) != 0) return -1;
-        if (dns_resolve(host, &ip, (uint32_t)a3) != 0) return -1;
-        int h = tcp_connect(ip, (uint16_t)a2, (uint32_t)a3);
-        if (h < 0) return -2;
-        tcp_close(h);
-        return 0;
+        struct net_test *t = kmalloc_zeroed(sizeof *t);
+        if (!t) return -1;
+        if (get_str(t->host, a1, sizeof t->host) != 0) { kfree(t); return -1; }
+        t->port = (uint16_t)a2;
+        t->timeout_ms = (uint32_t)a3;
+        return (int)run_deep(net_test_main, t);
     }
     default:
         return -1;

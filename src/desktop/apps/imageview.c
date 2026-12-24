@@ -643,7 +643,7 @@ static void iv_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
 
     if (pressed && cy >= IV_TOOL_H && v->have) {
         uint64_t now = app_now_ms();
-        int dbl = now - v->last_click_ms < 350 &&
+        int dbl = now - v->last_click_ms < app_dblclick_ms() &&
                   cx - v->last_click_x < 8 && v->last_click_x - cx < 8 &&
                   cy - v->last_click_y < 8 && v->last_click_y - cy < 8;
         v->last_click_ms = now;

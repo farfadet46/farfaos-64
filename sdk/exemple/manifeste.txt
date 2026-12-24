@@ -1,0 +1,7 @@
+# Le manifeste de l'application : farfapack.py le met dans le paquet.
+@nom: Bonjour
+@id: bonjour
+@version: 1.0
+@auteur: Kit FarfaOS 64
+@description: L'application d'exemple du kit : une fenêtre et un bouton qui compte les clics.
+# @icone: icone.png      (facultatif : une image PNG ou JPEG à côté de ce fichier)

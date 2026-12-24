@@ -50,6 +50,90 @@ uint64_t app_now_ms(void) { return uptime_ns() / 1000000ull; }
 
 uint32_t aw_accent = 0xFF4CC2FFu;
 
+static const struct aw_palette aw_dark = {
+    .bg = 0xFF202020u, .side = 0xFF1B1B1Bu, .card = 0xFF2B2B2Bu, .field = 0xFF1F1F1Fu,
+    .text = 0xFFFFFFFFu, .text2 = 0xFFDADADAu, .text3 = 0xFFB0B0B0u, .link = 0xFF7FD0FFu,
+    .border = 0x24FFFFFFu, .hover = 0x14FFFFFFu, .press = 0x22FFFFFFu,
+};
+/* High contrast: black backgrounds, white text, borders that show. */
+static const struct aw_palette aw_high = {
+    .bg = 0xFF000000u, .side = 0xFF000000u, .card = 0xFF000000u, .field = 0xFF000000u,
+    .text = 0xFFFFFFFFu, .text2 = 0xFFFFFFFFu, .text3 = 0xFFFFFF66u, .link = 0xFF66FFFFu,
+    .border = 0xFFFFFFFFu, .hover = 0x40FFFFFFu, .press = 0x60FFFFFFu,
+};
+struct aw_palette aw_pal = {
+    .bg = 0xFF202020u, .side = 0xFF1B1B1Bu, .card = 0xFF2B2B2Bu, .field = 0xFF1F1F1Fu,
+    .text = 0xFFFFFFFFu, .text2 = 0xFFDADADAu, .text3 = 0xFFB0B0B0u, .link = 0xFF7FD0FFu,
+    .border = 0x24FFFFFFu, .hover = 0x14FFFFFFu, .press = 0x22FFFFFFu,
+};
+struct aw_prefs aw_prefs = { .dblclick_ms = 450, .contrast = 0, .clock_24h = 1, .date_fmt = AW_DATE_SLASH };
+
+void aw_set_contrast(int on)
+{
+    aw_prefs.contrast = on ? 1 : 0;
+    aw_pal = on ? aw_high : aw_dark;
+}
+
+uint32_t app_dblclick_ms(void)
+{
+    uint32_t v = aw_prefs.dblclick_ms;
+    return v < 200 ? 200 : v > 900 ? 900 : v;
+}
+
+static void put2(char *o, int v) { o[0] = (char)('0' + v / 10 % 10); o[1] = (char)('0' + v % 10); }
+
+void app_fmt_date(char *out, uint32_t cap, int y, int m, int d)
+{
+    static const char *const wd[] = { "dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam." };
+    static const char *const mo[] = { "janv.", "f\xc3\xa9vr.", "mars", "avr.", "mai", "juin", "juil.",
+                                      "ao\xc3\xbbt", "sept.", "oct.", "nov.", "d\xc3\xa9\x63." };
+    char t[40];
+    if (!cap) return;
+    if (m < 1 || m > 12) m = 1;
+    if (d < 1 || d > 31) d = 1;
+    if (y < 0 || y > 9999) y = 1970;
+    switch (aw_prefs.date_fmt) {
+    case AW_DATE_ISO:
+        t[0] = (char)('0' + y / 1000); t[1] = (char)('0' + y / 100 % 10); put2(t + 2, y % 100);
+        t[4] = '-'; put2(t + 5, m); t[7] = '-'; put2(t + 8, d); t[10] = 0;
+        break;
+    case AW_DATE_LONG: {
+        /* the day of the week (Sakamoto) */
+        static const int k[] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
+        int yy = m < 3 ? y - 1 : y, w = (yy + yy / 4 - yy / 100 + yy / 400 + k[m - 1] + d) % 7;
+        snprintf(t, sizeof t, "%s %d %s %d", wd[w], d, mo[m - 1], y);
+        break;
+    }
+    default:
+        put2(t, d); t[2] = aw_prefs.date_fmt == AW_DATE_DOTS ? '.' : '/'; put2(t + 3, m);
+        t[5] = t[2]; t[6] = (char)('0' + y / 1000); t[7] = (char)('0' + y / 100 % 10); put2(t + 8, y % 100);
+        t[10] = 0;
+        break;
+    }
+    uint32_t l = (uint32_t)strlen(t);
+    if (l >= cap) l = cap - 1;
+    memcpy(out, t, l);
+    out[l] = 0;
+}
+
+void app_fmt_time(char *out, uint32_t cap, int hour, int minute)
+{
+    char t[12];
+    if (!cap) return;
+    hour = ((hour % 24) + 24) % 24;
+    minute = ((minute % 60) + 60) % 60;
+    if (aw_prefs.clock_24h) {
+        put2(t, hour); t[2] = ':'; put2(t + 3, minute); t[5] = 0;
+    } else {
+        int h12 = hour % 12 ? hour % 12 : 12;
+        snprintf(t, sizeof t, "%d:%c%c %s", h12, '0' + minute / 10, '0' + minute % 10, hour < 12 ? "AM" : "PM");
+    }
+    uint32_t l = (uint32_t)strlen(t);
+    if (l >= cap) l = cap - 1;
+    memcpy(out, t, l);
+    out[l] = 0;
+}
+
 static struct appwin_slot *find(int h)
 {
     if (h < 0) return NULL;

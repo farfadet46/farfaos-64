@@ -844,6 +844,34 @@ static int ab_boot_disk_index(void)
     return AB_BOOT_DISK_NONE;
 }
 
+/* Paramètres > Écran et veille: the boot disk's EFI System Partition, which
+ * normally has no drive letter, mounted at `letter` for a moment to change
+ * boot.conf. 0, or -1 (no such partition, or it cannot be read). */
+int partition_esp_mount(char letter)
+{
+    int disk = ab_boot_disk_index();
+    char name[32];
+    for (int i = 0; i < part_count; i++) {
+        const struct partition_info *pi = part_at(i);
+        if (!pi->is_efi || pi->fs_type != PART_FS_FAT32 || (disk >= 0 && pi->disk_index != disk)) continue;
+        part_build_subdev_name(pi, name, (int)sizeof(name));
+        const struct blkdev *dev = blkdev_get(name);
+        struct fat32_volume *vol = dev ? fat32_init(dev) : NULL;
+        if (!vol) return -1;
+        return vfs_mount(letter, fat32_get_driver(), fat32_get_root(vol));
+    }
+    return -1;
+}
+
+/* The end of that moment: written to the device, and the letter freed. */
+int partition_esp_unmount(char letter)
+{
+    struct vfs_node *root = vfs_get_drive_root(letter);
+    int r = root ? fat32_seal_volume(root, letter) : -1;
+    (void)vfs_unmount(letter);
+    return r;
+}
+
 /* Mount the active A/B slot's IXFS as C:. Prefer the partition whose
  * ixfs_slot matches the bootloader's selection. On an A/B (slot-tagged) disk
  * the kernel mounts ONLY the selected slot -- it never cross-mounts another

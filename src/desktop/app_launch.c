@@ -6,6 +6,12 @@
  * open (if any) as its argv[1]. The old in-kernel entry points (explorer_open
  * and the like) are here too: the start menu, the taskbar and the desktop
  * still call them.
+ *
+ * FAPP_NATIVE starts the C program a .fapp package holds (format 3, made with
+ * the kit, tools/farfaos/farfapack.py): the program starts at a 4 KiB
+ * boundary of the package, the whole package is read and checked (header,
+ * sizes, CRC-32) first. Such a program is not one of the system's: it is not
+ * trusted, so what changes the machine is refused to it.
  * ============================================================================ */
 
 #include "desktop/remote_app.h"
@@ -22,6 +28,7 @@
 #include "desktop/appwin.h"
 #include "desktop/lua_host.h"
 #include "desktop/farfa_settings.h"
+#include "kernel/kchecksum.h"
 
 static const char *const s_file[FAPP_COUNT] = {
     [FAPP_EXPLORER] = "explorer", [FAPP_NOTEPAD] = "notepad", [FAPP_ATELIER] = "notepad",
@@ -34,6 +41,9 @@ static const char *const s_task[FAPP_COUNT] = {
     [FAPP_IMAGEVIEW] = "imageview.exe", [FAPP_TASKMGR] = "taskmgr.exe", [FAPP_SETTINGS] = "settings.exe",
     [FAPP_MESAPPS] = "mesapps.exe", [FAPP_BROWSER] = "browser.exe", [FAPP_LUA] = "mesapps.exe",
 };
+
+/* A native program's task name, "<id>.exe" (task names are not copied). */
+static struct { uint32_t pid; char name[40]; } s_native[TASK_MAX];
 
 #define LAUNCH_SLOTS 8
 #define TRUSTED_MAX  TASK_MAX
@@ -77,6 +87,55 @@ static void free_frames(struct task_exec_staging *st)
     pmm_free_contiguous(st->phys, st->pages);
 }
 
+static uint32_t rd32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+/* The program of a format-3 package: 0 and its place, or -1. */
+int native_program(const uint8_t *p, uint32_t n, uint32_t *off, uint32_t *len)
+{
+    if (n < FAPP_NATIVE_HDR || memcmp(p, "FAPP", 4)) return -1;
+    if (((uint32_t)p[4] | (uint32_t)p[5] << 8) != 3) return -1;
+    if (((uint32_t)p[6] | (uint32_t)p[7] << 8) != FAPP_NATIVE_HDR) return -1;
+    uint32_t o = rd32(p + 488), l = rd32(p + 492);
+    if (o < FAPP_NATIVE_HDR || (o & (PMM_FRAME_SIZE - 1)) || o > n || l < 64 || l > n - o ||
+        l > EXEC_MAX_IMAGE_SIZE)
+        return -1;
+    if (kcrc32(p + FAPP_NATIVE_HDR, n - FAPP_NATIVE_HDR) != rd32(p + 496)) return -1;
+    *off = o;
+    *len = l;
+    return 0;
+}
+
+static int ends_fapp(const char *p)
+{
+    size_t l = p ? strlen(p) : 0;
+    if (l < 6) return 0;
+    p += l - 5;
+    return p[0] == '.' && (p[1] | 0x20) == 'f' && (p[2] | 0x20) == 'a' && (p[3] | 0x20) == 'p' &&
+           (p[4] | 0x20) == 'p';
+}
+
+/* "C:\Programmes\mon-jeu.fapp" -> "mon-jeu.exe", in a slot no live task uses. */
+static const char *native_name(const char *path)
+{
+    const char *b = path;
+    for (const char *q = path; *q; q++)
+        if (*q == '\\' || *q == '/' || *q == ':') b = q + 1;
+    int slot = 0;
+    for (int i = 0; i < TASK_MAX; i++) {
+        struct task *o = s_native[i].pid ? task_get_by_pid(s_native[i].pid) : NULL;
+        if (!o || o->state == TASK_DEAD) { slot = i; break; }
+    }
+    char *n = s_native[slot].name;
+    size_t k = 0;
+    while (b[k] && b[k] != '.' && k < sizeof s_native[slot].name - 5) { n[k] = b[k]; k++; }
+    memcpy(n + k, ".exe", 5);
+    s_native[slot].pid = 0;
+    return n;
+}
+
 static void app_loader(void)
 {
     struct task *t = task_current();
@@ -100,26 +159,32 @@ static void app_loader(void)
     }
     if (!found) return;
 
-    strlcpy(exe, "C:\\FarfaOS\\Apps\\", sizeof exe);
-    strlcat(exe, s_file[me.app], sizeof exe);
-    strlcat(exe, ".exe", sizeof exe);
+    const int native = me.app == FAPP_NATIVE;
+    const char *file = exe;
+    if (native) {
+        file = me.path;
+    } else {
+        strlcpy(exe, "C:\\FarfaOS\\Apps\\", sizeof exe);
+        strlcat(exe, s_file[me.app], sizeof exe);
+        strlcat(exe, ".exe", sizeof exe);
+    }
 
-    struct vfs_node *f = vfs_open(exe, VFS_O_READ);
+    struct vfs_node *f = vfs_open(file, VFS_O_READ);
     if (!f) {
-        klog(LOG_WARN, "apps", "%s is missing", exe);
+        klog(LOG_WARN, "apps", "%s is missing", file);
         return;
     }
     uint64_t size = f->size;
-    if (size == 0 || size > EXEC_MAX_IMAGE_SIZE) {
+    if (size == 0 || size > EXEC_MAX_IMAGE_SIZE + (native ? FAPP_NATIVE_SLACK : 0)) {
         vfs_close(f);
-        klog(LOG_WARN, "apps", "%s: size %u", exe, size);
+        klog(LOG_WARN, "apps", "%s: size %u", file, size);
         return;
     }
     uint64_t pages = (size + PMM_FRAME_SIZE - 1) / PMM_FRAME_SIZE;
     uintptr_t phys = pmm_alloc_contiguous(pages);
     if (!phys) {
         vfs_close(f);
-        klog(LOG_WARN, "apps", "%s: no memory to load it", exe);
+        klog(LOG_WARN, "apps", "%s: no memory to load it", file);
         return;
     }
     uint8_t *buf = (uint8_t *)mm_phys_to_hhdm(phys);
@@ -127,22 +192,29 @@ static void app_loader(void)
     vfs_close(f);
     if (rd != (int)size) {
         pmm_free_contiguous(phys, pages);
-        klog(LOG_WARN, "apps", "%s: short read", exe);
+        klog(LOG_WARN, "apps", "%s: short read", file);
+        return;
+    }
+    uint32_t off = 0, len = (uint32_t)size;
+    if (native && native_program(buf, (uint32_t)size, &off, &len) != 0) {
+        pmm_free_contiguous(phys, pages);
+        klog(LOG_WARN, "apps", "%s: not a valid C application package", file);
         return;
     }
 
     const char *argv[2] = { exe, me.path };
-    if (task_set_argv(t, me.has_path ? 2 : 1, argv) != 0) {
+    if (native) { argv[0] = me.path; }
+    if (task_set_argv(t, (me.has_path && !native) ? 2 : 1, argv) != 0) {
         pmm_free_contiguous(phys, pages);
         return;
     }
-    trust(t);
+    if (!native) trust(t);
     {
         struct task_exec_staging st = { .release = free_frames, .phys = phys, .pages = (uint32_t)pages };
-        int rc = task_exec(buf, size, &st);
+        int rc = task_exec(buf + off, len, &st);
         task_exec_staging_release(&st);
         if (rc < 0) {
-            klog(LOG_ERROR, "apps", "%s would not start", exe);
+            klog(LOG_ERROR, "apps", "%s would not start", file);
             if (rc == TASK_EXEC_IMAGE_DESTROYED)
                 task_exit(TASK_EXIT_EXEC_IMAGE_DESTROYED);
             return;
@@ -150,6 +222,14 @@ static void app_loader(void)
     }
     for (;;)
         __asm__ volatile("hlt");
+}
+
+/* "7" or "12": the page a second start of Paramètres asks for; -1 none. */
+static int page_arg(const char *path)
+{
+    if (!path || path[0] < '0' || path[0] > '9') return -1;
+    if (path[1] >= '0' && path[1] <= '9') return (path[0] - '0') * 10 + path[1] - '0';
+    return path[0] - '0';
 }
 
 /* One window of these at a time: a second start shows the first. */
@@ -162,11 +242,12 @@ int farfa_app_launch(int app, const char *path)
     uint64_t irq;
     int pid;
 
-    if (app <= 0 || app >= FAPP_COUNT || !s_file[app]) return -1;
+    if (app <= 0 || app >= FAPP_COUNT) return -1;
+    if (app == FAPP_NATIVE ? !ends_fapp(path) || strlen(path) >= VFS_MAX_PATH : !s_file[app]) return -1;
     if (single(app) && s_last[app].pid) {
         struct task *o = task_get_by_pid(s_last[app].pid);
         if (o && o->state != TASK_DEAD && o->create_time_ns == s_last[app].born &&
-            remote_app_focus_pid(o->pid, path && path[0] >= '0' && path[0] <= '9' ? path[0] - '0' : -1) == 0)
+            remote_app_focus_pid(o->pid, page_arg(path)) == 0)
             return (int)o->pid;
     }
     spin_lock_irqsave(&s_launch_lock, &irq);
@@ -183,12 +264,21 @@ int farfa_app_launch(int app, const char *path)
     if (app == FAPP_LUA && path && strncmp(path, "run:", 4)) { strlcpy(l->path, "open:", sizeof l->path); }
     if (path) strlcat(l->path, path, sizeof l->path);
 
-    pid = task_create_suspended(app_loader, s_task[app]);
+    const char *tname = s_task[app];
+    if (app == FAPP_NATIVE) {
+        spin_lock_irqsave(&s_launch_lock, &irq);
+        tname = native_name(path);
+        spin_unlock_irqrestore(&s_launch_lock, irq);
+    }
+    pid = task_create_suspended(app_loader, tname);
     if (pid <= 0) {
         l->used = 0;
         klog(LOG_WARN, "apps", "no room for %s", s_task[app]);
         return -1;
     }
+    if (app == FAPP_NATIVE)
+        for (int i = 0; i < TASK_MAX; i++)
+            if (s_native[i].name == tname) { s_native[i].pid = (uint32_t)pid; break; }
     __atomic_store_n(&l->pid, (uint32_t)pid, __ATOMIC_RELEASE);
     {
         struct task *nt = task_get_by_pid((uint32_t)pid);
@@ -212,6 +302,8 @@ void fapp_open_file(const char *path) { (void)farfa_app_launch(FAPP_LUA, path); 
 
 void settings_open(int page)
 {
-    char arg[4] = { (char)('0' + (page < 0 ? 0 : page % 10)), 0 };
+    char arg[4] = { 0 };
+    if (page >= 10) { arg[0] = (char)('0' + page / 10 % 10); arg[1] = (char)('0' + page % 10); }
+    else arg[0] = (char)('0' + (page < 0 ? 0 : page));
     (void)farfa_app_launch(FAPP_SETTINGS, page < 0 ? NULL : arg);
 }

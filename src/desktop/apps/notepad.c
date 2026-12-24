@@ -1458,7 +1458,7 @@ static void np_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     /* clicks: one places the caret (Shift extends), two pick a word, three the line */
     uint64_t now = app_now_ms();
     int32_t dx = cx - np->last_click_x, dy = cy - np->last_click_y;
-    np->clicks = (now - np->last_click_ms < 450 && dx * dx + dy * dy < 36) ? np->clicks + 1 : 1;
+    np->clicks = (now - np->last_click_ms < app_dblclick_ms() && dx * dx + dy * dy < 36) ? np->clicks + 1 : 1;
     np->last_click_ms = now;
     np->last_click_x = cx; np->last_click_y = cy;
     uint32_t p = pos_at(np, cx, cy);

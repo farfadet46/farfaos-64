@@ -263,6 +263,9 @@ VERSION_RAW    := $(VERSION_MAJOR).$(VERSION_MINOR).$(VERSION_PATCH)
 BUILD_NUMBER   := $(or $(shell cat $(BUILD_NUM_FILE) 2>/dev/null | tr -d '[:space:]'),0)
 GIT_HASH       := $(shell git rev-parse --short=8 HEAD 2>/dev/null || echo "unknown")
 GIT_BRANCH     := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+# The release this build belongs to (the newest farfa-v* tag at or before it): Paramètres >
+# Mises à jour compares it with the newest one published on GitHub.
+GIT_RELEASE    := $(shell git describe --tags --abbrev=0 --match 'farfa-v*' 2>/dev/null || echo "farfa-v0.0.0")
 # ONE build time per build. scripts/build.sh runs make several times (kernel,
 # signing, ABI check, system disk), and minting the time per invocation made
 # every later call rewrite build_info.h and relink kernel.exe -- AFTER the UKI
@@ -316,6 +319,7 @@ $(BUILD_INFO_H): .FORCE
 	@echo '#define BUILD_BRANCH    "$(GIT_BRANCH)"' >> $(BUILD_INFO_H).tmp
 	@echo '#define BUILD_TIMESTAMP "$(BUILD_TIME)"' >> $(BUILD_INFO_H).tmp
 	@echo '#define VERSION_GIT_HASH "$(GIT_HASH)"' >> $(BUILD_INFO_H).tmp
+	@echo '#define BUILD_RELEASE   "$(GIT_RELEASE)"' >> $(BUILD_INFO_H).tmp
 	@if ! cmp -s $(BUILD_INFO_H).tmp $(BUILD_INFO_H) 2>/dev/null; then \
 		mv $(BUILD_INFO_H).tmp $(BUILD_INFO_H); \
 		echo "[GEN] $(BUILD_INFO_H) (v$(VERSION_RAW) build $(BUILD_NUMBER), $(GIT_BRANCH)@$(GIT_HASH))"; \
@@ -1578,6 +1582,7 @@ $(FARFA_LUA_LIB): $(FARFA_LUA_OBJS)
 
 FARFA_EXTRA_notepad := $(FARFA_LUA_LIB)
 FARFA_EXTRA_mesapps := $(FARFA_LUA_LIB)
+FARFA_EXTRA_settings := $(FARFA_OUT)/apps/settings_pages.o
 FARFA_EXTRA_browser := $(FARFA_OUT)/apps/html.o $(FARFA_OUT)/apps/css.o $(FARFA_OUT)/apps/dom.o $(FARFA_QJS_OBJS) \
                        $(FARFA_LUA_LIB)
 
@@ -1738,6 +1743,11 @@ $(ISO_IMAGE): $(SYSTEM_DISK) resources/live/installeur.lua scripts/make-iso.sh t
               tools/farfaos/make_iso.py resources/boot/boot.conf
 	@echo "[ISO] Building the live ISO..."
 	@HOST_CC="$(HOST_CC)" bash scripts/make-iso.sh $(SYSTEM_DISK) $@
+
+## sdk: the kit to write C applications, build/farfaos64-kit.tar.gz
+.PHONY: sdk
+sdk: $(FARFA_LIB) $(FARFA_OUT)/crt.o
+	@CC="$(CC)" bash scripts/make-sdk.sh
 
 ## run: Build, then launch QEMU booting from system disk (UEFI via OVMF)
 run: all

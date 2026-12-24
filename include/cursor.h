@@ -67,6 +67,10 @@ void cursor_init(void);
 
 /* Set the active cursor shape. */
 void cursor_set_shape(cursor_shape_t shape);
+/* The cursor size, in pixels (Paramètres > Souris: 24, 32 or 48). Taken by
+ * cursor_poll_size, in the compositor's thread, before the next draw. */
+void cursor_set_size(uint32_t px);
+void cursor_poll_size(void);
 
 /* Get the current cursor shape. */
 cursor_shape_t cursor_get_shape(void);

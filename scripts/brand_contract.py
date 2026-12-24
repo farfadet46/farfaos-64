@@ -46,8 +46,8 @@ XCUR_ART_MAX_AXIS = 256  # Existing source-art bound, including unselected frame
 # (line-spliced, comments stripped, whitespace collapsed) and compared with the digest it had
 # when the selection/precedence rules below were derived from it.
 BEHAVIOUR_PINS = {
-    ("src/kernel/drivers/cursor.c", "xcur_parse"): "85fe1e6fd3d403106978aa3d0d0b4b97b92e23824a17a286b3e39e9823f5f5ee",   # frame selection, the per-frame checks (Q65)
-    ("src/kernel/drivers/cursor.c", "cursor_init"): "9ca6360ec3071456fb426591291e6b4a01ecc844112dcf9f2673fa17109650c6",  # per-shape target lifetime and fallback
+    ("src/kernel/drivers/cursor.c", "xcur_parse"): "48259f10264d8ccea4560ea26391d3c47701e1fb80799583e232ee6570688c5a",   # frame selection, the per-frame checks (Q65)
+    ("src/kernel/drivers/cursor.c", "cursor_init"): "bc701492530725a9884f9113f5b3016eb1d2cc956b193dc1971cbcf9a4d6640b",  # per-shape target lifetime and fallback
     ("src/kernel/icon_store.c", "ires_load"): "ed1a8e2f0ea156bbed92bcdf886a6e6a9d61ab56516916d9a0600d96e947e568",        # the archive byte bound and the size-count clamp
     ("tools/irespack.c", "main"): "01384fb57dfe631744b37e31ab73c482ae80d85dc2cf7e8d0e03ee1a32ec220f",                    # which sizes the packer reads and writes, names, layout
     ("src/kernel/drivers/cursor.c", "xcur_load"): "fb4de2a8763151d8e653014dd3c1201a26c37f1ee45669702e6a2c96796d595f",    # how many bytes reach the parser (read_prefix_bytes)

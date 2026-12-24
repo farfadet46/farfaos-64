@@ -17,6 +17,7 @@
 
 #include "desktop/shell.h"
 #include "desktop/farfa_settings.h"
+#include "desktop/lock_screen.h"
 #include "kernel/mm/heap.h"
 #include "desktop/desktop.h"
 #include "desktop/appwin.h"
@@ -200,8 +201,6 @@ static void draw_logo(app_canvas_t *c, int32_t x, int32_t y)
         }
 }
 
-static void fmt2(char *o, uint32_t v) { o[0] = (char)('0' + v / 10 % 10); o[1] = (char)('0' + v % 10); }
-
 static void draw_clock(app_canvas_t *c, int32_t right, int32_t ty)
 {
     uint32_t hour = 0, minute = 0, year = 1970, month = 1, day = 1;
@@ -230,10 +229,9 @@ static void draw_clock(app_canvas_t *c, int32_t right, int32_t ty)
         rtc_read(&r);
         hour = r.hour; minute = r.minute; year = r.year; month = r.month; day = r.day;
     }
-    char tb[6], db[11];
-    fmt2(tb, hour); tb[2] = ':'; fmt2(tb + 3, minute); tb[5] = 0;
-    fmt2(db, day); db[2] = '/'; fmt2(db + 3, month); db[5] = '/';
-    fmt2(db + 6, year / 100); fmt2(db + 8, year); db[10] = 0;
+    char tb[12], db[32];
+    app_fmt_time(tb, sizeof tb, (int)hour, (int)minute);     /* Paramètres > Date, heure et région */
+    app_fmt_date(db, sizeof db, (int)year, (int)month, (int)day);
     int tw = app_text_w(tb, 14, 0), dw = app_text_w(db, 13, 0);
     app_text(c, right - tw, ty + 6, tb, 14, 0, AW_TEXT);
     app_text(c, right - dw, ty + 25, db, 13, 0, AW_TEXT2);
@@ -365,6 +363,7 @@ static int32_t sm_y(void) { return (int32_t)fb_get_height() - TASKBAR_HEIGHT - 1
 #define H_FIELD   0x400
 #define H_POWER   0x500
 #define H_RESTART 0x501
+#define H_LOCK    0x502
 #define H_USER    0x502
 #define H_PIN(i)  (0x100 + (i))
 #define H_REC(i)  (0x200 + (i))
@@ -594,6 +593,7 @@ static int sm_hit(int32_t rx, int32_t ry)
     if (ry >= yb) {
         if (rx >= SM_W - SM_PADX - 40 && rx < SM_W - SM_PADX) return H_POWER;
         if (rx >= SM_W - SM_PADX - 88 && rx < SM_W - SM_PADX - 48) return H_RESTART;
+        if (rx >= SM_W - SM_PADX - 136 && rx < SM_W - SM_PADX - 96 && lock_has_password()) return H_LOCK;
         return -1;
     }
     if (sm_field.len) {                                    /* search results */
@@ -752,20 +752,35 @@ void desktop_draw_start_menu(void)
     int32_t yb = y_bottom();
     app_fill(&c, 0, yb, SM_W, H - yb, 0x40000000u);
     app_fill(&c, 0, yb, SM_W, 1, AW_BORDER);
-    app_round(&c, SM_PADX, yb + 16, 32, 32, 16, AW_ACCENT);
-    app_text(&c, SM_PADX + 11, yb + 22, "F", 16, AF_BOLD, 0xFF102030u);
-    app_text(&c, SM_PADX + 44, yb + 22, "Utilisateur", 14, 0, AW_TEXT);
+    {
+        /* the account (Paramètres > Comptes): its colour, its initial, its name */
+        char uname[48], ini[5] = { 0 };
+        if (!farfa_get_str("UserName", uname, sizeof uname) || !uname[0]) memcpy(uname, "Utilisateur", 12);
+        uint32_t n = ((uint8_t)uname[0] & 0xE0) == 0xC0 ? 2 : ((uint8_t)uname[0] & 0xF0) == 0xE0 ? 3 : 1;
+        memcpy(ini, uname, n);
+        if (n == 1 && ini[0] >= 'a' && ini[0] <= 'z') ini[0] = (char)(ini[0] - 32);
+        app_round(&c, SM_PADX, yb + 16, 32, 32, 16, farfa_get_dword("UserColor", AW_ACCENT) | 0xFF000000u);
+        app_text(&c, SM_PADX + 16 - app_text_w(ini, 16, AF_BOLD) / 2, yb + 22, ini, 16, AF_BOLD, 0xFF102030u);
+        app_text_fit(&c, SM_PADX + 44, yb + 22, SM_W - SM_PADX * 2 - 200, uname, 14, 0, AW_TEXT);
+    }
     int32_t px = SM_W - SM_PADX - 40;
     if (sm_hover == H_POWER) app_round(&c, px, yb + 12, 40, 40, 6, AW_HOVER);
     if (sm_hover == H_RESTART) app_round(&c, px - 48, yb + 12, 40, 40, 6, AW_HOVER);
+    if (sm_hover == H_LOCK) app_round(&c, px - 96, yb + 12, 40, 40, 6, AW_HOVER);
+    if (lock_has_password()) {
+        icon_bitmap_t *lk = icon_get_colored(ICON_LOCK, 16, AW_TEXT);
+        if (lk) icon_draw(&c.s, lk, px - 84, yb + 24);
+    }
     icon_bitmap_t *pw = icon_get_colored(ICON_POWER, 16, AW_TEXT);
     if (pw) icon_draw(&c.s, pw, px + 12, yb + 24);
     icon_bitmap_t *rs = icon_get_colored(ICON_REFRESH, 16, AW_TEXT);
     if (rs) icon_draw(&c.s, rs, px - 36, yb + 24);
-    if (sm_hover == H_POWER || sm_hover == H_RESTART) {
-        const char *tip = sm_hover == H_POWER ? "Arr\xc3\xaater" : "Red\xc3\xa9marrer";
+    if (sm_hover == H_POWER || sm_hover == H_RESTART || sm_hover == H_LOCK) {
+        const char *tip = sm_hover == H_POWER ? "Arr\xc3\xaater"
+                        : sm_hover == H_LOCK ? "Verrouiller (Win+L)" : "Red\xc3\xa9marrer";
         int tw = app_text_w(tip, 12, 0);
-        app_text(&c, (sm_hover == H_POWER ? px : px - 48) + 20 - tw / 2, yb - 4, tip, 12, 0, AW_TEXT2);
+        int32_t bx = sm_hover == H_POWER ? px : sm_hover == H_LOCK ? px - 96 : px - 48;
+        app_text(&c, bx + 20 - tw / 2, yb - 4, tip, 12, 0, AW_TEXT2);
     }
     corners(&scr, x0, y0, SM_W, H, 1);
 }
@@ -789,6 +804,7 @@ static void activate(int hit)
     }
     if (hit == H_POWER) { close_menu(); acpi_shutdown(); return; }
     if (hit == H_RESTART) { close_menu(); acpi_reboot(); return; }
+    if (hit == H_LOCK) { close_menu(); (void)lock_now(); return; }
 }
 
 static void click_taskbar_button(const struct tb_btn *t)

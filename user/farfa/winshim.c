@@ -191,6 +191,10 @@ static void apply_ui(void)
     const struct farfa_ui *ui = farfa_ui(1);
     aw_accent = ui->accent;
     app_set_text_scale(ui->text_scale);
+    aw_prefs.dblclick_ms = ui->dblclick_ms ? ui->dblclick_ms : 450;
+    aw_prefs.clock_24h = ui->clock_24h;
+    aw_prefs.date_fmt = ui->date_fmt;
+    aw_set_contrast(ui->contrast);
     for (int i = 0; i < WM_MAX_WINDOWS; i++)
         if (s_win[i].used) appwin_invalidate(i);
     if (s_on_ui) s_on_ui();

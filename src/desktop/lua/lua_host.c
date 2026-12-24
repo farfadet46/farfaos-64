@@ -26,6 +26,7 @@
  * ============================================================================ */
 
 #include "desktop/lua_host.h"
+#include "farfa.h"
 #include "desktop/installer.h"
 #include "kernel/acpi.h"
 #include "kernel/fs/partition.h"
@@ -1974,6 +1975,14 @@ int fapp_run_file(const char *path, char *err, uint32_t errcap)
     if (!p) { scopy(err, "Paquet introuvable ou illisible.", errcap); return -1; }
     struct fapp_info fi;
     if (fapp_parse(p, n, &fi, err, errcap)) { kfree(p); return -1; }
+    if (fi.fmt == 3) {                       /* a C program: its own process */
+        kfree(p);
+        if (farfa_open_app(FAPP_NATIVE, path) < 0) {
+            scopy(err, "Le programme n'a pas pu d\xc3\xa9marrer.", errcap);
+            return -1;
+        }
+        return 0;
+    }
     if (fi.fmt != 2) {
         kfree(p);
         scopy(err, "Ce paquet contient un programme en C de FarfaOS 2 : il ne fonctionne pas sur FarfaOS 64.",

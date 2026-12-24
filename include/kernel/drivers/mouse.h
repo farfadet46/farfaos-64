@@ -115,6 +115,10 @@ uint8_t mouse_usb_slot_store(uint8_t *slots, int source, uint8_t buttons, uint8_
  * framebuffer. Cursor state is guarded by an irqsave lock (callable from the
  * USB tick-ISR poller alongside the PS/2 IRQ and the compositor thread). */
 int mouse_update_relative(int usb_source, int32_t dx, int32_t dy, uint8_t buttons);
+/* Paramètres > Souris: speed of relative motion (25-300 %), and swapping the
+ * left and right buttons (left-handed). */
+void mouse_set_speed(int pct);
+void mouse_set_swap(int on);
 
 /* Release every button held by one USB mouse. Call when it stops reporting: no
  * later report can clear its slot, so a button held at that moment would stay

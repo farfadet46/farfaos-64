@@ -184,7 +184,9 @@ static void ma_paint(int h, void *ctx)
         }
         v[o] = 0;
         app_text(&c, 80 + tw, y + 10, v, 13, 0, AW_TEXT3);
-        app_text_fit(&c, 80, y + 32, W - 120, a->fi.m.desc[0] ? a->fi.m.desc : "Application Lua", 13, 0, AW_TEXT2);
+        app_text_fit(&c, 80, y + 32, W - 120,
+                     a->fi.m.desc[0] ? a->fi.m.desc : a->fi.fmt == 3 ? "Application en C" : "Application Lua",
+                     13, 0, AW_TEXT2);
     }
     if (m->status[0]) {
         app_fill(&c, 0, H - 30, W, 30, AW_SIDE);
@@ -420,10 +422,15 @@ static void fw_paint(int h, void *ctx)
             scopy(t + l, f->fi.m.author, sizeof t - l);
         }
         app_text(&c, 24, 50, t, 13, 0, AW_TEXT3);
-        app_text_wrap(&c, 24, 78, W - 48, f->fi.m.desc[0] ? f->fi.m.desc : "Application Lua.", 14, 0, AW_TEXT2, 20);
+        const int native = f->fi.fmt == 3;
+        app_text_wrap(&c, 24, 78, W - 48,
+                      f->fi.m.desc[0] ? f->fi.m.desc : native ? "Application en C." : "Application Lua.",
+                      14, 0, AW_TEXT2, 20);
         app_text_wrap(&c, 24, H - 100, W - 48,
-                      "N'installez que des applications venant de quelqu'un de confiance : elles peuvent lire "
-                      "et modifier vos documents.", 12, 0, AW_TEXT3, 17);
+                      native ? "Programme en C : n'installez que des applications venant de quelqu'un de "
+                               "confiance, il peut lire et modifier tous vos fichiers."
+                             : "N'installez que des applications venant de quelqu'un de confiance : elles peuvent "
+                               "lire et modifier vos documents.", 12, 0, AW_TEXT3, 17);
     } else {
         app_text(&c, 24, 20, "Paquet refus\xc3\xa9", 18, AF_BOLD, AW_TEXT);
         app_text_wrap(&c, 24, 56, W - 48, f->msg, 14, 0, AW_TEXT2, 20);
@@ -449,8 +456,10 @@ static void fw_do(struct fopen_w *f, int i)
             appwin_invalidate(f->h);
             return;
         }
-        app_close_window(f->h);
+        /* The list first, then the dialog goes: opened after, the list could
+         * get the handle of the window being closed, and lose its clicks. */
         mesapps_open();
+        app_close_window(f->h);
         return;
     }
     if (i == 1) {
@@ -499,7 +508,7 @@ void fapp_open_file(const char *path)
     if (!b) scopy(f->msg, "Fichier illisible.", sizeof f->msg);
     else {
         f->ok = fapp_parse(b, n, &f->fi, f->msg, sizeof f->msg) == 0;
-        if (f->ok && f->fi.fmt != 2) {
+        if (f->ok && f->fi.fmt == 1) {
             f->ok = 0;
             scopy(f->msg, "Ce paquet contient un programme en C de FarfaOS 2 : il ne fonctionne pas sur FarfaOS 64.",
                   sizeof f->msg);

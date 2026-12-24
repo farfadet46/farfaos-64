@@ -17,6 +17,8 @@
 
 /* Read every setting and apply it (desktop start, before the wallpaper loads). */
 void     farfa_settings_apply(void);
+/* Apply again what Paramètres changes besides the look (SYSSET_APPLY). */
+void     farfa_prefs_apply(void);
 uint32_t farfa_get_dword(const char *name, uint32_t def);
 void     farfa_set_dword(const char *name, uint32_t value);   /* saved on disk at once */
 int      farfa_get_str(const char *name, char *out, uint32_t cap);  /* 1 if set */
@@ -29,7 +31,7 @@ extern const char *const farfa_accent_names[FARFA_ACCENTS];
 
 /* Pages of the Paramètres window. */
 enum {
-    SETP_SYSTEM, SETP_PERSO, SETP_NETWORK, SETP_TIME, SETP_KEYBOARD,
-    SETP_STORAGE, SETP_APPS, SETP_ABOUT, SETP_COUNT
+    SETP_SYSTEM, SETP_DISPLAY, SETP_MOUSE, SETP_PERSO, SETP_ACCESS, SETP_NETWORK, SETP_ACCOUNT,
+    SETP_TIME, SETP_KEYBOARD, SETP_STORAGE, SETP_APPS, SETP_UPDATE, SETP_ABOUT, SETP_COUNT
 };
 void settings_open(int page);

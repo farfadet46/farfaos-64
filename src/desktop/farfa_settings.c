@@ -7,6 +7,9 @@
 #include "desktop/farfa_settings.h"
 #include "desktop/appwin.h"
 #include "kernel/drivers/keyboard.h"
+#include "kernel/drivers/mouse.h"
+#include "desktop/lock_screen.h"
+#include "cursor.h"
 #include "kernel/time.h"
 #include "kernel/boot_info.h"
 #include "kernel/klog.h"
@@ -19,7 +22,7 @@
  * ones REG_DWORD. The hives are loaded once by farfa_settings_apply() before
  * the desktop reads anything; until then the key is simply absent and every
  * get falls back to its default, exactly as on a first boot. */
-#define SET_STR_MAX 160
+#define SET_STR_MAX 200          /* a password hash is 160 characters */
 
 static int farfa_settings_key_open(int writable, HKEY *out)
 {
@@ -104,6 +107,22 @@ static void reg_put_theme(const char *name, const char *value)
     }
 }
 
+/* What Paramètres sets besides the look: the mouse, the cursor, double
+ * clicks, contrast, the date and time formats, the screen saver and the
+ * screen going off. At start, and again for SYSSET_APPLY. */
+void farfa_prefs_apply(void)
+{
+    mouse_set_speed((int)farfa_get_dword("MouseSpeed", 100));
+    mouse_set_swap(farfa_get_dword("MouseLeftHanded", 0) != 0);
+    cursor_set_size(farfa_get_dword("CursorSize", 24));
+    aw_prefs.dblclick_ms = farfa_get_dword("DoubleClickMs", 450);
+    aw_set_contrast(farfa_get_dword("HighContrast", 0) != 0);
+    aw_prefs.clock_24h = farfa_get_dword("Clock24h", 1) != 0;
+    uint32_t df = farfa_get_dword("DateFormat", AW_DATE_SLASH);
+    aw_prefs.date_fmt = (int32_t)(df < AW_DATE_COUNT ? df : AW_DATE_SLASH);
+    lock_set_idle(farfa_get_dword("ScreenSaverMin", 0), farfa_get_dword("ScreenOffMin", 0));
+}
+
 void farfa_settings_apply(void)
 {
     /* The test suite expects the stock behaviour (US keys, UTC, a registry
@@ -126,5 +145,7 @@ void farfa_settings_apply(void)
         reg_put_theme("Wallpaper", wp);
         if (farfa_get_str("WallpaperMode", mode, sizeof mode) && mode[0]) reg_put_theme("WallpaperMode", mode);
     }
+    farfa_prefs_apply();
+    lock_session_start();          /* the lock screen first, when a password is set */
 }
 

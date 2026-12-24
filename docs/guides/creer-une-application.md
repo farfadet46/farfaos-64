@@ -2,7 +2,7 @@
 
 Ce guide montre comment écrire votre propre application, l'essayer, puis l'installer dans **Mes applications** ou la donner à quelqu'un. Il se lit dans FarfaOS : **Atelier Lua > Aide > Tutoriel**.
 
-Aujourd'hui, les applications s'écrivent en **Lua 5.4**, un langage simple et rapide. Tout se fait dans FarfaOS, sans rien installer sur un PC. Les applications en **C** (compilées sur un PC, isolées du système) et en **Python** (MicroPython) arriveront dans des versions suivantes.
+Ce guide montre les applications en **Lua 5.4**, un langage simple et rapide : tout se fait dans FarfaOS, sans rien installer sur un PC. Pour une application en **C**, compilée sur un PC sous Linux, voyez le guide du kit : [kit-c.md](kit-c.md) (le kit est joint à chaque version, page Releases du projet). Les applications en **Python** (MicroPython) arriveront dans une version suivante.
 
 ## 1. Votre premier programme
 

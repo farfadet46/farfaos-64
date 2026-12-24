@@ -15,7 +15,8 @@
 # propre, genere SHA256SUMS et publie la GitHub
 # Release avec les fichiers suivants :
 #   system-disk.img, farfaos64.iso (image live : CD, DVD, cle USB), SHA256SUMS,
-#   farfaos-64-<version>.zip (img + iso + guide QEMU + build.log)
+#   farfaos-64-<version>.zip (img + iso + guide QEMU + build.log),
+#   farfaos64-kit.tar.gz (le kit pour ecrire des applications en C)
 #
 # Aucun secret requis en plus du GITHUB_TOKEN fourni par GitHub Actions
 # (permission « contents: write » ci-dessous).
@@ -116,6 +117,12 @@ jobs:
           test -s build/farfaos64.iso
           ls -lh build/system-disk.img build/farfaos64.iso
 
+      - name: Kit des applications en C
+        run: |
+          make sdk
+          test -s build/farfaos64-kit.tar.gz
+          ls -lh build/farfaos64-kit.tar.gz
+
       - name: Package archive and checksums
         id: package
         env:
@@ -129,7 +136,8 @@ jobs:
           cp build/farfaos64.iso "$RELEASE_DIR/farfaos64.iso"
           cp docs/getting-started/qemu.md "$RELEASE_DIR/QEMU-Setup-Guide.md"
           cp build/build.log "$RELEASE_DIR/build.log"
-          (cd "$RELEASE_DIR" && sha256sum system-disk.img farfaos64.iso > SHA256SUMS)
+          cp build/farfaos64-kit.tar.gz "$RELEASE_DIR/farfaos64-kit.tar.gz"
+          (cd "$RELEASE_DIR" && sha256sum system-disk.img farfaos64.iso farfaos64-kit.tar.gz > SHA256SUMS)
           cat "$RELEASE_DIR/SHA256SUMS"
           (cd build && zip -9 -j "$ZIP_NAME" \
             release/system-disk.img \
@@ -165,7 +173,8 @@ jobs:
             echo "| \`system-disk.img\` | Image disque GPT brute — QEMU ou cle USB |"
             echo "| \`farfaos64.iso\` | Image live (UEFI) : CD, DVD, cle USB ou machine virtuelle ; le systeme tourne en memoire, rien n'est garde a l'arret |"
             echo "| \`$ZIP_NAME\` | img + iso + guide QEMU + build.log |"
-            echo "| \`SHA256SUMS\` | Empreintes SHA-256 des images (\`sha256sum -c SHA256SUMS\`) |"
+            echo "| \`farfaos64-kit.tar.gz\` | Le kit pour ecrire des applications en C (Linux) : voir \`LISEZMOI.md\` dans l'archive |"
+            echo "| \`SHA256SUMS\` | Empreintes SHA-256 des fichiers (\`sha256sum -c SHA256SUMS\`) |"
             echo ""
             echo "### Build"
             echo ""
@@ -204,5 +213,6 @@ jobs:
             "$ZIP_PATH" \
             build/release/system-disk.img \
             build/release/farfaos64.iso \
+            build/release/farfaos64-kit.tar.gz \
             build/release/SHA256SUMS \
             "${ARGS[@]}"

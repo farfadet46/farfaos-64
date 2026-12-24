@@ -99,6 +99,9 @@ enum farfa_op {
     FOP_CPUID,                /* a1 = struct cpu_features*, a2 = its size */
     FOP_SYS_SET,              /* a1 = SYSSET_*, a2 = value */
     FOP_NET_TEST,             /* a1 = host, a2 = port, a3 = timeout ms -> 0, -1 no name, -2 no answer */
+    FOP_DISPLAY_MODES,        /* a1 = struct farfa_mode*, a2 = max -> count (the firmware's modes) */
+    FOP_BOOT_RES,             /* a1 = width, a2 = height (0, 0: automatic) -> 0, or < 0 */
+    FOP_PASSWORD,             /* a1 = old password, a2 = new one ("": none) -> 0, -1 wrong, -2 refused */
 
     /* the web client (the Navigateur): BEGIN gives a request, RUN fetches
      * (and waits), TAKE hands over the body and ends it */
@@ -138,6 +141,15 @@ enum farfa_sysset {
     SYSSET_TIME_DELTA,        /* move the clock by this many seconds */
     SYSSET_NTP_KICK,
     SYSSET_NTP_START,
+    SYSSET_APPLY,             /* read the settings store again and apply it all */
+    SYSSET_LOCK,              /* lock the session now (when a password is set) */
+};
+
+/* A display mode the firmware offers (FOP_DISPLAY_MODES). */
+struct farfa_mode {
+    uint32_t width, height;
+    uint32_t current;         /* 1: the mode in use */
+    uint32_t pad;
 };
 
 #define FARFA_NICS 8
@@ -173,11 +185,17 @@ struct farfa_inst_status {
     char     err[160];
 };
 
-/* Applications FOP_OPEN starts, each as C:\FarfaOS\Apps\<name>.exe. */
+/* Applications FOP_OPEN starts, each as C:\FarfaOS\Apps\<name>.exe.
+ * FAPP_NATIVE: the path is a .fapp package holding a C program (format 3);
+ * it runs as an ordinary program, without the rights of the system ones. */
 enum farfa_app {
     FAPP_EXPLORER = 1, FAPP_NOTEPAD, FAPP_ATELIER, FAPP_IMAGEVIEW, FAPP_TASKMGR,
-    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_COUNT
+    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_NATIVE, FAPP_COUNT
 };
+/* A format-3 package: a 512-byte header, the icon, then the program at a
+ * 4 KiB boundary; header and icon take FAPP_NATIVE_SLACK at most. */
+#define FAPP_NATIVE_HDR   512u
+#define FAPP_NATIVE_SLACK (2u << 20)
 
 struct farfa_win_create {
     char     title[64];
@@ -230,7 +248,11 @@ struct farfa_ui {
     uint32_t accent;          /* ARGB */
     int32_t  text_scale;      /* percent */
     uint32_t screen_w, screen_h;
-    uint32_t generation;      /* changes with either of the first two */
+    uint32_t generation;      /* changes with any field */
+    uint32_t dblclick_ms;     /* the rest: struct aw_prefs (desktop/appwin.h) */
+    int32_t  contrast;
+    int32_t  clock_24h;
+    int32_t  date_fmt;
 };
 
 struct farfa_time {

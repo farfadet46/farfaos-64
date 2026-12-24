@@ -157,6 +157,38 @@ static volatile int32_t mouse_x;
 static volatile int32_t mouse_y;
 static volatile uint8_t mouse_buttons;   /* published = OR of all sources */
 
+/* Paramètres > Souris: pointer speed (percent of the relative motion) and
+ * the left-handed swap of the two main buttons. Absolute devices (tablets)
+ * keep their position: speed only scales relative deltas. */
+static volatile int32_t s_speed_pct = 100;
+static volatile uint8_t s_swap_buttons;
+static int32_t s_rem_x, s_rem_y;                 /* fractions carried, mouse_lock */
+
+void mouse_set_speed(int pct)
+{
+    if (pct < 25) pct = 25;
+    if (pct > 300) pct = 300;
+    __atomic_store_n(&s_speed_pct, pct, __ATOMIC_RELAXED);
+}
+
+void mouse_set_swap(int on) { __atomic_store_n(&s_swap_buttons, on ? 1u : 0u, __ATOMIC_RELAXED); }
+
+static int32_t scale_delta(int32_t d, int32_t *rem)
+{
+    int32_t pct = __atomic_load_n(&s_speed_pct, __ATOMIC_RELAXED);
+    if (pct == 100) return d;
+    int32_t v = d * pct + *rem;
+    int32_t q = v / 100;
+    *rem = v - q * 100;
+    return q;
+}
+
+static uint8_t swap_lr(uint8_t b)
+{
+    if (!__atomic_load_n(&s_swap_buttons, __ATOMIC_RELAXED)) return b;
+    return (uint8_t)((b & ~3u) | ((b & 1u) << 1) | ((b >> 1) & 1u));
+}
+
 /* Per-source button state. The published mouse_buttons is the OR of these so a
  * movement report from one device (buttons=0) cannot release a button still
  * held on another (e.g. dragging with a USB mouse while a VirtIO tablet polls).
@@ -301,7 +333,7 @@ static void mouse_on_slot_popped_locked(uint32_t popped)
  * excursion/latest position in s_edge_ring. */
 static void mouse_publish_state_locked(int moved)
 {
-    uint8_t next = (uint8_t)(s_ps2_buttons | s_usb_buttons | s_abs_buttons);
+    uint8_t next = swap_lr((uint8_t)(s_ps2_buttons | s_usb_buttons | s_abs_buttons));
     if (next != mouse_buttons) {
         uint64_t ts_ns = mouse_now_ns_locked();
         (void)mouse_enqueue_event_locked(mouse_x, mouse_y, next, ts_ns);
@@ -517,8 +549,8 @@ static void mouse_irq_callback(uint8_t vector, void *ctx)
                 old_y = mouse_y;
                 if (!overflow) {
                     /* PS/2 Y-axis is inverted */
-                    mouse_x += dx;
-                    mouse_y -= dy;
+                    mouse_x += scale_delta(dx, &s_rem_x);
+                    mouse_y -= scale_delta(dy, &s_rem_y);
                     mouse_clamp_locked();
                 }
                 s_ps2_buttons = mouse_packet[0] & 0x07;
@@ -880,8 +912,8 @@ int mouse_update_relative(int usb_source, int32_t dx, int32_t dy, uint8_t button
     old_y = mouse_y;
     /* USB HID boot mouse reports +Y downward (screen-oriented), so apply dy
      * directly -- unlike the PS/2 wire byte which is +Y up (mouse_y -= dy). */
-    mouse_x += dx;
-    mouse_y += dy;
+    mouse_x += scale_delta(dx, &s_rem_x);
+    mouse_y += scale_delta(dy, &s_rem_y);
     mouse_clamp_locked();
     s_usb_buttons = mouse_usb_slot_store(s_usb_source_buttons, usb_source, buttons,
                                          s_usb_buttons);

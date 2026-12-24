@@ -905,7 +905,7 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
                     desktop_save_pos(it);
                 } else {
                     uint64_t now = app_now_ms();
-                    if (idx == s_last_icon && now - s_last_icon_ms < 450) {
+                    if (idx == s_last_icon && now - s_last_icon_ms < app_dblclick_ms()) {
                         s_last_icon = -1;
                         desktop_open_item(idx);
                     } else {

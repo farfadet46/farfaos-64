@@ -385,7 +385,8 @@ static void fmt_count(uint32_t n, const char *one, const char *many, char *out)
     out[o] = 0;
 }
 
-/* "22/12/2026 19:44" in local time; "" when the date is unknown. */
+/* "22/12/2026 19:44" (or the formats chosen in Paramètres) in local time;
+ * "" when the date is unknown. out: 40 bytes at least. */
 static void fmt_date(uint32_t t, char *out)
 {
     out[0] = 0;
@@ -394,15 +395,12 @@ static void fmt_date(uint32_t t, char *out)
     if (off > 14 * 3600 || off < -14 * 3600) off = 0;
     struct datetime d;
     time_to_datetime((time_t)((int64_t)t + off), 0, &d);
-    unsigned v[5] = { d.day, d.month, d.year, d.hour, d.minute };
-    int o = 0;
-    for (int i = 0; i < 5; i++) {
-        if (i == 2) { out[o++] = (char)('0' + v[2] / 1000 % 10); out[o++] = (char)('0' + v[2] / 100 % 10); }
-        out[o++] = (char)('0' + v[i] / 10 % 10);
-        out[o++] = (char)('0' + v[i] % 10);
-        if (i < 4) out[o++] = "// :"[i];
-    }
-    out[o] = 0;
+    char tm[12];
+    app_fmt_date(out, 24, d.year, d.month, d.day);         /* Paramètres > Date, heure et région */
+    app_fmt_time(tm, sizeof tm, d.hour, d.minute);
+    uint32_t o = (uint32_t)strlen(out);
+    out[o++] = ' ';
+    memcpy(out + o, tm, strlen(tm) + 1);
 }
 
 /* Bounded string building: append s at *o in out (cap). */
@@ -2855,7 +2853,7 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     uint64_t now = app_now_ms();
-    if (hi == x->last_click_row && now - x->last_click_ms < 450 && !mods) {
+    if (hi == x->last_click_row && now - x->last_click_ms < app_dblclick_ms() && !mods) {
         x->last_click_row = -1;
         open_entry(x, hi);
         appwin_invalidate(h);
@@ -2871,7 +2869,8 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
     } else {
         /* a slow second click on the only selected item renames it */
         int again = x->ent[hi].selected && sel_count(x) == 1 && x->sel == hi &&
-                    now - x->last_click_ms >= 450 && now - x->last_click_ms < 3000 && x->last_click_row == hi;
+                    now - x->last_click_ms >= app_dblclick_ms() && now - x->last_click_ms < 3000 &&
+                    x->last_click_row == hi;
         if (again) { start_rename(x, hi); x->last_click_row = -1; appwin_invalidate(h); return; }
         select_only(x, hi);
     }

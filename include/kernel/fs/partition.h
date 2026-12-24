@@ -86,6 +86,10 @@ const char *partition_fs_name(int fs_type);
  * matching it is mounted as C:. Pass 0 for non-A/B boots (mounts the first
  * IXFS, preserving single-slot behavior). */
 void partition_mount_filesystems(int active_slot);
+/* The boot disk's EFI partition at `letter` for a moment (boot.conf), then
+ * written back and unmounted. 0, or -1. */
+int  partition_esp_mount(char letter);
+int  partition_esp_unmount(char letter);
 
 /* A disk registered after boot: scan it and give its data volumes letters. */
 void partition_add_device(const char *name);

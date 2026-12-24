@@ -24,6 +24,7 @@
 #include "desktop/controls.h"
 #include "desktop/gallery.h"
 #include "desktop/appwin.h"
+#include "desktop/lock_screen.h"
 #include "desktop/clipboard.h"
 #include "kernel/mm/heap.h"
 #include "desktop/shell.h"
@@ -2340,6 +2341,11 @@ static int input_dispatch_core(struct key_event ev,
     if (ev.pressed && ev.extended && ev.scancode == 0x53u && ctrl_char == 0)
         ctrl_char = (char)0x7F;
 
+    /* Stage 0 (FarfaOS): the lock screen and the screen saver take every
+     * key while they show, and Win+L locks (lock_screen.c). */
+    if (lock_take_key(&ev))
+        return 1;
+
     /* Stage 1: Global hotkeys (extensible hook for section 4 + built-in
      * Alt+F4 and Ctrl+C for direct/synthetic callers). */
     hk = __atomic_load_n(&s_hotkey_handler, __ATOMIC_ACQUIRE);
@@ -3682,7 +3688,7 @@ static int wm_route_mouse(int32_t mx, int32_t my, uint8_t buttons, uint64_t even
                     if (s_last_tb_click_handle == handle &&
                         s_last_tb_click_gen == w->generation &&
                         now_ns >= s_last_tb_click_ns &&
-                        (now_ns - s_last_tb_click_ns) <= (uint64_t)WM_DBLCLICK_MS * 1000000ULL &&
+                        (now_ns - s_last_tb_click_ns) <= (uint64_t)app_dblclick_ms() * 1000000ULL &&
                         dx <= 8 && dy <= 8) {
                         reset_dblclick_state();
                         if (w->flags & WM_FLAG_MAXIMIZED)

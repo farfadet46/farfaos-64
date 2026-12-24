@@ -47,21 +47,7 @@
 
 /* ---------------------------------------------------------------- the window */
 
-#define ST_NAV_W   260
-#define ST_HEAD_H  76     /* titre de page : le contenu defile dessous */
-#define ST_PAD     32
-#define ST_ROW_H   56
-#define ST_ZONES   96
-#define ST_WP_MAX  8
-
-struct zone { int32_t x, y, w, h; int id; };
-
-enum {
-    Z_NONE = 0, Z_NAV = 1, Z_NETTEST = 20, Z_TZ_MINUS, Z_TZ_PLUS,
-    Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_CLK_HM = 33, Z_CLK_HP, Z_CLK_MM, Z_CLK_MP,
-    Z_DEF_TEXT, Z_DEF_IMAGE, Z_DEF_HTML, Z_NTP_SYNC = 50, Z_TXTSCALE,
-    Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
-};
+#include "settings_int.h"
 
 static const struct { const char *file, *label; } wallpapers[ST_WP_MAX] = {
     { "farfaos-lueur-sombre",      "Lueur (sombre)" },
@@ -80,45 +66,14 @@ static const struct { const char *mode, *label; } fits[] = {
 
 /* FarfaOS: text size (accessibility). The scale lives in appwin font(),
  * so every app canvas grows at once; saved in the registry at once. */
-static const int txt_scales[] = { 100, 125, 150, 200 };
-static const char *const txt_scale_labels[] = {
+const int txt_scales[4] = { 100, 125, 150, 200 };
+const char *const txt_scale_labels[4] = {
     "Normale (100 %)", "Grande (125 %)", "Tr\xc3\xa8s grande (150 %)", "Maximum (200 %)"
 };
 #define WP_DIR "C:\\FarfaOS\\Web\\Wallpaper\\"
 
-struct settings {
-    int          h;
-    int          refs;
-    int          page;
-    int          hover;
-    int32_t      scroll;          /* decalage vertical de la page (px) */
-    uint32_t     net_gen;         /* what the Réseau page shows */
-    int32_t      content_h;       /* hauteur totale de la page (dernier paint) */
-    int32_t      view_h;          /* hauteur visible du contenu (dernier paint) */
-    int          drag_thumb;
-    int32_t      drag_off;
-    uint8_t      prev_buttons;
-    struct zone  z[ST_ZONES];
-    int          nz;
-    /* Zones are stored in window coordinates. While a page paints into its
-     * scrolled sub-canvas, zone() shifts them by (zdx, zdy) and clips them
-     * to the visible part (zclip_*), so hit() needs no per-area logic. */
-    int32_t      zdx, zdy;
-    int32_t      zclip_x0, zclip_y0, zclip_x1, zclip_y1;
-    app_field_t  kb_field;
-    /* thumbnails, loaded by a worker */
-    image_t      thumb[ST_WP_MAX];
-    volatile int thumbs_ready;
-    int          thumbs_started;
-    int          wp_was_busy;         /* to repaint once the new wallpaper is in */
-    /* network test */
-    volatile int net_busy;
-    char         net_result[160];
-    /* the time shown, to repaint each second */
-    uint64_t     last_sec;
-};
 
-static void clamp_scroll_st(struct settings *st)
+void clamp_scroll_st(struct settings *st)
 {
     int32_t max = st->content_h - st->view_h;
     if (max < 0) max = 0;
@@ -128,7 +83,7 @@ static void clamp_scroll_st(struct settings *st)
 
 static struct settings *s_open;           /* one Paramètres window */
 
-static void put_ref(struct settings *st)
+void put_ref(struct settings *st)
 {
     if (__atomic_sub_fetch(&st->refs, 1, __ATOMIC_ACQ_REL) == 0) {
         for (int i = 0; i < ST_WP_MAX; i++) if (st->thumb[i].pixels) image_free(&st->thumb[i]);
@@ -192,7 +147,7 @@ static void net_test_main(void *arg)
 
 /* ------------------------------------------------------------------ drawing */
 
-static void zone(struct settings *st, int32_t x, int32_t y, int32_t w, int32_t h, int id)
+void zone(struct settings *st, int32_t x, int32_t y, int32_t w, int32_t h, int id)
 {
     int32_t x0 = x + st->zdx, y0 = y + st->zdy, x1 = x0 + w, y1 = y0 + h;
     if (x0 < st->zclip_x0) x0 = st->zclip_x0;
@@ -211,7 +166,7 @@ static int hit(const struct settings *st, int32_t x, int32_t y)
     return Z_NONE;
 }
 
-static void u64s(uint64_t v, char *o)
+void u64s(uint64_t v, char *o)
 {
     char t[24];
     int k = 0, n = 0;
@@ -247,7 +202,7 @@ static void sizes(uint64_t b, char *out)
     out[o] = 0;
 }
 
-static void cat(char *out, uint32_t cap, const char *s)
+void cat(char *out, uint32_t cap, const char *s)
 {
     uint32_t o = (uint32_t)strlen(out);
     while (*s && o + 1 < cap) out[o++] = *s++;
@@ -255,7 +210,7 @@ static void cat(char *out, uint32_t cap, const char *s)
 }
 
 /* A setting row: label left, value right. */
-static void row(app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *label, const char *value)
+void row(app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *label, const char *value)
 {
     app_round(c, x, y, w, ST_ROW_H - 4, 6, AW_CARD);
     app_text(c, x + 20, y + (ST_ROW_H - 4 - app_text_h(14, 0)) / 2 + 1, label, 14, 0, AW_TEXT);
@@ -268,7 +223,7 @@ static void row(app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *la
 }
 
 /* A push button; primary: accent filled. Registers its zone. */
-static void button(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, const char *label,
+void button(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, const char *label,
                    int id, int primary, int enabled)
 {
     int32_t w = app_text_w(label, 14, 0) + 36, h = 32;
@@ -281,7 +236,7 @@ static void button(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, c
     if (enabled) zone(st, x, y, w, h, id);
 }
 
-static void radio(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *label,
+void radio(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w, const char *label,
                   int on, int id)
 {
     if (st->hover == id) app_round(c, x, y, w, 36, 4, AW_HOVER);
@@ -293,17 +248,17 @@ static void radio(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, in
 }
 
 
-static void section(app_canvas_t *c, int32_t x, int32_t y, const char *t)
+void section(app_canvas_t *c, int32_t x, int32_t y, const char *t)
 {
     app_text(c, x, y, t, 15, AF_BOLD, AW_TEXT);
 }
 
 /* Width of a button() with this label. */
-static int32_t button_w(const char *label) { return app_text_w(label, 14, 0) + 36; }
+int32_t button_w(const char *label) { return app_text_w(label, 14, 0) + 36; }
 
 /* A button whose right edge is at xr; returns its left edge (for the next
  * one, placed to its left with a gap). */
-static int32_t button_r(struct settings *st, app_canvas_t *c, int32_t xr, int32_t y, const char *label,
+int32_t button_r(struct settings *st, app_canvas_t *c, int32_t xr, int32_t y, const char *label,
                         int id, int primary, int enabled)
 {
     int32_t bx = xr - button_w(label);
@@ -311,12 +266,11 @@ static int32_t button_r(struct settings *st, app_canvas_t *c, int32_t xr, int32_
     return bx - 8;
 }
 
-#define ST_CARD_H 68
 
 /* A setting card (the Windows 11 pattern): optional icon, title, a line of
  * explanation under it; the caller puts the control on the right, centred
  * on y + ST_CARD_H / 2. desc may be NULL. Returns the card height. */
-static int32_t setting_card(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int icon,
+int32_t setting_card(app_canvas_t *c, int32_t x, int32_t y, int32_t w, int icon,
                             const char *title, const char *desc, int32_t right_w)
 {
     int32_t tx = x + 20, tw;
@@ -334,14 +288,19 @@ static int32_t setting_card(app_canvas_t *c, int32_t x, int32_t y, int32_t w, in
 }
 
 static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
-    { "Syst\xc3\xa8me",            FI_SETTINGS },
-    { "Personnalisation",          FI_IMAGE },
-    { "R\xc3\xa9seau et Internet", FI_WEB },
-    { "Date et heure",             FI_CLOCK },
-    { "Clavier",                   -1 },        /* drawn by hand: no keyboard icon in the set */
-    { "Stockage",                  FI_DRIVE },
-    { "Applications",               FI_APPS },
-    { "\xc3\x80 propos",           FI_INFO },
+    [SETP_SYSTEM]   = { "Syst\xc3\xa8me",            FI_SETTINGS },
+    [SETP_DISPLAY]  = { "\xc3\x89" "cran et veille",  FI_IMAGE },
+    [SETP_MOUSE]    = { "Souris",                    -2 },   /* drawn by hand */
+    [SETP_PERSO]    = { "Personnalisation",          FI_IMAGE },
+    [SETP_ACCESS]   = { "Accessibilit\xc3\xa9",      FI_INFO },
+    [SETP_NETWORK]  = { "R\xc3\xa9seau et Internet", FI_WEB },
+    [SETP_ACCOUNT]  = { "Comptes",                   FI_USER },
+    [SETP_TIME]     = { "Date, heure et r\xc3\xa9gion", FI_CLOCK },
+    [SETP_KEYBOARD] = { "Clavier",                   -1 },   /* drawn by hand: no keyboard icon in the set */
+    [SETP_STORAGE]  = { "Stockage",                  FI_DRIVE },
+    [SETP_APPS]     = { "Applications",              FI_APPS },
+    [SETP_UPDATE]   = { "Mises \xc3\xa0 jour",         FI_WEB },
+    [SETP_ABOUT]    = { "\xc3\x80 propos",           FI_INFO },
 };
 
 /* Les interrupteurs 'Au demarrage, ouvrir' vivent dans le Gestionnaire
@@ -789,7 +748,7 @@ static int32_t page_time(struct settings *st, app_canvas_t *c, int32_t x, int32_
                       12, 0, AW_TEXT3, 18);
         y += 44;
     }
-    return y;
+    return region_part(st, c, x, y, w);
 }
 
 static int32_t page_keyboard(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
@@ -906,22 +865,31 @@ static void st_paint(int h, void *ctx)
     app_fill(&c, 0, 0, W, H, AW_BG);
     /* navigation */
     app_fill(&c, 0, 0, ST_NAV_W, H, AW_SIDE);
-    app_round(&c, 20, 20, 48, 48, 24, AW_ACCENT);
-    app_icon_farfa(&c, FI_USER, 24, 32, 32);
-    app_text(&c, 82, 24, "Utilisateur", 15, AF_BOLD, AW_TEXT);
+    account_picture(&c, 20, 20, 48);
+    {
+        char un[48];
+        account_name(un, sizeof un);
+        app_text_fit(&c, 82, 24, ST_NAV_W - 92, un, 15, AF_BOLD, AW_TEXT);
+    }
     app_text(&c, 82, 46, "Compte local", 13, 0, AW_TEXT3);
+    zone(st, 10, 14, ST_NAV_W - 20, 60, Z_NAV + SETP_ACCOUNT);
     for (int i = 0; i < SETP_COUNT; i++) {
-        int32_t y = 96 + i * 42;
+        int32_t y = 90 + i * ST_NAV_ROW;
         int id = Z_NAV + i;
         if (i == st->page) {
-            app_round(&c, 10, y, ST_NAV_W - 20, 38, 5, AW_HOVER);
-            app_round(&c, 10, y + 10, 3, 18, 2, AW_ACCENT);
+            app_round(&c, 10, y, ST_NAV_W - 20, 34, 5, AW_HOVER);
+            app_round(&c, 10, y + 8, 3, 18, 2, AW_ACCENT);
         } else if (st->hover == id) {
-            app_round(&c, 10, y, ST_NAV_W - 20, 38, 5, 0x0CFFFFFFu);
+            app_round(&c, 10, y, ST_NAV_W - 20, 34, 5, 0x0CFFFFFFu);
         }
+        y -= 2;
         if (i == SETP_TIME) {
             icon_bitmap_t *b = icon_get_colored(ICON_CLOCK, 16, AW_ACCENT);
             if (b) icon_draw(&c.s, b, 26, y + 11);
+        } else if (nav[i].icon == -2) {                 /* Souris: a small mouse */
+            app_round(&c, 29, y + 10, 11, 17, 5, AW_ACCENT);
+            app_round(&c, 30, y + 11, 9, 15, 4, AW_SIDE);
+            app_fill(&c, 34, y + 12, 1, 5, AW_ACCENT);
         } else if (nav[i].icon < 0) {                   /* Clavier: a small keyboard */
             app_round(&c, 25, y + 13, 18, 12, 2, AW_ACCENT);
             app_round(&c, 26, y + 14, 16, 10, 2, AW_SIDE);
@@ -933,8 +901,8 @@ static void st_paint(int h, void *ctx)
         } else {
             app_icon_farfa(&c, nav[i].icon, 16, 26, y + 11);
         }
-        app_text(&c, 56, y + 11, nav[i].label, 14, 0, AW_TEXT);
-        zone(st, 10, y, ST_NAV_W - 20, 38, id);
+        app_text_fit(&c, 56, y + 11, ST_NAV_W - 76, nav[i].label, 14, 0, AW_TEXT);
+        zone(st, 10, y + 2, ST_NAV_W - 20, 34, id);
     }
     /* page : zone de contenu defilante, rognee par un sous-canvas.
      * Les pages dessinent en coordonnees relatives (0,-scroll) : les
@@ -962,6 +930,11 @@ static void st_paint(int h, void *ctx)
             case SETP_STORAGE:   end = page_storage(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_KEYBOARD:  end = page_keyboard(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             case SETP_APPS:      end = page_apps(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_DISPLAY:   end = page_display(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_MOUSE:     end = page_mouse(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_ACCESS:    end = page_access(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_ACCOUNT:   end = page_account(st, &sub, ST_PAD, -st->scroll, w - 14); break;
+            case SETP_UPDATE:    end = page_update(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             default:             end = page_about(st, &sub, ST_PAD, -st->scroll, w - 14); break;
             }
             st->content_h = end + st->scroll + 24;          /* a margin under the last card */
@@ -1001,8 +974,11 @@ static void clk_adj(int32_t delta_s)
 static void click(struct settings *st, int id)
 {
     if (id >= Z_NAV && id < Z_NAV + SETP_COUNT) {
-        st->page = id - Z_NAV; st->scroll = 0; st->kb_field.focused = 0; return;
+        st->page = id - Z_NAV; st->scroll = 0; st->kb_field.focused = 0;
+        st->name_field.focused = 0; st->pw_focus = 0;
+        return;
     }
+    if (pages_click(st, id)) return;
     if (id >= Z_WP && id < Z_WP + ST_WP_MAX) {
         char p[160], m[16];
         desktop_get_wallpaper(p, sizeof p, m, sizeof m);
@@ -1051,14 +1027,7 @@ static void click(struct settings *st, int id)
     case Z_CLK_MM: clk_adj(-60); break;
     case Z_CLK_MP: clk_adj(60); break;
     case Z_NTP_SYNC: ntp_client_kick(); break;
-    case Z_TXTSCALE: {
-        int cur = app_text_scale(), idx = 0, i;
-        for (i = 0; i < 4; i++) if (txt_scales[i] == cur) idx = i;
-        farfa_set_dword("TextScale", (uint32_t)txt_scales[(idx + 1) % 4]);
-        app_set_text_scale(txt_scales[(idx + 1) % 4]);
-        farfa_ui_set(aw_accent, app_text_scale());
-        break;
-    }
+    case Z_TXTSCALE: text_scale_next(); break;
     case Z_KBFIELD: st->kb_field.focused = 1; break;
     case Z_EXPLORE_C: explorer_open(FO_RECYCLE); break;
     case Z_EMPTYBIN: explorer_open(FO_RECYCLE); break;      /* emptied there, after a question */
@@ -1118,6 +1087,8 @@ static void st_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     if (hv != Z_KBFIELD) st->kb_field.focused = 0;
+    if (hv != Z_UNAME) st->name_field.focused = 0;
+    if (hv != Z_PW_OLD && hv != Z_PW_NEW && hv != Z_PW_NEW2) st->pw_focus = 0;
     if (hv) click(st, hv);
     appwin_invalidate(h);
 }
@@ -1126,6 +1097,7 @@ static int st_key(int h, void *ctx, const appkey_t *k)
 {
     struct settings *st = ctx;
     (void)h;
+    if (pages_key(st, k)) return 1;
     if (st->kb_field.focused) {
         if (k->code == AK_ESC) { st->kb_field.focused = 0; return 1; }
         if (k->code == AK_ENTER) { app_field_set(&st->kb_field, ""); st->kb_field.focused = 1; return 1; }
@@ -1156,6 +1128,8 @@ static void st_tick(int h, void *ctx)
         st->net_gen = nic_generation() * 2u + net_cfg.configured;
         if (st->page == SETP_NETWORK) appwin_invalidate(h);
     }
+    if ((st->page == SETP_UPDATE && st->upd_busy) || (st->page == SETP_ACCOUNT && st->pw_busy))
+        appwin_invalidate(h);                          /* a check, a password being saved */
     int wb = desktop_wallpaper_busy();
     if (st->page == SETP_PERSO && (wb || wb != st->wp_was_busy)) appwin_invalidate(h);
     st->wp_was_busy = wb;
@@ -1234,6 +1208,8 @@ void settings_open(int page)
     st->refs = 1;
     st->page = (page >= 0 && page < SETP_COUNT) ? page : SETP_SYSTEM;
     st->hover = Z_NONE;
+    st->nmodes = -1;
+    st->has_pw = -1;
     if (appwin_attach(h, &st_ops, st)) { wm_destroy_window(h); kfree(st); return; }
     appwin_set_kind(h, APPK_SETTINGS);
     appwin_set_menubar(h, st_bar, 3);
@@ -1248,7 +1224,11 @@ static void st_again(int page) { settings_open(page); }
 
 int farfa_app_main(int argc, char **argv)
 {
-    int page = argc > 1 && argv[1][0] >= '0' && argv[1][0] <= '9' ? argv[1][0] - '0' : -1;
+    int page = -1;
+    if (argc > 1 && argv[1][0] >= '0' && argv[1][0] <= '9') {
+        page = argv[1][0] - '0';
+        if (argv[1][1] >= '0' && argv[1][1] <= '9') page = page * 10 + argv[1][1] - '0';
+    }
     farfa_on_open(st_again);
     settings_open(page);
     return 0;

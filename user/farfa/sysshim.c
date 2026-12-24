@@ -73,6 +73,21 @@ int farfa_net_test(const char *host, uint16_t port, uint32_t timeout_ms)
     return (int)FCALL3(FOP_NET_TEST, host, port, timeout_ms);
 }
 
+int farfa_display_modes(struct farfa_mode *out, int max)
+{
+    return (int)FCALL2(FOP_DISPLAY_MODES, out, max);
+}
+
+int farfa_boot_resolution(uint32_t w, uint32_t h)
+{
+    return (int)FCALL2(FOP_BOOT_RES, w, h);
+}
+
+int farfa_password(const char *old_pw, const char *new_pw)
+{
+    return (int)FCALL2(FOP_PASSWORD, old_pw, new_pw);
+}
+
 static struct cpu_features s_cpu;
 static int s_cpu_ok;
 const struct cpu_features *cpuid_get(void)

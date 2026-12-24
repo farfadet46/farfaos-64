@@ -787,6 +787,10 @@ int remote_app_dispatch(uint64_t op, uint64_t a1, uint64_t a2, uint64_t a3, uint
         ui.screen_w = fb_get_width();
         ui.screen_h = fb_get_height();
         ui.generation = s_ui_gen;
+        ui.dblclick_ms = aw_prefs.dblclick_ms;
+        ui.contrast = aw_prefs.contrast;
+        ui.clock_24h = aw_prefs.clock_24h;
+        ui.date_fmt = aw_prefs.date_fmt;
         return user_put(a1, &ui, sizeof ui) == 0 ? 0 : -1;
     }
     case FOP_UI_SET:

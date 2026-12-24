@@ -324,6 +324,17 @@ static uint8_t  cursor_visible = 0;
 
 /* ---- Get the active cursor image (best size) ---- */
 
+/* Paramètres > Souris: the size asked for (24, 32 or 48 px; the Adwaita files
+ * carry these sizes, CURSOR_MAX_SIZE bounds them). */
+static volatile int32_t s_target = XCUR_TARGET_SIZE;
+
+void cursor_set_size(uint32_t px)
+{
+    if (px < 16) px = 16;
+    if (px > CURSOR_MAX_SIZE) px = CURSOR_MAX_SIZE;
+    __atomic_store_n(&s_target, (int32_t)px, __ATOMIC_RELAXED);
+}
+
 static const cursor_image_t *get_active_image(void)
 {
     cursor_sprite_t *spr = &cursors[active_shape];
@@ -336,11 +347,12 @@ static const cursor_image_t *get_active_image(void)
 
     /* Find closest size to XCUR_TARGET_SIZE */
     const cursor_image_t *best = &spr->images[0];
-    int32_t best_diff = (int32_t)best->width - XCUR_TARGET_SIZE;
+    const int32_t target = __atomic_load_n(&s_target, __ATOMIC_RELAXED);
+    int32_t best_diff = (int32_t)best->width - target;
     if (best_diff < 0) best_diff = -best_diff;
 
     for (uint8_t i = 1; i < spr->num_sizes; i++) {
-        int32_t diff = (int32_t)spr->images[i].width - XCUR_TARGET_SIZE;
+        int32_t diff = (int32_t)spr->images[i].width - target;
         if (diff < 0) diff = -diff;
         if (diff < best_diff) {
             best = &spr->images[i];
@@ -391,10 +403,9 @@ static int xcur_parse(const uint8_t *data, uint32_t file_size,
         if (type != XCUR_IMAGE_TYPE)
             continue;
 
-        /* Pick the size closest to XCUR_TARGET_SIZE */
-        uint32_t diff = subtype > (XCUR_TARGET_SIZE)
-            ? subtype - (XCUR_TARGET_SIZE)
-            : (XCUR_TARGET_SIZE) - subtype;
+        /* Pick the size closest to the one asked for (cursor_set_size) */
+        const uint32_t want = (uint32_t)__atomic_load_n(&s_target, __ATOMIC_RELAXED);
+        uint32_t diff = subtype > want ? subtype - want : want - subtype;
         if (diff < best_diff) {
             best_diff = diff;
             best_pos  = position;
@@ -502,10 +513,14 @@ static int xcur_load(const char *path, cursor_sprite_t *out,
     return rc;
 }
 
+/* Decoded storage of each sprite: owned by the thread that loads them (the
+ * boot thread, then the compositor in cursor_poll_size). */
+static gfx_surface_t decoded[CURSOR_COUNT];
+static int32_t s_loaded_size = XCUR_TARGET_SIZE;
+
 void cursor_init(void)
 {
-    /* Boot thread owns decoded storage for the lifetime of each sprite. */
-    static gfx_surface_t decoded[CURSOR_COUNT];
+    s_loaded_size = __atomic_load_n(&s_target, __ATOMIC_RELAXED);
     /* Build all 11 fallback cursors from the hardcoded pixel maps */
     build_fallback_cursors();
 
@@ -534,6 +549,14 @@ void cursor_init(void)
     active_shape = CURSOR_ARROW;
     klog(LOG_INFO, "gfx", "Cursor manager initialized (%u/%d Adwaita cursors loaded)",
            loaded, CURSOR_COUNT);
+}
+
+void cursor_poll_size(void)
+{
+    int32_t want = __atomic_load_n(&s_target, __ATOMIC_RELAXED);
+    if (want == s_loaded_size) return;
+    cursor_restore();                  /* the saved pixels are the old size's */
+    cursor_init();
 }
 
 void cursor_set_shape(cursor_shape_t shape)

@@ -20,22 +20,44 @@
 #include "gfx.h"
 #include "icon_store.h"
 
-/* ---- palette (FarfaOS dark theme) ---- */
-#define AW_BG        0xFF202020u
-#define AW_SIDE      0xFF1B1B1Bu
-#define AW_CARD      0xFF2B2B2Bu
-#define AW_FIELD     0xFF1F1F1Fu
-#define AW_TEXT      0xFFFFFFFFu
-#define AW_TEXT2     0xFFDADADAu
-#define AW_TEXT3     0xFFB0B0B0u   /* secondary text: kept readable on AW_CARD */
+/* ---- palette (FarfaOS dark theme, or high contrast: Paramètres >
+ * Accessibilité, aw_set_contrast) ---- */
+struct aw_palette {
+    uint32_t bg, side, card, field, text, text2, text3, link, border, hover, press;
+};
+extern struct aw_palette aw_pal;
+#define AW_BG        (aw_pal.bg)
+#define AW_SIDE      (aw_pal.side)
+#define AW_CARD      (aw_pal.card)
+#define AW_FIELD     (aw_pal.field)
+#define AW_TEXT      (aw_pal.text)
+#define AW_TEXT2     (aw_pal.text2)
+#define AW_TEXT3     (aw_pal.text3)   /* secondary text: kept readable on AW_CARD */
 /* The accent colour can be changed in Paramètres (Personnalisation). */
 extern uint32_t aw_accent;
 #define AW_ACCENT    (aw_accent)
-#define AW_LINK      0xFF7FD0FFu
-#define AW_BORDER    0x24FFFFFFu
-#define AW_HOVER     0x14FFFFFFu
-#define AW_PRESS     0x22FFFFFFu
+#define AW_LINK      (aw_pal.link)
+#define AW_BORDER    (aw_pal.border)
+#define AW_HOVER     (aw_pal.hover)
+#define AW_PRESS     (aw_pal.press)
 #define AW_SEL       ((aw_accent & 0x00FFFFFFu) | 0x46000000u)
+void aw_set_contrast(int on);
+
+/* ---- what Paramètres chose for every application ---- */
+enum { AW_DATE_SLASH, AW_DATE_ISO, AW_DATE_DOTS, AW_DATE_LONG, AW_DATE_COUNT };
+struct aw_prefs {
+    uint32_t dblclick_ms;     /* two clicks closer than this are a double click */
+    int32_t  contrast;        /* 1: high contrast */
+    int32_t  clock_24h;       /* 0: 2:05 PM, 1: 14:05 */
+    int32_t  date_fmt;        /* AW_DATE_* */
+};
+extern struct aw_prefs aw_prefs;
+uint32_t app_dblclick_ms(void);
+/* A date (day 1-31, month 1-12) as Paramètres > Date, heure et région says:
+ * 24/12/2026, 2026-12-24, 24.12.2026 or jeu. 24 déc. 2026. */
+void app_fmt_date(char *out, uint32_t cap, int year, int month, int day);
+/* 14:05 or 2:05 PM. */
+void app_fmt_time(char *out, uint32_t cap, int hour, int minute);
 
 /* ---- keys ---- */
 enum {
