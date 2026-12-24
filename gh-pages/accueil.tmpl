@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {{analytics_head}}
+    <title>FarfaOS 64 — système d'exploitation 64 bits en français</title>
+    <meta name="description" content="FarfaOS 64 : un système d'exploitation 64 bits en français pour PC UEFI, avec son bureau et ses applications.">
+    <link rel="canonical" href="{{site_url}}/">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#0f1322">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="err/style.css">
+    <style>
+        .shot { margin: 2rem 0 0; }
+        .shot img { width: 100%; height: auto; border-radius: 14px; border: 1px solid rgba(255,255,255,.08);
+                    box-shadow: 0 20px 60px rgba(0,0,0,.45); display: block; }
+        .shot figcaption { margin-top: .75rem; font-size: .9rem; opacity: .7; text-align: center; }
+        .panel p { margin: 0; line-height: 1.6; }
+        .note { font-size: .9rem; opacity: .75; }
+    </style>
+</head>
+<body>
+    <a class="skip-link" href="#content">Aller au contenu</a>
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <nav>
+        <div class="container">
+            <a href="./" class="nav-brand">
+                <img src="logo.svg" alt="Logo FarfaOS 64" width="36" height="36">
+                <span>FarfaOS 64</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="{{repo_url}}/releases/latest">Télécharger</a></li>
+                <li><a href="err/">Codes d'erreur</a></li>
+                <li><a href="{{repo_url}}" target="_blank" rel="noopener">GitHub</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="content" tabindex="-1">
+        <div class="container">
+            <section class="hero-shell">
+                <section class="hero-card">
+                    <span class="eyebrow"><span class="dot"></span> Logiciel libre, en développement</span>
+                    <h1><span class="gradient-text">FarfaOS 64</span><br>Un système 64 bits en français</h1>
+                    <p class="hero-summary">La suite 64 bits de FarfaOS : un bureau à barre centrée, ses applications et sa
+                        propre identité, sur un chargeur UEFI et un noyau multicœur.</p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary" href="{{repo_url}}/releases/latest">Télécharger la dernière version</a>
+                        <a class="btn btn-secondary" href="{{repo_url}}" target="_blank" rel="noopener">Code source</a>
+                    </div>
+                </section>
+
+                <figure class="shot">
+                    <img src="bureau.jpg" alt="Le bureau de FarfaOS 64 avec le menu Démarrer ouvert" width="1920" height="1080">
+                    <figcaption>Le bureau, avec le menu Démarrer.</figcaption>
+                </figure>
+
+                <section class="panel-grid">
+                    <article class="panel">
+                        <h2>Les applications</h2>
+                        <p>Explorateur de fichiers, Navigateur web, Bloc-notes, Visionneuse d'images, Gestionnaire des
+                            tâches, Paramètres et Mes applications. Chacune tourne comme un programme à part.</p>
+                    </article>
+                    <article class="panel">
+                        <h2>Vos applications</h2>
+                        <p>En Lua, directement dans FarfaOS avec l'Atelier Lua. En C, sur un PC sous Linux avec le kit
+                            joint à chaque version (<a href="{{repo_url}}/blob/main/docs/guides/kit-c.md">guide du kit</a>).</p>
+                    </article>
+                    <article class="panel">
+                        <h2>Le matériel</h2>
+                        <p>PC 64 bits en UEFI : plusieurs cœurs, disques SATA et NVMe, clés USB, réseau filaire.
+                            Il tourne aussi dans QEMU et VirtualBox.</p>
+                    </article>
+                    <article class="panel">
+                        <h2>L'essayer</h2>
+                        <p>L'ISO démarre depuis une clé USB (Ventoy compris), un CD ou une machine virtuelle, et peut
+                            s'installer sur un disque. L'image disque se lance dans QEMU.</p>
+                    </article>
+                </section>
+
+                <p class="note">FarfaOS 64 n'est pas encore prêt pour un usage de tous les jours : essayez-le d'abord dans
+                    une machine virtuelle. Un problème au démarrage ? Le code affiché à l'écran mène à sa
+                    <a href="err/">page de dépannage</a>.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>FarfaOS 64, par farfadet46. Logiciel libre sous licence GPL-3.0 :
+                <a href="{{repo_url}}/blob/main/CREDITS.md">crédits</a>.</p>
+            <p><a href="{{repo_url}}/releases">Toutes les versions</a> · <a href="err/">Codes d'erreur</a></p>
+        </div>
+    </footer>
+</body>
+</html>

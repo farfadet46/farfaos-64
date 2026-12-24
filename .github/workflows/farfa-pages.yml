@@ -17,6 +17,7 @@ on:
       - 'gh-pages/**'
       - 'scripts/site/build_err.py'
       - 'src/boot/uefi/efi.h'
+      - 'resources/brand/farfa-desktop-preview.jpg'
       - '.github/workflows/farfa-pages.yml'
   workflow_dispatch:
 
