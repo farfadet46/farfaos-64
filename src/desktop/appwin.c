@@ -530,6 +530,7 @@ appkey_t appwin_decode_key(const struct key_event *ev)
     case 0x3C: if (!ev->extended) { k.code = AK_F2; return k; } break;
     case 0x3D: if (!ev->extended) { k.code = AK_F3; return k; } break;
     case 0x44: if (!ev->extended) { k.code = AK_F10; return k; } break;
+    case 0x58: if (!ev->extended) { k.code = AK_F12; return k; } break;
     default: break;
     }
     if (ev->extended && !ev->ascii) return k;

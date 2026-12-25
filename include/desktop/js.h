@@ -50,5 +50,10 @@ char *fjs_page_take_log(struct fjs_page *pg);
 /* Errors met so far (scripts that threw, or were stopped). */
 uint32_t fjs_page_errors(const struct fjs_page *pg);
 
+/* Developer tools (F12): run code typed in the console (its result goes to
+ * the log, the line starting with \x02), and the tree as indented text (heap). */
+void fjs_page_eval(struct fjs_page *pg, const char *code, uint32_t budget_ms);
+char *fjs_page_tree(struct fjs_page *pg, uint32_t *len);
+
 /* Monotonic milliseconds (the clock timers use). */
 uint64_t fjs_now_ms(void);

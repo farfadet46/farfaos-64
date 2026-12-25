@@ -1156,3 +1156,100 @@ int dom_query(const struct dom *d, int32_t root, const char *sel, int32_t *out, 
     }
     return found;
 }
+
+/* ---- the tree as text, for the developer tools (F12 > Éléments) ---- */
+
+#define OUTLINE_MAX (4u << 20)
+
+static void ol_clip(struct sbuf *s, const char *t, uint32_t max)
+{
+    uint32_t n = 0;
+    int sp = 0;
+    for (const char *c = t; *c && n < max; c++) {
+        char ch = *c;
+        if (ch == '\n' || ch == '\r' || ch == '\t' || ch == ' ') {
+            if (!sp && n) { sb_add(s, " ", 1); n++; }
+            sp = 1;
+            continue;
+        }
+        sp = 0;
+        sb_add(s, c, 1);
+        n++;
+    }
+    if (*t && strlen(t) > max) sb_str(s, "\xe2\x80\xa6");
+}
+
+static int blank(const char *t)
+{
+    for (; t && *t; t++) if (*t != ' ' && *t != '\n' && *t != '\r' && *t != '\t') return 0;
+    return 1;
+}
+
+char *dom_outline(const struct dom *d, uint32_t *len)
+{
+    struct sbuf s = { 0 };
+    uint32_t elems = 0, texts = 0;
+    for (uint32_t i = 0; i < d->count; i++) {
+        if (d->n[i].type == DOM_ELEM) elems++;
+        else if (d->n[i].type == DOM_TEXT) texts++;
+    }
+    sb_str(&s, "<!-- ");
+    put_num(&s, elems);
+    sb_str(&s, " \xc3\xa9l\xc3\xa9ments, ");
+    put_num(&s, texts);
+    sb_str(&s, " textes (dont ceux retir\xc3\xa9s du document) -->\n");
+    int32_t i = d->html;
+    int depth = 0;
+    while (i >= 0 && !s.oom && s.n < OUTLINE_MAX) {
+        const struct dom_node *x = &d->n[i];
+        int show = x->type != DOM_TEXT || !blank(x->text);
+        if (show) for (int k = 0; k < depth && k < 60; k++) sb_add(&s, "  ", 2);
+        if (x->type == DOM_ELEM) {
+            sb_add(&s, "<", 1);
+            sb_str(&s, x->tag);
+            for (uint32_t a = 0; a < x->nattrs; a++) {
+                sb_add(&s, " ", 1);
+                sb_str(&s, x->attrs[a].name);
+                if (x->attrs[a].value && x->attrs[a].value[0]) {
+                    sb_add(&s, "=\"", 2);
+                    ol_clip(&s, x->attrs[a].value, 100);
+                    sb_add(&s, "\"", 1);
+                }
+            }
+            sb_add(&s, ">", 1);
+            uint32_t kids = 0;
+            for (int32_t c = x->first; c >= 0; c = d->n[c].next) kids++;
+            if ((!strcmp(x->tag, "script") || !strcmp(x->tag, "style")) && x->first >= 0) {
+                uint32_t tl = 0;
+                for (int32_t c = x->first; c >= 0; c = d->n[c].next)
+                    if (d->n[c].type == DOM_TEXT && d->n[c].text) tl += (uint32_t)strlen(d->n[c].text);
+                sb_str(&s, " \xe2\x80\xa6 ");
+                put_num(&s, tl);
+                sb_str(&s, " caract\xc3\xa8res</");
+                sb_str(&s, x->tag);
+                sb_str(&s, ">\n");
+                goto next_sibling;
+            }
+            sb_add(&s, "\n", 1);
+            (void)kids;
+            if (x->first >= 0) { i = x->first; depth++; continue; }
+        } else if (x->type == DOM_TEXT) {
+            if (show) { sb_add(&s, "\"", 1); ol_clip(&s, x->text ? x->text : "", 160); sb_str(&s, "\"\n"); }
+        } else if (x->type == DOM_COMMENT) {
+            sb_str(&s, "<!-- ");
+            ol_clip(&s, x->text ? x->text : "", 100);
+            sb_str(&s, " -->\n");
+        }
+    next_sibling:
+        while (i >= 0 && d->n[i].next < 0) {
+            i = d->n[i].parent;
+            depth--;
+            if (depth < 0 || i < 0) { i = -1; break; }
+        }
+        if (i >= 0) i = d->n[i].next;
+    }
+    if (s.n >= OUTLINE_MAX) sb_str(&s, "\xe2\x80\xa6 (arbre trop grand : la suite n'est pas montr\xc3\xa9" "e)\n");
+    if (s.oom) { kfree(s.b); return NULL; }
+    if (len) *len = s.n;
+    return s.b;
+}

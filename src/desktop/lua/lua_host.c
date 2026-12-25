@@ -379,6 +379,7 @@ static const char *key_name(const appkey_t *k, char *buf)
     case AK_F3: return "f3";
     case AK_F5: return "f5";
     case AK_F10: return "f10";
+    case AK_F12: return "f12";
     case AK_CHAR: {
         unsigned char c = (unsigned char)k->ch;
         if (c == ' ') return "espace";

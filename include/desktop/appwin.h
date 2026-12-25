@@ -63,7 +63,7 @@ void app_fmt_time(char *out, uint32_t cap, int hour, int minute);
 enum {
     AK_NONE = 0, AK_CHAR, AK_ENTER, AK_BACKSPACE, AK_DELETE, AK_TAB, AK_ESC,
     AK_LEFT, AK_RIGHT, AK_UP, AK_DOWN, AK_HOME, AK_END, AK_PGUP, AK_PGDN, AK_F5, AK_F2, AK_F3,
-    AK_F10,
+    AK_F10, AK_F12,
 };
 #define AK_MOD_SHIFT 1u
 #define AK_MOD_CTRL  2u

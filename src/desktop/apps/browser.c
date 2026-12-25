@@ -18,7 +18,8 @@
  * Keyboard: Ctrl+L / F6 address bar, Alt+Left / Alt+Right / Backspace
  * history, F5 reload, arrows / Page Up / Page Down / Space / Home / End
  * scrolling. Ctrl+F finds text in the page (F3 / Shift+F3 steps through
- * the matches), Ctrl+D bookmarks the page, Ctrl+H lists the history.
+ * the matches), Ctrl+D bookmarks the page, Ctrl+H lists the history,
+ * F12 opens the developer tools.
  * Bookmarks and history persist as text files in
  * C:\Users\Default\Navigateur\ (favoris.txt, historique.txt).
  *
@@ -35,12 +36,17 @@
  * makes to the tree comes back as HTML, laid out again with the scroll
  * kept. Display > JavaScript turns it off (the page is then shown as
  * written, with its <noscript>).
+ *
+ * F12 (or Display > Outils de développement) opens the developer tools
+ * under the page (desktop/devtools.h): the console with a line to run
+ * JavaScript in the page, the document tree, the requests and the source.
  * ============================================================================ */
 
 #include "desktop/appwin.h"
 #include "desktop/html.h"
 #include "desktop/dom.h"
 #include "desktop/js.h"
+#include "desktop/devtools.h"
 #include "kernel/sched/event.h"
 #include "desktop/clipboard.h"
 #include "desktop/fileops.h"
@@ -183,11 +189,13 @@ struct browser {
     int              js_enabled;
     app_dialog_t     dlg;               /* alert() */
     struct br_video *video;             /* the <video> playing (one at a time), or NULL */
+    struct devtools *dt;                /* F12: always collecting, shown when dev_open */
+    int              dev_open;
 };
 #define BR_JSR 16
 
 enum { BM_COPY = 1, BM_COPY_LINK, BM_SELALL, BM_RELOAD, BM_BACK, BM_FIND, BM_FAV_TOGGLE, BM_SAVE_LINK,
-       BM_JS_TOGGLE };
+       BM_JS_TOGGLE, BM_DEVTOOLS };
 #define BM_FAV_BASE  100
 #define BM_HIST_BASE 200
 
@@ -231,6 +239,7 @@ static void put_ref(struct browser *b)
         { int i;
           if (b->imgq) for (i = 0; i < BR_IMG_MAX; i++) image_free(&b->imgq[i].img);
           kfree(b->imgq); }
+        dt_free(b->dt);
         kfree(b);
     }
 }
@@ -775,7 +784,10 @@ static int dir_page(const char *path, struct html_doc *d)
  * remote page only remote ones (http:// or https://). */
 #define BR_SHEETS_MAX   6
 #define BR_SHEET_MAX    (256u * 1024u)
-static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint32_t *out_len)
+static uint32_t ms_since(uint64_t t0) { return (uint32_t)(app_now_ms() - t0); }
+
+static char *fetch_sheets(struct browser *b, uint32_t gen, const char *base, const char *body, uint32_t len,
+                          uint32_t *out_len)
 {
     char (*href)[BR_URL_MAX] = kmalloc(BR_SHEETS_MAX * BR_URL_MAX);
     char *all = NULL;
@@ -792,9 +804,15 @@ static char *fetch_sheets(const char *base, const char *body, uint32_t len, uint
         int have_r = 0;
         if (resolve(base, href[i], u, sizeof u)) continue;
         if (starts_ci(u, "file:")) {
-            if (!starts_ci(base, "file:") || read_file(u + 5, &txt, &tl)) continue;
+            if (!starts_ci(base, "file:")) continue;
+            int fe = read_file(u + 5, &txt, &tl);
+            dt_net(b->dt, gen, "GET", "style", u, fe ? 0 : 200, fe, tl, 0);
+            if (fe) continue;
         } else if (starts_ci(u, "http://") || starts_ci(u, "https://")) {
-            if (http_get_ex(u, &r, BR_SHEET_MAX, 10000, http_flags(u))) continue;
+            uint64_t t0 = app_now_ms();
+            int he = http_get_ex(u, &r, BR_SHEET_MAX, 10000, http_flags(u));
+            dt_net(b->dt, gen, "GET", "style", u, he ? 0 : r.status, he, he ? 0 : r.body_len, ms_since(t0));
+            if (he) continue;
             have_r = 1;
             if (r.status == 200) { txt = (char *)r.body; tl = r.body_len; }
         } else {
@@ -1196,7 +1214,7 @@ static int field_key(struct browser *b, const appkey_t *k)
     if (r) return 1;
     /* the field keeps the editing keys even when they do nothing (no Back on
      * Backspace in an empty field); F5 and Ctrl shortcuts go on */
-    if (k->code == AK_F5 || k->code == AK_F3 || k->code == AK_F10) return 0;
+    if (k->code == AK_F5 || k->code == AK_F3 || k->code == AK_F10 || k->code == AK_F12) return 0;
     if (k->code == AK_CHAR && (k->mods & AK_MOD_CTRL)) return 0;
     return 1;
 }
@@ -1291,7 +1309,7 @@ static void put_ref(struct browser *b);
 #define BR_JS_CALL_MS  2000
 #define BR_JS_RENDER_MS 80
 
-enum { JM_CLICK = 1, JM_FIELD, JM_EVENT, JM_SUBMIT };
+enum { JM_CLICK = 1, JM_FIELD, JM_EVENT, JM_SUBMIT, JM_EVAL, JM_TREE };
 struct br_jsmsg {
     uint8_t  type;
     uint8_t  ev;              /* JM_EVENT: FJS_EV_* */
@@ -1366,6 +1384,8 @@ static char *dup_cstr(const char *s)
     return c;
 }
 
+#define BR_SCRIPT_MAX (12u << 20)        /* as much as the JavaScript host takes */
+
 /* <script src>: fetched for the page (a local page may use local scripts) */
 static int js_fetch(void *user, const char *src, char **body, uint32_t *len)
 {
@@ -1375,11 +1395,16 @@ static int js_fetch(void *user, const char *src, char **body, uint32_t *len)
     if (resolve(js->url, src, u, sizeof u)) return -EINVAL;
     if (starts_ci(u, "file:")) {
         if (!starts_ci(js->url, "file:")) return -EACCES;
-        return read_file(u + 5, body, len);
+        int fe = read_file(u + 5, body, len);
+        dt_net(js->b->dt, js->gen, "GET", "script", u, fe ? 0 : 200, fe, fe ? 0 : *len, 0);
+        return fe;
     }
     if (!starts_ci(u, "http://") && !starts_ci(u, "https://")) return -EINVAL;
     struct http_response r;
-    int e = http_get_ex(u, &r, 3u << 20, 15000, http_flags(u));
+    uint64_t t0 = app_now_ms();
+    int e = http_get_ex(u, &r, BR_SCRIPT_MAX, 30000, http_flags(u));
+    if (e == -E2BIG) e = -EFBIG;
+    dt_net(js->b->dt, js->gen, "GET", "script", u, e ? 0 : r.status, e, e ? 0 : r.body_len, ms_since(t0));
     if (e) return e;
     if (r.status != 200) { http_response_free(&r); return -ENOENT; }
     *body = (char *)r.body;
@@ -1433,19 +1458,84 @@ static void js_requests(struct br_js *js, struct fjs_page *pg)
     if (s) js_reply(js->b, JR_ALERT, -1, s);
     s = fjs_page_take_log(pg);
     if (s) {
-        /* the console: into the kernel log, the last error to the status bar */
+        /* the console: to the developer tools and the kernel log, the last error to the status bar */
+        struct devtools *dt = js->b->dt;
         char *line = s, *last_err = NULL;
         while (*line) {
             char *e = line;
             while (*e && *e != '\n') e++;
             char keep = *e;
             *e = 0;
-            klog(LOG_INFO, "js", "%s", line);
-            if (!strncmp(line, "[erreur]", 8)) last_err = line;
+            if (!strncmp(line, "\x01NET\t", 5)) {
+                /* method, status, err, size, ms, url */
+                char *f[6];
+                int nf = 0;
+                char *p = line + 5;
+                while (nf < 6) {
+                    f[nf++] = p;
+                    if (nf == 6) break;
+                    while (*p && *p != '\t') p++;
+                    if (!*p) break;
+                    *p++ = 0;
+                }
+                if (nf == 6) {
+                    int st = 0, er = 0;
+                    uint32_t sz = 0, ms = 0;
+                    const char *q = f[1];
+                    while (*q >= '0' && *q <= '9') st = st * 10 + (*q++ - '0');
+                    q = f[2];
+                    int neg = *q == '-';
+                    if (neg) q++;
+                    while (*q >= '0' && *q <= '9') er = er * 10 + (*q++ - '0');
+                    if (neg) er = -er;
+                    for (q = f[3]; *q >= '0' && *q <= '9'; q++) sz = sz * 10 + (uint32_t)(*q - '0');
+                    for (q = f[4]; *q >= '0' && *q <= '9'; q++) ms = ms * 10 + (uint32_t)(*q - '0');
+                    dt_net(dt, js->gen, f[0], "fetch", f[5], st, er, sz, ms);
+                    if (er || st >= 400)
+                        klog(LOG_INFO, "js", "[r\xc3\xa9seau] %s %s : %d %d", (const char *)f[0], (const char *)f[5],
+                             (int64_t)st, (int64_t)er);
+                }
+            } else {
+                int lvl = DT_LOG;
+                const char *show = line;
+                if (line[0] == '\x02') { lvl = DT_OUT; show = line + 1; }
+                else if (!strncmp(line, "[erreur]", 8)) { lvl = DT_ERR; last_err = line; }
+                else if (!strncmp(line, "[attention]", 11)) lvl = DT_WARN;
+                else if (!strncmp(line, "[code]", 6)) lvl = DT_CODE;
+                /* a message on several lines (a stack): one item per line, the next ones indented */
+                const char *a = show;
+                int first = 1;
+                for (;;) {
+                    const char *z = a;
+                    while (*z && *z != '\x1f') z++;
+                    if (first) dt_log(dt, js->gen, lvl, a, (uint32_t)(z - a));
+                    else if (z > a) {
+                        char cont[1024];
+                        uint32_t n = (uint32_t)(z - a);
+                        if (n > sizeof cont - 5) n = sizeof cont - 5;
+                        memcpy(cont, "    ", 4);
+                        memcpy(cont + 4, a, n);
+                        dt_log(dt, js->gen, lvl == DT_ERR ? DT_CODE : lvl, cont, n + 4);
+                    }
+                    first = 0;
+                    if (!*z) break;
+                    a = z + 1;
+                }
+                for (char *c = line; *c; c++) if (*c == '\x1f') *c = '|';
+                if (line[0] != '\x02') klog(LOG_INFO, "js", "%s", line);
+            }
             if (!keep) break;
             line = e + 1;
         }
-        if (last_err) js_reply(js->b, JR_STATUS, -1, dup_cstr(last_err));
+        if (last_err && !strstr(last_err, "<console>")) {     /* not what the user typed in F12 */
+            char m[300];
+            copy_str(m, sizeof m - 40, last_err);
+            for (char *c = m; *c; c++) if (*c == '|') { *c = 0; break; }   /* the first line of a stack */
+            uint32_t ml = (uint32_t)strlen(m);
+            while (ml && m[ml - 1] == ' ') m[--ml] = 0;
+            copy_str(m + ml, sizeof m - ml, " (F12 : console)");
+            js_reply(js->b, JR_STATUS, -1, dup_cstr(m));
+        }
         kfree(s);
     }
 }
@@ -1493,6 +1583,15 @@ static void js_main(void *arg)
                         prevented = fjs_page_event(pg, FJS_EV_SUBMIT, x->node2, BR_JS_CALL_MS);
                     if (!prevented) js_reply(b, JR_SUBMIT, x->field, NULL);
                     acted = 1;
+                } else if (x->type == JM_EVAL) {
+                    fjs_page_eval(pg, x->str, BR_JS_CALL_MS);
+                    js_requests(js, pg);
+                    acted = 1;
+                } else if (x->type == JM_TREE) {
+                    uint32_t tl = 0;
+                    char *t = fjs_page_tree(pg, &tl);
+                    if (t) dt_tree(b->dt, js->gen, t, tl);
+                    appwin_invalidate(b->h);
                 }
                 kfree(x->str);
             }
@@ -1646,6 +1745,7 @@ static void fetch_main(void *arg)
             res->err = dir_page(path, &res->doc);
         } else {
             res->err = read_file(path, &body, &len);
+            dt_net(b->dt, rq->gen, "GET", "document", rq->url, res->err ? 0 : 200, res->err, res->err ? 0 : len, 0);
             if (res->err == -ENOENT) res->err = dir_page(path, &res->doc) ? -ENOENT : 0;
             else if (!res->err) {
                 int plain = !(ends_ci(path, ".htm") || ends_ci(path, ".html") || ends_ci(path, ".xhtml"));
@@ -1654,8 +1754,9 @@ static void fetch_main(void *arg)
                     char *u = html_latin1_to_utf8(body, len, &ul);
                     if (u) { kfree(body); body = u; len = ul; }
                 }
+                dt_source(b->dt, rq->gen, body, len);
                 uint32_t cl = 0;
-                char *css = plain ? NULL : fetch_sheets(rq->url, body, len, &cl);
+                char *css = plain ? NULL : fetch_sheets(b, rq->gen, rq->url, body, len, &cl);
                 if (!plain && !js_start(b, rq->gen, res, body, len, css, cl)) js_taken = 1;
                 else res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
                 kfree(css);
@@ -1670,8 +1771,11 @@ static void fetch_main(void *arg)
         o.total = &b->dl_total;
         o.cancel = &b->dl_cancel;
         if (rq->post) { o.method = "POST"; o.body = rq->post; o.body_len = rq->post_len; }
+        uint64_t t0 = app_now_ms();
         int e = http_request(rq->url, &o, &r, 48u << 20, rq->force_dl ? 600000 : 120000, http_flags(rq->url));
         if (e == -E2BIG) e = -EFBIG;
+        dt_net(b->dt, rq->gen, rq->post ? "POST" : "GET", "document", rq->url, e ? 0 : r.status, e,
+               e ? 0 : r.body_len, ms_since(t0));
         if (e) {
             klog(LOG_WARN, "browser", "%s: error %d", (const char *)rq->url, (uint64_t)(int64_t)e);
             res->err = e;
@@ -1719,8 +1823,9 @@ static void fetch_main(void *arg)
                     u = html_latin1_to_utf8(body, len, &ul);
                     if (u) { body = u; len = ul; }
                 }
+                dt_source(b->dt, rq->gen, body, len);
                 uint32_t cl = 0;
-                char *css = plain ? NULL : fetch_sheets(res->final_url, body, len, &cl);
+                char *css = plain ? NULL : fetch_sheets(b, rq->gen, res->final_url, body, len, &cl);
                 if (!plain && !js_start(b, rq->gen, res, body, len, css, cl)) js_taken = 1;
                 else res->err = html_parse_ex(&res->doc, body, len, plain, css, cl);
                 kfree(css);
@@ -1808,6 +1913,7 @@ static void navigate_ex(struct browser *b, const char *url, int record, int user
     app_field_set(&b->addr, url);
     rq->b = b;
     rq->gen = __atomic_add_fetch(&b->gen, 1, __ATOMIC_ACQ_REL);
+    dt_reset(b->dt, rq->gen);
     {
         uint64_t irq;
         spin_lock_irqsave(&b->lock, &irq);
@@ -1859,6 +1965,7 @@ static int view_h(const struct browser *b)
     int h = (int)appwin_client_h(b->h) - BR_TOOL_H - BR_STATUS_H;
     if (b->find_open) h -= BR_FIND_H;
     if (b->dl_bar) h -= 36;
+    if (b->dev_open) h -= dt_height(b->dt, (int32_t)appwin_client_h(b->h));
     return h;
 }
 
@@ -1976,7 +2083,11 @@ static void br_img_worker(void *arg)
         }
     } else {
         struct http_response r;
-        if (http_get_ex(rq->url, &r, BR_BODY_MAX, 15000, http_flags(rq->url)) == 0) {
+        uint64_t t0 = app_now_ms();
+        int he = http_get_ex(rq->url, &r, BR_BODY_MAX, 15000, http_flags(rq->url));
+        if (he == -E2BIG) he = -EFBIG;
+        dt_net(b->dt, rq->gen, "GET", "image", rq->url, he ? 0 : r.status, he, he ? 0 : r.body_len, ms_since(t0));
+        if (he == 0) {
             if (r.status == 200 && r.body_len
                 && image_load_mem(&raw, r.body, r.body_len) == 0)
                 failed = 0;
@@ -2172,7 +2283,11 @@ static void bv_main(void *arg)
         o.total = &v->total;
         o.cancel = &v->cancel;
         struct http_response r;
+        uint64_t t0 = app_now_ms();
+        uint32_t vgen = __atomic_load_n(&b->gen, __ATOMIC_ACQUIRE);
         e = http_request(v->url, &o, &r, BR_VIDEO_MAX, 60000, http_flags(v->url));
+        dt_net(b->dt, vgen, "GET", "media", v->url, e ? 0 : r.status, e == -E2BIG ? -EFBIG : e, e ? 0 : r.body_len,
+               ms_since(t0));
         if (!e && r.status != 200) {
             snprintf(v->msg, sizeof v->msg,
                      "La vid\xc3\xa9o n'a pas pu \xc3\xaatre t\xc3\xa9l\xc3\xa9" "charg\xc3\xa9" "e (erreur %d).",
@@ -2566,6 +2681,7 @@ static void br_tick(int h, void *ctx)
     memcpy(jr, b->jr, (size_t)njr * sizeof jr[0]);
     b->njr = 0;
     spin_unlock_irqrestore(&b->lock, irq);
+    if (dt_drain(b->dt) && b->dev_open) appwin_invalidate(h);
     for (int i = 0; i < njr; i++) {
         switch (jr[i].type) {
         case JR_FOLLOW:
@@ -2707,8 +2823,8 @@ static void br_tick(int h, void *ctx)
     if (res->js_errors && !res->err) {
         char m[120];
         uint32_t o = fmt_u32(m, sizeof m, res->js_errors);
-        copy_str(m + o, sizeof m - o, res->js_errors > 1 ? " erreurs JavaScript sur cette page." :
-                                                         " erreur JavaScript sur cette page.");
+        copy_str(m + o, sizeof m - o, res->js_errors > 1 ? " erreurs JavaScript sur cette page (F12 pour les voir)." :
+                                                         " erreur JavaScript sur cette page (F12 pour la voir).");
         set_status(b, m);
     }
     kfree(res);
@@ -2927,6 +3043,8 @@ static void br_paint(int h, void *ctx)
         }
     }
 
+    if (b->dev_open) dt_paint(b->dt, &c, 0, BR_TOOL_H + vh, W, dt_height(b->dt, H));
+
     /* toolbar */
     app_fill(&c, 0, 0, W, BR_TOOL_H, AW_SIDE);
     static const system_icon_t icons[6] = { ICON_BACK, ICON_FORWARD, ICON_REFRESH, ICON_HOME,
@@ -3069,6 +3187,70 @@ static void follow(struct browser *b, int link)
     navigate(b, u, 1, 0);
 }
 
+/* ---- developer tools (F12) ---- */
+
+static void dev_tree(struct browser *b)
+{
+    if (js_active(b)) {                              /* the live tree, from the page thread */
+        struct br_jsmsg m;
+        memset(&m, 0, sizeof m);
+        m.type = JM_TREE;
+        js_post(b, &m);
+        return;
+    }
+    uint32_t len = 0;
+    const char *src = dt_source_text(b->dt, &len);
+    struct dom d;
+    if (src && !dom_parse(&d, src, len)) {           /* no script: the tree of the source */
+        uint32_t tl = 0;
+        char *t = dom_outline(&d, &tl);
+        dom_free(&d);
+        if (t) dt_tree(b->dt, b->gen, t, tl);
+    } else {
+        static const char m[] = "(cette page n'a pas d'arbre de document : page interne ou fichier)";
+        char *t = kmalloc(sizeof m);
+        if (t) { memcpy(t, m, sizeof m); dt_tree(b->dt, b->gen, t, sizeof m - 1); }
+    }
+    (void)dt_drain(b->dt);
+}
+
+static void dev_action(struct browser *b, int act)
+{
+    if (act == DT_A_CLOSE) {
+        b->dev_open = 0;
+        dt_blur(b->dt);
+        clamp_scroll(b);
+    } else if (act == DT_A_EVAL) {
+        char *code = dt_take_eval(b->dt);
+        if (code && js_active(b)) {
+            struct br_jsmsg m;
+            memset(&m, 0, sizeof m);
+            m.type = JM_EVAL;
+            m.str = code;
+            js_post(b, &m);
+        } else if (code) {
+            static const char m[] = "Cette page n'ex\xc3\xa9" "cute pas de JavaScript (elle n'a pas de <script>, "
+                                    "ou JavaScript est d\xc3\xa9sactiv\xc3\xa9 dans Affichage) : rien \xc3\xa0 "
+                                    "\xc3\xa9valuer.";
+            dt_log(b->dt, b->gen, DT_INFO, m, sizeof m - 1);
+            (void)dt_drain(b->dt);
+            kfree(code);
+        }
+    } else if (act == DT_A_TREE) {
+        dev_tree(b);
+    }
+    if (act != DT_A_NONE) appwin_invalidate(b->h);
+}
+
+static void dev_toggle(struct browser *b)
+{
+    b->dev_open = !b->dev_open;
+    if (!b->dev_open) dt_blur(b->dt);
+    else if (dt_tab(b->dt) == 1) dev_tree(b);
+    clamp_scroll(b);
+    appwin_invalidate(b->h);
+}
+
 static void do_menu(struct browser *b, int id)
 {
     if (id >= BM_FAV_BASE && id - BM_FAV_BASE < s_nfav) {
@@ -3092,6 +3274,7 @@ static void do_menu(struct browser *b, int id)
         return;
     }
     switch (id) {
+    case BM_DEVTOOLS: dev_toggle(b); break;
     case BM_JS_TOGGLE:
         b->js_enabled = !b->js_enabled;
         set_status(b, b->js_enabled ? "JavaScript activ\xc3\xa9 (la page se recharge)." :
@@ -3201,6 +3384,17 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         if (r != APP_MENU_NONE || hv != b->menu.hover) appwin_invalidate(h);
         return;
     }
+    if (b->dev_open) {
+        int32_t dh = dt_height(b->dt, (int32_t)appwin_client_h(h)), dy = BR_TOOL_H + view_h(b);
+        if (dt_capturing(b->dt) || (cy >= dy && cy < dy + dh && cx >= 0 && cx < W)) {
+            if (pressed) { b->addr.focused = 0; b->find.focused = 0; if (b->ffocus >= 0) fld_focus(b, -1); }
+            int act = dt_mouse(b->dt, cx, cy, 0, dy, W, dh, buttons, pressed, released, (int32_t)appwin_client_h(h));
+            if (act == DT_A_REDRAW) clamp_scroll(b);
+            dev_action(b, act);
+            return;
+        }
+        if (pressed || rpressed) dt_blur(b->dt);
+    }
     int hb = -1;
     if (cy >= 8 && cy < 36) for (int i = 0; i < 6; i++) if (cx >= 8 + i * 34 && cx < 38 + i * 34) hb = i;
     int hl = link_at(b, cx, cy);
@@ -3306,7 +3500,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         b->addr.focused = 0;
         b->menu_link = hl;
         br_data_ensure();
-        app_menu_item_t it[10];
+        app_menu_item_t it[12];
         int n = 0;
         it[n++] = (app_menu_item_t){ "Copier", BM_COPY, (uint8_t)b->has_sel, 0, APP_ICON(ICON_COPY), "Ctrl+C" };
         if (hl >= 0) {
@@ -3327,6 +3521,7 @@ static void br_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
             it[n++] = (app_menu_item_t){ "Précédent", BM_BACK,
                                          (uint8_t)(b->nback > 0), 1, APP_ICON(ICON_BACK), "Alt+Gauche" };
         it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
+        it[n++] = (app_menu_item_t){ "Outils de d\xc3\xa9veloppement", BM_DEVTOOLS, 1, 1, 0, "F12" };
         app_menu_show(&b->menu, cx, cy, it, n, W, (int32_t)appwin_client_h(h));
         appwin_invalidate(h);
         return;
@@ -3399,6 +3594,12 @@ static int br_key(int h, void *ctx, const appkey_t *k)
         int r = app_menu_key(&b->menu, k);
         if (r >= 0) do_menu(b, r);
         return 1;
+    }
+    if (k->code == AK_F12) { dev_toggle(b); return 1; }
+    if (b->dev_open && dt_focused(b->dt) && k->code != AK_F5) {
+        int act = dt_key(b->dt, k);
+        dev_action(b, act);
+        return 1;                                  /* typing in the tools never reaches the page */
     }
     /* Ctrl+H reaches us as AK_BACKSPACE with Ctrl (its control code is 8,
      * which the key decoder maps to Backspace); plain Backspace carries no
@@ -3490,7 +3691,12 @@ static int br_key(int h, void *ctx, const appkey_t *k)
 static void br_wheel(int h, void *ctx, int32_t cx, int32_t cy, int32_t notches)
 {
     struct browser *b = ctx;
-    (void)h; (void)cx; (void)cy;
+    (void)cx;
+    if (b->dev_open && cy >= BR_TOOL_H + view_h(b) &&
+        cy < BR_TOOL_H + view_h(b) + dt_height(b->dt, (int32_t)appwin_client_h(h))) {
+        dev_action(b, dt_wheel(b->dt, notches));
+        return;
+    }
     b->scroll += notches * 60;
     clamp_scroll(b);
 }
@@ -3544,6 +3750,8 @@ static int br_menu_items(int h, void *ctx, int menu, app_menu_item_t *it, int ma
     case 2:
         it[n++] = (app_menu_item_t){ "Actualiser", BM_RELOAD, 1, 0, APP_ICON(ICON_REFRESH), "F5" };
         it[n++] = (app_menu_item_t){ "JavaScript", BM_JS_TOGGLE, 1, 1, b->js_enabled ? APP_ICON(ICON_CHECK) : 0, NULL };
+        it[n++] = (app_menu_item_t){ "Outils de d\xc3\xa9veloppement", BM_DEVTOOLS, 1, 1,
+                                     b->dev_open ? APP_ICON(ICON_CHECK) : 0, "F12" };
         break;
     case 3:
         it[n++] = (app_menu_item_t){ "Pr\xc3\xa9" "c\xc3\xa9" "dent", BM_BACK, (uint8_t)(b->nback > 0), 0,
@@ -3605,7 +3813,8 @@ void browser_open(const char *url)
     b->ffocus = b->hover_field = b->menu_field = -1;
     b->hover_dl = -1;
     b->js_enabled = 1;
-    if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); kfree(b); return; }
+    b->dt = dt_new();
+    if (appwin_attach(h, &br_ops, b)) { wm_destroy_window(h); dt_free(b->dt); kfree(b); return; }
     br_data_ensure();
     appwin_set_kind(h, APPK_BROWSER);
     appwin_set_menubar(h, br_bar, 6);

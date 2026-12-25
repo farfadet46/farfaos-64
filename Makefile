@@ -1626,6 +1626,7 @@ FARFA_EXTRA_settings := $(FARFA_OUT)/apps/settings_pages.o
 # media.o first, then the decoders, then lc_* maths (in the Lua library)
 FARFA_EXTRA_lecteur := $(FARFA_OUT)/apps/mplayer.o $(FARFA_OUT)/apps/media.o $(FARFA_MEDIA_LIB) $(FARFA_LUA_LIB)
 FARFA_EXTRA_browser := $(FARFA_OUT)/apps/html.o $(FARFA_OUT)/apps/css.o $(FARFA_OUT)/apps/dom.o $(FARFA_QJS_OBJS) \
+                       $(FARFA_OUT)/apps/devtools.o \
                        $(FARFA_OUT)/apps/mplayer.o $(FARFA_OUT)/apps/media.o $(FARFA_MEDIA_LIB) \
                        $(FARFA_LUA_LIB)
 

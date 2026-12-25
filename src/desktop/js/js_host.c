@@ -31,7 +31,7 @@
 #define FJS_SCRIPT_MAX  (12u << 20)
 #define FJS_SRCS        32               /* scripts kept, to quote the code an error points at */
 #define FJS_SRCS_MAX    (48u << 20)
-#define FJS_LOG_MAX     4096
+#define FJS_LOG_MAX     (64u * 1024u)
 #define FJS_UA          "Mozilla/5.0 (FarfaOS 64) Navigateur/1.0 QuickJS"
 
 typedef unsigned long fjs_jmp_buf[8];
@@ -123,7 +123,8 @@ static void log_add(struct fjs_page *pg, const char *s, uint32_t n)
         memmove(pg->log, pg->log + drop, pg->nlog - drop);
         pg->nlog -= drop;
     }
-    memcpy(pg->log + pg->nlog, s, n);
+    for (uint32_t k = 0; k < n; k++)                    /* a line break inside a message: \x1f */
+        pg->log[pg->nlog + k] = s[k] == '\n' ? '\x1f' : s[k] == '\r' ? ' ' : s[k];
     pg->nlog += n;
     pg->log[pg->nlog++] = '\n';
     pg->log[pg->nlog] = 0;
@@ -569,7 +570,15 @@ NATIVE(n_http)
         struct http_response r;
         uint64_t t0 = fjs_now_ms();
         int e = http_request(url, &o, &r, FJS_HTTP_MAX, 20000, 0);
-        if (pg->deadline) pg->deadline += fjs_now_ms() - t0;     /* the network's time is not the script's */
+        uint64_t spent = fjs_now_ms() - t0;
+        if (pg->deadline) pg->deadline += spent;                /* the network's time is not the script's */
+        {
+            /* for the developer tools (Réseau): \x01NET method status err size ms url, tab-separated */
+            char m[1200];
+            uint32_t n = (uint32_t)snprintf(m, sizeof m, "\x01NET\t%s\t%d\t%d\t%u\t%u\t%s", method, e ? 0 : r.status, e,
+                                            e ? 0u : r.body_len, (uint32_t)spent, url);
+            log_add(pg, m, n < sizeof m ? n : (uint32_t)sizeof m - 1);
+        }
         if (!e) {
             ret = JS_NewObject(ctx);
             JS_SetPropertyStr(ctx, ret, "status", JS_NewInt32(ctx, r.status));
@@ -636,7 +645,7 @@ NATIVE(n_log)
     size_t l;
     const char *s = JS_ToCStringLen(ctx, &l, argv[1]);
     if (!s) return JS_EXCEPTION;
-    char line[600];
+    char line[4096];
     uint32_t o = 0;
     const char *pre = id0 == 2 ? "[erreur] " : id0 == 1 ? "[attention] " : "";
     while (*pre) line[o++] = *pre++;
@@ -754,12 +763,15 @@ static void exec_script(struct fjs_page *pg, int32_t s)
     char name[200];
     uint32_t no = 0;
     if (src && src[0]) {
-        if (!pg->fetch || pg->fetch(pg->user, src, &code, &len) || !code) {
-            char m[300];
-            uint32_t o = 0;
-            const char *pre = "[attention] script introuvable : ";
-            while (*pre) m[o++] = *pre++;
-            for (const char *c = src; *c && o + 1 < sizeof m; c++) m[o++] = *c;
+        int fe = pg->fetch ? pg->fetch(pg->user, src, &code, &len) : -ENOENT;
+        if (fe || !code) {
+            char m[1300];
+            const char *why = fe == -EFBIG || fe == -E2BIG ? "trop grand"
+                            : fe == -ETIMEDOUT ? "d\xc3\xa9lai d\xc3\xa9pass\xc3\xa9"
+                            : fe == -ENOENT ? "introuvable" : fe == -EACCES ? "refus\xc3\xa9" : "\xc3\xa9" "chec";
+            uint32_t o = (uint32_t)snprintf(m, sizeof m, "[erreur] script non charg\xc3\xa9 (%s, code %d) : %s",
+                                            why, fe, src);
+            pg->errors++;
             log_add(pg, m, o);
             return;
         }
@@ -1044,3 +1056,39 @@ char *fjs_page_take_log(struct fjs_page *pg)
 }
 
 uint32_t fjs_page_errors(const struct fjs_page *pg) { return pg->errors; }
+
+/* The console's line (F12): run code in the page, its result into the log ("\x02" first). */
+void fjs_page_eval(struct fjs_page *pg, const char *code, uint32_t budget_ms)
+{
+    if (!code) return;
+    CALL_BEGIN(pg, budget_ms);
+    uint32_t len = (uint32_t)strlen(code);
+    JSValue r = JS_Eval(pg->ctx, code, len, "<console>", JS_EVAL_TYPE_GLOBAL);
+    if (JS_IsException(r)) {
+        pg->errors--;                         /* typed by the user: not the page's error */
+        report_exception(pg);
+    } else {
+        JSValue g = JS_GetGlobalObject(pg->ctx);
+        JSValue h = JS_GetPropertyStr(pg->ctx, g, "__fjs");
+        JSValue f = JS_GetPropertyStr(pg->ctx, h, "show");
+        JSValue t = JS_Call(pg->ctx, f, h, 1, &r);
+        const char *s = JS_IsException(t) ? NULL : JS_ToCString(pg->ctx, t);
+        if (JS_IsException(t)) { JSValue x = JS_GetException(pg->ctx); JS_FreeValue(pg->ctx, x); }
+        char line[8192];
+        uint32_t o = 0;
+        line[o++] = '\x02';
+        const char *src = s ? s : "(r\xc3\xa9sultat illisible)";
+        for (const char *c = src; *c && o + 1 < sizeof line; c++) line[o++] = *c;
+        log_add(pg, line, o);
+        if (s) JS_FreeCString(pg->ctx, s);
+        JS_FreeValue(pg->ctx, t);
+        JS_FreeValue(pg->ctx, f);
+        JS_FreeValue(pg->ctx, h);
+        JS_FreeValue(pg->ctx, g);
+    }
+    JS_FreeValue(pg->ctx, r);
+    run_jobs(pg);
+    CALL_END(pg);
+}
+
+char *fjs_page_tree(struct fjs_page *pg, uint32_t *len) { return dom_outline(&pg->dom, len); }

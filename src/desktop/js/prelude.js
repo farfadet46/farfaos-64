@@ -1401,10 +1401,62 @@ const storage = () => {
         get length() { return m.size; },
     };
 };
-const consoleOut = (lvl) => (...a) => N.log(lvl, a.map((x) => {
-    if (typeof x === 'string') return x;
-    try { return JSON.stringify(x); } catch (e) { return String(x); }
-}).join(' '));
+/* a value as the developer tools show it (console.log, the console's line) */
+function showVal(v, depth, seen) {
+    depth = depth || 0;
+    seen = seen || [];
+    const t = typeof v;
+    if (v === null) return 'null';
+    if (t === 'undefined') return 'undefined';
+    if (t === 'string') return depth ? JSON.stringify(v.length > 200 ? v.slice(0, 200) + '\u2026' : v) : v;
+    if (t === 'number' || t === 'boolean' || t === 'bigint') return String(v);
+    if (t === 'symbol') return v.toString();
+    if (t === 'function') return (/^class[\s{]/.test(Function.prototype.toString.call(v)) ? 'class ' : 'function ') + (v.name || '') + '()';
+    if (v instanceof Error) return (v.name || 'Error') + ': ' + v.message + (depth || !v.stack ? '' : '\n' + v.stack);
+    if (typeof Node === 'function' && v instanceof Node) {
+        if (v.nodeType === 1) {
+            let s = '<' + v.tagName.toLowerCase();
+            if (v.id) s += ' id="' + v.id + '"';
+            const c = v.getAttribute('class');
+            if (c) s += ' class="' + c + '"';
+            return s + '>';
+        }
+        if (v.nodeType === 3) return '#text ' + JSON.stringify(String(v.data).slice(0, 80));
+        if (v.nodeType === 9) return '#document';
+        return v.nodeName || '#node';
+    }
+    if (v === window) return 'Window';
+    if (seen.includes(v)) return '[circulaire]';
+    if (depth > 2) return Array.isArray(v) ? 'Array(' + v.length + ')' : '{\u2026}';
+    seen.push(v);
+    try {
+        if (Array.isArray(v)) {
+            const items = v.slice(0, 50).map((x) => showVal(x, depth + 1, seen));
+            if (v.length > 50) items.push('\u2026 ' + (v.length - 50) + ' de plus');
+            return '[' + items.join(', ') + ']';
+        }
+        if (v instanceof Map) return 'Map(' + v.size + ') {' + [...v].slice(0, 30).map(([k, x]) => showVal(k, depth + 1, seen) + ' => ' + showVal(x, depth + 1, seen)).join(', ') + '}';
+        if (v instanceof Set) return 'Set(' + v.size + ') {' + [...v].slice(0, 30).map((x) => showVal(x, depth + 1, seen)).join(', ') + '}';
+        if (v instanceof Promise) return 'Promise';
+        if (v instanceof Date) return v.toISOString();
+        if (v instanceof RegExp) return String(v);
+        const keys = Object.keys(v);
+        const name = v.constructor && v.constructor !== Object && v.constructor.name ? v.constructor.name + ' ' : '';
+        const parts = keys.slice(0, 40).map((k) => {
+            let x;
+            try { x = v[k]; } catch (e) { x = '(erreur)'; }
+            return (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)) + ': ' + showVal(x, depth + 1, seen);
+        });
+        if (keys.length > 40) parts.push('\u2026 ' + (keys.length - 40) + ' de plus');
+        return name + '{' + parts.join(', ') + '}';
+    } finally { seen.pop(); }
+}
+const consoleOut = (lvl) => (...a) => {
+    let s;
+    try { s = a.map((x) => showVal(x)).join(' '); } catch (e) { s = a.map(String).join(' '); }
+    N.log(lvl, s);
+};
+const consoleTimes = new Map();
 
 Object.assign(window, {
     window, self: window, top: window, parent: window, frames: window, document, location,
@@ -1416,8 +1468,13 @@ Object.assign(window, {
     innerWidth: 1080, innerHeight: 700, outerWidth: 1100, outerHeight: 760, devicePixelRatio: 1,
     scrollX: 0, scrollY: 0, pageXOffset: 0, pageYOffset: 0,
     console: { log: consoleOut(0), info: consoleOut(0), debug: consoleOut(0), warn: consoleOut(1), error: consoleOut(2),
-               trace: consoleOut(0), dir: consoleOut(0), table: consoleOut(0), group() {}, groupEnd() {},
-               time() {}, timeEnd() {}, assert(c, ...m) { if (!c) consoleOut(2)('Assertion :', ...m); } },
+               trace(...m) { consoleOut(0)(...m, '\n' + (new Error().stack || '')); },
+               dir: consoleOut(0), dirxml: consoleOut(0), table: consoleOut(0), count() {}, countReset() {},
+               group: consoleOut(0), groupCollapsed: consoleOut(0), groupEnd() {}, clear() {},
+               time(l) { consoleTimes.set(String(l === undefined ? 'default' : l), Date.now()); },
+               timeLog(l) { const k = String(l === undefined ? 'default' : l); if (consoleTimes.has(k)) consoleOut(0)(k + ' : ' + (Date.now() - consoleTimes.get(k)) + ' ms'); },
+               timeEnd(l) { const k = String(l === undefined ? 'default' : l); if (consoleTimes.has(k)) { consoleOut(0)(k + ' : ' + (Date.now() - consoleTimes.get(k)) + ' ms'); consoleTimes.delete(k); } },
+               assert(c, ...m) { if (!c) consoleOut(2)('Assertion :', ...m); } },
     alert: (m) => N.alert(m === undefined ? '' : String(m)),
     confirm: (m) => { N.alert(String(m)); return true; },
     prompt: () => null,
@@ -1490,5 +1547,7 @@ Object.defineProperty(globalThis, '__fjs', { value: {
         }
     },
     report: reportError,
+    /* the console's line (F12): the result as text */
+    show(v) { try { return showVal(v); } catch (e) { return String(v); } },
 }});
 })();

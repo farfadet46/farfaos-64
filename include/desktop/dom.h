@@ -83,3 +83,5 @@ int32_t dom_by_id(const struct dom *d, const char *id);
 int  dom_query(const struct dom *d, int32_t root, const char *sel, int32_t *out, int max);
 /* 1 if node matches the selector. */
 int  dom_matches(const struct dom *d, int32_t node, const char *sel);
+/* The tree as indented text, one node per line (developer tools). Heap. */
+char *dom_outline(const struct dom *d, uint32_t *len);
