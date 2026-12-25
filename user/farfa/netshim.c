@@ -110,6 +110,18 @@ void http_response_free(struct http_response *r)
     r->body_len = 0;
 }
 
+int http_cookie_get(const char *page_url, char *out, uint32_t cap)
+{
+    if (!cap) return -1;
+    out[0] = 0;
+    return (int)FCALL3(FOP_COOKIE_GET, page_url, out, cap);
+}
+
+int http_cookie_set(const char *page_url, const char *line)
+{
+    return (int)FCALL2(FOP_COOKIE_SET, page_url, line);
+}
+
 int http_resolve_location(const char *base, const char *loc, char *out, uint32_t cap)
 {
     if (!cap) return -22;

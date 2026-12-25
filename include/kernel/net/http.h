@@ -69,13 +69,18 @@ struct http_opts {
 int  http_request(const char *url, const struct http_opts *o, struct http_response *out, uint32_t max_body,
                   uint32_t timeout_ms, uint32_t flags);
 
+/* document.cookie for a page: the cookies its scripts may see ("a=1; b=2",
+ * HttpOnly ones left out) -> length, or -1; and one assignment -> 0, or -1. */
+int  http_cookie_get(const char *page_url, char *out, uint32_t cap);
+int  http_cookie_set(const char *page_url, const char *line);
+
 /* Pure helpers (exposed for tests). */
 struct http_head {
     int      status;
     uint32_t head_len;            /* bytes up to and including the blank line */
     int      chunked;
     int64_t  content_length;      /* -1 if absent */
-    char     location[512];
+    char     location[4096];      /* FarfaOS: long redirects (consent pages) */
     char     content_type[96];
 };
 /* 0, 1 = need more bytes, or -EIO. */

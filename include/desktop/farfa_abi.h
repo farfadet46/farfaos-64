@@ -118,6 +118,8 @@ enum farfa_op {
     FOP_HTTP_TAKE,            /* a1 = id, a2 = body buffer, a3 = capacity, a4 = struct farfa_http_meta*;
                                * a2 = a4 = NULL: only the body's size */
     FOP_HTTP_RESOLVE,         /* a1 = base, a2 = location, a3 = out, a4 = capacity */
+    FOP_COOKIE_GET,           /* a1 = page URL, a2 = out, a3 = capacity -> length (document.cookie) */
+    FOP_COOKIE_SET,           /* a1 = page URL, a2 = "name=value; attributes" -> 0, or -1 refused */
 };
 
 struct farfa_http {

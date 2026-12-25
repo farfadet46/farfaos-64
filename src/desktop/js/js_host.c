@@ -596,6 +596,29 @@ NATIVE(n_http)
     if (type) JS_FreeCString(ctx, type);
     return ret;
 }
+/* document.cookie: the system's cookie jar, as seen from this page (no HttpOnly ones) */
+NATIVE(n_cookie)
+{
+    PG; (void)argv;
+    if (strncmp(pg->url, "http://", 7) && strncmp(pg->url, "https://", 8)) return JS_NULL;
+    enum { CAP = 8192 };
+    char *b = kmalloc(CAP);
+    if (!b) return JS_NULL;
+    int n = http_cookie_get(pg->url, b, CAP);
+    JSValue r = n >= 0 ? JS_NewStringLen(ctx, b, (size_t)n) : JS_NULL;
+    kfree(b);
+    return r;
+}
+NATIVE(n_set_cookie)
+{
+    PG;
+    if (argc < 1 || (strncmp(pg->url, "http://", 7) && strncmp(pg->url, "https://", 8))) return JS_FALSE;
+    const char *v = JS_ToCString(ctx, argv[0]);
+    if (!v) return JS_FALSE;
+    int r = http_cookie_set(pg->url, v);
+    JS_FreeCString(ctx, v);
+    return JS_NewBool(ctx, r == 0);
+}
 NATIVE(n_ua) { PG; (void)argv; (void)pg; return JS_NewString(ctx, FJS_UA); }
 
 /* Resolve an address against the page's (http(s) only; others as written). */
@@ -721,6 +744,7 @@ static const JSCFunctionListEntry s_native[] = {
     JS_CFUNC_DEF("byId", 1, n_by_id), JS_CFUNC_DEF("query", 3, n_query), JS_CFUNC_DEF("matches", 2, n_matches),
     JS_CFUNC_DEF("listen", 2, n_listen), JS_CFUNC_DEF("root", 0, n_root), JS_CFUNC_DEF("ready", 0, n_ready),
     JS_CFUNC_DEF("url", 0, n_url), JS_CFUNC_DEF("cur", 0, n_cur), JS_CFUNC_DEF("http", 4, n_http),
+    JS_CFUNC_DEF("cookie", 0, n_cookie), JS_CFUNC_DEF("setCookie", 1, n_set_cookie),
     JS_CFUNC_DEF("ua", 0, n_ua), JS_CFUNC_DEF("resolve", 1, n_resolve),
     JS_CFUNC_DEF("navigate", 1, n_navigate), JS_CFUNC_DEF("open", 1, n_open), JS_CFUNC_DEF("alert", 1, n_alert),
     JS_CFUNC_DEF("log", 2, n_log), JS_CFUNC_DEF("setTimer", 2, n_set_timer),

@@ -571,6 +571,23 @@ int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
         kfree(base); kfree(loc); kfree(out);
         return r;
     }
+    case FOP_COOKIE_GET:
+    case FOP_COOKIE_SET: {                     /* document.cookie: the jar http.c uses, HttpOnly left out */
+        enum { UMAX = 4096, CMAX = 8192 };
+        char *url = kmalloc(UMAX), *buf = kmalloc(CMAX);
+        int r = -1;
+        if (url && buf && get_str(url, a1, UMAX) == 0) {
+            if (op == FOP_COOKIE_SET) {
+                if (get_str(buf, a2, CMAX) == 0) r = http_cookie_set(url, buf);
+            } else {
+                uint32_t cap = (uint32_t)a3 < CMAX ? (uint32_t)a3 : CMAX;
+                int n = cap ? http_cookie_get(url, buf, cap) : -1;
+                if (n >= 0 && put(a2, buf, (uint32_t)n + 1) == 0) r = n;
+            }
+        }
+        kfree(url); kfree(buf);
+        return r;
+    }
     case FOP_AUDIO_OPEN: {
         struct task *t = task_current();
         if (!audio_present() || !t) return -1;

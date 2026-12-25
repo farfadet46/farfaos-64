@@ -852,8 +852,14 @@ class Document extends EventTarget {
     get location() { return location; }
     set location(v) { location.href = v; }
     get referrer() { return ''; }
-    get cookie() { return cookieJar; }
-    set cookie(v) { const p = String(v).split(';')[0]; cookieJar = cookieJar ? cookieJar + '; ' + p : p; }
+    /* the system's jar (shared with the requests) on http(s) pages; a page's own list elsewhere */
+    get cookie() { const c = N.cookie(); return c === null ? cookieJar : c; }
+    set cookie(v) {
+        if (N.setCookie(String(v))) return;
+        if (/^https?:/.test(N.url())) return;                  /* refused (HttpOnly, wrong domain...) */
+        const p = String(v).split(';')[0];
+        cookieJar = cookieJar ? cookieJar + '; ' + p : p;
+    }
     get defaultView() { return window; }
     get activeElement() { return this.body; }
     get characterSet() { return 'UTF-8'; }

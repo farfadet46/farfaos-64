@@ -15,9 +15,17 @@
 #include "kernel/errno.h"
 #include "kernel/mm/heap.h"
 #include "kernel/timer.h"
+#include "kernel/time.h"
+#include "kernel/net/cookie.h"
 #include "libc/string.h"
 
 #define HTTP_UA "FarfaOS/64"
+
+/* FarfaOS: addresses up to this long (a video's address on YouTube is
+ * about 1500 characters); their buffers are on the heap, not the stack. */
+#define HTTP_URL_MAX  4096u
+#define HTTP_COOKIE_MAX 8192u
+#define HTTP_REQ_MAX  (HTTP_URL_MAX + HTTP_COOKIE_MAX + 1024u)
 
 static char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
 
@@ -175,6 +183,33 @@ int http_resolve_location(const char *base, const char *loc, char *out, uint32_t
     return 0;
 }
 
+static int cookie_page(const char *page_url, char *ubuf, struct url *u)
+{
+    return page_url && strlen(page_url) < HTTP_URL_MAX && url_parse(page_url, ubuf, HTTP_URL_MAX, u) == 0 ? 0 : -1;
+}
+
+int http_cookie_get(const char *page_url, char *out, uint32_t cap)
+{
+    struct url u;
+    char *ubuf = kmalloc(HTTP_URL_MAX);
+    int r = -1;
+    if (ubuf && cap && cookie_page(page_url, ubuf, &u) == 0)
+        r = (int)cookie_get(u.host, *u.path ? u.path : "/", url_is_https(&u), 1, out, cap, (int64_t)time_now());
+    kfree(ubuf);
+    return r;
+}
+
+int http_cookie_set(const char *page_url, const char *line)
+{
+    struct url u;
+    char *ubuf = kmalloc(HTTP_URL_MAX);
+    int r = -1;
+    if (ubuf && line && cookie_page(page_url, ubuf, &u) == 0)
+        r = cookie_set(u.host, *u.path ? u.path : "/", url_is_https(&u), line, 1, (int64_t)time_now());
+    kfree(ubuf);
+    return r;
+}
+
 void http_response_free(struct http_response *r)
 {
     if (!r) return;
@@ -229,10 +264,29 @@ static int append(uint8_t **buf, uint32_t *len, uint32_t *cap, const uint8_t *d,
     return 0;
 }
 
-/* FarfaOS: addresses up to this long (a video's address on YouTube is
- * about 1500 characters); their buffers are on the heap, not the stack. */
-#define HTTP_URL_MAX  4096u
-#define HTTP_REQ_MAX  (HTTP_URL_MAX + 1024u)
+
+/* Every Set-Cookie line of a reply's head into the jar. */
+static void store_cookies(const char *h, uint32_t hl, const struct url *u, int https)
+{
+    const char *path = *u->path ? u->path : "/";
+    int64_t now = (int64_t)time_now();
+    uint32_t o = 0;
+    while (o < hl) {
+        uint32_t ls = o;
+        while (o < hl && h[o] != '\n') o++;
+        uint32_t le = o++;
+        if (le > ls && h[le - 1] == '\r') le--;
+        if (le - ls > 11 && ieq_n(h + ls, "set-cookie:", 11)) {
+            uint32_t n = le - ls - 11;
+            char *line = kmalloc(n + 1);
+            if (!line) continue;
+            memcpy(line, h + ls + 11, n);
+            line[n] = 0;
+            (void)cookie_set(u->host, path, https, line, 0, now);
+            kfree(line);
+        }
+    }
+}
 
 /* One request, no redirect handling. ubuf: HTTP_URL_MAX bytes, req: HTTP_REQ_MAX. */
 static int get_once_in(const char *url, struct http_response *out, struct http_head *head,
@@ -280,6 +334,13 @@ static int get_once_in(const char *url, struct http_response *out, struct http_h
     }
     PUT("\r\nUser-Agent: " HTTP_UA "\r\nAccept: */*\r\nAccept-Encoding: identity\r\n"
         "Connection: close\r\n");
+    {
+        char *ck = kmalloc(HTTP_COOKIE_MAX);
+        if (ck && cookie_get(u.host, *u.path ? u.path : "/", https, 0, ck, HTTP_COOKIE_MAX, (int64_t)time_now())) {
+            PUT("Cookie: "); PUT(ck); PUT("\r\n");
+        }
+        kfree(ck);
+    }
     if (post) {
         char cl[16];
         uint32_t v = o->body_len, cn_ = 0;
@@ -342,6 +403,7 @@ static int get_once_in(const char *url, struct http_response *out, struct http_h
         r = hr == 0 ? 0 : -EIO;
     }
     if (r) { kfree(buf); return r; }
+    store_cookies((const char *)buf, head->head_len, &u, https);
 
     uint32_t blen = len - head->head_len;
     if (head->content_length >= 0) {
@@ -407,22 +469,22 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
     uint32_t ul = (uint32_t)strlen(url);
     if (ul >= HTTP_URL_MAX) return -EINVAL;
     char *cur = kmalloc(HTTP_URL_MAX), *next = kmalloc(HTTP_URL_MAX);
-    if (!cur || !next) { kfree(cur); kfree(next); return -ENOMEM; }
+    struct http_head *head = kmalloc(sizeof *head);       /* 4 KB of Location: off the stack */
+    if (!cur || !next || !head) { kfree(cur); kfree(next); kfree(head); return -ENOMEM; }
     memcpy(cur, url, ul + 1);
     int ret = -ELOOP;
     for (int hop = 0; hop <= HTTP_MAX_REDIRECTS; hop++) {
-        struct http_head head;
-        int r = get_once(cur, out, &head, max_body, deadline, flags, o);
+        int r = get_once(cur, out, head, max_body, deadline, flags, o);
         if (r == -EKEYREJECTED) set_final(out, cur);
         if (r) { ret = r; break; }
         int redirect = (out->status == 301 || out->status == 302 || out->status == 303 ||
-                        out->status == 307 || out->status == 308) && head.location[0];
+                        out->status == 307 || out->status == 308) && head->location[0];
         if (!redirect) {
             set_final(out, cur);
             ret = 0;
             break;
         }
-        if (http_resolve_location(cur, head.location, next, HTTP_URL_MAX)) {
+        if (http_resolve_location(cur, head->location, next, HTTP_URL_MAX)) {
             set_final(out, cur);
             ret = 0;                                      /* unusable Location: keep the 3xx */
             break;
@@ -440,5 +502,6 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
     }
     kfree(cur);
     kfree(next);
+    kfree(head);
     return ret;
 }

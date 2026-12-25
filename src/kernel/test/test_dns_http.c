@@ -4,6 +4,7 @@
 #include "kernel/net/net.h"
 #include "kernel/net/dns.h"
 #include "kernel/net/http.h"
+#include "kernel/net/cookie.h"
 #include "kernel/errno.h"
 #include "libc/string.h"
 
@@ -71,7 +72,7 @@ static void test_dns_ipv4_literal(void)
 
 static void test_http_head(void)
 {
-    struct http_head h;
+    static struct http_head h;                           /* 4 KB: off the stack */
     const char *r1 = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                      "content-length: 12\r\n\r\nHello world!";
     TEST_ASSERT(http_parse_head(r1, (uint32_t)strlen(r1), &h) == 0 && h.status == 200 &&
@@ -126,6 +127,46 @@ static void test_http_location(void)
     TEST_ASSERT_EQ(http_resolve_location("http://a.org/x", "/very/long/path", o, 16), -EINVAL, "too long");
 }
 
+static void test_http_cookies(void)
+{
+    char o[256];
+    const int64_t now = 1798000000;                       /* 2026-12 */
+    cookie_clear();
+    TEST_ASSERT_EQ(cookie_parse_date("Wed, 21 Oct 2015 07:28:00 GMT", 29), (int64_t)1445412480, "IMF date");
+    TEST_ASSERT_EQ(cookie_parse_date("Thu, 01-Jan-70 00:00:01 GMT", 27), (int64_t)1, "old two-digit year");
+    TEST_ASSERT_EQ(cookie_parse_date("nonsense", 8), (int64_t)-1, "not a date");
+    TEST_ASSERT(cookie_domain_match("www.youtube.com", "youtube.com") &&
+                !cookie_domain_match("evilyoutube.com", "youtube.com"),
+                "domain suffix on a dot only");
+    TEST_ASSERT(cookie_path_match("/a/b", "/a") && cookie_path_match("/a/", "/a/") && !cookie_path_match("/ab", "/a"),
+                "path prefix on a slash only");
+    TEST_ASSERT_EQ(cookie_set("www.youtube.com", "/watch", 1,
+                              "YSC=abc; Domain=.youtube.com; Path=/; Secure; HttpOnly", 0, now), 0,
+                   "domain cookie stored");
+    TEST_ASSERT_EQ(cookie_set("www.youtube.com", "/x/y", 1, "PREF=f6=40", 0, now), 0, "host cookie, default path");
+    cookie_get("m.youtube.com", "/", 1, 0, o, sizeof o, now);
+    TEST_ASSERT(!strcmp(o, "YSC=abc"), "sent to a subdomain, host cookie not");
+    cookie_get("www.youtube.com", "/x/z", 1, 0, o, sizeof o, now);
+    TEST_ASSERT(!strcmp(o, "YSC=abc; PREF=f6=40"), "both on the host and path");
+    cookie_get("www.youtube.com", "/x/z", 0, 0, o, sizeof o, now);
+    TEST_ASSERT(!strcmp(o, "PREF=f6=40"), "Secure kept off http");
+    cookie_get("www.youtube.com", "/x/z", 1, 1, o, sizeof o, now);
+    TEST_ASSERT(!strcmp(o, "PREF=f6=40"), "HttpOnly hidden from scripts");
+    TEST_ASSERT_EQ(cookie_set("www.youtube.com", "/", 1, "YSC=js", 1, now), 0, "a script sets its own host cookie");
+    TEST_ASSERT_EQ(cookie_set("www.youtube.com", "/", 1, "YSC=js; Domain=youtube.com", 1, now), -1,
+                   "a script cannot replace an HttpOnly cookie");
+    TEST_ASSERT_EQ(cookie_set("a.example.com", "/", 1, "x=1; Domain=other.org", 0, now), -1, "foreign domain refused");
+    TEST_ASSERT_EQ(cookie_set("a.example.com", "/", 1, "x=1; Domain=com", 0, now), -1, "a top-level domain refused");
+    TEST_ASSERT_EQ(cookie_set("www.youtube.com", "/x/y", 1, "PREF=; Max-Age=0", 0, now), 0, "Max-Age=0 deletes");
+    TEST_ASSERT_EQ(cookie_set("t.org", "/", 1, "old=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT", 0, now), 0,
+                   "expired date");
+    cookie_get("t.org", "/", 1, 0, o, sizeof o, now);
+    TEST_ASSERT(!o[0], "an expired cookie is not sent");
+    cookie_get("www.youtube.com", "/x/z", 1, 0, o, sizeof o, now);
+    TEST_ASSERT(!strcmp(o, "YSC=abc; YSC=js"), "deleted one gone, the others kept");
+    cookie_clear();
+}
+
 void test_register_dns_http(void)
 {
     test_suite_register_cat("DNS query encoding", test_dns_query, TEST_CAT_IPC);
@@ -134,4 +175,5 @@ void test_register_dns_http(void)
     test_suite_register_cat("HTTP response head", test_http_head, TEST_CAT_IPC);
     test_suite_register_cat("HTTP chunked body", test_http_chunked, TEST_CAT_IPC);
     test_suite_register_cat("HTTP redirect target", test_http_location, TEST_CAT_IPC);
+    test_suite_register_cat("HTTP cookies", test_http_cookies, TEST_CAT_IPC);
 }
