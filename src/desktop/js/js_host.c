@@ -173,6 +173,37 @@ static void add_snippet(struct fjs_page *pg, const char *text)
     log_add(pg, out, o);
 }
 
+/* A promise rejected with no handler: an error too (async code fails there). */
+static void on_rejection(JSContext *ctx, JSValueConst promise, JSValueConst reason, int handled, void *opaque)
+{
+    (void)promise;
+    struct fjs_page *pg = opaque;
+    if (handled || !pg) return;
+    pg->errors++;
+    char line[400];
+    uint32_t o = 0;
+    const char *pre = "[erreur] promesse rejet\xc3\xa9" "e : ";
+    while (*pre) line[o++] = *pre++;
+    const char *s = JS_ToCString(ctx, reason);
+    if (s) { for (const char *c = s; *c && o + 1 < sizeof line; c++) line[o++] = *c; JS_FreeCString(ctx, s); }
+    const char *ss = NULL;
+    JSValue st = JS_UNDEFINED;
+    if (JS_IsError(ctx, reason)) {
+        st = JS_GetPropertyStr(ctx, reason, "stack");
+        ss = JS_IsUndefined(st) ? NULL : JS_ToCString(ctx, st);
+        if (ss) {
+            const char *nl = ss;
+            while (*nl == ' ') nl++;
+            if (o + 4 < sizeof line) { line[o++] = ' '; line[o++] = '('; }
+            for (const char *c = nl; *c && *c != '\n' && o + 2 < sizeof line; c++) line[o++] = *c;
+            if (o + 1 < sizeof line) line[o++] = ')';
+        }
+    }
+    log_add(pg, line, o);
+    if (ss) { add_snippet(pg, ss); JS_FreeCString(ctx, ss); }
+    JS_FreeValue(ctx, st);
+}
+
 /* The exception of a failed call: into the log. */
 static void report_exception(struct fjs_page *pg)
 {
@@ -510,6 +541,50 @@ NATIVE(n_ready)
 
 NATIVE(n_url) { PG; (void)argv; return JS_NewString(ctx, pg->url); }
 NATIVE(n_cur) { PG; (void)argv; return JS_NewInt32(ctx, pg->cur_script); }
+
+/* fetch() and XMLHttpRequest: N.http(method, url, body, type) -> { status, text, type, url } or null.
+ * Waits for the reply; the time spent waiting does not count against the script's budget. */
+#define FJS_HTTP_MAX (16u << 20)
+NATIVE(n_http)
+{
+    PG;
+    if (argc < 2) return JS_NULL;
+    const char *method = JS_ToCString(ctx, argv[0]);
+    const char *url = JS_ToCString(ctx, argv[1]);
+    size_t blen = 0;
+    int has_body = argc > 2 && !JS_IsUndefined(argv[2]) && !JS_IsNull(argv[2]);
+    const char *body = has_body ? JS_ToCStringLen(ctx, &blen, argv[2]) : NULL;
+    const char *type = argc > 3 && JS_IsString(argv[3]) ? JS_ToCString(ctx, argv[3]) : NULL;
+    JSValue ret = JS_NULL;
+    if (method && url && (!strncmp(url, "http://", 7) || !strncmp(url, "https://", 8))) {
+        struct http_opts o;
+        memset(&o, 0, sizeof o);
+        int post = strcmp(method, "GET") && strcmp(method, "HEAD");
+        if (post) {
+            o.method = method;
+            o.body = body ? body : "";
+            o.body_len = (uint32_t)blen;
+            o.content_type = type ? type : "text/plain;charset=UTF-8";
+        }
+        struct http_response r;
+        uint64_t t0 = fjs_now_ms();
+        int e = http_request(url, &o, &r, FJS_HTTP_MAX, 20000, 0);
+        if (pg->deadline) pg->deadline += fjs_now_ms() - t0;     /* the network's time is not the script's */
+        if (!e) {
+            ret = JS_NewObject(ctx);
+            JS_SetPropertyStr(ctx, ret, "status", JS_NewInt32(ctx, r.status));
+            JS_SetPropertyStr(ctx, ret, "text", JS_NewStringLen(ctx, r.body ? (const char *)r.body : "", r.body_len));
+            JS_SetPropertyStr(ctx, ret, "type", JS_NewString(ctx, r.content_type));
+            JS_SetPropertyStr(ctx, ret, "url", JS_NewString(ctx, r.final_url[0] ? r.final_url : url));
+            http_response_free(&r);
+        }
+    }
+    if (method) JS_FreeCString(ctx, method);
+    if (url) JS_FreeCString(ctx, url);
+    if (body) JS_FreeCString(ctx, body);
+    if (type) JS_FreeCString(ctx, type);
+    return ret;
+}
 NATIVE(n_ua) { PG; (void)argv; (void)pg; return JS_NewString(ctx, FJS_UA); }
 
 /* Resolve an address against the page's (http(s) only; others as written). */
@@ -632,7 +707,7 @@ static const JSCFunctionListEntry s_native[] = {
     JS_CFUNC_DEF("insert", 3, n_insert), JS_CFUNC_DEF("remove", 1, n_remove),
     JS_CFUNC_DEF("byId", 1, n_by_id), JS_CFUNC_DEF("query", 3, n_query), JS_CFUNC_DEF("matches", 2, n_matches),
     JS_CFUNC_DEF("listen", 2, n_listen), JS_CFUNC_DEF("root", 0, n_root), JS_CFUNC_DEF("ready", 0, n_ready),
-    JS_CFUNC_DEF("url", 0, n_url), JS_CFUNC_DEF("cur", 0, n_cur),
+    JS_CFUNC_DEF("url", 0, n_url), JS_CFUNC_DEF("cur", 0, n_cur), JS_CFUNC_DEF("http", 4, n_http),
     JS_CFUNC_DEF("ua", 0, n_ua), JS_CFUNC_DEF("resolve", 1, n_resolve),
     JS_CFUNC_DEF("navigate", 1, n_navigate), JS_CFUNC_DEF("open", 1, n_open), JS_CFUNC_DEF("alert", 1, n_alert),
     JS_CFUNC_DEF("log", 2, n_log), JS_CFUNC_DEF("setTimer", 2, n_set_timer),
@@ -770,6 +845,7 @@ struct fjs_page *fjs_page_new(const char *url, const char *html, uint32_t len, f
     JS_SetMemoryLimit(pg->rt, FJS_MEM_MAX);
     JS_SetMaxStackSize(pg->rt, FJS_STACK - (128u << 10));
     JS_SetInterruptHandler(pg->rt, interrupt, pg);
+    JS_SetHostPromiseRejectionTracker(pg->rt, on_rejection, pg);
     pg->ctx = JS_NewContext(pg->rt);
     if (!pg->ctx) goto fail;
     JS_SetContextOpaque(pg->ctx, pg);
