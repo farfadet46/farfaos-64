@@ -337,7 +337,7 @@ class Comment extends CharacterData {}
 class ProcessingInstruction extends CharacterData { get target() { return ''; } }
 class CDATASection extends Text {}
 class DocumentType extends Node {}
-class Attr { constructor(name, value, owner) { this.name = this.localName = this.nodeName = name; this.value = value; this.ownerElement = owner || null; } get nodeType() { return 2; } }
+class Attr { constructor(name, value, owner) { this.name = this.localName = this.nodeName = name; this.value = value; this.ownerElement = owner || null; } get nodeType() { return 2; } get nodeValue() { return this.value; } get specified() { return true; } }
 
 function camelToKebab(s) { return s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()); }
 function styleMap(el) {
@@ -555,7 +555,17 @@ class Element extends Node {
     hasAttribute(n) { return N.getAttr(this.__id, String(n).toLowerCase()) !== null; }
     toggleAttribute(n, f) { const h = this.hasAttribute(n); const w = f === undefined ? !h : !!f; if (w) this.setAttribute(n, ''); else this.removeAttribute(n); return w; }
     getAttributeNames() { return N.attrNames(this.__id); }
-    get attributes() { return N.attrNames(this.__id).map((n) => ({ name: n, value: N.getAttr(this.__id, n) })); }
+    get attributes() {
+        /* a NamedNodeMap: indexes, length, item, getNamedItem..., iterable */
+        const el = this;
+        const a = N.attrNames(this.__id).map((n) => new Attr(n, N.getAttr(el.__id, n), el));
+        a.item = (i) => a[i] || null;
+        a.getNamedItem = (n) => a.find((x) => x.name === String(n).toLowerCase()) || null;
+        a.getNamedItemNS = (ns, n) => a.getNamedItem(n);
+        a.setNamedItem = (at) => { el.setAttribute(at.name, at.value); return null; };
+        a.removeNamedItem = (n) => { const x = a.getNamedItem(n); el.removeAttribute(n); return x; };
+        return a;
+    }
     get innerHTML() { return N.html(this.__id, false); }
     set innerHTML(v) {
         N.setHtml(this.__id, v === null || v === undefined ? '' : String(v));
