@@ -1668,7 +1668,7 @@ $(FARFA_TESTS): $(UTEST_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
 # A Linux program (user/linux), for the Linux layer (src/kernel/linux): the
 # host's gcc and glibc, static, linked at the application window.
 LINUX_CC    ?= gcc
-LINUX_DIR   := $(SYSROOT)/FarfaOS/Linux
+LINUX_DIR   := $(SYSROOT)/Linux
 LINUX_PROGS := $(LINUX_DIR)/bonjour
 $(LINUX_DIR)/%: user/linux/%.c | sysroot
 	@mkdir -p $(LINUX_DIR)
