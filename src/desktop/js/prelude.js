@@ -222,6 +222,24 @@ function reportError(e) {
 }
 
 /* ---- nodes ---- */
+/* The tree changes, for the methods below: never through another public
+ * method, which a page (a polyfill) may have replaced with one that calls
+ * back the first: removeChild -> remove -> removeChild... */
+function nodeInsert(parent, c, ref) {
+    const id = idOf(c);
+    if (id < 0) throw new TypeError('insertBefore : pas un n\u0153ud');
+    const kids = N.type(id) === 11 && ceDefs.size ? c.childNodes : null;
+    if (ceDefs.size && N.type(id) !== 11 && connected(id)) ceTree(id, 'disconnectedCallback');
+    N.insert(parent.__id, id, ref ? idOf(ref) : -1);
+    if (kids) for (const k of kids) ceInserted(k); else ceInserted(c);
+    return c;
+}
+function nodeRemove(n) {
+    const was = ceDefs.size && connected(n.__id);
+    N.remove(n.__id);
+    if (was) ceTree(n.__id, 'disconnectedCallback');
+}
+const asNode = (x) => (typeof x === 'string' ? document.createTextNode(x) : x);
 class Node extends EventTarget {
     constructor(id) {
         super();
@@ -248,27 +266,20 @@ class Node extends EventTarget {
     set textContent(v) { N.setText(this.__id, v === null || v === undefined ? '' : String(v)); }
     get nodeValue() { return this.nodeType === 1 ? null : N.text(this.__id); }
     set nodeValue(v) { if (this.nodeType !== 1) N.setText(this.__id, String(v)); }
-    appendChild(c) { return this.insertBefore(c, null); }
-    insertBefore(c, ref) {
-        const id = idOf(c);
-        if (id < 0) throw new TypeError('insertBefore : pas un nœud');
-        const kids = N.type(id) === 11 && ceDefs.size ? c.childNodes : null;
-        if (ceDefs.size && N.type(id) !== 11 && connected(id)) ceTree(id, 'disconnectedCallback');
-        N.insert(this.__id, id, ref ? idOf(ref) : -1);
-        if (kids) for (const k of kids) ceInserted(k); else ceInserted(c);
-        return c;
-    }
+    appendChild(c) { return nodeInsert(this, c, null); }
+    insertBefore(c, ref) { return nodeInsert(this, c, ref); }
     removeChild(c) {
         if (N.parent(idOf(c)) !== this.__id) throw new Error('removeChild : pas un enfant');
-        c.remove();
+        nodeRemove(c);
         return c;
     }
-    replaceChild(nc, oc) { this.insertBefore(nc, oc); this.removeChild(oc); return oc; }
-    remove() {
-        const was = ceDefs.size && connected(this.__id);
-        N.remove(this.__id);
-        if (was) ceTree(this.__id, 'disconnectedCallback');
+    replaceChild(nc, oc) {
+        if (N.parent(idOf(oc)) !== this.__id) throw new Error('replaceChild : pas un enfant');
+        nodeInsert(this, nc, oc);
+        nodeRemove(oc);
+        return oc;
     }
+    remove() { if (N.parent(this.__id) >= 0) nodeRemove(this); }
     getRootNode() { let n = this; while (n.parentNode) n = n.parentNode; return n === document.documentElement ? document : n; }
     isSameNode(o) { return o === this; }
     isEqualNode(o) { return !!o && o.nodeType === this.nodeType && (o.nodeType === 1 ? o.outerHTML === this.outerHTML : o.nodeValue === this.nodeValue); }
@@ -279,11 +290,16 @@ class Node extends EventTarget {
         return 4;
     }
     normalize() {}
-    append(...a) { for (const x of a) this.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); }
-    prepend(...a) { const f = this.firstChild; for (const x of a) this.insertBefore(typeof x === 'string' ? document.createTextNode(x) : x, f); }
-    before(...a) { const p = this.parentNode; if (p) for (const x of a) p.insertBefore(typeof x === 'string' ? document.createTextNode(x) : x, this); }
-    after(...a) { const p = this.parentNode, n = this.nextSibling; if (p) for (const x of a) p.insertBefore(typeof x === 'string' ? document.createTextNode(x) : x, n); }
-    replaceWith(...a) { this.before(...a); this.remove(); }
+    append(...a) { for (const x of a) nodeInsert(this, asNode(x), null); }
+    prepend(...a) { const f = wrap(N.first(this.__id)); for (const x of a) nodeInsert(this, asNode(x), f); }
+    before(...a) { const p = wrap(N.parent(this.__id)); if (p) for (const x of a) nodeInsert(p, asNode(x), this); }
+    after(...a) { const p = wrap(N.parent(this.__id)), n = wrap(N.next(this.__id)); if (p) for (const x of a) nodeInsert(p, asNode(x), n); }
+    replaceWith(...a) {
+        const p = wrap(N.parent(this.__id));
+        if (!p) return;
+        for (const x of a) nodeInsert(p, asNode(x), this);
+        nodeRemove(this);
+    }
     contains(o) { for (let p = idOf(o); p >= 0; p = N.parent(p)) if (p === this.__id) return true; return false; }
     cloneNode(deep) {
         const t = this.nodeType;
