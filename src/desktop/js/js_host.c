@@ -63,8 +63,10 @@ struct fjs_page {
     int          dead;                /* QuickJS gave up (out of memory...): nothing more runs */
     fjs_jmp_buf  abort_jb;
     int          in_call;
-    int32_t      pending[FJS_SCRIPTS];  /* scripts put into the document, to run */
+    int32_t      pending[FJS_SCRIPTS];  /* inline scripts put into the document, to run now */
     int          npending, pending_depth;
+    int32_t      async[FJS_SCRIPTS];    /* <script src> put in by a script: run after the current task */
+    int          nasync;
     struct fjs_src srcs[FJS_SRCS];      /* the external scripts' code (errors quote it) */
     int          nsrcs;
     uint32_t     srcs_bytes;
@@ -750,13 +752,13 @@ static int collect(struct fjs_page *pg, int32_t root, int32_t *out, int max)
     return n;
 }
 
-static void exec_script(struct fjs_page *pg, int32_t s)
+/* 0: inline or not run, 1: an external script ran, 2: it could not be fetched */
+static int exec_script(struct fjs_page *pg, int32_t s)
 {
     struct dom *d = &pg->dom;
-    if (d->n[s].ran) return;
+    if (d->n[s].ran) return 0;
     d->n[s].ran = 1;
-    if (!is_js_type(dom_get_attr(d, s, "type"))) return;   /* modules, JSON, templates... */
-    if (dom_get_attr(d, s, "nomodule") && 0) return;
+    if (!is_js_type(dom_get_attr(d, s, "type"))) return 0;   /* modules, JSON, templates... */
     const char *src = dom_get_attr(d, s, "src");
     char *code = NULL;
     uint32_t len = 0;
@@ -773,7 +775,7 @@ static void exec_script(struct fjs_page *pg, int32_t s)
                                             why, fe, src);
             pg->errors++;
             log_add(pg, m, o);
-            return;
+            return 2;
         }
         for (const char *c = src; *c && no + 1 < sizeof name; c++) name[no++] = *c;
     } else {
@@ -784,7 +786,7 @@ static void exec_script(struct fjs_page *pg, int32_t s)
         while (*nm) name[no++] = *nm++;
     }
     name[no] = 0;
-    if (!code) return;
+    if (!code) return 0;
     if (len > FJS_SCRIPT_MAX) {
         static const char m[] = "[attention] script trop grand (plus de 12 Mo) : tronqu\xc3\xa9";
         log_add(pg, m, sizeof m - 1);
@@ -808,13 +810,46 @@ static void exec_script(struct fjs_page *pg, int32_t s)
     if (!kept) kfree(code);
     pg->cur_script = -1;
     run_jobs(pg);
+    return src && src[0] ? 1 : 0;
+}
+
+/* <script src>: its load or error event (a loader waits for it) */
+static void call_fjs(struct fjs_page *pg, const char *fn, int argc, JSValue *argv, JSValue *ret);
+static void script_done(struct fjs_page *pg, int32_t s, int r)
+{
+    if (r < 1) return;
+    JSValue a[2] = { JS_NewInt32(pg->ctx, s), JS_NewBool(pg->ctx, r == 1) };
+    call_fjs(pg, "scriptEvent", 2, a, NULL);
+}
+
+/* the external scripts that scripts put in, in order, each with the whole budget */
+static void run_async_scripts(struct fjs_page *pg, uint32_t budget_ms)
+{
+    for (int guard = 0; guard < 4 * FJS_SCRIPTS && pg->nasync > 0; guard++) {
+        int32_t sc = pg->async[0];
+        memmove(pg->async, pg->async + 1, (size_t)(--pg->nasync) * sizeof pg->async[0]);
+        pg->deadline = fjs_now_ms() + budget_ms;
+        pg->stopped = 0;
+        int r = exec_script(pg, sc);
+        run_pending_scripts(pg);
+        script_done(pg, sc, r);
+    }
 }
 
 static void queue_scripts(struct fjs_page *pg, int32_t root)
 {
     int32_t q[FJS_SCRIPTS];
     int n = collect(pg, root, q, FJS_SCRIPTS);
-    for (int i = 0; i < n && pg->npending < FJS_SCRIPTS; i++) pg->pending[pg->npending++] = q[i];
+    for (int i = 0; i < n; i++) {
+        const char *src = dom_get_attr(&pg->dom, q[i], "src");
+        int queued = 0;
+        if (src && src[0]) {                              /* as in browsers: not before this script ends */
+            for (int k = 0; k < pg->nasync; k++) if (pg->async[k] == q[i]) queued = 1;
+            if (!queued && pg->nasync < FJS_SCRIPTS) pg->async[pg->nasync++] = q[i];
+        } else if (pg->npending < FJS_SCRIPTS) {
+            pg->pending[pg->npending++] = q[i];
+        }
+    }
 }
 
 static void run_pending_scripts(struct fjs_page *pg)
@@ -824,7 +859,7 @@ static void run_pending_scripts(struct fjs_page *pg)
     while (pg->npending > 0) {
         int32_t sc = pg->pending[0];
         memmove(pg->pending, pg->pending + 1, (size_t)(--pg->npending) * sizeof pg->pending[0]);
-        exec_script(pg, sc);
+        (void)exec_script(pg, sc);
     }
     pg->pending_depth--;
 }
@@ -938,9 +973,10 @@ void fjs_page_start(struct fjs_page *pg, uint32_t budget_ms)
         for (int i = 0; i < n && stops < 3; i++) {
             pg->deadline = fjs_now_ms() + budget_ms;
             pg->stopped = 0;
-            exec_script(pg, list[i]);
+            int r = exec_script(pg, list[i]);
             run_pending_scripts(pg);
             if (pg->stopped) stops++;
+            script_done(pg, list[i], r);
         }
     }
     pg->deadline = fjs_now_ms() + budget_ms;
@@ -1011,6 +1047,9 @@ void fjs_page_timers(struct fjs_page *pg, uint64_t now, uint64_t *next, uint32_t
     *next = 0;
     if (pg->dead) return;
     CALL_BEGIN(pg, budget_ms);
+    run_async_scripts(pg, budget_ms < 5000 ? 5000 : budget_ms);   /* a big script may need it */
+    pg->deadline = fjs_now_ms() + budget_ms;
+    pg->stopped = 0;
     for (int round = 0; round < 64; round++) {
         int best = -1;
         for (int i = 0; i < pg->ntimers; i++)
@@ -1024,6 +1063,7 @@ void fjs_page_timers(struct fjs_page *pg, uint64_t now, uint64_t *next, uint32_t
     CALL_END(pg);
     for (int i = 0; i < pg->ntimers; i++)
         if (!*next || pg->timers[i].due < *next) *next = pg->timers[i].due ? pg->timers[i].due : 1;
+    if (pg->nasync) *next = 1;                       /* scripts left to run: come back at once */
 }
 
 char *fjs_page_render(struct fjs_page *pg, uint32_t *len)

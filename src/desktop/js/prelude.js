@@ -597,7 +597,7 @@ class Element extends Node {
     set disabled(v) { this.toggleAttribute('disabled', !!v); }
 }
 /* on* properties: a function set in script, or the attribute compiled */
-for (const ev of ['click', 'input', 'change', 'submit', 'keydown', 'keyup', 'keypress', 'load', 'mousedown', 'mouseup']) {
+for (const ev of ['click', 'input', 'change', 'submit', 'keydown', 'keyup', 'keypress', 'load', 'error', 'mousedown', 'mouseup']) {
     const key = 'on' + ev;
     const store = new WeakMap();
     Object.defineProperty(Element.prototype, key, {
@@ -1547,6 +1547,11 @@ Object.defineProperty(globalThis, '__fjs', { value: {
         }
     },
     report: reportError,
+    /* a <script src> ran (ok) or could not be fetched */
+    scriptEvent(id, ok) {
+        const t = wrap(id);
+        if (t) t.dispatchEvent(new Event(ok ? 'load' : 'error'));
+    },
     /* the console's line (F12): the result as text */
     show(v) { try { return showVal(v); } catch (e) { return String(v); } },
 }});
