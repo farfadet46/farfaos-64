@@ -5712,6 +5712,8 @@ void task_cleanup(uint32_t pid)
     /* Nothing of the process is left: its slot may hold another. */
     __atomic_store_n(&s_slot_reaped[pid], __atomic_add_fetch(&s_reap_seq, 1ULL, __ATOMIC_ACQ_REL),
                      __ATOMIC_RELEASE);
+    klog(LOG_DEBUG, "sched", "Task %u reaped: its memory is back (%u MiB free)", (uint64_t)pid,
+         (uint64_t)(pmm_get_free_frames() * PMM_FRAME_SIZE >> 20));
 }
 
 /* ============================================================================

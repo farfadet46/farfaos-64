@@ -290,6 +290,10 @@ int farfa_app_launch(int app, const char *path)
         struct task *nt = task_get_by_pid((uint32_t)pid);
         s_last[app].pid = (uint32_t)pid;
         s_last[app].born = nt ? nt->create_time_ns : 0;
+        /* Nobody waits for an application: once it ends, its memory goes back
+         * at once (before, a dead application kept it until the process table
+         * was full). */
+        if (nt) nt->nt_auto_reap = 1;
     }
     {
         /* watched until it shows a window (app_launch_watch) */
