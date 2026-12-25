@@ -745,7 +745,15 @@ class HTMLButtonElement extends HTMLElement {
     get value() { return this.getAttribute('value') || ''; }
 }
 class HTMLFormElement extends HTMLElement {
-    get elements() { return this.querySelectorAll('input, select, textarea, button'); }
+    get elements() {                                             /* also by name and id: form.elements.email */
+        const a = this.querySelectorAll('input, select, textarea, button, fieldset, output, object');
+        for (const e of a) {
+            for (const k of [e.id, e.getAttribute('name')])
+                if (k && !(k in a) && !/^\d+$/.test(k)) Object.defineProperty(a, k, { value: e, configurable: true });
+        }
+        a.namedItem = (n) => a[n] || null;
+        return a;
+    }
     get action() { return N.resolve(this.getAttribute('action') || ''); }
     set action(v) { this.setAttribute('action', v); }
     get method() { return (this.getAttribute('method') || 'get').toLowerCase(); }
