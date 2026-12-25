@@ -20,11 +20,24 @@ function wrap(id) {
         const tag = N.tag(id), def = ceDefs.get(tag);
         if (def && !ceInert(id)) return ceMake(id, def);
         o = new (elementClass(tag))(id);
+        if (tag === 'form') o = formNamed(o);
     } else {
         o = t === 3 ? new Text(id) : t === 11 ? new DocumentFragment(id) : new Comment(id);
     }
     nodes[id] = o;
     return o;
+}
+
+/* form.someName: its control of that name (or id), as browsers give it */
+function formNamed(f) {
+    return new Proxy(f, {
+        get(t, p, r) {
+            if (typeof p === 'string' && !(p in t) && p !== 'then') {
+                for (const e of t.elements) if (e.getAttribute('name') === p || e.id === p) return e;
+            }
+            return Reflect.get(t, p, r);
+        },
+    });
 }
 
 /* ---- custom elements: their class's constructor runs on the node's object ---- */
@@ -640,6 +653,8 @@ class Element extends Node {
     blur() {}
     scrollIntoView() {}
     getBoundingClientRect() { return { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
+    /* one box while in the page (no layout is exposed: its sizes are 0), none outside */
+    getClientRects() { return list(this.isConnected ? [this.getBoundingClientRect()] : []); }
     get offsetWidth() { return 0; }
     get offsetHeight() { return 0; }
     get clientWidth() { return 0; }
@@ -880,6 +895,10 @@ class Document extends EventTarget {
     createTreeWalker(root, what, filter) { return new TreeWalker(root, what, filter); }
     createNodeIterator(root, what, filter) { return new NodeIterator(root, what, filter); }
     createRange() { return new Range(); }
+    /* no hit-testing of the layout from scripts: nothing is found under a point */
+    elementFromPoint() { return null; }
+    elementsFromPoint() { return []; }
+    caretRangeFromPoint() { return null; }
     getSelection() { return selection; }
     get doctype() { return null; }
     get currentScript() { return wrap(N.cur()); }

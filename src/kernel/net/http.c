@@ -19,7 +19,8 @@
 #include "kernel/net/cookie.h"
 #include "libc/string.h"
 
-#define HTTP_UA "FarfaOS/64"
+/* the same as navigator.userAgent (js_host.c): sites see one browser */
+#define HTTP_UA "Mozilla/5.0 (FarfaOS 64) Navigateur/1.0 QuickJS"
 
 /* FarfaOS: addresses up to this long (a video's address on YouTube is
  * about 1500 characters); their buffers are on the heap, not the stack. */
@@ -426,6 +427,23 @@ static int get_once_in(const char *url, struct http_response *out, struct http_h
     return 0;
 }
 
+/* As browsers send an address: no fragment, and the bytes a URL may not
+ * hold (spaces, |, {, }, non-ASCII...) %-escaped. 0, or -EINVAL if too long. */
+int http_url_clean(const char *in, char *out, uint32_t cap)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    uint32_t n = 0;
+    for (const unsigned char *p = (const unsigned char *)in; *p && *p != '#'; p++) {
+        unsigned char c = *p;
+        int esc = c <= 0x20 || c >= 0x7f || strchr("\"<>\\^`{|}", c);
+        if (n + (esc ? 3u : 1u) >= cap) return -EINVAL;
+        if (esc) { out[n++] = '%'; out[n++] = hex[c >> 4]; out[n++] = hex[c & 15]; }
+        else out[n++] = (char)c;
+    }
+    out[n] = 0;
+    return 0;
+}
+
 static int get_once(const char *url, struct http_response *out, struct http_head *head,
                     uint32_t max_body, uint64_t deadline, uint32_t flags, const struct http_opts *o)
 {
@@ -466,12 +484,10 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
     if (!url || !out) return -EINVAL;
     memset(out, 0, sizeof *out);
     uint64_t deadline = now_ms() + timeout_ms;
-    uint32_t ul = (uint32_t)strlen(url);
-    if (ul >= HTTP_URL_MAX) return -EINVAL;
     char *cur = kmalloc(HTTP_URL_MAX), *next = kmalloc(HTTP_URL_MAX);
     struct http_head *head = kmalloc(sizeof *head);       /* 4 KB of Location: off the stack */
     if (!cur || !next || !head) { kfree(cur); kfree(next); kfree(head); return -ENOMEM; }
-    memcpy(cur, url, ul + 1);
+    if (http_url_clean(url, cur, HTTP_URL_MAX)) { kfree(cur); kfree(next); kfree(head); return -EINVAL; }
     int ret = -ELOOP;
     for (int hop = 0; hop <= HTTP_MAX_REDIRECTS; hop++) {
         int r = get_once(cur, out, head, max_body, deadline, flags, o);
@@ -491,7 +507,7 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
         }
         int was = out->status;
         http_response_free(out);
-        memcpy(cur, next, strlen(next) + 1);
+        if (http_url_clean(next, cur, HTTP_URL_MAX)) { set_final(out, next); ret = -EINVAL; break; }
         if (o && o->method && was != 307 && was != 308) {
             get_after = *o;
             get_after.method = NULL;

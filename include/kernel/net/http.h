@@ -75,6 +75,8 @@ int  http_cookie_get(const char *page_url, char *out, uint32_t cap);
 int  http_cookie_set(const char *page_url, const char *line);
 
 /* Pure helpers (exposed for tests). */
+/* An address as sent: fragment dropped, forbidden bytes %-escaped. 0 or -EINVAL. */
+int http_url_clean(const char *in, char *out, uint32_t cap);
 struct http_head {
     int      status;
     uint32_t head_len;            /* bytes up to and including the blank line */

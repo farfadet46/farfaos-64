@@ -127,6 +127,16 @@ static void test_http_location(void)
     TEST_ASSERT_EQ(http_resolve_location("http://a.org/x", "/very/long/path", o, 16), -EINVAL, "too long");
 }
 
+static void test_http_url_clean(void)
+{
+    char o[96];
+    TEST_ASSERT(http_url_clean("https://m.x.com/I/a._RC|b.js,c+d.js_.js?q=a b#frag", o, sizeof o) == 0 &&
+                !strcmp(o, "https://m.x.com/I/a._RC%7Cb.js,c+d.js_.js?q=a%20b"), "| and space escaped, no fragment");
+    TEST_ASSERT(http_url_clean("http://a.org/\xc3\xa9", o, sizeof o) == 0 && !strcmp(o, "http://a.org/%C3%A9"),
+                "UTF-8 escaped");
+    TEST_ASSERT_EQ(http_url_clean("http://a.org/||||", o, 16), -EINVAL, "too long once escaped");
+}
+
 static void test_http_cookies(void)
 {
     char o[256];
@@ -176,4 +186,5 @@ void test_register_dns_http(void)
     test_suite_register_cat("HTTP chunked body", test_http_chunked, TEST_CAT_IPC);
     test_suite_register_cat("HTTP redirect target", test_http_location, TEST_CAT_IPC);
     test_suite_register_cat("HTTP cookies", test_http_cookies, TEST_CAT_IPC);
+    test_suite_register_cat("HTTP address escaping", test_http_url_clean, TEST_CAT_IPC);
 }
