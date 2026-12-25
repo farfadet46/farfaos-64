@@ -318,6 +318,10 @@ class Text extends CharacterData {
     splitText(o) { const d = this.data, t = document.createTextNode(d.slice(o)); this.data = d.slice(0, o); this.after(t); return t; }
 }
 class Comment extends CharacterData {}
+class ProcessingInstruction extends CharacterData { get target() { return ''; } }
+class CDATASection extends Text {}
+class DocumentType extends Node {}
+class Attr { constructor(name, value, owner) { this.name = this.localName = this.nodeName = name; this.value = value; this.ownerElement = owner || null; } get nodeType() { return 2; } }
 
 function camelToKebab(s) { return s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()); }
 function styleMap(el) {
@@ -742,6 +746,7 @@ class HTMLIFrameElement extends HTMLElement { get contentWindow() { return null;
 class HTMLUnknownElement extends HTMLElement {}
 class SVGElement extends Element {}
 class ShadowRoot extends Node {}
+class HTMLSlotElement extends HTMLElement { assignedNodes() { return []; } assignedElements() { return []; } }
 class DocumentFragment extends Node {
     querySelector(s) { return queryAll(this.__id, s)[0] || null; }
     querySelectorAll(s) { return queryAll(this.__id, s); }
@@ -807,6 +812,9 @@ class Document extends EventTarget {
     adoptNode(n) { if (n.parentNode) n.remove(); return n; }
     createTreeWalker(root, what, filter) { return new TreeWalker(root, what, filter); }
     createNodeIterator(root, what, filter) { return new NodeIterator(root, what, filter); }
+    createRange() { return new Range(); }
+    getSelection() { return selection; }
+    get doctype() { return null; }
     get currentScript() { return wrap(N.cur()); }
     get fonts() { return { ready: Promise.resolve(), add() {}, check: () => true, load: () => Promise.resolve([]) }; }
     createEvent(t) {
@@ -861,7 +869,7 @@ const implementation = {
         N.insert(html, head, -1);
         N.insert(html, body, -1);
         if (title !== undefined) { const t = N.create('title'); N.insert(head, t, -1); N.insert(t, N.createText(String(title)), -1); }
-        const d = new Document();
+        const d = new HTMLDocument();
         Object.defineProperty(d, '__r', { value: { html, head, body } });
         return d;
     },
@@ -869,6 +877,48 @@ const implementation = {
     createDocumentType(name) { return { nodeType: 10, name: String(name), publicId: '', systemId: '' }; },
     hasFeature() { return true; },
 };
+
+/* ---- Range (no layout: no rectangles), getSelection, DOMParser ---- */
+class Range {
+    constructor() { this.startContainer = this.endContainer = document; this.startOffset = this.endOffset = 0; this.collapsed = true; }
+    get commonAncestorContainer() { return this.startContainer; }
+    setStart(n, o) { this.startContainer = n; this.startOffset = o; this.collapsed = n === this.endContainer && o === this.endOffset; }
+    setEnd(n, o) { this.endContainer = n; this.endOffset = o; this.collapsed = n === this.startContainer && o === this.startOffset; }
+    setStartBefore(n) { this.setStart(n.parentNode, 0); }
+    setStartAfter(n) { this.setStart(n.parentNode, 0); }
+    setEndBefore(n) { this.setEnd(n.parentNode, 0); }
+    setEndAfter(n) { this.setEnd(n.parentNode, 0); }
+    selectNode(n) { this.setStart(n.parentNode, 0); this.setEnd(n.parentNode, 0); }
+    selectNodeContents(n) { this.setStart(n, 0); this.setEnd(n, n.childNodes ? n.childNodes.length : 0); }
+    collapse(toStart) { if (toStart) this.setEnd(this.startContainer, this.startOffset); else this.setStart(this.endContainer, this.endOffset); }
+    cloneRange() { const r = new Range(); r.setStart(this.startContainer, this.startOffset); r.setEnd(this.endContainer, this.endOffset); return r; }
+    detach() {}
+    deleteContents() {}
+    insertNode(n) { const c = this.startContainer; if (c && c.insertBefore) c.insertBefore(n, c.childNodes[this.startOffset] || null); }
+    createContextualFragment(html) {
+        const t = document.createElement('template');
+        t.innerHTML = String(html);
+        const f = document.createDocumentFragment();
+        while (t.firstChild) f.appendChild(t.firstChild);
+        return f;
+    }
+    getBoundingClientRect() { return { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
+    getClientRects() { return list([]); }
+    toString() { return ''; }
+}
+const selection = { rangeCount: 0, isCollapsed: true, type: 'None', anchorNode: null, focusNode: null,
+    removeAllRanges() {}, addRange() {}, getRangeAt() { return new Range(); }, collapse() {}, toString() { return ''; } };
+class DOMParser {
+    parseFromString(str, type) {
+        const d = implementation.createHTMLDocument('');
+        const s2 = String(str);
+        const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(s2), body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(s2);
+        if (head) d.head.innerHTML = head[1];
+        d.body.innerHTML = body ? body[1] : head ? s2.replace(head[0], '') : s2;
+        return d;
+    }
+}
+class XMLSerializer { serializeToString(n) { return n.outerHTML !== undefined ? n.outerHTML : n.nodeType === 9 ? n.documentElement.outerHTML : String(n.nodeValue || ''); } }
 
 /* ---- messages between scripts (MessageChannel, postMessage) ---- */
 let portSeq = 0;
@@ -906,7 +956,9 @@ const performance = {
 
 /* ---- window ---- */
 const window = globalThis;
-const document = new Document();
+class HTMLDocument extends Document {}
+class XMLDocument extends Document {}
+const document = new HTMLDocument();
 const location = {
     get href() { return N.url(); },
     set href(v) { N.navigate(N.resolve(String(v))); },
@@ -971,6 +1023,8 @@ Object.assign(window, {
         setTimer(() => fire(window, new MessageEvent('message', { data, origin: location.origin, source: window }), null),
                  0, [], false);
     },
+    getSelection: () => selection, Range, DOMParser, XMLSerializer, ProcessingInstruction, CDATASection,
+    DocumentType, Attr, HTMLDocument, XMLDocument, HTMLSlotElement,
     customElements, performance, UIEvent, FocusEvent, PointerEvent, WheelEvent, PopStateEvent, HashChangeEvent,
     ErrorEvent, PromiseRejectionEvent, ProgressEvent, AnimationEvent, TransitionEvent, NodeFilter, TreeWalker, NodeIterator, NodeList, HTMLCollection, MessageChannel, MessagePort, MessageEvent, MutationObserver, IntersectionObserver,
     ResizeObserver, CharacterData, ShadowRoot, HTMLTemplateElement, HTMLMediaElement, HTMLVideoElement,
@@ -981,6 +1035,11 @@ Object.assign(window, {
     HTMLSelectElement, HTMLOptionElement, HTMLButtonElement, HTMLFormElement, HTMLCanvasElement, DOMTokenList,
     Image: function () { return document.createElement('img'); },
 });
+/* Window: the class of window (a page may patch Window.prototype) */
+class Window extends EventTarget {}
+window.Window = Window;
+try { Object.setPrototypeOf(window, Window.prototype); } catch (e) { /* kept as is */ }
+
 /* window's own: they work called alone too (const d = dispatchEvent; d(ev)) */
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) {
     const f = EventTarget.prototype[k];
