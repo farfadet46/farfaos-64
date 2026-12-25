@@ -30,7 +30,8 @@ static void test_dom_tree(void)
     TEST_ASSERT_EQ(dom_query(&d, d.html, "div > span.y", out, 8), 1, "child combinator");
     TEST_ASSERT_EQ(dom_query(&d, d.html, "p b, ul", out, 8), 2, "descendant, list");
     TEST_ASSERT(dom_matches(&d, a, "p#a.x") == 1 && dom_matches(&d, a, "p.z") == 0, "matches");
-    TEST_ASSERT(dom_query(&d, d.html, "li:first-child", out, 8) < 0, "unsupported selector refused");
+    TEST_ASSERT_EQ(dom_query(&d, d.html, "li:first-child", out, 8), 1, "pseudo-class :first-child");
+    TEST_ASSERT(dom_query(&d, d.html, "li:frobnicate", out, 8) < 0, "unknown pseudo-class refused");
     int32_t s = dom_query(&d, d.html, "script", out, 8) == 1 ? out[0] : -1;
     t = s >= 0 ? dom_text_content(&d, s, &len) : NULL;
     TEST_ASSERT(t && !strcmp(t, "var s='<p>';"), "a script is raw text");
@@ -52,7 +53,7 @@ static void test_dom_tree(void)
     TEST_ASSERT(dom_by_id(&d, "a") < 0, "a removed node is not found");
 
     char *ser = dom_serialize(&d, &len);
-    TEST_ASSERT(ser && !has(ser, "<!--"), "comments are dropped when serialized");
+    TEST_ASSERT(ser && has(ser, "<!--"), "comments are kept when serialized (scripts read them)");
     TEST_ASSERT(has(ser, "data-fjs=\""), "a node with a listener is marked for the layout");
     kfree(ser);
     dom_free(&d);

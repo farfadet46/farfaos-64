@@ -24,6 +24,7 @@
 #include "desktop/wm.h"
 #include "desktop/desktop.h"
 #include "desktop/controls.h"
+#include "desktop/appwin.h"          /* aw_prefs: the double-click delay these tests were written for */
 #include "kernel/test/input_record.h"
 #include "kernel/test/wcag.h"
 #include "kernel/test/test_desktop_reset.h"
@@ -4326,6 +4327,10 @@ static void test_wm_minimize_maximize_restore_lifecycle(void)
 
 static void test_wm_titlebar_dblclick_buttons_and_drag_guard(void)
 {
+    /* FarfaOS: the delay is a setting (Paramètres > Souris, 450 ms by default);
+     * these checks were written for the 300 ms it used to be. */
+    uint32_t saved_dbl = aw_prefs.dblclick_ms;
+    aw_prefs.dblclick_ms = 300;
     int w_norm, w_dlg;
     int32_t x = 0, y = 0;
     uint32_t w = 0u, h = 0u;
@@ -4492,6 +4497,7 @@ static void test_wm_titlebar_dblclick_buttons_and_drag_guard(void)
     wm_test_cleanup_reg_title("WMTestDbl");
     wm_test_cleanup_reg_title("WMTestDlg");
     wm_test_reset();
+    aw_prefs.dblclick_ms = saved_dbl;
 }
 
 static void test_wm_registry_persist_and_restore_states(void)
@@ -4842,6 +4848,8 @@ static int test_term_replay_window_creator(void)
  *    and expanding viewport + TERM_BG repaint on larger surfaces. */
 static void test_wm_blit_clip_taskbar_overflow_and_term_resize(void)
 {
+    uint32_t saved_dbl = aw_prefs.dblclick_ms;     /* written for a 300 ms double click */
+    aw_prefs.dblclick_ms = 300;
     uint32_t fb_w = fb_get_width();
     uint32_t fb_h = fb_get_height();
     uint32_t *bb = fb_get_backbuffer();
@@ -5887,6 +5895,7 @@ static void test_wm_blit_clip_taskbar_overflow_and_term_resize(void)
 
     wm_flush_transition_logs();
     wm_test_reset();
+    aw_prefs.dblclick_ms = saved_dbl;
 }
 
 void test_register_desktop(void)

@@ -81,9 +81,10 @@ jobs:
   build:
     name: Lint + build (compile et image disque)
     runs-on: ubuntu-26.04
-    # Compilation seule : aucun boot QEMU. 30 min est un plafond de securite,
-    # pas un budget attendu.
-    timeout-minutes: 30
+    # Compilation, puis les memes tests QEMU que la release (scripts/test.sh),
+    # pour qu'un test casse se voie au push et pas au moment du tag.
+    # 45 min est un plafond de securite, pas un budget attendu.
+    timeout-minutes: 45
     container:
       image: ghcr.io/rizonesoft/impossible-os-ci@sha256:d5d684cc6bc2740e127b72c56189f9a424c800041db489844d1939e39b019176
       credentials:
@@ -136,3 +137,9 @@ jobs:
           path: build/essai/
           retention-days: 14
           compression-level: 6
+
+      # FarfaOS : les tests qui conditionnent la release (farfa-release.yml),
+      # lances apres l'envoi des fichiers d'essai (ils reconstruisent le noyau
+      # en mode test). Un echec ici fera aussi echouer le prochain tag.
+      - name: QEMU tests (comme la release)
+        run: TIMEOUT=300 bash scripts/test.sh QUIET=1
