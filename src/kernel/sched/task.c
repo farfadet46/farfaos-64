@@ -1118,6 +1118,9 @@ static uint64_t   g_task_pub_gen = 0ULL;
 static uint64_t   s_slot_reaped[TASK_MAX];
 static uint64_t   s_reap_seq;
 static uint16_t   kthread_detached_mask[TASK_MAX];
+/* FarfaOS: ring-3 threads of a process that were seen dead by a creation that
+ * found every slot taken (uthread_reap_dead). */
+static uint16_t   uthread_dead_seen[TASK_MAX];
 
 /* May the slot of a finished process hold another? Under g_task_slot_lock. */
 static int task_slot_reusable(uint32_t pid)
@@ -1149,6 +1152,7 @@ static uint32_t task_recycle_slot_locked(void)
             tasks[j].parent_pid = 0u;
     s_slot_reaped[best] = 0ULL;
     kthread_detached_mask[best] = 0u;
+    uthread_dead_seen[best] = 0u;
     memset(&tasks[best], 0, sizeof(tasks[best]));
     task_slot_reset(best);
     __atomic_fetch_add(&g_task_pub_gen, 1ULL, __ATOMIC_ACQ_REL);
@@ -6214,6 +6218,46 @@ static void uthread_free_kernel_stack(uintptr_t kstack_lo, uint32_t kstack_pages
     (void)kstack_free(kstack_lo, kstack_pages);
 }
 
+/* FarfaOS: a process whose 16 thread slots are all taken gets back those of
+ * its ring-3 threads that ended: user stack, guard and TEB unmapped (their
+ * frames freed), kernel stack freed, slot FREE. Before, a slot was never given
+ * back, so a program could start 16 threads in its whole life -- the
+ * Navigateur starts one per page and per image, and stopped working after a
+ * few pages.
+ *
+ * A thread is reaped only once a previous call has already seen it dead
+ * (uthread_dead_seen): a thread that has just published THREAD_DEAD may still
+ * be on its way off its kernel stack on another CPU. Only when the slots are
+ * all taken, so a program that keeps a handle to wait on a few threads is not
+ * concerned. Returns how many slots were freed. */
+static uint32_t uthread_reap_dead(uint32_t task_idx)
+{
+    struct task *t = &tasks[task_idx];
+    uint32_t freed = 0, tid;
+    for (tid = 1; tid < t->num_threads && tid < THREAD_MAX; tid++) {
+        struct thread *thr = &t->threads[tid];
+        uint16_t bit = (uint16_t)(1u << tid);
+        if (tid == current_thread || __atomic_load_n(&thr->state, __ATOMIC_ACQUIRE) != THREAD_DEAD ||
+            (kthread_detached_mask[task_idx] & bit)) {
+            uthread_dead_seen[task_idx] &= (uint16_t)~bit;
+            continue;
+        }
+        if (!(uthread_dead_seen[task_idx] & bit)) { uthread_dead_seen[task_idx] |= bit; continue; }
+        uthread_dead_seen[task_idx] &= (uint16_t)~bit;
+        if (t->cr3 && thr->user_stack_pages && thr->user_stack_va >= VMM_PAGE_SIZE)
+            vmm_unmap_user_range(t->cr3, thr->user_stack_va - VMM_PAGE_SIZE, thr->user_stack_pages + 1u);
+        if (t->cr3 && thr->teb)
+            vmm_unmap_user_range(t->cr3, (uintptr_t)thr->teb, TEB_PAGES);
+        thr->user_stack_va = 0;
+        thr->user_stack_pages = 0;
+        thr->teb = (void *)0;
+        thr->kernel_gs_base = 0;
+        thread_reap_kernel_slot(t, tid);            /* the caller holds thread_change_begin() */
+        freed++;
+    }
+    return freed;
+}
+
 static int uthread_build(thread_entry_t entry, void *arg, uint32_t user_stack_size, int suspended)
 {
     uint32_t task_idx = current_task;
@@ -6234,7 +6278,19 @@ static int uthread_build(thread_entry_t entry, void *arg, uint32_t user_stack_si
         return -1;
     }
 
-    if (t->num_threads >= THREAD_MAX) {
+    /* A FREE slot below num_threads is taken again; when none, the dead ones
+     * are given back (twice: the first pass only marks them, see above). */
+    for (tid = 1; tid < t->num_threads; tid++)
+        if (t->threads[tid].state == THREAD_FREE) break;
+    if (tid == t->num_threads && t->num_threads >= THREAD_MAX) {
+        for (int pass = 0; pass < 3 && tid == t->num_threads; pass++) {
+            if (pass) yield();                      /* the dying ones leave their CPU */
+            if (uthread_reap_dead(task_idx))
+                for (tid = 1; tid < t->num_threads; tid++)
+                    if (t->threads[tid].state == THREAD_FREE) break;
+        }
+    }
+    if (tid == t->num_threads && t->num_threads >= THREAD_MAX) {
         klog(LOG_ERROR, "sched",
              "uthread_create: max threads reached (PID %u)",
              (uint64_t)t->pid);
@@ -6268,7 +6324,7 @@ static int uthread_build(thread_entry_t entry, void *arg, uint32_t user_stack_si
         return -1;
     }
 
-    tid = t->num_threads;
+    /* tid: the FREE slot found above, or num_threads (a new one) */
 
     if (!t->cr3) {
         klog(LOG_ERROR, "sched",
