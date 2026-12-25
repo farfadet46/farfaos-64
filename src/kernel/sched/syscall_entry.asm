@@ -28,6 +28,8 @@ bits 64
 global syscall_entry
 extern syscall_dispatch_fast
 extern user_core_syscall_entry      ; user_core_switch.asm
+extern linux_syscall_entry          ; linux/linux_entry.asm
+extern g_linux_abi_active           ; 1 while a Linux task runs (linux.h)
 extern syscall_bad_return_rip
 extern transition_ring_record; fast-path transition ring hook
 extern g_transition_ring_active ; transition-ring runtime gate byte (default off)
@@ -44,6 +46,10 @@ syscall_entry:
     ; makes this call again (user_cores.h). R11 holds the caller's flags.
     cmp dword [gs:PCPU_CPU_ID], 0
     jne user_core_syscall_entry
+
+    ; A Linux program has its own numbers and registers (linux_entry.asm).
+    cmp byte [rel g_linux_abi_active], 0
+    jne linux_syscall_entry
 
     ; Save user RSP to per-CPU scratch area
     mov [gs:PCPU_USER_RSP_SCRATCH], rsp

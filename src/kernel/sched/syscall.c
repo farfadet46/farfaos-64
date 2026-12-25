@@ -885,14 +885,33 @@ static int exec_snapshot_vec(const char *const *user_vec, uint32_t max_entries,
  * arguments and environment. */
 struct sys_exec_stage {
     uint8_t *buf;
+    uint64_t size;
     struct exec_args kept;
 };
+
+/* The file of an exec: on the heap up to its cap, beyond in contiguous frames
+ * (a Linux program is seldom small), up to what a loader takes. */
+static uint8_t *exec_stage_alloc(uint64_t size)
+{
+    uintptr_t phys;
+
+    if (size <= EXEC_KMALLOC_STAGE_MAX) return (uint8_t *)kmalloc((uint32_t)size);
+    phys = pmm_alloc_contiguous((size + PMM_FRAME_SIZE - 1) / PMM_FRAME_SIZE);
+    return phys ? (uint8_t *)mm_phys_to_hhdm(phys) : (uint8_t *)0;
+}
+
+static void exec_stage_free(uint8_t *buf, uint64_t size)
+{
+    if (!buf) return;
+    if (size <= EXEC_KMALLOC_STAGE_MAX) kfree(buf);
+    else pmm_free_contiguous(mm_hhdm_to_phys(buf), (size + PMM_FRAME_SIZE - 1) / PMM_FRAME_SIZE);
+}
 
 static void sys_exec_stage_release(struct task_exec_staging *st)
 {
     struct sys_exec_stage *stage = (struct sys_exec_stage *)st->ptr;
 
-    kfree(stage->buf);
+    exec_stage_free(stage->buf, stage->size);
     exec_args_drop(&stage->kept);
 }
 
@@ -1053,15 +1072,15 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
             uint8_t *buf;
             int nread;
 
-            if (fsz == 0 || fsz > EXEC_KMALLOC_STAGE_MAX) {
+            if (fsz == 0 || fsz > EXEC_MAX_IMAGE_SIZE) {
                 klog(LOG_WARN, "sys",
                      "exec: image size %u out of range (1..%u)",
-                     fsz, (uint64_t)EXEC_KMALLOC_STAGE_MAX);
+                     fsz, (uint64_t)EXEC_MAX_IMAGE_SIZE);
                 if (opened) vfs_close(file);
                 exec_free_vec(kargv, kargc); exec_free_vec(kenvp, kenvc);
                 ret = -1; break;
             }
-            buf = (uint8_t *)kmalloc((uint32_t)fsz);
+            buf = exec_stage_alloc(fsz);
             if (!buf) {
                 if (opened) vfs_close(file);
                 exec_free_vec(kargv, kargc); exec_free_vec(kenvp, kenvc);
@@ -1073,7 +1092,7 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
                 klog(LOG_ERROR, "sys",
                      "exec: short read (%d of %u bytes)",
                      (int64_t)nread, fsz);
-                kfree(buf);
+                exec_stage_free(buf, fsz);
                 exec_free_vec(kargv, kargc); exec_free_vec(kenvp, kenvc);
                 ret = -1; break;
             }
@@ -1085,7 +1104,7 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
              * claims; task_exec takes the admitted claim and loads into it. */
             exec_ticket_t claim;
             if (exec_reserve(buf, fsz, &claim, (int *)0) != 0) {
-                kfree(buf);
+                exec_stage_free(buf, fsz);
                 exec_free_vec(kargv, kargc); exec_free_vec(kenvp, kenvc);
                 ret = -1; break;
             }
@@ -1097,7 +1116,7 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
              * through the token, before it publishes the image: after that
              * nothing here may run. */
             {
-                struct sys_exec_stage stage = { .buf = buf };
+                struct sys_exec_stage stage = { .buf = buf, .size = fsz };
                 struct task_exec_staging st = { .release = sys_exec_stage_release, .ptr = &stage };
                 int as, es = ENV_OK;
 

@@ -1665,6 +1665,17 @@ $(FARFA_TESTS): $(UTEST_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
 	@mkdir -p $(UTEST_DIR)
 	llvm-objcopy-19 --strip-debug $< $@
 
+# A Linux program (user/linux), for the Linux layer (src/kernel/linux): the
+# host's gcc and glibc, static, linked at the application window.
+LINUX_CC    ?= gcc
+LINUX_DIR   := $(SYSROOT)/FarfaOS/Linux
+LINUX_PROGS := $(LINUX_DIR)/bonjour
+$(LINUX_DIR)/%: user/linux/%.c | sysroot
+	@mkdir -p $(LINUX_DIR)
+	@# A host without a static glibc (libc.a) still builds the system, without it.
+	$(LINUX_CC) -static -O2 -s -Wl,-Ttext-segment=0x40000000 -o $@ $< || \
+		{ echo "[LINUX] pas de glibc statique : $@ reste vide"; rm -f $@; touch $@; }
+
 .PHONY: farfa-apps
 farfa-apps: $(FARFA_EXES) $(FARFA_TESTS)
 -include $(FARFA_OBJS:.o=.d) $(wildcard $(FARFA_OUT)/apps/*.d $(FARFA_OUT)/lua/*.d $(FARFA_OUT)/js/*.d)
@@ -1699,7 +1710,7 @@ system-disk: $(SYSTEM_DISK)
 $(SYSTEM_DISK): $(KERNEL_BIN) $(UEFI_EFI) $(SIGN_STAMP) \
                 tools/make-system-disk.c $(BUILD_DIR)/tools/mkfs-ixfs scripts/stage-esp-loader.sh scripts/secure-boot/shim-hash-check.sh \
                 tools/make-live-image.c include/boot/live_image.h tools/farfaos/make_skeleton.py \
-                $(UTEST_DIR)/hello.exe $(FARFA_EXES) $(FARFA_TESTS)
+                $(UTEST_DIR)/hello.exe $(FARFA_EXES) $(FARFA_TESTS) $(LINUX_PROGS)
 	@echo "[DISK] Building system disk..."
 	@# The image is built as $@.new and published by one rename under the image
 	@# lock at the end, so a run booting the old image keeps its own inode and

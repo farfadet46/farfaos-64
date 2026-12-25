@@ -71,9 +71,11 @@ static int state_take(struct user_core *c, uint32_t from, uint32_t to)
 uint32_t user_core_for(const struct task *t, const struct thread *thr, const struct interrupt_frame *f)
 {
     if (!s_on || s_paused || (s_on & ~s_away) == 0) return 0;
+    /* A Linux program (linux.h) stays on the boot CPU for now: its FS base. */
     if ((f->cs & 3) != 3 || (f->rflags & RFLAGS_TF) || t->pid == 0 || !t->cr3 || !thr->kernel_rsp) return 0;
     if (t->core_hold || t->exec_pending || thr->core || thr->core_wait || thr->suspend_count || thr->root_override ||
-        thr->in_system_service || thr->apc_state.user_apc_pending || thr->apc_state.kernel_apc_pending ||
+        t->linux_abi || thr->in_system_service ||
+        thr->apc_state.user_apc_pending || thr->apc_state.kernel_apc_pending ||
         t->signals.pending)
         return 0;
     return (uint32_t)__builtin_ctz(s_on & ~s_away);

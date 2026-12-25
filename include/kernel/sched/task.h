@@ -426,6 +426,7 @@ struct thread {
     /* --- Per-thread TEB (for ring-3 threads; Win32 requires one TEB per thread) --- */
     void       *teb;            /* TEB * in user address space; NULL for kernel threads */
     uint64_t    kernel_gs_base; /* MSR 0xC0000102 value for this thread's TEB; 0 for kernel threads */
+    uint64_t    fs_base;        /* Linux task: its FS base (arch_prctl), kept across switches */
     /* --- APC state (kernel/sched/apc.h) --- */
     KAPC_STATE  apc_state;          /* per-thread APC queues + pending flags */
     KAPC_STATE  saved_apc_state;    /* swap target for a future KeStackAttachProcess (field only;
@@ -652,6 +653,9 @@ struct task {
      *   Stuck:        if exec_pending && (uptime() - exec_pending_tick) > 10 -> force-clear + WARN
      * A stuck exec_pending means the task was never scheduled in -- frame is lost. */
     uint32_t    core_hold;          /* >0: its threads stay on the boot CPU (user_cores.h) */
+    uint32_t    linux_abi;          /* 1: a Linux program, Linux system calls (linux.h) */
+    uint64_t    linux_brk_start;    /* Linux: first byte of the break, after the image */
+    uint64_t    linux_brk;          /* Linux: current break */
     uint32_t    exec_pending;       /* 1 = exec'd frame pending, skip save on switch-out */
     uint64_t    exec_pending_tick;  /* tick when exec_pending was set (0 = not pending) */
     /* --- Process accounting: times, I/O, context switches ---

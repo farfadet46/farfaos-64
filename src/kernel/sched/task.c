@@ -10,6 +10,7 @@
  * ============================================================================ */
 
 #include "desktop/remote_app.h"
+#include "kernel/linux/linux.h"
 #include "kernel/sched/task.h"
 #include "kernel/sched/user_cores.h"
 #include "kernel/pm.h"
@@ -2088,6 +2089,7 @@ uint64_t schedule_now(struct interrupt_frame *frame)
             smp_this_cpu()->syscall_rsp0 = next_krsp;
         }
     }
+    linux_abi_switch(&tasks[prev_task], prev_thr, &tasks[next_task], next_thr);
 
     /* Spectre v2 IBPB (TODO-10 S8): flush the branch predictor before entering a
      * different process domain (gated on user-capable structural check). */
@@ -2418,6 +2420,7 @@ uint64_t schedule(struct interrupt_frame *frame)
             smp_this_cpu()->syscall_rsp0 = next_krsp;
         }
     }
+    linux_abi_switch(&tasks[prev_task], prev_thr, &tasks[next_task], next_thr);
 
     /* Spectre v2 IBPB (TODO-10 S8): flush the branch predictor before entering a
      * different process domain (gated on user-capable structural check). */
@@ -4502,6 +4505,8 @@ int task_exec_claimed(const uint8_t *data, uint64_t size,
 
     /* Which loader took it (a static string), for the launcher's log. */
     tasks[pid].loaded_format = fmt_name;
+    /* A Linux program makes Linux system calls (linux.h); any other clears it. */
+    linux_exec_prepare(&tasks[pid], &tasks[pid].threads[0], data, size);
     /* A test report is per image, and the three task CONSTRUCTORS reset it;
      * exec starts an image too. Without this a task that reported and then
      * exec'd would make the new image's UTEST_END read as a forbidden second
@@ -5092,6 +5097,7 @@ uint64_t task_exec_take_pending_frame(struct interrupt_frame *frame)
      * and keeps the PRE-exec frame, which is the opposite of an adoption and
      * would report a lost frame as a binary that ran. */
     TASK_UTEST_NOTE_FRAME_ADOPTED_CURSOR(pid);
+    linux_abi_switch((struct task *)0, (struct thread *)0, &tasks[pid], &tasks[pid].threads[0]);
 
     /* Ensure the newly exec'd image enters ring 3 with FPU deferred (CR0.TS=1,
      * so its first FP/SIMD instruction traps #NM and loads clean FCW/MXCSR) and
