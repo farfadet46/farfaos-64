@@ -556,6 +556,9 @@ class Element extends Node {
         return this;
     }
     hasAttribute(n) { return N.getAttr(this.__id, String(n).toLowerCase()) !== null; }
+    getAttributeNode(n) { const v = this.getAttribute(n); return v === null ? null : new Attr(String(n).toLowerCase(), v, this); }
+    getAttributeNodeNS(ns, n) { return this.getAttributeNode(n); }
+    hasAttributes() { const a = N.attrNames(this.__id); return !!(a && a.length); }  /* Polymer reads ids and bindings only after it */
     toggleAttribute(n, f) { const h = this.hasAttribute(n); const w = f === undefined ? !h : !!f; if (w) this.setAttribute(n, ''); else this.removeAttribute(n); return w; }
     getAttributeNames() { return N.attrNames(this.__id); }
     get attributes() {
