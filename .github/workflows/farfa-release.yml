@@ -15,7 +15,7 @@
 # propre, genere SHA256SUMS et publie la GitHub
 # Release avec les fichiers suivants :
 #   system-disk.img, farfaos64.iso (image live : CD, DVD, cle USB), SHA256SUMS,
-#   farfaos-64-<version>.zip (img + iso + guide QEMU + build.log),
+#   farfaos-64-<version>.zip (img + iso + script QEMU (lancer-farfaos64.sh) + guide QEMU + build.log),
 #   farfaos64-kit.tar.gz (le kit pour ecrire des applications en C),
 #   farfaos64-kit-lua.zip (le kit des applications en Lua)
 #
@@ -137,6 +137,7 @@ jobs:
           cp build/system-disk.img "$RELEASE_DIR/system-disk.img"
           cp build/farfaos64.iso "$RELEASE_DIR/farfaos64.iso"
           cp docs/getting-started/qemu.md "$RELEASE_DIR/QEMU-Setup-Guide.md"
+          cp scripts/lancer-farfaos64.sh "$RELEASE_DIR/lancer-farfaos64.sh"
           cp build/build.log "$RELEASE_DIR/build.log"
           cp build/farfaos64-kit.tar.gz "$RELEASE_DIR/farfaos64-kit.tar.gz"
           cp build/farfaos64-kit-lua.zip "$RELEASE_DIR/farfaos64-kit-lua.zip"
@@ -148,6 +149,7 @@ jobs:
             release/farfaos64.iso \
             release/SHA256SUMS \
             release/QEMU-Setup-Guide.md \
+            release/lancer-farfaos64.sh \
             release/build.log)
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
           echo "zip_path=build/$ZIP_NAME" >> "$GITHUB_OUTPUT"
@@ -176,7 +178,7 @@ jobs:
             echo "|---|---|"
             echo "| \`system-disk.img\` | Image disque GPT brute — QEMU ou cle USB |"
             echo "| \`farfaos64.iso\` | Image live (UEFI) : CD, DVD, cle USB ou machine virtuelle ; le systeme tourne en memoire, rien n'est garde a l'arret |"
-            echo "| \`$ZIP_NAME\` | img + iso + guide QEMU + build.log |"
+            echo "| \`$ZIP_NAME\` | img + iso + script QEMU (lancer-farfaos64.sh) + guide QEMU + build.log |"
             echo "| \`farfaos64-kit.tar.gz\` | Le kit pour ecrire des applications en C (Linux) : voir \`LISEZMOI.md\` dans l'archive |"
             echo "| \`farfaos64-kit-lua.zip\` | Le kit des applications en Lua (Windows, Linux, macOS ; Python 3) : guide, exemples, \`farfapack.py\` |"
             echo "| \`SHA256SUMS\` | Empreintes SHA-256 des fichiers (\`sha256sum -c SHA256SUMS\`) |"

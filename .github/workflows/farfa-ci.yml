@@ -57,7 +57,7 @@ on:
   workflow_dispatch:
     inputs:
       upload_disk_image:
-        description: 'Joindre build/system-disk.img en artefact telechargeable'
+        description: "Joindre l'ISO, l'image disque et le script QEMU en artefact (toujours fait hors pull request)"
         required: false
         default: false
         type: boolean
@@ -113,10 +113,26 @@ jobs:
           ls -lh build/system-disk.img
           tail -n 5 build/build.log
 
-      - name: Upload disk image (manuel uniquement)
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_disk_image
+      # FarfaOS : de quoi essayer chaque version poussee sur main, sans rien
+      # construire chez soi : l'ISO live, l'image disque et le script QEMU.
+      # Onglet Actions > ce build > Artifacts (un zip, garde 14 jours).
+      - name: Prepare test files
+        id: test_files
+        if: github.event_name != 'pull_request' || inputs.upload_disk_image
+        run: |
+          test -s build/farfaos64.iso
+          mkdir -p build/essai
+          cp build/farfaos64.iso build/system-disk.img build/essai/
+          cp scripts/lancer-farfaos64.sh build/essai/
+          (cd build/essai && sha256sum farfaos64.iso system-disk.img > SHA256SUMS)
+          echo "name=FarfaOS64-$(git rev-parse --short=9 HEAD)" >> "$GITHUB_OUTPUT"
+          ls -lh build/essai
+
+      - name: Upload test files
+        if: steps.test_files.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: farfaos64-system-disk
-          path: build/system-disk.img
-          retention-days: 7
+          name: ${{ steps.test_files.outputs.name }}
+          path: build/essai/
+          retention-days: 14
+          compression-level: 6
