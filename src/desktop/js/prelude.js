@@ -114,14 +114,46 @@ class Event {
     stopImmediatePropagation() { this._stop = true; this._stopNow = true; }
     get returnValue() { return !this.defaultPrevented; }
     set returnValue(v) { if (!v) this.preventDefault(); }
+    get srcElement() { return this.target; }
+    composedPath() { const p = []; for (let n = this.target; n; n = n._parentForEvents ? n._parentForEvents() : null) p.push(n); return p; }
+    /* the old way: document.createEvent(name), then init*Event() */
+    initEvent(type, bubbles, cancelable) { this.type = String(type); this.bubbles = !!bubbles; this.cancelable = !!cancelable; }
 }
+Event.NONE = 0; Event.CAPTURING_PHASE = 1; Event.AT_TARGET = 2; Event.BUBBLING_PHASE = 3;
 class CustomEvent extends Event {
     constructor(type, init) { super(type, init); this.detail = init && init.detail !== undefined ? init.detail : null; }
+    initCustomEvent(type, bubbles, cancelable, detail) { this.initEvent(type, bubbles, cancelable); this.detail = detail === undefined ? null : detail; }
 }
+class UIEvent extends Event {
+    constructor(type, init) { super(type, init); init = init || {}; this.view = init.view || null; this.detail = init.detail || 0; }
+    initUIEvent(type, bubbles, cancelable, view, detail) { this.initEvent(type, bubbles, cancelable); this.view = view || null; this.detail = detail || 0; }
+}
+class FocusEvent extends UIEvent { constructor(type, init) { super(type, init); this.relatedTarget = (init && init.relatedTarget) || null; } }
+class PopStateEvent extends Event { constructor(type, init) { super(type, init); this.state = init && init.state !== undefined ? init.state : null; } }
+class HashChangeEvent extends Event { constructor(type, init) { super(type, init); init = init || {}; this.oldURL = init.oldURL || ''; this.newURL = init.newURL || ''; } }
+class ErrorEvent extends Event {
+    constructor(type, init) { super(type, init); init = init || {}; this.message = init.message || ''; this.error = init.error || null;
+        this.filename = init.filename || ''; this.lineno = init.lineno || 0; this.colno = init.colno || 0; }
+}
+class PromiseRejectionEvent extends Event {
+    constructor(type, init) { super(type, init); init = init || {}; this.promise = init.promise; this.reason = init.reason; }
+}
+class ProgressEvent extends Event {
+    constructor(type, init) { super(type, init); init = init || {}; this.lengthComputable = !!init.lengthComputable; this.loaded = init.loaded || 0; this.total = init.total || 0; }
+}
+class AnimationEvent extends Event {}
+class TransitionEvent extends Event {}
 class MouseEvent extends Event {
     constructor(type, init) { super(type, init); init = init || {}; this.button = init.button || 0;
         this.clientX = init.clientX || 0; this.clientY = init.clientY || 0; }
+    initMouseEvent(type, bubbles, cancelable, view, detail, sx, sy, cx, cy, ctrl, alt, shift, meta, button) {
+        this.initEvent(type, bubbles, cancelable);
+        this.clientX = cx || 0; this.clientY = cy || 0; this.button = button || 0;
+        this.ctrlKey = !!ctrl; this.altKey = !!alt; this.shiftKey = !!shift; this.metaKey = !!meta;
+    }
 }
+class PointerEvent extends MouseEvent {}
+class WheelEvent extends MouseEvent {}
 class KeyboardEvent extends Event {
     constructor(type, init) { super(type, init); init = init || {}; this.key = init.key || ''; this.code = init.code || ''; }
 }
@@ -156,7 +188,7 @@ class EventTarget {
         if (ev.bubbles) for (let i = 1; i < path.length && !ev._stop; i++) fire(path[i], ev, false);
         return !ev.defaultPrevented;
     }
-    _lkey() { return typeof this.__id === 'number' ? this.__id : this === window ? 'w' : 'd'; }
+    _lkey() { return typeof this.__id === 'number' ? this.__id : this === window ? 'w' : this && this.__r ? 'x' + this.__r.html : 'd'; }
     _parentForEvents() { return null; }
 }
 
@@ -725,7 +757,8 @@ function elementClass(tag) { return TAGS[tag] || HTMLElement; }
 
 /* ---- document ---- */
 class Document extends EventTarget {
-    get documentElement() { return wrap(N.root().html); }
+    get _r() { return this.__r || N.root(); }               /* the main page's, or a made document's */
+    get documentElement() { return wrap(this._r.html); }
     get firstChild() { return this.documentElement; }
     get lastChild() { return this.documentElement; }
     get childNodes() { return list([this.documentElement]); }
@@ -741,8 +774,9 @@ class Document extends EventTarget {
     hasChildNodes() { return true; }
     contains(o) { return o === this || this.documentElement.contains(o); }
     getRootNode() { return this; }
-    get head() { return wrap(N.root().head); }
-    get body() { return wrap(N.root().body); }
+    get head() { return wrap(this._r.head); }
+    get body() { return wrap(this._r.body); }
+    get implementation() { return implementation; }
     get nodeType() { return 9; }
     get readyState() { return N.ready(); }
     get title() { const t = this.querySelector('title'); return t ? t.textContent.trim() : ''; }
@@ -775,19 +809,28 @@ class Document extends EventTarget {
     createNodeIterator(root, what, filter) { return new NodeIterator(root, what, filter); }
     get currentScript() { return wrap(N.cur()); }
     get fonts() { return { ready: Promise.resolve(), add() {}, check: () => true, load: () => Promise.resolve([]) }; }
-    createEvent(t) { const e = new Event(''); e.initEvent = function (type, b, c) { this.type = type; this.bubbles = !!b; this.cancelable = !!c; }; return e; }
-    getElementById(i) { return wrap(N.byId(String(i))); }
-    querySelector(s) { return queryAll(N.root().html, s)[0] || (N.matches(N.root().html, s) ? this.documentElement : null); }
-    querySelectorAll(s) { return queryAll(N.root().html, s); }
-    getElementsByTagName(t) { return queryAll(N.root().html, t); }
+    createEvent(t) {
+        const k = String(t).toLowerCase().replace(/s$/, '');
+        const C = { customevent: CustomEvent, mouseevent: MouseEvent, keyboardevent: KeyboardEvent, uievent: UIEvent,
+                    focusevent: FocusEvent, messageevent: MessageEvent, popstateevent: PopStateEvent,
+                    hashchangeevent: HashChangeEvent, errorevent: ErrorEvent, htmlevent: Event }[k] || Event;
+        return new C('');
+    }
+    getElementById(i) {
+        if (!this.__r) return wrap(N.byId(String(i)));
+        return queryAll(this.__r.html, '[id="' + String(i).replace(/["\\]/g, '\\$&') + '"]')[0] || null;
+    }
+    querySelector(s) { return queryAll(this._r.html, s)[0] || (N.matches(this._r.html, s) ? this.documentElement : null); }
+    querySelectorAll(s) { return queryAll(this._r.html, s); }
+    getElementsByTagName(t) { return queryAll(this._r.html, t); }
     getElementsByClassName(c) { return this.documentElement.getElementsByClassName(c); }
-    getElementsByName(n) { return queryAll(N.root().html, '[name="' + n + '"]'); }
+    getElementsByName(n) { return queryAll(this._r.html, '[name="' + n + '"]'); }
     write(...s) { N.write(s.join('')); }
     writeln(...s) { N.write(s.join('') + '\n'); }
     open() { return this; }
     close() {}
     hasFocus() { return true; }
-    _parentForEvents() { return window; }
+    _parentForEvents() { return this.__r ? null : window; }
 }
 let cookieJar = '';
 
@@ -810,6 +853,22 @@ globalThis.requestAnimationFrame = (fn) => setTimer(() => fn(Date.now()), 16, []
 globalThis.cancelAnimationFrame = globalThis.clearTimeout;
 globalThis.queueMicrotask = (fn) => Promise.resolve().then(fn);
 globalThis.requestIdleCallback = (fn) => setTimer(() => fn({ timeRemaining: () => 10, didTimeout: false }), 1, [], false);
+
+/* ---- document.implementation: documents of their own (not shown, no scripts) ---- */
+const implementation = {
+    createHTMLDocument(title) {
+        const html = N.create('html'), head = N.create('head'), body = N.create('body');
+        N.insert(html, head, -1);
+        N.insert(html, body, -1);
+        if (title !== undefined) { const t = N.create('title'); N.insert(head, t, -1); N.insert(t, N.createText(String(title)), -1); }
+        const d = new Document();
+        Object.defineProperty(d, '__r', { value: { html, head, body } });
+        return d;
+    },
+    createDocument() { return this.createHTMLDocument(); },
+    createDocumentType(name) { return { nodeType: 10, name: String(name), publicId: '', systemId: '' }; },
+    hasFeature() { return true; },
+};
 
 /* ---- messages between scripts (MessageChannel, postMessage) ---- */
 let portSeq = 0;
@@ -912,7 +971,8 @@ Object.assign(window, {
         setTimer(() => fire(window, new MessageEvent('message', { data, origin: location.origin, source: window }), null),
                  0, [], false);
     },
-    customElements, performance, NodeFilter, TreeWalker, NodeIterator, NodeList, HTMLCollection, MessageChannel, MessagePort, MessageEvent, MutationObserver, IntersectionObserver,
+    customElements, performance, UIEvent, FocusEvent, PointerEvent, WheelEvent, PopStateEvent, HashChangeEvent,
+    ErrorEvent, PromiseRejectionEvent, ProgressEvent, AnimationEvent, TransitionEvent, NodeFilter, TreeWalker, NodeIterator, NodeList, HTMLCollection, MessageChannel, MessagePort, MessageEvent, MutationObserver, IntersectionObserver,
     ResizeObserver, CharacterData, ShadowRoot, HTMLTemplateElement, HTMLMediaElement, HTMLVideoElement,
     HTMLAudioElement, HTMLScriptElement, HTMLStyleElement, HTMLLinkElement, HTMLDivElement, HTMLSpanElement,
     HTMLIFrameElement, HTMLUnknownElement, SVGElement,
@@ -921,7 +981,12 @@ Object.assign(window, {
     HTMLSelectElement, HTMLOptionElement, HTMLButtonElement, HTMLFormElement, HTMLCanvasElement, DOMTokenList,
     Image: function () { return document.createElement('img'); },
 });
-for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent', '_lkey']) window[k] = EventTarget.prototype[k];
+/* window's own: they work called alone too (const d = dispatchEvent; d(ev)) */
+for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) {
+    const f = EventTarget.prototype[k];
+    window[k] = function (...a) { return f.apply(this === undefined || this === null ? window : this, a); };
+}
+window._lkey = EventTarget.prototype._lkey;
 window._parentForEvents = () => null;
 Node.ELEMENT_NODE = 1; Node.TEXT_NODE = 3; Node.COMMENT_NODE = 8; Node.DOCUMENT_NODE = 9;
 Node.DOCUMENT_FRAGMENT_NODE = 11;
