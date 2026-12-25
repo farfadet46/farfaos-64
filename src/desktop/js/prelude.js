@@ -18,7 +18,7 @@ function wrap(id) {
     const t = N.type(id);
     if (t === 1) {
         const tag = N.tag(id), def = ceDefs.get(tag);
-        if (def) return ceMake(id, def);
+        if (def && !ceInert(id)) return ceMake(id, def);
         o = new (elementClass(tag))(id);
     } else {
         o = t === 3 ? new Text(id) : t === 11 ? new DocumentFragment(id) : new Comment(id);
@@ -32,6 +32,17 @@ const ceDefs = new Map();             /* tag -> { cls, observed: Set } */
 const ceTags = new Map();             /* class -> tag */
 const ceWaits = new Map();            /* tag -> [resolve] */
 let ceUpgrading = null;               /* the object Node's constructor hands back */
+/* a template's content is inert: its custom elements are not built, nor connected */
+const ceInertRoots = new Set();       /* fragment ids: template contents */
+function ceInert(id) {
+    let r = id;
+    for (let p = N.parent(id); p >= 0; p = N.parent(p)) {
+        if (N.type(p) === 1 && N.tag(p) === 'template') return true;
+        r = p;
+    }
+    return ceInertRoots.has(r);
+}
+const ceOn = new WeakSet();           /* custom elements whose connectedCallback ran last */
 function ceRun(o, def) {
     ceUpgrading = o;
     try { new def.cls(); } catch (e) { reportError(e); } finally { ceUpgrading = null; }
@@ -49,12 +60,25 @@ function ceCall(o, name, ...a) {
 }
 /* every custom element at or under id: connected (or disconnected) now */
 function ceTree(id, cb) {
-    if (!ceDefs.size || id < 0) return;
+    if (!ceDefs.size || id < 0 || ceInert(id)) return;
+    /* the elements are listed first: those a callback adds are connected by their own insertion */
+    const list = [];
     const walk = (i) => {
-        if (N.type(i) === 1 && ceDefs.has(N.tag(i))) ceCall(wrap(i), cb);
+        if (N.type(i) !== 1) return;
+        const tag = N.tag(i);
+        if (ceDefs.has(tag)) list.push(i);
+        if (tag === 'template') return;
         for (let c = N.first(i); c >= 0; c = N.next(c)) walk(c);
     };
     walk(id);
+    const on = cb === 'connectedCallback';
+    for (const i of list) {
+        const o = wrap(i);
+        if (!o || !(o instanceof HTMLElement)) continue;
+        if (on) { if (ceOn.has(o) || !connected(i)) continue; ceOn.add(o); }
+        else { if (!ceOn.has(o)) continue; ceOn.delete(o); }
+        ceCall(o, cb);
+    }
 }
 const connected = (id) => { const r = N.root().html; for (let p = id; p >= 0; p = N.parent(p)) if (p === r) return true; return false; };
 function ceInserted(c) {
@@ -73,11 +97,12 @@ const customElements = {
         ceTags.set(cls, name);
         /* the ones already in the page: upgraded */
         for (const id of N.query(N.root().html, name, true) || []) {
+            if (ceInert(id)) continue;
             let o = nodes[id];
             if (o && o instanceof cls) continue;
             if (o) { Object.setPrototypeOf(o, cls.prototype); ceRun(o, def); } else o = ceMake(id, def);
             for (const a of def.observed) { const v = N.getAttr(id, a); if (v !== null) ceCall(o, 'attributeChangedCallback', a, null, v); }
-            if (connected(id)) ceCall(o, 'connectedCallback');
+            if (connected(id) && !ceOn.has(o)) { ceOn.add(o); ceCall(o, 'connectedCallback'); }
         }
         for (const r of ceWaits.get(name) || []) r(cls);
         ceWaits.delete(name);
@@ -730,7 +755,11 @@ class HTMLTemplateElement extends HTMLElement {
     get content() {                                              /* its children, as a fragment (made once) */
         if (!this.__content) {
             const f = document.createDocumentFragment();
-            for (const c of this.childNodes) f.appendChild(c.cloneNode(true));
+            ceInertRoots.add(f.__id);
+            /* a copy parsed in a scratch element and moved over natively: its custom elements are not built */
+            const tmp = N.create('div');
+            N.setHtml(tmp, N.html(this.__id, false));
+            for (let c = N.first(tmp); c >= 0; c = N.first(tmp)) N.insert(f.__id, c, -1);
             Object.defineProperty(this, '__content', { value: f });
         }
         return this.__content;
