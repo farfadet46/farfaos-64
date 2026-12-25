@@ -604,13 +604,15 @@ NATIVE(n_resolve)
     PG;
     const char *s = argc > 0 ? JS_ToCString(ctx, argv[0]) : NULL;
     if (!s) return JS_NewString(ctx, "");
-    char out[1024];
+    enum { CAP = 8192 };                        /* video addresses run past 1500 characters */
+    char *out = kmalloc(CAP);
     JSValue r;
-    if ((!strncmp(pg->url, "http://", 7) || !strncmp(pg->url, "https://", 8)) &&
-        !http_resolve_location(pg->url, s, out, sizeof out))
+    if (out && (!strncmp(pg->url, "http://", 7) || !strncmp(pg->url, "https://", 8)) &&
+        !http_resolve_location(pg->url, s, out, CAP))
         r = JS_NewString(ctx, out);
     else
         r = JS_NewString(ctx, s);
+    kfree(out);
     JS_FreeCString(ctx, s);
     return r;
 }

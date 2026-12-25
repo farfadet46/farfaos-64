@@ -229,14 +229,19 @@ static int append(uint8_t **buf, uint32_t *len, uint32_t *cap, const uint8_t *d,
     return 0;
 }
 
-/* One request, no redirect handling. */
-static int get_once(const char *url, struct http_response *out, struct http_head *head,
-                    uint32_t max_body, uint64_t deadline, uint32_t flags, const struct http_opts *o)
+/* FarfaOS: addresses up to this long (a video's address on YouTube is
+ * about 1500 characters); their buffers are on the heap, not the stack. */
+#define HTTP_URL_MAX  4096u
+#define HTTP_REQ_MAX  (HTTP_URL_MAX + 1024u)
+
+/* One request, no redirect handling. ubuf: HTTP_URL_MAX bytes, req: HTTP_REQ_MAX. */
+static int get_once_in(const char *url, struct http_response *out, struct http_head *head,
+                       uint32_t max_body, uint64_t deadline, uint32_t flags, const struct http_opts *o,
+                       char *ubuf, char *req)
 {
-    char ubuf[512];
     struct url u;
-    if (strlen(url) >= sizeof ubuf) return -EINVAL;
-    if (url_parse(url, ubuf, sizeof ubuf, &u) != 0) return -EINVAL;
+    if (strlen(url) >= HTTP_URL_MAX) return -EINVAL;
+    if (url_parse(url, ubuf, HTTP_URL_MAX, &u) != 0) return -EINVAL;
     int https = url_is_https(&u);
     out->tls = 0;
     out->cert = 0;
@@ -257,10 +262,9 @@ static int get_once(const char *url, struct http_response *out, struct http_head
         out->tls = 1;
     }
 
-    char req[1024];
     uint32_t n = 0;
 #define PUT(s) do { const char *s_ = (s); uint32_t l_ = (uint32_t)strlen(s_); \
-                    if (n + l_ >= sizeof req) { conn_close(&cn); return -EINVAL; } \
+                    if (n + l_ >= HTTP_REQ_MAX) { conn_close(&cn); return -EINVAL; } \
                     memcpy(req + n, s_, l_); n += l_; } while (0)
     int post = o && o->method && !strcmp(o->method, "POST");
     PUT(post ? "POST " : "GET "); PUT(*u.path ? u.path : "/");
@@ -360,6 +364,25 @@ static int get_once(const char *url, struct http_response *out, struct http_head
     return 0;
 }
 
+static int get_once(const char *url, struct http_response *out, struct http_head *head,
+                    uint32_t max_body, uint64_t deadline, uint32_t flags, const struct http_opts *o)
+{
+    char *ubuf = kmalloc(HTTP_URL_MAX), *req = kmalloc(HTTP_REQ_MAX);
+    int r = -ENOMEM;
+    if (ubuf && req) r = get_once_in(url, out, head, max_body, deadline, flags, o, ubuf, req);
+    kfree(ubuf);
+    kfree(req);
+    return r;
+}
+
+/* out->final_url holds 512 bytes: a longer address is left empty (the caller keeps its own). */
+static void set_final(struct http_response *out, const char *cur)
+{
+    uint32_t l = (uint32_t)strlen(cur);
+    if (l < sizeof out->final_url) memcpy(out->final_url, cur, l + 1);
+    else out->final_url[0] = 0;
+}
+
 int http_request(const char *url, const struct http_opts *o, struct http_response *out, uint32_t max_body,
                  uint32_t timeout_ms, uint32_t flags);
 
@@ -381,24 +404,28 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
     if (!url || !out) return -EINVAL;
     memset(out, 0, sizeof *out);
     uint64_t deadline = now_ms() + timeout_ms;
-    char cur[512], next[512];
     uint32_t ul = (uint32_t)strlen(url);
-    if (ul >= sizeof cur) return -EINVAL;
+    if (ul >= HTTP_URL_MAX) return -EINVAL;
+    char *cur = kmalloc(HTTP_URL_MAX), *next = kmalloc(HTTP_URL_MAX);
+    if (!cur || !next) { kfree(cur); kfree(next); return -ENOMEM; }
     memcpy(cur, url, ul + 1);
+    int ret = -ELOOP;
     for (int hop = 0; hop <= HTTP_MAX_REDIRECTS; hop++) {
         struct http_head head;
         int r = get_once(cur, out, &head, max_body, deadline, flags, o);
-        if (r == -EKEYREJECTED) memcpy(out->final_url, cur, strlen(cur) + 1);
-        if (r) return r;
+        if (r == -EKEYREJECTED) set_final(out, cur);
+        if (r) { ret = r; break; }
         int redirect = (out->status == 301 || out->status == 302 || out->status == 303 ||
                         out->status == 307 || out->status == 308) && head.location[0];
         if (!redirect) {
-            memcpy(out->final_url, cur, strlen(cur) + 1);
-            return 0;
+            set_final(out, cur);
+            ret = 0;
+            break;
         }
-        if (http_resolve_location(cur, head.location, next, sizeof next)) {
-            memcpy(out->final_url, cur, strlen(cur) + 1);
-            return 0;                                     /* unusable Location: keep the 3xx */
+        if (http_resolve_location(cur, head.location, next, HTTP_URL_MAX)) {
+            set_final(out, cur);
+            ret = 0;                                      /* unusable Location: keep the 3xx */
+            break;
         }
         int was = out->status;
         http_response_free(out);
@@ -411,5 +438,7 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
             o = &get_after;
         }
     }
-    return -ELOOP;
+    kfree(cur);
+    kfree(next);
+    return ret;
 }

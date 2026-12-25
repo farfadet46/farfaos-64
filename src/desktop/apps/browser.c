@@ -1492,8 +1492,8 @@ static void js_requests(struct br_js *js, struct fjs_page *pg)
                     for (q = f[4]; *q >= '0' && *q <= '9'; q++) ms = ms * 10 + (uint32_t)(*q - '0');
                     dt_net(dt, js->gen, f[0], "fetch", f[5], st, er, sz, ms);
                     if (er || st >= 400)
-                        klog(LOG_INFO, "js", "[r\xc3\xa9seau] %s %s : %d %d", (const char *)f[0], (const char *)f[5],
-                             (int64_t)st, (int64_t)er);
+                        klog(LOG_INFO, "js", "[r\xc3\xa9seau] %d %d %s %s", (int64_t)st, (int64_t)er,
+                             (const char *)f[0], (const char *)f[5]);     /* status first: a long URL is cut */
                 }
             } else {
                 int lvl = DT_LOG;

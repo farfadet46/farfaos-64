@@ -196,11 +196,11 @@ static int64_t http_run(struct http_slot *h, uint64_t ureq)
 
     if (h->running || h->done) return -1;
     if (!ok_range(ureq, sizeof q) || copy_from_user(&q, (const void *)ureq, sizeof q) != 0) return -1;
-    url = kmalloc(2048);
+    url = kmalloc(4096);                         /* as HTTP_URL_MAX in http.c */
     method = kmalloc(16);
     ctype = kmalloc(128);
     if (!url || !method || !ctype) goto out;
-    if (get_str(url, (uint64_t)(uintptr_t)q.url, 2048) != 0) goto out;
+    if (get_str(url, (uint64_t)(uintptr_t)q.url, 4096) != 0) goto out;
     if (q.method && get_str(method, (uint64_t)(uintptr_t)q.method, 16) != 0) goto out;
     if (q.content_type && get_str(ctype, (uint64_t)(uintptr_t)q.content_type, 128) != 0) goto out;
     if (q.body_len) {
@@ -560,10 +560,11 @@ int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
         return (int)http_take(h, a2, (uint32_t)a3, a4);
     }
     case FOP_HTTP_RESOLVE: {
-        char *base = kmalloc(1024), *loc = kmalloc(1024), *out = kmalloc(1024);
-        uint32_t cap = (uint32_t)a4 < 1024 ? (uint32_t)a4 : 1024;
+        enum { RMAX = 8192 };                  /* a video's address runs past 1500 characters */
+        char *base = kmalloc(RMAX), *loc = kmalloc(RMAX), *out = kmalloc(RMAX);
+        uint32_t cap = (uint32_t)a4 < RMAX ? (uint32_t)a4 : RMAX;
         int r = -1;
-        if (base && loc && out && cap && get_str(base, a1, 1024) == 0 && get_str(loc, a2, 1024) == 0) {
+        if (base && loc && out && cap && get_str(base, a1, RMAX) == 0 && get_str(loc, a2, RMAX) == 0) {
             r = http_resolve_location(base, loc, out, cap);
             if (r == 0 && put(a3, out, (uint32_t)strlen(out) + 1) != 0) r = -1;
         }
