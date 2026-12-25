@@ -208,7 +208,7 @@ class Node extends EventTarget {
     get lastChild() { return wrap(N.last(this.__id)); }
     get nextSibling() { return wrap(N.next(this.__id)); }
     get previousSibling() { return wrap(N.prev(this.__id)); }
-    get childNodes() { const a = []; for (let c = N.first(this.__id); c >= 0; c = N.next(c)) a.push(wrap(c)); return a; }
+    get childNodes() { const a = []; for (let c = N.first(this.__id); c >= 0; c = N.next(c)) a.push(wrap(c)); return list(a); }
     get ownerDocument() { return document; }
     get isConnected() { const r = N.root().html; for (let p = this.__id; p >= 0; p = N.parent(p)) if (p === r) return true; return false; }
     hasChildNodes() { return N.first(this.__id) >= 0; }
@@ -261,7 +261,7 @@ class Node extends EventTarget {
             if (deep) for (const c of this.childNodes) f.appendChild(c.cloneNode(true));
             return f;
         }
-        if (t !== 1) return document.createComment('');
+        if (t !== 1) return document.createComment(this.nodeValue);
         const e = document.createElement(this.localName);
         for (const n of N.attrNames(this.__id)) e.setAttribute(n, N.getAttr(this.__id, n));
         if (deep) e.innerHTML = this.innerHTML;
@@ -336,6 +336,120 @@ class DOMTokenList {
     toString() { return this.value; }
 }
 
+/* the lists the DOM hands out: arrays, with item() */
+function list(a) { a.item = (i) => (a[i] === undefined ? null : a[i]); return a; }
+class NodeList {}
+class HTMLCollection {}
+
+/* ---- walking the tree (NodeFilter, TreeWalker, NodeIterator) ---- */
+const NodeFilter = {
+    FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3,
+    SHOW_ALL: 0xFFFFFFFF, SHOW_ELEMENT: 0x1, SHOW_ATTRIBUTE: 0x2, SHOW_TEXT: 0x4, SHOW_CDATA_SECTION: 0x8,
+    SHOW_PROCESSING_INSTRUCTION: 0x40, SHOW_COMMENT: 0x80, SHOW_DOCUMENT: 0x100, SHOW_DOCUMENT_TYPE: 0x200,
+    SHOW_DOCUMENT_FRAGMENT: 0x400,
+};
+class TreeWalker {
+    constructor(root, what, filter) {
+        this.root = root;
+        this.whatToShow = what === undefined || what === null ? 0xFFFFFFFF : what >>> 0;
+        this.filter = filter || null;
+        this.currentNode = root;
+    }
+    _accept(n) {
+        const t = n.nodeType;
+        if (!(this.whatToShow & (1 << (t - 1)))) return 3;
+        const f = this.filter;
+        if (!f) return 1;
+        const r = typeof f === 'function' ? f(n) : f.acceptNode(n);
+        return r === 2 || r === 3 ? r : 1;
+    }
+    parentNode() {
+        for (let n = this.currentNode; n && n !== this.root; ) {
+            n = n.parentNode;
+            if (n && this._accept(n) === 1) { this.currentNode = n; return n; }
+            if (n === this.root) break;
+        }
+        return null;
+    }
+    nextNode() {
+        let node = this.currentNode, r = 1;
+        for (;;) {
+            while (r !== 2 && node.firstChild) {
+                node = node.firstChild;
+                r = this._accept(node);
+                if (r === 1) { this.currentNode = node; return node; }
+            }
+            let sib = null;
+            for (let t = node; t; t = t.parentNode) {
+                if (t === this.root) return null;
+                sib = t.nextSibling;
+                if (sib) break;
+            }
+            if (!sib) return null;
+            node = sib;
+            r = this._accept(node);
+            if (r === 1) { this.currentNode = node; return node; }
+        }
+    }
+    previousNode() {
+        const all = [];
+        const w = new TreeWalker(this.root, this.whatToShow, this.filter);
+        for (let n = w.nextNode(); n; n = w.nextNode()) { if (n === this.currentNode) break; all.push(n); }
+        const p = all.length ? all[all.length - 1] : (this.currentNode !== this.root && this._accept(this.root) === 1 ? this.root : null);
+        if (p) this.currentNode = p;
+        return p;
+    }
+    _child(last) {
+        const kids = this.currentNode.childNodes;
+        for (let i = 0; i < kids.length; i++) {
+            const n = kids[last ? kids.length - 1 - i : i];
+            if (this._accept(n) === 1) { this.currentNode = n; return n; }
+        }
+        return null;
+    }
+    firstChild() { return this._child(false); }
+    lastChild() { return this._child(true); }
+    _sib(next) {
+        if (this.currentNode === this.root) return null;
+        for (let n = next ? this.currentNode.nextSibling : this.currentNode.previousSibling; n;
+             n = next ? n.nextSibling : n.previousSibling)
+            if (this._accept(n) === 1) { this.currentNode = n; return n; }
+        return null;
+    }
+    nextSibling() { return this._sib(true); }
+    previousSibling() { return this._sib(false); }
+}
+class NodeIterator {
+    constructor(root, what, filter) {
+        this.root = root;
+        this._w = new TreeWalker(root, what, filter && ((n) => {
+            const r = typeof filter === 'function' ? filter(n) : filter.acceptNode(n);
+            return r === 2 ? 3 : r;                                  /* an iterator skips, never prunes */
+        }));
+        this.whatToShow = this._w.whatToShow;
+        this.filter = filter || null;
+        this.referenceNode = root;
+        this._before = true;
+    }
+    nextNode() {
+        if (this._before) {
+            this._before = false;
+            if (this._w._accept(this.root) === 1 && this.referenceNode === this.root) return this.root;
+        }
+        this._w.currentNode = this.referenceNode;
+        const n = this._w.nextNode();
+        if (n) this.referenceNode = n;
+        return n;
+    }
+    previousNode() {
+        this._w.currentNode = this.referenceNode;
+        const n = this._w.previousNode();
+        if (n) this.referenceNode = n;
+        return n;
+    }
+    detach() {}
+}
+
 const selWarned = new Set();
 function queryAll(root, sel) {
     const r = N.query(root, String(sel), true);
@@ -343,7 +457,7 @@ function queryAll(root, sel) {
         if (!selWarned.has(sel) && selWarned.size < 20) { selWarned.add(sel); N.log(1, 'Sélecteur non pris en charge : ' + sel); }
         return [];
     }
-    return r.map(wrap);
+    return list(r.map(wrap));
 }
 
 class Element extends Node {
@@ -416,7 +530,7 @@ class Element extends Node {
     get innerText() { return this.textContent; }
     set innerText(v) { this.textContent = v; }
     get outerText() { return this.textContent; }
-    get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+    get children() { return list(this.childNodes.filter((n) => n.nodeType === 1)); }
     get childElementCount() { return this.children.length; }
     get firstElementChild() { return this.children[0] || null; }
     get lastElementChild() { const c = this.children; return c[c.length - 1] || null; }
@@ -568,9 +682,28 @@ class HTMLMediaElement extends HTMLElement {
 }
 class HTMLVideoElement extends HTMLMediaElement {}
 class HTMLAudioElement extends HTMLMediaElement {}
-class HTMLScriptElement extends HTMLElement {}
-class HTMLStyleElement extends HTMLElement {}
-class HTMLLinkElement extends HTMLElement {}
+class HTMLScriptElement extends HTMLElement {
+    get src() { const h = this.getAttribute('src'); return h === null ? '' : N.resolve(h); }
+    set src(v) { this.setAttribute('src', v); }
+    get type() { return this.getAttribute('type') || ''; }
+    set type(v) { this.setAttribute('type', v); }
+    get async() { return this.hasAttribute('async'); }
+    set async(v) { this.toggleAttribute('async', !!v); }
+    get defer() { return this.hasAttribute('defer'); }
+    get text() { return this.textContent; }
+    set text(v) { this.textContent = v; }
+    get nonce() { return this.getAttribute('nonce') || ''; }
+}
+class HTMLStyleElement extends HTMLElement { get sheet() { return null; } }
+class HTMLLinkElement extends HTMLElement {
+    get href() { const h = this.getAttribute('href'); return h === null ? '' : N.resolve(h); }
+    set href(v) { this.setAttribute('href', v); }
+    get rel() { return this.getAttribute('rel') || ''; }
+    set rel(v) { this.setAttribute('rel', v); }
+    get relList() { return new DOMTokenList(this, 'rel'); }
+    get as() { return this.getAttribute('as') || ''; }
+    get sheet() { return null; }
+}
 class HTMLDivElement extends HTMLElement {}
 class HTMLSpanElement extends HTMLElement {}
 class HTMLIFrameElement extends HTMLElement { get contentWindow() { return null; } get contentDocument() { return null; } }
@@ -593,6 +726,21 @@ function elementClass(tag) { return TAGS[tag] || HTMLElement; }
 /* ---- document ---- */
 class Document extends EventTarget {
     get documentElement() { return wrap(N.root().html); }
+    get firstChild() { return this.documentElement; }
+    get lastChild() { return this.documentElement; }
+    get childNodes() { return list([this.documentElement]); }
+    get children() { return list([this.documentElement]); }
+    get firstElementChild() { return this.documentElement; }
+    get parentNode() { return null; }
+    get parentElement() { return null; }
+    get nextSibling() { return null; }
+    get previousSibling() { return null; }
+    get nodeName() { return '#document'; }
+    get ownerDocument() { return null; }
+    get isConnected() { return true; }
+    hasChildNodes() { return true; }
+    contains(o) { return o === this || this.documentElement.contains(o); }
+    getRootNode() { return this; }
     get head() { return wrap(N.root().head); }
     get body() { return wrap(N.root().body); }
     get nodeType() { return 9; }
@@ -619,12 +767,13 @@ class Document extends EventTarget {
     createElement(t) { return wrap(N.create(String(t).toLowerCase())); }
     createElementNS(ns, t) { return this.createElement(t); }
     createTextNode(s) { return wrap(N.createText(String(s))); }
-    createComment(s) { return wrap(N.createText('')); }
+    createComment(s) { return wrap(N.createText(s === undefined ? '' : String(s), true)); }
     createDocumentFragment() { return wrap(N.createFragment()); }
     importNode(n, deep) { return n.cloneNode(!!deep); }
     adoptNode(n) { if (n.parentNode) n.remove(); return n; }
-    createTreeWalker(root) { return { root, currentNode: root, nextNode() { return null; } }; }
-    get currentScript() { return null; }
+    createTreeWalker(root, what, filter) { return new TreeWalker(root, what, filter); }
+    createNodeIterator(root, what, filter) { return new NodeIterator(root, what, filter); }
+    get currentScript() { return wrap(N.cur()); }
     get fonts() { return { ready: Promise.resolve(), add() {}, check: () => true, load: () => Promise.resolve([]) }; }
     createEvent(t) { const e = new Event(''); e.initEvent = function (type, b, c) { this.type = type; this.bubbles = !!b; this.cancelable = !!c; }; return e; }
     getElementById(i) { return wrap(N.byId(String(i))); }
@@ -763,7 +912,7 @@ Object.assign(window, {
         setTimer(() => fire(window, new MessageEvent('message', { data, origin: location.origin, source: window }), null),
                  0, [], false);
     },
-    customElements, performance, MessageChannel, MessagePort, MessageEvent, MutationObserver, IntersectionObserver,
+    customElements, performance, NodeFilter, TreeWalker, NodeIterator, NodeList, HTMLCollection, MessageChannel, MessagePort, MessageEvent, MutationObserver, IntersectionObserver,
     ResizeObserver, CharacterData, ShadowRoot, HTMLTemplateElement, HTMLMediaElement, HTMLVideoElement,
     HTMLAudioElement, HTMLScriptElement, HTMLStyleElement, HTMLLinkElement, HTMLDivElement, HTMLSpanElement,
     HTMLIFrameElement, HTMLUnknownElement, SVGElement,

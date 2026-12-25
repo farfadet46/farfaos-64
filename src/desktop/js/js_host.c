@@ -28,7 +28,9 @@
 #define FJS_STACK       (1u << 20)        /* the browser's page thread is bigger than this */
 #define FJS_TIMERS      256
 #define FJS_SCRIPTS     96
-#define FJS_SCRIPT_MAX  (3u << 20)
+#define FJS_SCRIPT_MAX  (12u << 20)
+#define FJS_SRCS        32               /* scripts kept, to quote the code an error points at */
+#define FJS_SRCS_MAX    (48u << 20)
 #define FJS_LOG_MAX     4096
 #define FJS_UA          "Mozilla/5.0 (FarfaOS 64) Navigateur/1.0 QuickJS"
 
@@ -37,6 +39,7 @@ int lc_setjmp(fjs_jmp_buf b) __attribute__((returns_twice));
 void lc_longjmp(fjs_jmp_buf b, int v) __attribute__((noreturn));
 
 struct fjs_timer { int id; uint64_t due; };
+struct fjs_src { char name[200]; char *code; uint32_t len; };
 
 struct fjs_page {
     JSRuntime   *rt;
@@ -62,6 +65,9 @@ struct fjs_page {
     int          in_call;
     int32_t      pending[FJS_SCRIPTS];  /* scripts put into the document, to run */
     int          npending, pending_depth;
+    struct fjs_src srcs[FJS_SRCS];      /* the external scripts' code (errors quote it) */
+    int          nsrcs;
+    uint32_t     srcs_bytes;
 };
 
 /* ---- QuickJS's abort(): back to the page call that was running ---- */
@@ -123,6 +129,50 @@ static void log_add(struct fjs_page *pg, const char *s, uint32_t n)
     pg->log[pg->nlog] = 0;
 }
 
+/* text names a place "file:line:col" of a script kept: a line quoting the code there. */
+static void add_snippet(struct fjs_page *pg, const char *text)
+{
+    const char *best = NULL;
+    const struct fjs_src *bs = NULL;
+    uint32_t bl = 0, bc = 0;
+    for (int i = 0; i < pg->nsrcs; i++) {
+        const struct fjs_src *sr = &pg->srcs[i];
+        size_t nl = strlen(sr->name);
+        for (const char *p = text; (p = strstr(p, sr->name)) != NULL; p += nl) {
+            const char *q = p + nl;
+            if (*q != ':') continue;
+            uint32_t l = 0, c = 0;
+            q++;
+            if (*q < '0' || *q > '9') continue;
+            while (*q >= '0' && *q <= '9') l = l * 10 + (uint32_t)(*q++ - '0');
+            if (*q++ != ':' || *q < '0' || *q > '9') continue;
+            while (*q >= '0' && *q <= '9') c = c * 10 + (uint32_t)(*q++ - '0');
+            if (!best || p < best) { best = p; bs = sr; bl = l; bc = c; }
+            break;
+        }
+    }
+    if (!bs || !bl) return;
+    uint32_t off = 0, line = 1;
+    while (off < bs->len && line < bl) { if (bs->code[off] == '\n') line++; off++; }
+    off += bc > 0 ? bc - 1 : 0;
+    if (off > bs->len) return;
+    uint32_t from = off > 70 ? off - 70 : 0, to = off + 70 < bs->len ? off + 70 : bs->len;
+    char out[260];
+    uint32_t o = 0;
+    const char *base = bs->name;
+    for (const char *c = bs->name; *c; c++) if (*c == '/') base = c + 1;
+    const char *pre = "[code] ";
+    while (*pre) out[o++] = *pre++;
+    for (const char *c = base; *c && *c != '?' && o < 40; c++) out[o++] = *c;
+    o += (uint32_t)snprintf(out + o, sizeof out - o, ":%u:%u : ", bl, bc);
+    for (uint32_t k = from; k < to && o + 8 < sizeof out; k++) {
+        if (k == off) { out[o++] = '>'; out[o++] = '>'; }
+        char ch = bs->code[k];
+        out[o++] = ch == '\n' || ch == '\r' || ch == '\t' ? ' ' : ch;
+    }
+    log_add(pg, out, o);
+}
+
 /* The exception of a failed call: into the log. */
 static void report_exception(struct fjs_page *pg)
 {
@@ -149,9 +199,12 @@ static void report_exception(struct fjs_page *pg)
                 if (o + 4 < sizeof line) { line[o++] = ' '; line[o++] = '('; }
                 for (const char *c = nl; *c && *c != '\n' && o + 2 < sizeof line; c++) line[o++] = *c;
                 if (o + 1 < sizeof line) line[o++] = ')';
-                JS_FreeCString(ctx, ss);
             }
+            log_add(pg, line, o);
+            if (ss) { add_snippet(pg, ss); JS_FreeCString(ctx, ss); }
             JS_FreeValue(ctx, st);
+            JS_FreeValue(ctx, e);
+            return;
         }
         log_add(pg, line, o);
     }
@@ -346,7 +399,8 @@ NATIVE(n_create_text)
 {
     PG;
     const char *t = argc > 0 ? JS_ToCString(ctx, argv[0]) : NULL;
-    int32_t id = dom_create(&pg->dom, DOM_TEXT, t ? t : "");
+    int comment = argc > 1 && JS_ToBool(ctx, argv[1]);           /* createComment */
+    int32_t id = dom_create(&pg->dom, comment ? DOM_COMMENT : DOM_TEXT, t ? t : "");
     if (t) JS_FreeCString(ctx, t);
     if (id < 0) return JS_ThrowOutOfMemory(ctx);
     return JS_NewInt32(ctx, id);
@@ -455,6 +509,7 @@ NATIVE(n_ready)
 }
 
 NATIVE(n_url) { PG; (void)argv; return JS_NewString(ctx, pg->url); }
+NATIVE(n_cur) { PG; (void)argv; return JS_NewInt32(ctx, pg->cur_script); }
 NATIVE(n_ua) { PG; (void)argv; (void)pg; return JS_NewString(ctx, FJS_UA); }
 
 /* Resolve an address against the page's (http(s) only; others as written). */
@@ -513,6 +568,7 @@ NATIVE(n_log)
     for (size_t k = 0; k < l && o + 1 < sizeof line; k++) line[o++] = s[k];
     if (id0 == 2) pg->errors++;
     log_add(pg, line, o);
+    if (id0 == 2) add_snippet(pg, s);
     JS_FreeCString(ctx, s);
     return JS_UNDEFINED;
 }
@@ -576,7 +632,8 @@ static const JSCFunctionListEntry s_native[] = {
     JS_CFUNC_DEF("insert", 3, n_insert), JS_CFUNC_DEF("remove", 1, n_remove),
     JS_CFUNC_DEF("byId", 1, n_by_id), JS_CFUNC_DEF("query", 3, n_query), JS_CFUNC_DEF("matches", 2, n_matches),
     JS_CFUNC_DEF("listen", 2, n_listen), JS_CFUNC_DEF("root", 0, n_root), JS_CFUNC_DEF("ready", 0, n_ready),
-    JS_CFUNC_DEF("url", 0, n_url), JS_CFUNC_DEF("ua", 0, n_ua), JS_CFUNC_DEF("resolve", 1, n_resolve),
+    JS_CFUNC_DEF("url", 0, n_url), JS_CFUNC_DEF("cur", 0, n_cur),
+    JS_CFUNC_DEF("ua", 0, n_ua), JS_CFUNC_DEF("resolve", 1, n_resolve),
     JS_CFUNC_DEF("navigate", 1, n_navigate), JS_CFUNC_DEF("open", 1, n_open), JS_CFUNC_DEF("alert", 1, n_alert),
     JS_CFUNC_DEF("log", 2, n_log), JS_CFUNC_DEF("setTimer", 2, n_set_timer),
     JS_CFUNC_DEF("clearTimer", 1, n_clear_timer), JS_CFUNC_DEF("write", 1, n_write),
@@ -641,14 +698,27 @@ static void exec_script(struct fjs_page *pg, int32_t s)
     }
     name[no] = 0;
     if (!code) return;
-    if (len > FJS_SCRIPT_MAX) len = FJS_SCRIPT_MAX;
+    if (len > FJS_SCRIPT_MAX) {
+        static const char m[] = "[attention] script trop grand (plus de 12 Mo) : tronqu\xc3\xa9";
+        log_add(pg, m, sizeof m - 1);
+        len = FJS_SCRIPT_MAX;
+    }
     pg->cur_script = s;
     /* JS_Eval wants a NUL at code[len] */
     if (code[len] != 0) code[len] = 0;
+    int kept = 0;
+    if (src && src[0] && pg->nsrcs < FJS_SRCS && pg->srcs_bytes + len <= FJS_SRCS_MAX) {
+        struct fjs_src *k = &pg->srcs[pg->nsrcs++];             /* kept first: an error now can quote it */
+        memcpy(k->name, name, no + 1);
+        k->code = code;
+        k->len = len;
+        pg->srcs_bytes += len;
+        kept = 1;
+    }
     JSValue r = JS_Eval(pg->ctx, code, len, name, JS_EVAL_TYPE_GLOBAL);
     if (JS_IsException(r)) report_exception(pg);
     JS_FreeValue(pg->ctx, r);
-    kfree(code);
+    if (!kept) kfree(code);
     pg->cur_script = -1;
     run_jobs(pg);
 }
@@ -746,6 +816,7 @@ void fjs_page_free(struct fjs_page *pg)
     }
     /* a dead runtime's memory is lost (QuickJS cannot be freed half-way) */
     dom_free(&pg->dom);
+    for (int i = 0; i < pg->nsrcs; i++) kfree(pg->srcs[i].code);
     kfree(pg->nav);
     kfree(pg->alert);
     kfree(pg);

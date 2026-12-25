@@ -435,6 +435,18 @@ static void build(struct builder *b, const char *s, uint32_t n)
         if (i + 4 <= n && !strncmp(s + i, "<!--", 4)) {
             uint32_t j = i + 4;
             while (j + 3 <= n && strncmp(s + j, "-->", 3)) j++;
+            {                                             /* kept: scripts (templates) read comments */
+                uint32_t cl = (j < n ? j : n) - (i + 4);
+                char *ct = kmalloc(cl + 1);
+                if (ct) {
+                    memcpy(ct, s + i + 4, cl);
+                    ct[cl] = 0;
+                    int32_t c = dom_create(b->d, DOM_COMMENT, ct), par = cur_node(b);
+                    kfree(ct);
+                    if (!b->in_body && par == b->d->html) par = b->d->head;     /* before <body>: in <head> */
+                    if (c >= 0) (void)dom_append(b->d, par, c);
+                }
+            }
             i = j + 3 <= n ? j + 3 : n;
             text_start = i;
             continue;
@@ -643,7 +655,12 @@ static void write_node(const struct dom *d, int32_t i, struct sbuf *s, int tags,
         else sb_esc(s, x->text, 0);
         return;
     }
-    if (x->type == DOM_COMMENT) return;
+    if (x->type == DOM_COMMENT) {
+        sb_str(s, "<!--");
+        sb_str(s, x->text ? x->text : "");
+        sb_str(s, "-->");
+        return;
+    }
     if (x->type == DOM_FRAGMENT) {
         for (int32_t c = x->first; c >= 0; c = d->n[c].next) write_node(d, c, s, tags, depth + 1);
         return;
@@ -711,7 +728,8 @@ char *dom_text_content(const struct dom *d, int32_t node, uint32_t *len)
 {
     struct sbuf s = { 0 };
     sb_add(&s, "", 0);
-    if (valid(d, node)) text_of(d, node, &s, 0);
+    if (valid(d, node) && d->n[node].type == DOM_COMMENT) sb_str(&s, d->n[node].text ? d->n[node].text : "");
+    else if (valid(d, node)) text_of(d, node, &s, 0);
     if (s.oom) { kfree(s.b); return NULL; }
     if (len) *len = s.n;
     return s.b;
