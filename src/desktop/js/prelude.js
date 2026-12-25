@@ -550,6 +550,9 @@ class Element extends Node {
     hasAttributeNS(ns, n) { return this.hasAttribute(n); }
     attachShadow(o) {                                            /* drawn in place: its children are the element's */
         Object.defineProperty(this, 'shadowRoot', { value: o && o.mode === 'closed' ? null : this, configurable: true });
+        /* the element stands in for its shadow root: root.host and root.getElementById work on it */
+        if (!(this instanceof HTMLAnchorElement)) Object.defineProperty(this, 'host', { value: this, configurable: true });
+        if (!this.getElementById) Object.defineProperty(this, 'getElementById', { value: (i) => Array.from(this.querySelectorAll('[id]')).find((e) => e.id === String(i)) || null, configurable: true });
         return this;
     }
     hasAttribute(n) { return N.getAttr(this.__id, String(n).toLowerCase()) !== null; }
