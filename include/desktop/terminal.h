@@ -51,6 +51,9 @@ void terminal_report_shell_failure(uint32_t pid, const char *reason);
  * shell and resets the input session before launching a replacement). */
 int terminal_launch_from_desktop(void);
 
+/* Open the terminal and run the program at `path` in its shell. 0 or -1. */
+int terminal_run(const char *path);
+
 /* Lock-free terminal input session generation (incremented on fresh/replacement
  * shell sessions so queued pre-session terminal events are dropped without
  * discarding queued keystrokes belonging to other windows). IRQ-safe. */

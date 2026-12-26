@@ -777,6 +777,7 @@ int remote_app_dispatch(uint64_t op, uint64_t a1, uint64_t a2, uint64_t a3, uint
         if (a2) {
             if (user_str(path, a2, sizeof path) != 0) return -1;
         }
+        if (a1 == FAPP_RUN && !farfa_app_trusted()) return -1;   /* a program: system apps only */
         return farfa_app_launch((int)a1, a2 ? path : NULL);
     }
     case FOP_UI: {

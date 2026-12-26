@@ -31,6 +31,8 @@
 #include "kernel/kchecksum.h"
 #include "kernel/timer.h"
 #include "desktop/journal.h"
+#include "desktop/terminal.h"
+#include "desktop/assoc.h"
 
 static const char *const s_file[FAPP_COUNT] = {
     [FAPP_EXPLORER] = "explorer", [FAPP_NOTEPAD] = "notepad", [FAPP_ATELIER] = "notepad",
@@ -249,6 +251,7 @@ int farfa_app_launch(int app, const char *path)
     int pid;
 
     if (app <= 0 || app >= FAPP_COUNT) return -1;
+    if (app == FAPP_RUN) return terminal_run(path);
     if (app == FAPP_NATIVE ? !ends_fapp(path) || strlen(path) >= VFS_MAX_PATH : !s_file[app]) return -1;
     if (single(app) && s_last[app].pid) {
         struct task *o = task_get_by_pid(s_last[app].pid);
@@ -358,6 +361,7 @@ void browser_open(const char *url)    { (void)farfa_app_launch(FAPP_BROWSER, url
 void taskmgr_open(void)               { (void)farfa_app_launch(FAPP_TASKMGR, NULL); }
 void mesapps_open(void)               { (void)farfa_app_launch(FAPP_MESAPPS, NULL); }
 void fapp_open_file(const char *path) { (void)farfa_app_launch(FAPP_LUA, path); }
+void run_in_terminal(const char *path) { (void)farfa_app_launch(FAPP_RUN, path); }
 
 void settings_open(int page)
 {

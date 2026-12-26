@@ -13,17 +13,18 @@
 #define ST_HEAD_H  76     /* titre de page : le contenu defile dessous */
 #define ST_PAD     32
 #define ST_ROW_H   56
-#define ST_ZONES   160
+#define ST_ZONES   256
 #define ST_WP_MAX  8
 #define ST_CARD_H  68
 #define ST_MODES   32
+#define ST_DEF_TYPES 64
 
 struct st_zone { int32_t x, y, w, h; int id; };   /* "struct zone" in the .c files */
 
 enum {
     Z_NONE = 0, Z_NAV = 1, Z_NETTEST = 20, Z_TZ_MINUS, Z_TZ_PLUS,
     Z_KBFIELD, Z_EMPTYBIN, Z_EXPLORE_C, Z_CLK_HM = 33, Z_CLK_HP, Z_CLK_MM, Z_CLK_MP,
-    Z_DEF_TEXT, Z_DEF_IMAGE, Z_DEF_HTML, Z_NTP_SYNC = 50, Z_TXTSCALE,
+    Z_NTP_SYNC = 50, Z_TXTSCALE,
     Z_WP = 40, Z_FIT = 60, Z_ACC = 70, Z_KB = 80, Z_DRIVE = 90,
     /* settings_pages.c */
     Z_MS_SPEED = 200, Z_MS_SWAP = 210, Z_MS_DBL = 215, Z_MS_TEST = 219, Z_CUR = 220,
@@ -32,6 +33,11 @@ enum {
     Z_UNAME = 300, Z_UNAME_SAVE, Z_UCOL = 310, Z_PW_OLD = 320, Z_PW_NEW, Z_PW_NEW2, Z_PW_SAVE,
     Z_PW_DEL, Z_LOCK_NOW, Z_UPD_CHECK = 330, Z_UPD_OPEN,
     Z_VOL = 340, Z_MUTE = 352, Z_SND_TEST,                                    /* Z_VOL + 0..10 */
+    /* settings_defapps.c */
+    Z_DEF_APP = 400,              /* + enum assoc_app */
+    Z_DEF_TYPE = 420,             /* + type, ST_DEF_TYPES of them */
+    Z_DEF_PICK = 500,             /* + enum assoc_app */
+    Z_DEF_FIELD = 520, Z_DEF_BACK, Z_DEF_RESET, Z_DEF_BYTYPE, Z_DEF_SETAPP,
 };
 
 #define PW_FIELD_MAX 64
@@ -90,6 +96,12 @@ struct settings {
     char         upd_url[200];
     /* Son */
     volatile int snd_busy;            /* the test sound plays */
+    /* Applications par défaut */
+    int          def_view;            /* 0 the list, 1 one application, 2 every type */
+    int          def_app;             /* the application of view 1 */
+    int          def_open;            /* 1 + the type whose choices are shown; 0 none */
+    app_field_t  def_field;           /* a type to find */
+    char         def_msg[120];
 };
 
 /* settings.c */
@@ -130,6 +142,11 @@ int32_t page_account(struct settings *st, app_canvas_t *c, int32_t x, int32_t y,
 int32_t page_update(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
 int32_t page_sound(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
 int32_t region_part(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
+/* settings_defapps.c: Applications > Applications par défaut */
+int32_t page_defapps(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w);
+int     defapps_click(struct settings *st, int id);   /* 1 if the zone was its own */
+int     defapps_key(struct settings *st, const appkey_t *k);
+void    defapps_reset_view(struct settings *st);
 /* 1 if the zone was one of these pages'. */
 int     pages_click(struct settings *st, int id);
 /* A key for the Comptes fields: 1 if used. */

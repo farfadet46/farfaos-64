@@ -36,6 +36,7 @@
 #include "desktop/farfa_icons.h"
 #include "desktop/lua_host.h"
 #include "desktop/farfa_settings.h"
+#include "desktop/assoc.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/drivers/usb_core.h"
 #include "kernel/mm/heap.h"
@@ -95,6 +96,9 @@ enum {
     CMD_VIEW0 = 60,               /* + V_* */
     CMD_SORT0 = 70,               /* + S_* */
     CMD_SORTASC = 78, CMD_SORTDESC,
+    CMD_OPENWITH = 85,            /* Ouvrir avec... (a menu) */
+    CMD_DEFAPPS,                  /* Paramètres > Applications par défaut */
+    CMD_WITH0 = 90,               /* + enum assoc_app */
 };
 
 enum { V_LARGE, V_MEDIUM, V_LIST, V_DETAILS, V_TILES, V_COUNT };
@@ -896,26 +900,27 @@ static void open_entry(struct explorer *x, int i)
         appwin_invalidate(x->h);
         return;
     }
-    app_recent_add(p);
-    if (ext_is(e->name, "lua")) { atelier_open(p); return; }
-    if (ext_is(e->name, "fapp")) { fapp_open_file(p); return; }
-    if (ext_is(e->name, EXT_TEXT)) { notepad_open(p); return; }
-    if (ext_is(e->name, "png jpg jpeg bmp gif tga")) { imageview_open(p); return; }
-    if (ext_is(e->name, "wav mp4 m4v m4a mov")) { player_open(p); return; }
+    {
+        /* Paramètres > Applications > Applications par défaut (assoc.h) */
+        int app = assoc_get(assoc_type_of(p));
+        if (app == ASSOC_EXPLORATEUR) {
+            set_status(x, "Ce type de fichier ne s'ouvre pas : c'est le choix fait dans Param\xc3\xa8tres > "
+                          "Applications par d\xc3\xa9" "faut (clic droit : Ouvrir avec).");
+            appwin_invalidate(x->h);
+            return;
+        }
+        if (app != ASSOC_NONE) {
+            if (app != ASSOC_TERMINAL && app != ASSOC_MESAPPS) app_recent_add(p);
+            if (assoc_open_with(p, app) == 0) return;
+        }
+    }
     if (ext_is(e->name, EXT_AUDIO) || ext_is(e->name, EXT_VIDEO)) {
         set_status(x, "Le Lecteur lit les fichiers WAV et MP4 (H.264, AAC).");
         appwin_invalidate(x->h);
         return;
     }
-    if (ext_is(e->name, EXT_WEB)) {
-        char url[EX_PATH_MAX + 8];
-        memcpy(url, "file:", 5);
-        memcpy(url + 5, p, strlen(p) + 1);
-        browser_open(url);
-        return;
-    }
     set_status(x, "Aucune application de FarfaOS ne sait encore ouvrir ce type de fichier "
-                  "(clic droit : Ouvrir avec le Bloc-notes).");
+                  "(clic droit : Ouvrir avec).");
     appwin_invalidate(x->h);
 }
 
@@ -1096,8 +1101,8 @@ static int can(const struct explorer *x, int cmd)
     case CMD_NEWMENU:
     case CMD_NEWTXT:
     case CMD_NEWHTML: return real && !rec;
-    case CMD_EDIT:    return (real || found || IS_HOME(x)) && !rec && one_file &&
-                             !ext_is(x->ent[x->sel].name, EXT_PROG " " EXT_IMAGE);
+    case CMD_EDIT:    return (real || found || IS_HOME(x)) && !rec && one_file &&   /* others: Ouvrir avec */
+                             ext_is(x->ent[x->sel].name, EXT_TEXT " " EXT_WEB);
     case CMD_CUT:     return (real || found) && !rec && c && !prot;
     case CMD_COPY:    return (real || found || files) && !rec && c && !drives;
     case CMD_PASTE:   return real && !rec && s_clip.n;
@@ -1110,6 +1115,7 @@ static int can(const struct explorer *x, int cmd)
     case CMD_OPENTAB:
     case CMD_OPENWIN: return c == 1 && x->sel >= 0 && x->ent[x->sel].type != VFS_FILE;
     case CMD_OPENLOC: return c == 1 && x->sel >= 0 && x->ent[x->sel].full && x->ent[x->sel].type == VFS_FILE;
+    case CMD_OPENWITH: return (real || found || IS_HOME(x)) && !rec && one_file;
     case CMD_PROPS:   return real || found || c;
     case CMD_EJECT:   return c == 1 && drives && x->sel >= 0 && !x->ejecting && usb_can_eject(x->ent[x->sel].name[0]);
     case CMD_SELALL:
@@ -2486,6 +2492,21 @@ static void show_menu(struct explorer *x, int which, int32_t mx, int32_t my)
         MI(CMD_PANE, "Volet D\xc3\xa9tails", CHK(x->pane_on), 1, "Alt+Maj+P");
         if (!folder) for (int i = 0; i < 5; i++) it[i].enabled = 0;
         break;
+    case 5: {                                       /* Ouvrir avec */
+        char p[EX_PATH_MAX];
+        int type = -1, def = ASSOC_NONE;
+        uint16_t can_open = (uint16_t)(1u << ASSOC_BLOCNOTES | 1u << ASSOC_NAVIGATEUR);
+        p[0] = 0;
+        if (x->sel >= 0 && (uint32_t)x->sel < x->n) child_path(x, &x->ent[x->sel], p);
+        if (p[0]) type = assoc_type_of(p);
+        if (type >= 0) { can_open = assoc_types[type].can; def = assoc_get(type); }
+        for (int a = 1; a < ASSOC_APP_COUNT && n < APP_MENU_MAX - 1; a++) {
+            if (a == ASSOC_EXPLORATEUR || !(can_open & (1u << a))) continue;
+            MI(CMD_WITH0 + a, assoc_apps[a].name, CHK(a == def), 0, a == def ? "par d\xc3\xa9" "faut" : NULL);
+        }
+        MI(CMD_DEFAPPS, "Choisir les applications par d\xc3\xa9" "faut\xe2\x80\xa6", APP_ICON(ICON_SETTINGS), 1, NULL);
+        break;
+    }
     default:
         MI(CMD_SELALL, "Tout s\xc3\xa9lectionner", APP_ICON(ICON_CHECK), 0, "Ctrl+A");
         MI(CMD_SELNONE, "Ne rien s\xc3\xa9lectionner", 0, 0, NULL);
@@ -2520,6 +2541,7 @@ static void open_context_menu(struct explorer *x, int32_t cx, int32_t cy, int on
             ITEM(CMD_DELETE, "Supprimer d\xc3\xa9" "finitivement", APP_ICON(ICON_DELETE), 1, "Suppr");
         } else {
             ITEM(CMD_OPEN, "Ouvrir", APP_ICON(ICON_OPEN), 0, "Entr\xc3\xa9" "e");
+            if (can(x, CMD_OPENWITH)) ITEM(CMD_OPENWITH, "Ouvrir avec\xe2\x80\xa6", 0, 0, NULL);
             if (can(x, CMD_OPENTAB)) {
                 ITEM(CMD_OPENTAB, "Ouvrir dans un nouvel onglet", APP_ICON(ICON_ADD), 0, NULL);
                 ITEM(CMD_OPENWIN, "Ouvrir dans une nouvelle fen\xc3\xaatre", 0, 0, NULL);
@@ -2569,6 +2591,16 @@ static void do_cmd_ui(struct explorer *x, int cmd)
     char keep[VFS_MAX_NAME];
     keep[0] = 0;
     if (focus) memcpy(keep, focus, sizeof keep);
+    if (cmd == CMD_DEFAPPS) { settings_open(SETP_APPS); return; }
+    if (cmd > CMD_WITH0 && cmd < CMD_WITH0 + ASSOC_APP_COUNT) {
+        char p[EX_PATH_MAX];
+        if (x->sel < 0 || (uint32_t)x->sel >= x->n) return;
+        child_path(x, &x->ent[x->sel], p);
+        if (!p[0]) return;
+        if (cmd - CMD_WITH0 != ASSOC_TERMINAL) app_recent_add(p);
+        (void)assoc_open_with(p, cmd - CMD_WITH0);
+        return;
+    }
     if (cmd >= CMD_SORT0 && cmd < CMD_SORT0 + 4) {
         x->sort_key = cmd - CMD_SORT0;
         load_focus(x, keep[0] ? keep : NULL);
@@ -2697,8 +2729,8 @@ static void ex_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         int r = app_menu_mouse(&x->menu, cx, cy, pressed || rpressed);
         if (r == APP_CMD_CLOSE) { app_close_window(h); return; }
         if (r == APP_CMD_ABOUT) { settings_open(SETP_ABOUT); return; }
-        if (r == CMD_SORTMENU || r == CMD_VIEWMENU) {          /* from the right-click menu */
-            show_menu(x, r == CMD_SORTMENU ? 3 : 4, cx, cy);
+        if (r == CMD_SORTMENU || r == CMD_VIEWMENU || r == CMD_OPENWITH) {   /* from the right-click menu */
+            show_menu(x, r == CMD_SORTMENU ? 3 : r == CMD_VIEWMENU ? 4 : 5, cx, cy);
             appwin_invalidate(h);
             return;
         }

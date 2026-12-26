@@ -17,10 +17,13 @@ WEAK void browser_open(const char *url)    { (void)farfa_open_app(FAPP_BROWSER, 
 WEAK void taskmgr_open(void)               { (void)farfa_open_app(FAPP_TASKMGR, 0); }
 WEAK void mesapps_open(void)               { (void)farfa_open_app(FAPP_MESAPPS, 0); }
 WEAK void fapp_open_file(const char *path) { (void)farfa_open_app(FAPP_LUA, path); }
+WEAK void run_in_terminal(const char *path) { (void)farfa_open_app(FAPP_RUN, path); }
 
 WEAK void settings_open(int page)
 {
-    char arg[4] = { (char)('0' + (page < 0 ? 0 : page % 10)), 0, 0, 0 };
+    char arg[4] = { 0, 0, 0, 0 };                  /* "11": two digits, as app_launch.c reads them */
+    if (page >= 10) { arg[0] = (char)('0' + page / 10 % 10); arg[1] = (char)('0' + page % 10); }
+    else arg[0] = (char)('0' + (page < 0 ? 0 : page));
     (void)farfa_open_app(FAPP_SETTINGS, page < 0 ? 0 : arg);
 }
 

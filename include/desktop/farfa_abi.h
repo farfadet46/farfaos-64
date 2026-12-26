@@ -208,7 +208,9 @@ struct farfa_inst_status {
  * it runs as an ordinary program, without the rights of the system ones. */
 enum farfa_app {
     FAPP_EXPLORER = 1, FAPP_NOTEPAD, FAPP_ATELIER, FAPP_IMAGEVIEW, FAPP_TASKMGR,
-    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_NATIVE, FAPP_PLAYER, FAPP_COUNT
+    FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_NATIVE, FAPP_PLAYER,
+    FAPP_RUN,           /* the path is a program, run in the Invite de commandes */
+    FAPP_COUNT
 };
 /* A format-3 package: a 512-byte header, the icon, then the program at a
  * 4 KiB boundary; header and icon take FAPP_NATIVE_SLACK at most. */

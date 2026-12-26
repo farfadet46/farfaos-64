@@ -1543,7 +1543,7 @@ FARFA_SHARED := desktop/appwin.c libc/string.c kernel/gfx/arc_ring.c kernel/gfx/
                 kernel/gfx/gfx_gradient.c kernel/gfx/gfx_simd.c kernel/gfx/gfx_state.c kernel/gfx/gfx_text.c \
                 kernel/gfx/stb_truetype_impl.c kernel/icon_store.c desktop/farfa_icons.c desktop/font.c \
                 kernel/image_scale.c desktop/win32/win32_icons.c kernel/time_civil.c desktop/fileops.c \
-                desktop/farfa_accents.c kernel/image.c kernel/kchecksum.c
+                desktop/farfa_accents.c kernel/image.c kernel/kchecksum.c desktop/assoc.c
 FARFA_OBJS   := $(FARFA_OUT)/crt.o $(FARFA_OUT)/sys.o $(patsubst %,$(FARFA_OUT)/%.o,$(FARFA_OWN)) \
                 $(patsubst %.c,$(FARFA_OUT)/k/%.o,$(FARFA_SHARED))
 FARFA_LIB    := $(FARFA_OUT)/libfarfa.a
@@ -1622,7 +1622,7 @@ $(FARFA_LUA_LIB): $(FARFA_LUA_OBJS)
 
 FARFA_EXTRA_notepad := $(FARFA_LUA_LIB)
 FARFA_EXTRA_mesapps := $(FARFA_LUA_LIB)
-FARFA_EXTRA_settings := $(FARFA_OUT)/apps/settings_pages.o
+FARFA_EXTRA_settings := $(FARFA_OUT)/apps/settings_pages.o $(FARFA_OUT)/apps/settings_defapps.o
 # media.o first, then the decoders, then lc_* maths (in the Lua library)
 FARFA_EXTRA_lecteur := $(FARFA_OUT)/apps/mplayer.o $(FARFA_OUT)/apps/media.o $(FARFA_MEDIA_LIB) $(FARFA_LUA_LIB)
 FARFA_EXTRA_browser := $(FARFA_OUT)/apps/html.o $(FARFA_OUT)/apps/css.o $(FARFA_OUT)/apps/dom.o $(FARFA_QJS_OBJS) \

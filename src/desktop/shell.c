@@ -16,6 +16,7 @@
  * ============================================================================ */
 
 #include "desktop/shell.h"
+#include "desktop/assoc.h"
 #include "desktop/farfa_settings.h"
 #include "desktop/lock_screen.h"
 #include "kernel/mm/heap.h"
@@ -464,19 +465,6 @@ static const char *ext_of(const char *n)
     return d ? d : "";
 }
 
-static int is_page(const char *name)
-{
-    static const char *w[] = { "htm", "html", "txt", "md", "log", "ini", "cfg", "conf", "json", "xml",
-                               "csv", "c", "h", "lua", "sh" };
-    const char *e = ext_of(name);
-    for (unsigned i = 0; i < sizeof w / sizeof w[0]; i++) {
-        const char *a = e, *b = w[i];
-        while (*a && *b && (*a | 0x20) == *b) { a++; b++; }
-        if (!*a && !*b) return 1;
-    }
-    return 0;
-}
-
 static int file_icon(const char *name, int dir)
 {
     if (dir) return FI_FOLDER;
@@ -490,74 +478,16 @@ static int file_icon(const char *name, int dir)
     return FI_DOC;
 }
 
-static int is_image_path(const char *path)
-{
-    static const char *w[] = { "png", "jpg", "jpeg", "bmp", "gif", "tga" };
-    const char *e = ext_of(path);
-    for (unsigned i = 0; i < sizeof w / sizeof w[0]; i++) {
-        const char *a = e, *b = w[i];
-        while (*a && *b && (*a | 0x20) == *b) { a++; b++; }
-        if (!*a && !*b) return 1;
-    }
-    return 0;
-}
-
 /* Open a file or folder found in the menu. */
-/* FarfaOS: default apps chosen in Parametres (REG_SZ values under
- * HKLM\SOFTWARE\FarfaOS\Settings); absent/unknown value = stock routing. */
-static int default_app_is(const char *key, const char *want)
-{
-    char v[24];
-    v[0] = 0;
-    (void)farfa_get_str(key, v, sizeof v);
-    return !strcmp(v, want);
-}
-
-static void open_in_browser(const char *path)
-{
-    char url[280];
-    uint32_t n = (uint32_t)strlen(path);
-    if (n > sizeof url - 6) n = sizeof url - 6;
-    memcpy(url, "file:", 5);
-    memcpy(url + 5, path, n);
-    url[5 + n] = 0;
-    browser_open(url);
-}
-
 static void open_path(const char *path, int dir)
 {
     if (dir) { explorer_open(path); return; }
     {
-        const char *e = ext_of(path);
-        if (!strcmp(e, "lua") || !strcmp(e, "LUA")) { app_recent_add(path); atelier_open(path); return; }
-        if ((e[0] | 0x20) == 'f' && (e[1] | 0x20) == 'a' && (e[2] | 0x20) == 'p' && (e[3] | 0x20) == 'p' && !e[4]) {
-            fapp_open_file(path);
-            return;
-        }
-    }
-    {
-        const char *e = ext_of(path);
-        char x[5] = { 0 };
-        for (int i = 0; i < 4 && e[i]; i++) x[i] = (char)(e[i] | 0x20);
-        if (!e[3] && (!strcmp(x, "wav") || !strcmp(x, "mp4") || !strcmp(x, "m4v") || !strcmp(x, "m4a") ||
-                      !strcmp(x, "mov"))) {
-            app_recent_add(path); player_open(path); return;
-        }
-    }
-    if (is_image_path(path) && !default_app_is("DefautImage", "explorateur")) {
-        app_recent_add(path); imageview_open(path); return;
-    }
-    {
-        /* routing by kind, with the Parametres defaults on top:
-         * text -> Bloc-notes, web pages -> Navigateur (stock) */
-        const char *e = ext_of(path);
-        int web = (e[0] | 0x20) == 'h' && (e[1] | 0x20) == 't' && (e[2] | 0x20) == 'm';
-        if (is_page(path) && !web) {
-            if (default_app_is("DefautTexte", "navigateur")) { app_recent_add(path); open_in_browser(path); return; }
-            if (!default_app_is("DefautTexte", "explorateur")) { app_recent_add(path); notepad_open(path); return; }
-        } else if (is_page(path)) {
-            if (default_app_is("DefautHtml", "blocnotes")) { app_recent_add(path); notepad_open(path); return; }
-            if (!default_app_is("DefautHtml", "explorateur")) { app_recent_add(path); open_in_browser(path); return; }
+        /* Paramètres > Applications > Applications par défaut (assoc.h) */
+        int app = assoc_get(assoc_type_of(path));
+        if (app != ASSOC_NONE && app != ASSOC_EXPLORATEUR) {
+            if (app != ASSOC_TERMINAL && app != ASSOC_MESAPPS) app_recent_add(path);
+            if (assoc_open_with(path, app) == 0) return;
         }
     }
     /* no app for it yet: show it in its folder */

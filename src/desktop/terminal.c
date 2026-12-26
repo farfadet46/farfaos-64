@@ -806,6 +806,23 @@ int terminal_launch_from_desktop(void)
     return 0;
 }
 
+/* Open the Invite de commandes and type a program's path in it, quoted:
+ * the shell runs it as if typed (a double-click in the Explorateur). */
+int terminal_run(const char *path)
+{
+    uint32_t n = 0;
+
+    if (!path || !path[0]) return -1;
+    for (const char *p = path; *p; p++, n++)
+        if (*p == '"' || *p == '\n' || *p == '\r' || n > 200) return -1;
+    if (terminal_launch_from_desktop() != 0) return -1;
+    terminal_key_input('"');
+    for (const char *p = path; *p; p++) terminal_key_input(*p);
+    terminal_key_input('"');
+    terminal_key_input('\n');
+    return 0;
+}
+
 void terminal_on_window_destroyed(int handle, uint32_t gen)
 {
     uint32_t unreg_gen = 0u;

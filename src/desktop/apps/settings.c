@@ -307,41 +307,6 @@ static const struct { const char *label; int icon; } nav[SETP_COUNT] = {
 /* Les interrupteurs 'Au demarrage, ouvrir' vivent dans le Gestionnaire
  * des taches (categorie Demarrage) : memes cles de registre. */
 
-/* Default apps chosen in the Applications page, read by shell.c open_path();
- * absent or unknown registry value = stock routing. */
-static const char *const def_text_opts[]   = { "blocnotes", "navigateur", "explorateur" };
-static const char *const def_text_labels[] = { "Bloc-notes", "Navigateur", "Explorateur" };
-static const char *const def_image_opts[]   = { "visionneuse", "explorateur" };
-static const char *const def_image_labels[] = { "Visionneuse", "Explorateur" };
-static const char *const def_html_opts[]   = { "navigateur", "blocnotes", "explorateur" };
-static const char *const def_html_labels[] = { "Navigateur", "Bloc-notes", "Explorateur" };
-
-static void def_row(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w,
-                    const char *label, const char *desc, const char *key,
-                    const char *const *opts, const char *const *labels, int nopts, int zone, int icon)
-{
-    char v[24];
-    const char *cur = labels[0];
-    int i;
-    v[0] = 0;
-    (void)farfa_get_str(key, v, sizeof v);
-    for (i = 0; i < nopts; i++)
-        if (!strcmp(v, opts[i])) cur = labels[i];
-    setting_card(c, x, y, w, icon, label, desc, 160);
-    button_r(st, c, x + w - 18, y + (ST_CARD_H - 32) / 2, cur, zone, 0, 1);
-}
-
-static void def_cycle(const char *key, const char *const *opts, int nopts)
-{
-    char v[24];
-    int cur = 0, i;
-    v[0] = 0;
-    (void)farfa_get_str(key, v, sizeof v);
-    for (i = 0; i < nopts; i++)
-        if (!strcmp(v, opts[i])) cur = i;
-    farfa_set_str(key, opts[(cur + 1) % nopts]);
-}
-
 static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
     char v[96];
@@ -390,21 +355,7 @@ static int32_t page_system(struct settings *st, app_canvas_t *c, int32_t x, int3
 
 static int32_t page_apps(struct settings *st, app_canvas_t *c, int32_t x, int32_t y, int32_t w)
 {
-    section(c, x, y, "Applications par d\xc3\xa9" "faut");
-    y += 28;
-    app_text_fit(c, x, y, w, "L'application qui ouvre chaque sorte de fichier (double-clic, Ouvrir). "
-                 "Cliquez sur le bouton pour changer.", 13, 0, AW_TEXT3);
-    y += 28;
-    def_row(st, c, x, y, w, "Fichiers texte", ".txt, .md, .log, .ini, .cfg", "DefautTexte",
-            def_text_opts, def_text_labels, 3, Z_DEF_TEXT, FI_DOC);
-    y += ST_CARD_H + 8;
-    def_row(st, c, x, y, w, "Images", ".jpg, .png, .bmp", "DefautImage",
-            def_image_opts, def_image_labels, 2, Z_DEF_IMAGE, FI_IMAGE);
-    y += ST_CARD_H + 8;
-    def_row(st, c, x, y, w, "Pages web", ".html, .htm", "DefautHtml",
-            def_html_opts, def_html_labels, 3, Z_DEF_HTML, FI_WEB);
-    y += ST_CARD_H + 8;
-    return y;
+    return page_defapps(st, c, x, y, w);                 /* settings_defapps.c */
 }
 
 static int current_wallpaper(void)
@@ -978,8 +929,10 @@ static void click(struct settings *st, int id)
     if (id >= Z_NAV && id < Z_NAV + SETP_COUNT) {
         st->page = id - Z_NAV; st->scroll = 0; st->kb_field.focused = 0;
         st->name_field.focused = 0; st->pw_focus = 0;
+        defapps_reset_view(st);
         return;
     }
+    if (defapps_click(st, id)) return;
     if (pages_click(st, id)) return;
     if (id >= Z_WP && id < Z_WP + ST_WP_MAX) {
         char p[160], m[16];
@@ -1013,9 +966,6 @@ static void click(struct settings *st, int id)
         st->kb_field.focused = 1;
         return;
     }
-    if (id == Z_DEF_TEXT)  { def_cycle("DefautTexte", def_text_opts, 3); return; }
-    if (id == Z_DEF_IMAGE) { def_cycle("DefautImage", def_image_opts, 2); return; }
-    if (id == Z_DEF_HTML)  { def_cycle("DefautHtml", def_html_opts, 3); return; }
     if (id >= Z_DRIVE && id < Z_DRIVE + 26) {
         char p[4] = { (char)('A' + id - Z_DRIVE), ':', '\\', 0 };
         explorer_open(p);
@@ -1089,6 +1039,7 @@ static void st_mouse(int h, void *ctx, int32_t cx, int32_t cy, uint8_t buttons)
         return;
     }
     if (hv != Z_KBFIELD) st->kb_field.focused = 0;
+    if (hv != Z_DEF_FIELD) st->def_field.focused = 0;
     if (hv != Z_UNAME) st->name_field.focused = 0;
     if (hv != Z_PW_OLD && hv != Z_PW_NEW && hv != Z_PW_NEW2) st->pw_focus = 0;
     if (hv) click(st, hv);
@@ -1100,6 +1051,7 @@ static int st_key(int h, void *ctx, const appkey_t *k)
     struct settings *st = ctx;
     (void)h;
     if (pages_key(st, k)) return 1;
+    if (defapps_key(st, k)) { appwin_invalidate(h); return 1; }
     if (st->kb_field.focused) {
         if (k->code == AK_ESC) { st->kb_field.focused = 0; return 1; }
         if (k->code == AK_ENTER) { app_field_set(&st->kb_field, ""); st->kb_field.focused = 1; return 1; }
