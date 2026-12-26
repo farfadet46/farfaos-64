@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-23-boot-watchdog.md sources=src/kernel/drivers/watchdog.c,include/kernel/drivers/watchdog.h,src/kernel/test/test_watchdog.c,src/kernel/main/boot_progress.c,src/kernel/main/boot_init.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_confirm.c,src/kernel/main/boot_desktop.c reviewed=2026-12-20T19:45 order=23 -->
 # Boot Watchdog
 
 ## What is it?
@@ -48,13 +47,13 @@ The refusal lines name their reason: `HW watchdog: none (WDAT present but invali
 
 ## What is not implemented yet?
 
-- The LAPIC NMI software watchdog, which could catch a hang with interrupts disabled, waits on per-CPU nested-NMI handling and per-CPU AP interrupt stacks: [Software Watchdog via LAPIC NMI Timer](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#1-software-watchdog-via-lapic-nmi-timer).
-- Per-phase timeouts and a `boot.conf` override need a reloadable per-phase timer; only the single 120-second budget exists: [Per-Phase Timeout Configuration](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#2-per-phase-timeout-configuration).
-- Reloading a per-phase NMI timer from `boot_progress()` waits on the same NMI prerequisite (the hardware pet from `boot_progress()` already ships): [Watchdog Pet at boot_progress()](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#3-watchdog-pet-at-boot_progress).
-- No hang diagnostics: a WDAT reset reboots the board with no handler running first, so nothing logs RIP, RSP or the last boot milestones: [Watchdog-Triggered Reboot with Diagnostics](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#4-watchdog-triggered-reboot-with-diagnostics).
-- No countdown or previous-hang display on the VPD screen: [Watchdog Status in VPD](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#6-watchdog-status-in-vpd).
-- An Intel iTCO fallback, memory-mapped WDAT registers and recording the watchdog-reset flag in `boot_info` are parked, mainly on kernel image size: [Post-Ship Follow-Up Backfill](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#7-post-ship-follow-up-backfill-orphan-cohort-2026-07-31).
-- Bare-metal hang detection, false-trigger and rollback checks cannot run on QEMU, which emulates no WDAT: [Verification](../../todo/01-boot-platform/TODO-23-boot-watchdog.md#verification).
+- The LAPIC NMI software watchdog, which could catch a hang with interrupts disabled, waits on per-CPU nested-NMI handling and per-CPU AP interrupt stacks: Software Watchdog via LAPIC NMI Timer.
+- Per-phase timeouts and a `boot.conf` override need a reloadable per-phase timer; only the single 120-second budget exists: Per-Phase Timeout Configuration.
+- Reloading a per-phase NMI timer from `boot_progress()` waits on the same NMI prerequisite (the hardware pet from `boot_progress()` already ships): Watchdog Pet at boot_progress().
+- No hang diagnostics: a WDAT reset reboots the board with no handler running first, so nothing logs RIP, RSP or the last boot milestones: Watchdog-Triggered Reboot with Diagnostics.
+- No countdown or previous-hang display on the VPD screen: Watchdog Status in VPD.
+- An Intel iTCO fallback, memory-mapped WDAT registers and recording the watchdog-reset flag in `boot_info` are parked, mainly on kernel image size: Post-Ship Follow-Up Backfill.
+- Bare-metal hang detection, false-trigger and rollback checks cannot run on QEMU, which emulates no WDAT: Verification.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -62,7 +61,7 @@ Windows 11 uses the ACPI WDAT through its watchdog driver and falls back to Auto
 
 ## See also
 
-- [Boot Watchdog roadmap](../../todo/01-boot-platform/TODO-23-boot-watchdog.md)
+- Boot Watchdog roadmap
 - [Boot Diagnostics](boot-diagnostics.md)
 - [Boot Health Gate](boot-health.md)
 - [A/B Dual-Slot Boot and Automatic Rollback](ab-boot-rollback.md)

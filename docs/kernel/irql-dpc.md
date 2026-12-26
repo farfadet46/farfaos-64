@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-07-irql-model-dpcs.md sources=include/kernel/sched/irql.h,include/kernel/sched/irql_store.h,src/kernel/sched/irql.c,include/kernel/sched/dpc.h,src/kernel/sched/dpc.c,include/kernel/sched/dpc_config.h,include/kernel/sched/apc.h,src/kernel/sched/apc.c,include/kernel/sched/ktimer.h,src/kernel/sched/ktimer.c,include/kernel/sched/kinterrupt.h,src/kernel/sched/kinterrupt.c,include/kernel/sched/kworker.h,src/kernel/sched/kworker.c,src/kernel/idt.c,include/kernel/idt.h,src/kernel/drivers/lapic.c,src/kernel/test/test_sched.c,src/kernel/test/test_kworker.c reviewed=2026-12-16 order=7 -->
 # IRQL, DPCs and APCs
 
 ## What is it?
@@ -69,12 +68,12 @@ A driver's interrupt handler should acknowledge the device and call `KeInsertQue
 
 ## What is not implemented yet?
 
-- The timer-interrupt drain caps the number of DPCs per pass but not their total runtime ([Timer/APIC Scheduling Path for DPC Dispatch](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md#6-timerapic-scheduling-path-for-dpc-dispatch)).
-- User-mode APC delivery and alertable waits wait on the exception dispatch work ([APC Delivery Mechanism](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md#12-apc-delivery-mechanism-kideliverapc)).
-- Only monotonic raise and lower are enforced; a full per-CPU transition-stack validator is not built ([IRQL Violation Traps and Structured Telemetry](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md#13-irql-violation-traps-and-structured-telemetry)).
-- The cumulative time-at-`DISPATCH_LEVEL` watchdog is not built ([Budgeted DPC/APC Fairness and Starvation Watchdog](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md#14-budgeted-dpcapc-fairness-and-starvation-watchdog)).
-- Threaded DPCs share one worker with no CPU affinity ([Per-CPU Threaded DPC Worker Affinity](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md#17-per-cpu-threaded-dpc-worker-affinity)).
-- The kworker consumers for UEFI variable-store health and resume are deferred ([System Worker Thread Pool](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md#18-system-worker-thread-pool-long-period-periodic-callbacks)).
+- The timer-interrupt drain caps the number of DPCs per pass but not their total runtime (Timer/APIC Scheduling Path for DPC Dispatch).
+- User-mode APC delivery and alertable waits wait on the exception dispatch work (APC Delivery Mechanism).
+- Only monotonic raise and lower are enforced; a full per-CPU transition-stack validator is not built (IRQL Violation Traps and Structured Telemetry).
+- The cumulative time-at-`DISPATCH_LEVEL` watchdog is not built (Budgeted DPC/APC Fairness and Starvation Watchdog).
+- Threaded DPCs share one worker with no CPU affinity (Per-CPU Threaded DPC Worker Affinity).
+- The kworker consumers for UEFI variable-store health and resume are deferred (System Worker Thread Pool).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -84,6 +83,6 @@ FarfaOS 64 matches the core contract: IRQL transitions, per-CPU DPC queues with 
 
 ## See also
 
-- [IRQL Model and DPCs roadmap](../../todo/02-kernel-core/TODO-07-irql-model-dpcs.md)
+- IRQL Model and DPCs roadmap
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [Executive Support Runtime](executive-support-runtime.md)

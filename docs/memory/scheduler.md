@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md sources=include/kernel/sched/task.h,src/kernel/sched/task.c,src/kernel/drivers/lapic.c,src/kernel/nt/nt_process.c,include/kernel/nt/service_numbers.h,src/kernel/test/test_sched.c,src/kernel/sched/mutex.c reviewed=2026-12-23 order=6 -->
 # Scheduler
 
 ## What is it?
@@ -35,14 +34,14 @@ bash scripts/test.sh SUITE=sched
 
 ## What is not implemented yet?
 
-- **O(1) priority queues and a 40-level range** ([40-Level Priority Queues](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#1-40-level-priority-queues--o1-bitmap-dequeue)).
-- **Priority aging, `vruntime` fair share, `SCHED_FIFO`/`SCHED_RR` and `SCHED_DEADLINE`** ([Dynamic Priority Aging](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#2-dynamic-priority-aging), [CFS vruntime](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#3-cfs-vruntime--prio_to_weight-table), [Real-Time Classes](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#4-sched_fifo--sched_rr-real-time-classes), [EDF Scheduling](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#5-sched_deadline-edf-scheduling)).
-- **CPU affinity.** The Win32 call is accepted but stores nothing ([CPU Affinity](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#6-cpu-affinity)).
-- **Statistics and `/sys/sched`** ([Scheduler Stats](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#7-scheduler-stats--syssched-vfs-file)).
-- **Tick calibration as specified.** The APIC timer is calibrated; the roadmap's nanosecond tick and hypervisor timer path are open ([Scheduler Tick Calibration](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#8-scheduler-tick-calibration)).
-- **CPU frequency scaling and Worker Factory syscalls** ([CPU Frequency Scaling Hook](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#9-cpu-frequency-scaling-hook), [Worker Factory Syscalls](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#10-worker-factory-syscalls-wired-to-ssdt)).
-- **Dynamic task and thread tables** in place of the fixed 32 and 16 ([Dynamic Thread Table](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#12-dynamic-thread-table--resource-driven-thread-limits), [Dynamic Task Table](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#13-dynamic-task-table--reusable-pid-slot-allocation)).
-- **CPU bandwidth control and lost-wakeup-safe wait and wake** ([Process/Job CPU Bandwidth Control](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#14-processjob-cpu-bandwidth-control), [Wait/Wake Transaction Locking](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#15-waitwake-transaction-locking-lost-wakeup-class), [XSAVE / FPU State Ownership](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#16-move-xsave--fpu-state-ownership-from-struct-task-to-struct-thread)).
+- **O(1) priority queues and a 40-level range** (40-Level Priority Queues).
+- **Priority aging, `vruntime` fair share, `SCHED_FIFO`/`SCHED_RR` and `SCHED_DEADLINE`** (Dynamic Priority Aging, CFS vruntime, Real-Time Classes, EDF Scheduling).
+- **CPU affinity.** The Win32 call is accepted but stores nothing (CPU Affinity).
+- **Statistics and `/sys/sched`** (Scheduler Stats).
+- **Tick calibration as specified.** The APIC timer is calibrated; the roadmap's nanosecond tick and hypervisor timer path are open (Scheduler Tick Calibration).
+- **CPU frequency scaling and Worker Factory syscalls** (CPU Frequency Scaling Hook, Worker Factory Syscalls).
+- **Dynamic task and thread tables** in place of the fixed 32 and 16 (Dynamic Thread Table, Dynamic Task Table).
+- **CPU bandwidth control and lost-wakeup-safe wait and wake** (Process/Job CPU Bandwidth Control, Wait/Wake Transaction Locking, XSAVE / FPU State Ownership).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -50,7 +49,7 @@ Windows 11 schedules 32 priority levels with dynamic boosts, affinity and ideal 
 
 ## See also
 
-- [Scheduler Enhancement roadmap](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md)
+- Scheduler Enhancement roadmap
 - [SMP Phase 2](smp-phase2.md)
 - [Synchronisation Primitives](advanced-sync.md)
 - [IRQL, DPCs and APCs](../kernel/irql-dpc.md)

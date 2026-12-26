@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-13-calendar-utilities.md sources=user/sysinfo/sysinfo.c,include/kernel/cpuid.h,include/kernel/smbios.h,include/kernel/mm/pmm.h,include/kernel/drivers/blkdev.h,include/kernel/drivers/keyboard.h,include/kernel/drivers/framebuffer.h,include/cursor.h reviewed=2026-12-20T19:45 order=13 -->
 # Calendar, Sticky Notes and Utility Apps
 
 ## What is it?
@@ -55,12 +54,12 @@ It prints the firmware advisor's table and ends with the line that FarfaOS 64 do
 
 Nothing in this roadmap has started:
 
-- [Calendar App: Recurring Events and ICS Export](../../todo/11-apps/TODO-13-calendar-utilities.md#1-calendar-app-recurring-events--ics-export), which needs the base calendar
-- [Sticky Notes](../../todo/11-apps/TODO-13-calendar-utilities.md#2-sticky-notes)
-- [System Information](../../todo/11-apps/TODO-13-calendar-utilities.md#3-system-information-sysinfoexe), which must extend the existing `sysinfo.exe` rather than replace it
-- [On-Screen Keyboard](../../todo/11-apps/TODO-13-calendar-utilities.md#4-on-screen-keyboard) and the [Color Picker](../../todo/11-apps/TODO-13-calendar-utilities.md#5-color-picker)
-- [Font Viewer Details](../../todo/11-apps/TODO-13-calendar-utilities.md#6-font-viewer-details)
-- [Shared Help and About Dialog](../../todo/11-apps/TODO-13-calendar-utilities.md#7-shared-help--about-dialog)
+- Calendar App: Recurring Events and ICS Export, which needs the base calendar
+- Sticky Notes
+- System Information, which must extend the existing `sysinfo.exe` rather than replace it
+- On-Screen Keyboard and the Color Picker
+- Font Viewer Details
+- Shared Help and About Dialog
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -68,7 +67,7 @@ Windows 11 ships Outlook's calendar with recurring events and `.ics`, Sticky Not
 
 ## See also
 
-- [Calendar, Sticky Notes and Utility Apps roadmap](../../todo/11-apps/TODO-13-calendar-utilities.md)
+- Calendar, Sticky Notes and Utility Apps roadmap
 - [Task Manager, Device Manager and Core Utilities](../desktop/utilities.md)
 - [Kernel Time and Taskbar Clock](../graphics/clock-time.md)
 - [Text and Fonts](../graphics/text-fonts.md)

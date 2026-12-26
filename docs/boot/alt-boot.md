@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-08-alternate-boot-protocols.md sources=Makefile,scripts/build.sh reviewed=2026-12-20 -->
 # Alternate Boot Protocol Policy
 
-> **Owner:** [Alternate Boot Protocols & Compatibility Boundary](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#1-alternate-boot-protocol-policy).
+> **Owner:** Alternate Boot Protocols & Compatibility Boundary.
 >
 > **Canonical policy statement:** UEFI/GPT/ESP is the only supported boot path for FarfaOS 64. Multiboot2 / GRUB / Limine / stivale / legacy BIOS / Linux x86 boot protocol / EFI stub direct boot / kexec are NOT supported entry points.
 >
@@ -13,7 +12,7 @@ This doc pins the policy contract so adjacent contributors don't accidentally re
 
 | Mode | Meaning | Default for | Status |
 |---|---|---|---|
-| `off` | Parser excluded from kernel image; no GRUB artifact ships. | All builds (default) | **Current state** -- parser + entry stub + grub.cfg + multiboot2.h deleted in the [deprecation-or-promotion gate](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#7-deprecation-or-promotion-gate) |
+| `off` | Parser excluded from kernel image; no GRUB artifact ships. | All builds (default) | **Current state** -- parser + entry stub + grub.cfg + multiboot2.h deleted in the deprecation-or-promotion gate |
 | `diagnostic` | (Retired) Parser code included but never reached on UEFI path. | Not selected | Was today's state pre-policy commit; parser since deleted |
 | `compatible` | Full Multiboot2 parity; GRUB ISO ships. | Not selected | Would require re-implementing the parser from the GNU Multiboot2 spec |
 
@@ -52,29 +51,26 @@ These boot entry points are NOT supported at any `BUILD_ALT_BOOT` setting. Adjac
 
 | Non-goal | Why | Owner |
 |---|---|---|
-| **Multiboot1** (pre-GRUB-2.02) | Superseded by Multiboot2 in 2014. Missing tag taxonomy. | [Documentation section](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#5-grub--limine--legacy-bios-documentation) rejects. |
 | **Linux x86 boot protocol** / bzImage / zboot entry | Linux-specific entry point. FarfaOS 64 uses its own `boot_info` ABI. | Documentation section rejects. |
 | **EFI stub direct boot** (CONFIG_EFI_STUB equivalent) | Bootloader owns boot-policy ladder + NVRAM read + capability negotiation; kernel should not be touching UEFI. | Documentation section rejects. |
-| **kexec kernel-to-kernel** | Warm-kernel-update is owned by the [boot-protocol warm-update ABI](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#14-warm-kernel-update-handoff-abi) + [warm-kernel-update runtime](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md). kexec is kernel-internal, not bootloader handoff. | Documentation section + warm-update ABI XREF. |
-| **Legacy BIOS / CSM** | Win11 24H2 ships UEFI-only. Modern hardware converged. | Documentation section rejects; `Legacy BIOS / CSM` row in [OS Comparison](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#os-comparison). |
 | **Limine / stivale** | UEFI + Multiboot2 (if compatible) cover dual-boot. Limine adds maintenance burden without concrete user need. | Default rejection in the policy section. |
 
 ## UEFI-only features (lost on any alt-boot path that ever ships)
 
-If `BUILD_ALT_BOOT=compatible` ever ships, these features become unavailable / degraded on the alt-boot path. The [unsupported-feature degradation matrix](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#4-unsupported-feature-degradation-matrix) owns the per-feature behavior contract.
+If `BUILD_ALT_BOOT=compatible` ever ships, these features become unavailable / degraded on the alt-boot path. The unsupported-feature degradation matrix owns the per-feature behavior contract.
 
 - **UEFI Runtime Services** -- no `gRT->GetVariable` / `gRT->SetVariable` / `gRT->ResetSystem`. Kernel `uefi_runtime_init()` fails closed.
 - **Secure Boot** -- Microsoft's UEFI CA + 3rd-party CA chain only validates UEFI-launched payloads. GRUB Multiboot2 path inherits upstream GRUB/shim CVE surface instead (see Security trade-offs below).
 - **TPM measured boot** -- no PCR extension from UEFI; Multiboot2 has no equivalent of the TCG event log.
-- **BootOrder / BootCurrent / BootNext** UEFI variables -- the [OS-visible LoaderXxx UEFI variables](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#15-os-visible-loader-uefi-variables) become unusable; `boot_info.loader_vars_degraded = 1`.
+- **BootOrder / BootCurrent / BootNext** UEFI variables -- the OS-visible LoaderXxx UEFI variables become unusable; `boot_info.loader_vars_degraded = 1`.
 - **GOP framebuffer** -- Multiboot2 framebuffer tag is a single-mode subset.
 - **USB pre-EBS handoff** -- xHCI takeover happens in the UEFI bootloader; alt-boot misses it.
 - **ESP integrity gate** -- the UEFI bootloader validates the ESP file structure before kernel handoff.
-- **UKI signed-payload chain** ([signed `.initrd` / Recovery / Module PE sections in UKI](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#16-signed-initrd--recovery--module-pe-sections-in-uki)) -- alt-boot loads unsigned modules.
-- **A/B rollback** ([A/B boot rollback](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md)) -- defaults to slot A on alt-boot.
-- **Recovery partition trigger** ([Recovery partition](../../todo/01-boot-platform/TODO-22-recovery-partition.md)) -- `boot.conf`-only path on alt-boot.
-- **Hibernation resume** ([Hibernation resume](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md)) -- refused on alt-boot (no UEFI variable for snapshot state).
-- **UEFI watchdog** ([Boot watchdog](../../todo/01-boot-platform/TODO-23-boot-watchdog.md)) -- replaced or disabled on alt-boot.
+- **UKI signed-payload chain** (signed `.initrd` / Recovery / Module PE sections in UKI) -- alt-boot loads unsigned modules.
+- **A/B rollback** (A/B boot rollback) -- defaults to slot A on alt-boot.
+- **Recovery partition trigger** (Recovery partition) -- `boot.conf`-only path on alt-boot.
+- **Hibernation resume** (Hibernation resume) -- refused on alt-boot (no UEFI variable for snapshot state).
+- **UEFI watchdog** (Boot watchdog) -- replaced or disabled on alt-boot.
 
 ## Security trade-offs (compatible mode only)
 
@@ -85,12 +81,12 @@ Shipping a GRUB Multiboot2 path means owning the upstream GRUB + shim CVE pipeli
 - **CVE-2025-3052** -- Secure Boot bypass affecting most UEFI devices via a module signed with Microsoft's third-party UEFI cert.
 - **CVE-2025-427 "Hydroph0bia"**, **CVE-2025-47827** -- 2025 firmware-level Secure Boot validation flaws.
 
-If `compatible` mode ships, the [deprecation-or-promotion gate](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#7-deprecation-or-promotion-gate) requires:
+If `compatible` mode ships, the deprecation-or-promotion gate requires:
 
 - Upstream GRUB CVE backlog scan vs pinned version.
 - Upstream shim CVE backlog scan.
 - SBAT / dbx / revocation status check (Microsoft UEFI CA + 3rd-party CA).
-- Reciprocal XREF to the [UKI Secure Boot owner](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#16-signed-initrd--recovery--module-pe-sections-in-uki) confirming the alt-boot variant is documented as a weaker trust-boundary.
+- Reciprocal XREF to the UKI Secure Boot owner confirming the alt-boot variant is documented as a weaker trust-boundary.
 - Quarterly re-check while `compatible` ships.
 
 Native UEFI/UKI chain remains the canonical secure path. `compatible` is the explicit trade-off path.
@@ -118,9 +114,9 @@ The committed policy is `unsupported`. A future re-evaluation back to `diagnosti
 
 ## References
 
-- [TODO-08 Alternate Boot Protocols & Compatibility Boundary](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md)
-- [Warm-Kernel-Update Handoff ABI](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#14-warm-kernel-update-handoff-abi) (owner of kexec / KHO non-goal pointer)
-- [OS-Visible Loader UEFI Variables](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#15-os-visible-loader-uefi-variables) (`loader_vars_degraded` ABI)
-- [UKI signed-payload chain](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#16-signed-initrd--recovery--module-pe-sections-in-uki)
+- TODO-08 Alternate Boot Protocols & Compatibility Boundary
+- Warm-Kernel-Update Handoff ABI (owner of kexec / KHO non-goal pointer)
+- OS-Visible Loader UEFI Variables (`loader_vars_degraded` ABI)
+- UKI signed-payload chain
 - [GNU Multiboot2 Specification](https://www.gnu.org/software/grub/manual/multiboot2/multiboot.html)
 - [Eclypsium BootHole writeup](https://eclypsium.com/blog/theres-a-hole-in-the-boot/)

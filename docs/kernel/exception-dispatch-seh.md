@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-23-exception-dispatch-seh.md sources=include/kernel/except.h,src/kernel/except.c,src/kernel/except_seh.asm,include/kernel/rtl/unwind.h,src/kernel/rtl/unwind.c,src/kernel/mm/vmm.c,src/kernel/cpu_security.c,include/kernel/nt/zw.h,src/kernel/nt/ssdt.c,src/kernel/wer.c,include/kernel/wer.h,src/kernel/test/test_except.c reviewed=2026-09-28 order=23 -->
 # Exception Dispatch and SEH
 
 ## What is it?
@@ -53,12 +52,12 @@ A driver guarding an MMIO or DMA read declares `KI_EXCEPTION_FRAME(reg);`, then 
 
 ## What is not implemented yet?
 
-- **Ring-3 exception delivery (`KiUserExceptionDispatcher`).** Blocked on a per-CPU current-thread cursor and a real ntdll mapping that publishes the dispatcher's VA; every unhandled user-mode fault ends the program ([KiUserExceptionDispatcher -- Ring-3 Exception Delivery](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md#5-kiuserexceptiondispatcher----ring-3-exception-delivery)).
-- **`RtlDispatchException` and `__C_specific_handler` (the ring-3 SEH scope-table walk).** Re-owned to ntdll; the kernel never runs a user handler ([SEH Chain Walk and `__try`/`__except` Frame Dispatch](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md#8-seh-chain-walk-and-__try__except-frame-dispatch)).
-- **Guard-page stack auto-grow.** Needs the same per-CPU thread cursor plus a reserved-VA lazy-commit stack layout; stacks today are contiguous identity-mapped allocations with no headroom to grow into ([Guard-Page Stack Auto-Grow](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md#17-guard-page-stack-auto-grow----commitreserve-tracking-guard-re-arm-terminal-overflow)).
-- **POSIX signal delivery for the Linux compat layer.** `CONFIG_LINUX_COMPAT`, `compat_mode`, and `rt_sigaction` do not exist anywhere in `src/kernel/`; this section additionally depends on an entirely open Linux-compat TODO ([POSIX Signal Delivery from Exceptions](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md#15-posix-signal-delivery-from-exceptions-linux-compat)).
-- **The `NtRaiseException`/`NtContinue` full-frame syscalls.** Depend on the same ring-3 delivery infrastructure as `KiUserExceptionDispatcher` ([KiUserExceptionDispatcher](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md#5-kiuserexceptiondispatcher----ring-3-exception-delivery)).
-- **Full `EXCEPTION_COLLIDED_UNWIND` recovery in `RtlUnwindEx`.** Only the in-place single-level collision is adopted; a nested collision with a distinct context record fails safe with `STATUS_BAD_STACK` ([RtlUnwindEx](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md#9-rtlunwindex----unwind-to-a-target-frame)).
+- **Ring-3 exception delivery (`KiUserExceptionDispatcher`).** Blocked on a per-CPU current-thread cursor and a real ntdll mapping that publishes the dispatcher's VA; every unhandled user-mode fault ends the program (KiUserExceptionDispatcher -- Ring-3 Exception Delivery).
+- **`RtlDispatchException` and `__C_specific_handler` (the ring-3 SEH scope-table walk).** Re-owned to ntdll; the kernel never runs a user handler (SEH Chain Walk and `__try`/`__except` Frame Dispatch).
+- **Guard-page stack auto-grow.** Needs the same per-CPU thread cursor plus a reserved-VA lazy-commit stack layout; stacks today are contiguous identity-mapped allocations with no headroom to grow into (Guard-Page Stack Auto-Grow).
+- **POSIX signal delivery for the Linux compat layer.** `CONFIG_LINUX_COMPAT`, `compat_mode`, and `rt_sigaction` do not exist anywhere in `src/kernel/`; this section additionally depends on an entirely open Linux-compat TODO (POSIX Signal Delivery from Exceptions).
+- **The `NtRaiseException`/`NtContinue` full-frame syscalls.** Depend on the same ring-3 delivery infrastructure as `KiUserExceptionDispatcher` (KiUserExceptionDispatcher).
+- **Full `EXCEPTION_COLLIDED_UNWIND` recovery in `RtlUnwindEx`.** Only the in-place single-level collision is adopted; a nested collision with a distinct context record fails safe with `STATUS_BAD_STACK` (RtlUnwindEx).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -66,6 +65,6 @@ The types, dispatcher shape, unwind engine, VEH/VCH node ABI, and fault-recovera
 
 ## See also
 
-- [Exception Dispatch & SEH roadmap](../../todo/02-kernel-core/TODO-23-exception-dispatch-seh.md)
+- Exception Dispatch & SEH roadmap
 - [IRQL, DPCs and APCs](irql-dpc.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)

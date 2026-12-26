@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md sources=include/kernel/nt/nls.h,include/kernel/nt/nls_cp.h,include/kernel/nt/nls_locale.h,include/kernel/nt/nls_sort.h,include/kernel/nt/nt_rtlstr.h,include/kernel/nt/nt_unicode.h,include/kernel/nt/nls_syscall_info.h,src/kernel/nt/nls.c,src/kernel/nt/nls_cp.c,src/kernel/nt/nls_locale.c,src/kernel/nt/nls_sort.c,src/kernel/nt/nt_rtlstr.c,src/kernel/nt/nt_upcase_table.h,src/kernel/nt/nt_unicode.c,src/kernel/nt/nt_misc.c,src/kernel/test/test_nls.c,src/kernel/env.c reviewed=2026-12-16 order=13 -->
 # Atom, NLS and Locale Subsystem
 
 ## What is it?
@@ -33,7 +32,6 @@ flowchart LR
 | `nls_cp_to_utf16()`, `nls_cp_from_utf16()`, `nls_cp_get_acp()`, `nls_cp_get_oemcp()`, `nls_cp_get_info()` | Code page conversion and metadata ([`nls_cp.h`](../../include/kernel/nt/nls_cp.h)) |
 | `nls_locale_by_lcid()`, `nls_locale_by_bcp47()`, `nls_locale_ui_fallback()` | Locale record lookup and MUI fallback chain ([`nls_locale.h`](../../include/kernel/nt/nls_locale.h)) |
 | `nls_sort_key()`, `nls_normalize()`, `nls_fold_string()` | Invariant sort keys, opt-in normalization, narrow FoldStringW ([`nls_sort.h`](../../include/kernel/nt/nls_sort.h)) |
-| `NtAddAtom`, `NtFindAtom`, `NtDeleteAtom`, `NtQueryInformationAtom` | Global atom table syscalls (`nt_misc.c`, wired in the [Native API TODO](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md)) |
 | `NtQueryDefaultLocale`, `NtQueryDefaultUILanguage` | Locale queries (`nt_misc.c`); `NtSetDefaultLocale` is registered but always returns `STATUS_PRIVILEGE_NOT_HELD` |
 | `NtQuerySystemInformation(SystemNlsInformation)` | ACP/OEMCP/LCID/NLS-version snapshot ([`nls_syscall_info.h`](../../include/kernel/nt/nls_syscall_info.h)) |
 | `NtIsUILanguageComitted`, `NtGetMUIRegistryInfo` | MUI queries (`nt_misc.c`); `NtFlushInstallUILanguage` is registered but always returns `STATUS_PRIVILEGE_NOT_HELD` |
@@ -50,14 +48,14 @@ A kernel consumer that needs a case-insensitive name compare calls `RtlEqualUnic
 
 ## What is not implemented yet?
 
-- Changing the system or user locale and UI language: `NtSetDefaultLocale` and `NtFlushInstallUILanguage` fail closed with `STATUS_PRIVILEGE_NOT_HELD` whatever the caller holds, until the privilege check and per-user policy binding land ([Locale and LCID Metadata](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#6-locale-and-lcid-metadata)).
-- `NtGetNlsSectionPtr` (a read-only per-process-mapped NLS section) is blocked on SECTION objects and a per-process address space ([Native Atom/NLS/Locale Syscalls](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#8-native-atomnlslocale-syscalls)).
-- The full-BMP compatibility corpus (a generated `invariant.nls` from the Unicode Character Database) does not exist yet, so `GetStringTypeW`, public `FoldStringW` and OB/registry case-insensitivity above U+00FF stay narrow ([Tests and Compatibility Corpus](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#10-tests-and-compatibility-corpus)).
-- `LCMapStringEx`/`CompareStringEx` over the section-7 sort keys are not exposed, and the 2-band sort key format forecloses diacritic-drop and word-sort flags until it is redesigned ([Native Atom/NLS/Locale Syscalls](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#8-native-atomnlslocale-syscalls)).
-- `CP_THREAD_ACP` still resolves to the system ACP; per-thread locale storage does not exist ([Locale and LCID Metadata](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#6-locale-and-lcid-metadata)).
-- `NtCreateFile`/`NtOpenFile` still cast a `UNICODE_STRING` buffer to `char*` with no real UTF-16 decode ([Retrofit Kernel Consumers](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#9-retrofit-kernel-consumers)).
-- OB lookup is unconditionally case-insensitive; `OBJ_CASE_INSENSITIVE` is not read ([Retrofit Kernel Consumers](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md#9-retrofit-kernel-consumers)).
-- Per-process LOCAL atom tables are user-mode, not kernel: they are owned by [`12-user-platform-sdk/TODO-04-ntdll-user-runtime.md`](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md), not this file.
+- Changing the system or user locale and UI language: `NtSetDefaultLocale` and `NtFlushInstallUILanguage` fail closed with `STATUS_PRIVILEGE_NOT_HELD` whatever the caller holds, until the privilege check and per-user policy binding land (Locale and LCID Metadata).
+- `NtGetNlsSectionPtr` (a read-only per-process-mapped NLS section) is blocked on SECTION objects and a per-process address space (Native Atom/NLS/Locale Syscalls).
+- The full-BMP compatibility corpus (a generated `invariant.nls` from the Unicode Character Database) does not exist yet, so `GetStringTypeW`, public `FoldStringW` and OB/registry case-insensitivity above U+00FF stay narrow (Tests and Compatibility Corpus).
+- `LCMapStringEx`/`CompareStringEx` over the section-7 sort keys are not exposed, and the 2-band sort key format forecloses diacritic-drop and word-sort flags until it is redesigned (Native Atom/NLS/Locale Syscalls).
+- `CP_THREAD_ACP` still resolves to the system ACP; per-thread locale storage does not exist (Locale and LCID Metadata).
+- `NtCreateFile`/`NtOpenFile` still cast a `UNICODE_STRING` buffer to `char*` with no real UTF-16 decode (Retrofit Kernel Consumers).
+- OB lookup is unconditionally case-insensitive; `OBJ_CASE_INSENSITIVE` is not read (Retrofit Kernel Consumers).
+- Per-process LOCAL atom tables are user-mode, not kernel: they are owned by `12-user-platform-sdk/TODO-04-ntdll-user-runtime.md`, not this file.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,7 +63,7 @@ Windows ships the deepest surface here: per-locale `.nls` tables, linguistic col
 
 ## See also
 
-- [Atom, NLS & Locale Subsystem roadmap](../../todo/02-kernel-core/TODO-13-atom-nls-locale-subsystem.md)
+- Atom, NLS & Locale Subsystem roadmap
 - [Object Manager](object-manager.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)
 - [Registry](registry.md)

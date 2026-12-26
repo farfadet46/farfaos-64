@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-09-cpu-boot-sequencing.md sources=src/kernel/smp/smp.c,include/kernel/smp.h,src/kernel/smp/ap_trampoline.asm,src/kernel/cpu_security.c,include/kernel/cpu_security.h,src/kernel/main/boot_hw.c,src/kernel/main/boot_storage.c,src/kernel/gdt.c,include/kernel/gdt.h reviewed=2026-11-09T14:35 order=9 -->
 # CPU Boot Sequencing and AP Bringup
 
 ## What is it?
 
-This is the contract that brings every CPU core online and makes each one match the boot processor (BSP) before it does any real work. It owns three things: the order security-relevant CPU state activates in during Phase 0/1, the INIT/SIPI handshake that starts each Application Processor (AP), and the online-mask lifecycle that publishes (and later retracts) a CPU's membership in the live system. It does not implement the security features themselves (NX, SMEP/SMAP, CET) or the x86-64 feature layer (XSAVE, MSR addresses, topology), which live in the [kernel security hardening](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md) and [x86-64 architecture](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md) roadmaps respectively. This file is the sequencing contract between them: what runs in which phase, how an AP is proven to match the BSP, and what happens when it doesn't.
+This is the contract that brings every CPU core online and makes each one match the boot processor (BSP) before it does any real work. It owns three things: the order security-relevant CPU state activates in during Phase 0/1, the INIT/SIPI handshake that starts each Application Processor (AP), and the online-mask lifecycle that publishes (and later retracts) a CPU's membership in the live system. It does not implement the security features themselves (NX, SMEP/SMAP, CET) or the x86-64 feature layer (XSAVE, MSR addresses, topology), which live in the kernel security hardening and x86-64 architecture roadmaps respectively. This file is the sequencing contract between them: what runs in which phase, how an AP is proven to match the BSP, and what happens when it doesn't.
 
 ## How does it work?
 
@@ -65,16 +64,16 @@ On a live boot, serial shows the sequence in order: `[BSP] hardening baseline ..
 
 ## What is not implemented yet?
 
-- MTRR/PAT runtime re-broadcast and divergent-AP MTRR reprogramming are parked on a cross-CPU synchronous call (`smp_call_function()`) that does not exist yet; PAT/MTRR sync ships as a warn-only audit instead: [MTRR/PAT AP Synchronization](../../todo/01-boot-platform/TODO-09-cpu-boot-sequencing.md#8-mtrrpat-ap-synchronization).
-- `HKLM\HARDWARE\VM\*` hypervisor Registry mirror, Hyper-V SynIC/TLFS TSC reference page, and the `boot_info.cc_kind` field are still not populated: [Hypervisor Detection Before Timer Selection](../../todo/01-boot-platform/TODO-09-cpu-boot-sequencing.md#3-hypervisor-detection-before-timer-selection).
+- MTRR/PAT runtime re-broadcast and divergent-AP MTRR reprogramming are parked on a cross-CPU synchronous call (`smp_call_function()`) that does not exist yet; PAT/MTRR sync ships as a warn-only audit instead: MTRR/PAT AP Synchronization.
+- `HKLM\HARDWARE\VM\*` hypervisor Registry mirror, Hyper-V SynIC/TLFS TSC reference page, and the `boot_info.cc_kind` field are still not populated: Hypervisor Detection Before Timer Selection.
 
 ## How does it compare with Windows 11 and Linux?
 
-The per-phase activation order (EFER.NXE before NX-bit pages, XSAVE/PCID after page tables exist), AP hardening replication, feature-consistency bug-check, and CR0/CR4 pinning all match what Windows' HAL and Linux's `cpu_init`/`verify_cpu.S` do. This is table-stakes SMP correctness, not a differentiator. Two things go further than either: the consolidated single-line `[CPU%u AUDIT]` register dump (Windows scatters this across ETW, Linux across dmesg fragments) and hypervisor detection running before timer-backend selection so Hyper-V TSC/TLB enlightenments are correct from the first tick. SMEP/SMAP activation is deliberately behind both: it is wired here but gated off system-wide until the [kernel security hardening roadmap](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md) enables it, so FarfaOS 64 reports `SMEP/SMAP skipped` honestly rather than claiming enforcement it cannot back.
+The per-phase activation order (EFER.NXE before NX-bit pages, XSAVE/PCID after page tables exist), AP hardening replication, feature-consistency bug-check, and CR0/CR4 pinning all match what Windows' HAL and Linux's `cpu_init`/`verify_cpu.S` do. This is table-stakes SMP correctness, not a differentiator. Two things go further than either: the consolidated single-line `[CPU%u AUDIT]` register dump (Windows scatters this across ETW, Linux across dmesg fragments) and hypervisor detection running before timer-backend selection so Hyper-V TSC/TLB enlightenments are correct from the first tick. SMEP/SMAP activation is deliberately behind both: it is wired here but gated off system-wide until the kernel security hardening roadmap enables it, so FarfaOS 64 reports `SMEP/SMAP skipped` honestly rather than claiming enforcement it cannot back.
 
 ## See also
 
-- [CPU Boot Sequencing & AP Hardening roadmap](../../todo/01-boot-platform/TODO-09-cpu-boot-sequencing.md)
-- [Bare Metal Boot Hardening roadmap](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md)
+- CPU Boot Sequencing & AP Hardening roadmap
+- Bare Metal Boot Hardening roadmap
 - [Bare Metal Gotchas](../infrastructure/bare-metal-gotchas.md)
 - [Bare Metal Boot Hardening](bare-metal-hardening.md)

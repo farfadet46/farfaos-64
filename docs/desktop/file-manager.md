@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-09-file-manager.md sources=src/desktop/desktop.c,include/icon_store.h,include/kernel/fs/vfs.h,include/desktop/controls.h reviewed=2026-12-20T19:45 order=15 -->
 # File Manager
 
 ## What is it?
@@ -48,12 +47,12 @@ It cannot be used yet. Use `dir` and `type` in the terminal to look at files.
 
 ## What is not implemented yet?
 
-- [Core Layout](../../todo/09-desktop-shell/TODO-09-file-manager.md#1-core-layout) and [Sidebar](../../todo/09-desktop-shell/TODO-09-file-manager.md#2-sidebar)
-- [View Modes](../../todo/09-desktop-shell/TODO-09-file-manager.md#3-view-modes), needing the list view in [Complex Controls and Dialogs](../graphics/complex-controls-dialogs.md)
-- [File Operations](../../todo/09-desktop-shell/TODO-09-file-manager.md#4-file-operations), with delete going to the [Recycle Bin](recycle-bin-zip-scheduler.md)
-- [Context Menus](../../todo/09-desktop-shell/TODO-09-file-manager.md#5-context-menus), on the engine in [Desktop Shell Features](../graphics/desktop-shell-features.md)
-- [File Search](../../todo/09-desktop-shell/TODO-09-file-manager.md#6-file-search), on [File Search and Indexing](file-search.md)
-- [Drag and Drop](../../todo/09-desktop-shell/TODO-09-file-manager.md#7-drag-and-drop) and [Advanced Features](../../todo/09-desktop-shell/TODO-09-file-manager.md#8-advanced-features)
+- Core Layout and Sidebar
+- View Modes, needing the list view in [Complex Controls and Dialogs](../graphics/complex-controls-dialogs.md)
+- File Operations, with delete going to the [Recycle Bin](recycle-bin-zip-scheduler.md)
+- Context Menus, on the engine in [Desktop Shell Features](../graphics/desktop-shell-features.md)
+- File Search, on [File Search and Indexing](file-search.md)
+- Drag and Drop and Advanced Features
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -61,7 +60,7 @@ Windows 11 File Explorer has tabs, a simplified command bar, a navigation pane, 
 
 ## See also
 
-- [File Manager roadmap](../../todo/09-desktop-shell/TODO-09-file-manager.md)
+- File Manager roadmap
 - [Shell design: File Explorer](../design/shell.md#file-explorer)
 - [Explorer Shell Host](explorer-shell-host.md)
 - [Desktop Icons](desktop-icons.md)

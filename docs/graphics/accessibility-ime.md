@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md sources=include/kernel/test/wcag.h,src/kernel/test/wcag.c,include/kernel/test/input_record.h,include/desktop/wm.h,include/desktop/controls.h,include/ui_access.h,src/desktop/ui_access_tree.c reviewed=2026-12-15 order=7 -->
 # UI Accessibility, Automation and IME
 
 ## What is it?
@@ -52,13 +51,13 @@ Programs cannot use it yet. `bash scripts/test.sh SUITE=desktop` runs the tree's
 
 ## What is not implemented yet?
 
-- [What the semantic tree's review left open](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md#7-review-follow-up-semantic-node-tree-roles-states-values-and-action-descriptors): hover in unfocused windows, and refresh cost.
-- [Provider/Query API and Events](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md#2-providerquery-api-focushit-test-lookup-and-accessibility-events).
-- [Inspect Bridge and Screen-Reader Hooks](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md#3-inspect-bridge-screen-reader-hooks-and-automation-subscription-model).
-- [IME and Text-Composition Framework](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md#4-ime-and-text-composition-framework), which needs the key event pipeline from [Keyboard and Mouse Input](../desktop/input-system.md) and the text services from [Text and Fonts](text-fonts.md).
-- [Win32 and Platform-Service Wiring](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md#5-win32-and-platform-service-wiring), consumed by [USER Keyboard, IME, and Hook](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#21-user-keyboard-ime-and-hook) and [USER DPI, Accessibility, and System Parameters](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#22-user-dpi-accessibility-and-system-parameters).
-- **WCAG rule checks**: the tree walk and the five rule loops, owned by [WCAG Sweep Over Automation Tree](../../todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md#14-wcag-sweep-over-automation-tree).
-- [Deterministic Automation Transport](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md#6-deterministic-automation-transport-for-testing-and-assistive-tooling).
+- What the semantic tree's review left open: hover in unfocused windows, and refresh cost.
+- Provider/Query API and Events.
+- Inspect Bridge and Screen-Reader Hooks.
+- IME and Text-Composition Framework, which needs the key event pipeline from [Keyboard and Mouse Input](../desktop/input-system.md) and the text services from [Text and Fonts](text-fonts.md).
+- Win32 and Platform-Service Wiring, consumed by USER Keyboard, IME, and Hook and USER DPI, Accessibility, and System Parameters.
+- **WCAG rule checks**: the tree walk and the five rule loops, owned by WCAG Sweep Over Automation Tree.
+- Deterministic Automation Transport.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -66,7 +65,7 @@ Windows 11 exposes UI Automation providers and events (with MSAA underneath), sh
 
 ## See also
 
-- [UI Accessibility, Automation, and IME roadmap](../../todo/08-graphics-ui/TODO-07-ui-accessibility-automation-ime.md)
+- UI Accessibility, Automation, and IME roadmap
 - [Shell design: accessibility](../design/shell.md#accessibility)
 - [Controls design: rules for every control](../design/controls.md#which-rules-apply-to-every-control)
 - [Core Widgets](widget-library.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-09-x86-64-architecture.md sources=src/kernel/cpuid.c,include/kernel/cpuid.h,src/kernel/msr.c,include/kernel/msr.h,src/kernel/sched/task.c,src/kernel/topology.c,include/kernel/topology.h,src/kernel/security/pku.c,include/kernel/security/pku.h,src/kernel/mm/vmm.c,src/kernel/mm/memops.c,src/kernel/mm/memops_sse.c,src/kernel/mm/memops_avx512.c,src/kernel/gfx/gfx_simd.c,src/kernel/pmc.c,include/kernel/pmc.h,src/kernel/hw_profile.c,include/kernel/hw_profile.h,src/kernel/test/test_cpu_security.c reviewed=2026-12-20T19:45 order=9 -->
 # x86-64 Architecture Features
 
 ## What is it?
@@ -47,15 +46,15 @@ The benchmark's results are visible in the Registry under `HKLM\SYSTEM\HwProfile
 
 ## What is not implemented yet?
 
-- **FRED** event delivery and **LKGS** need Granite Rapids or later, which no test platform here has ([FRED Unified Event Delivery](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#7-fred-unified-event-delivery), [LKGS Fast GS-Base Swap](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#8-lkgs-fast-gs-base-swap)).
-- **AMD IBS** sampling needs an AMD Zen machine to validate ([AMD IBS Profiling](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#12-amd-ibs-profiling-stretch)).
-- **1 GiB boot page tables** built by the bootloader, rather than promoted at runtime, wait on bare-metal firmware testing ([Boot Page Tables: 1 GiB Pages](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#16-boot-page-tables-1-gib-pages-from-entryasm)).
-- **AMX** needs XSAVE state per thread rather than per task ([AMX Tile State + XFD Dynamic XSAVE](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#17-amx-tile-state--xfd-dynamic-xsave)).
-- **Split-lock and bus-lock detection** was rolled back: the handlers were installed before the IDT was initialized, and the loop breaker disabled detection permanently after one hit ([Split-Lock + Bus-Lock Detection](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#18-split-lock--bus-lock-detection)).
-- **SERIALIZE and RDPID** are detected but not used; the WAITPKG time limit did ship ([Additional CPU Feature Adoption](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#19-additional-cpu-feature-adoption-waitpkg-serialize-rdpid)).
-- **Performance and efficiency core masks** stay empty because the per-CPU classification did not fit the kernel image budget ([Post-Ship Follow-Up Backfill](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#20-post-ship-follow-up-backfill-orphan-cohort-2026-07-31)).
-- **Benchmark-driven tuning** beyond SIMD tiers waits on runtime knobs that do not exist yet ([Boot Self-Benchmark + Auto-Tune](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#14-boot-self-benchmark--auto-tune)).
-- **Future silicon features** (LA57, LAM, LASS, UINTR) and confidential-VM detection are logged only ([Future Silicon Extensions](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md#15-future-silicon-extensions)).
+- **FRED** event delivery and **LKGS** need Granite Rapids or later, which no test platform here has (FRED Unified Event Delivery, LKGS Fast GS-Base Swap).
+- **AMD IBS** sampling needs an AMD Zen machine to validate (AMD IBS Profiling).
+- **1 GiB boot page tables** built by the bootloader, rather than promoted at runtime, wait on bare-metal firmware testing (Boot Page Tables: 1 GiB Pages).
+- **AMX** needs XSAVE state per thread rather than per task (AMX Tile State + XFD Dynamic XSAVE).
+- **Split-lock and bus-lock detection** was rolled back: the handlers were installed before the IDT was initialized, and the loop breaker disabled detection permanently after one hit (Split-Lock + Bus-Lock Detection).
+- **SERIALIZE and RDPID** are detected but not used; the WAITPKG time limit did ship (Additional CPU Feature Adoption).
+- **Performance and efficiency core masks** stay empty because the per-CPU classification did not fit the kernel image budget (Post-Ship Follow-Up Backfill).
+- **Benchmark-driven tuning** beyond SIMD tiers waits on runtime knobs that do not exist yet (Boot Self-Benchmark + Auto-Tune).
+- **Future silicon features** (LA57, LAM, LASS, UINTR) and confidential-VM detection are logged only (Future Silicon Extensions).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,6 +64,6 @@ FRED and LKGS are behind Linux, which merged FRED in 6.9, and not yet shipped in
 
 ## See also
 
-- [x86-64 Architecture Enhancements roadmap](../../todo/02-kernel-core/TODO-09-x86-64-architecture.md)
+- x86-64 Architecture Enhancements roadmap
 - [Kernel Security Hardening](kernel-security-hardening.md)
 - [Bare Metal Gotchas](../infrastructure/bare-metal-gotchas.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-14-inkeys.md reviewed=2026-11-22 order=14 -->
 # Inkeys Screen Annotation
 
 ## What is it?
@@ -27,7 +26,7 @@ Not yet available. Once shipped, start Inkeys from the Start menu or run `C:\Pro
 
 ## What is not implemented yet?
 
-Nothing is implemented yet. Every step is planned in [the Inkeys roadmap file](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-14-inkeys.md): the import (section 1), the API inventory (section 2), the compatibility probes (section 3), the build (section 4), the app itself (section 5) and the conformance suite (section 6). It builds on the C++ runtime planned for Recto and on Tier 9 of the Win32 compatibility matrix, which owns Direct3D 11, Direct2D and DirectComposition.
+Nothing is implemented yet. Every step is planned in the Inkeys roadmap file: the import (section 1), the API inventory (section 2), the compatibility probes (section 3), the build (section 4), the app itself (section 5) and the conformance suite (section 6). It builds on the C++ runtime planned for Recto and on Tier 9 of the Win32 compatibility matrix, which owns Direct3D 11, Direct2D and DirectComposition.
 
 To update Inkeys later: bump the pinned commit, re-run the import script, rebuild, and run the conformance suite. The import check refuses any local edit under `src/apps/inkeys/`.
 
@@ -37,6 +36,6 @@ Windows 11 offers live drawing on screen only as the Quick markup step of the Sn
 
 ## See also
 
-- [Inkeys roadmap file](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-14-inkeys.md)
+- Inkeys roadmap file
 - [PDF App (Recto)](pdf-viewer.md), the other bundled app imported from source
 - [Inkeys upstream](https://github.com/Alan-CRL/Inkeys)

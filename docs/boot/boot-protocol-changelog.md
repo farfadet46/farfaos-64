@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,src/boot/uefi/bootx64.c,tools/boot-info-manifest/dump-kernel.c,src/kernel/main/boot_version.c,include/kernel/boot_version.h reviewed=2026-12-20 -->
 # Boot Protocol Changelog
 
 > History of every `BOOT_INFO_VERSION` bump. Each row links to the
@@ -30,20 +29,20 @@ Do NOT bump for:
 - Renaming a field without touching layout (though this is strongly discouraged because it breaks grep).
 - Filling a previously-reserved pad slot whose offset and size were already pinned (if the pad was advertised as reserved-for-future, consumers know not to rely on zero).
 
-Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and the bootloader mirror at `src/boot/uefi/boot_info_mirror.h`) update the version macro in the SAME commit as the struct change. The [Generated ABI Manifest](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#2-generated-abi-manifest-and-offset-fingerprint) build step catches mismatches before the image boots.
+Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and the bootloader mirror at `src/boot/uefi/boot_info_mirror.h`) update the version macro in the SAME commit as the struct change. The Generated ABI Manifest build step catches mismatches before the image boots.
 
 ## Versions
 
 ### No version: the kernel reads the handoff from the upper half (2026-12-10)
 
-- **Section**: [Bootloader / `boot_info` / Framebuffer High Handoff](../../todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md#5-bootloader--boot_info--framebuffer-high-handoff)
+- **Section**: Bootloader / `boot_info` / Framebuffer High Handoff
 - **Fields added**: none. Every address in `struct boot_info` stays physical, so a v26 loader and a v26 kernel from before and after this change work together.
 - **Capability added**: `PANIC_PAGE` (bit 13), set when the loader claimed the crash-record page. A v26 loader that does not know it leaves it unset, and the kernel then keeps no crash record there.
 - **What changed**: the kernel reaches each address through the direct map, the MMIO window or a mapping made on demand, then takes the loader's 4 GiB identity map out of its page table at the end of Phase 0. A loader must still map the handoff at its physical address until then.
 
 ### v26 (current) -- Handoff payload body CRC-32C integrity coverage
 
-- **Commit**: pending ([Integrity Coverage for the Handoff Payload Body](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#23-integrity-coverage-for-the-handoff-payload-body))
+- **Commit**: pending (Integrity Coverage for the Handoff Payload Body)
 - **Fields added**: `body_crc32c` (`uint32_t`), `_body_crc_pad` (`uint32_t`), appended at the v25 tail immediately after `_crash_log_pad`. Struct size 28704.
 - **Why**: prior to v26, Phase 0 validated only the 8-byte `boot_info_header` envelope (`magic`, `version`, `size`) and trusted every scalar body field on the strength of those 8 bytes. Consumers such as `serial_select_port()` had to narrow themselves (refusing vendor-custom SPCR bases) to compensate for unchecked body bytes. v26 adds a loader-produced Castagnoli CRC-32C over the entire `header.size` struct (with `body_crc32c` zeroed during computation), verified in `boot_phase0()` via single-copy ingestion into `g_boot_info` (with zero-scrub on any refusal) before any consumer reads a field. With the body integrity-checked, `serial_select_port()` and `boot_spcr_check_table()` accept 8-byte-aligned PCI/SuperIO SPCR bases in `[0x1000..0xFFF8]` in addition to legacy COM1..COM4 while still refusing fixed legacy I/O ports below `0x1000` (ATA, motherboard ISA, PCI config).
 - **Producers / consumers**: `bootx64.c` seals `timing.kernel_jump`, `header.*`, and `body_crc32c` via shared `boot_handoff_seal_bytes()` (`include/boot/boot_handoff_seal.h`) as the final mutation before `jump_to_kernel()`; `boot_phase0()` (`boot_info_ingest_into()`) single-copies into caller-owned exclusive `g_boot_info` (<512 B stack frame, zero extra `.bss`), calls `boot_version_classify()` and `boot_info_validate_body()` (`kcrc32c_cont()`), and on any refusal zero-scrubs `g_boot_info`, emits `POST16_BOOT_FAILED`, suppresses untrusted UART I/O, and halts via `boot_halt()`.
@@ -51,7 +50,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v25 -- The pages after the kernel image are free RAM, and the previous crash log
 
-- **Commit**: `82a5c2aca` ([The Direct-Map Check Passes on Machines With 1 GiB or Less](../../todo/00-infrastructure/TODO-08-automation-hardening.md))
+- **Commit**: `82a5c2aca` (The Direct-Map Check Passes on Machines With 1 GiB or Less)
 - **Fields added**: `crash_log_base` (`uint64_t`), `crash_log_bytes` (`uint32_t`), `_crash_log_pad` (`uint32_t`), appended at the v24 tail. Struct size 28696.
 - **Why**: a v24 kernel writes its frame bitmap right after `__kernel_end`, over whatever the machine has there (on OVMF, the ACPI NVS range at `0x800000`), and a v24 loader keeps its own allocations clear of those pages. A v25 kernel places the bitmap in conventional memory taken from the memory map, and a v25 loader hands those pages out like any others, so the two versions must not be mixed. The previous boot's crash log lay in free memory that the new placements could take, so the loader copies it first and hands the copy over.
 - **Producers / consumers**: `keep_crash_log()` in the loader and `klog_crash_recover()` in the kernel; `pmm_bitmap_place()` in the kernel; `claim_kernel_memory()` and `bl_kstack_placement_ok()` in the loader.
@@ -59,7 +58,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v24 -- Loader-owned kernel boot stack
 
-- **Commit**: `018dc2d1b` ([Guarded Kernel Stack for Phase 0/1 Execution](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#32-guarded-kernel-stack-for-phase-01-execution))
+- **Commit**: `018dc2d1b` (Guarded Kernel Stack for Phase 0/1 Execution)
 - **Fields added**: `kstack_base` (`uint64_t`), `kstack_size` (`uint32_t`), `kstack_guard_size` (`uint32_t`), appended at the v23 tail immediately after `_gop_handle_pad`. Mirror updated atomically; `dump-fields.inc` + `check-doc-coverage.py` allow-list + `boot-info-fields.md` updated together.
 - **Why**: before v24 the loader called the kernel entry without ever writing RSP, so Phase 0 and Phase 1 executed on the firmware's own `EfiLoaderData` stack -- which `pmm_init` frees into the allocator, and which nothing reserved. `vmm_init` and `heap_init` then allocated from a pool containing the run the kernel was standing on. It booted on placement luck, not on any enforced property, and no emulator disturbs that luck. The loader now allocates, poisons and publishes a 256 KiB below-4-GiB run and switches RSP to it at the handoff.
 - **Producers / consumers**: the bootloader's `bl_kstack_reserve()` allocates pre-EBS and `jump_to_kernel` switches RSP; the kernel's `boot_stack_init()` validates in Phase 0, `boot_reserved_populate_from_info()` retains the run as `BOOT_RESERVED_BOOT_STACK`, `boot_stack_install_guard()` arms the guard page after `vmm_init`, and `pmm_init` refuses to continue unless every frame of the run is marked used.
@@ -68,7 +67,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v23 -- Multi-GPU GOP handle enumeration
 
-- **Commit**: pending ([Multi-GPU GOP Handle Enumeration](../../todo/01-boot-platform/TODO-27-uefi-advanced.md#4-multi-gpu-gop-handle-enumeration))
+- **Commit**: pending (Multi-GPU GOP Handle Enumeration)
 - **Fields added**: `gop_handles[4]` (each a 32-byte `boot_gop_handle`: `fb_addr`/`fb_size`/`width`/`height`/`pitch`/`pixel_format`/`is_primary`/`fb_valid`), `gop_handle_count` (`uint32_t`), `_gop_handle_pad` (`uint32_t`), appended at the v22 tail. Struct size 28664. Mirror updated atomically; `dump-fields.inc` + `check-doc-coverage.py` allow-list + `boot-info-fields.md` updated together.
 - **Why**: `init_gop()` now enumerates every GOP handle via `LocateHandleBuffer` (iGPU + dGPU, multiple panels) and publishes per-head geometry so the kernel multi-head driver (`04-drivers-hardware/TODO-17 sec6` `display_register_head()`) can register UEFI-discovered heads. The primary (ConsoleOut-attached display) still drives `boot_info.fb` unchanged.
 - **Producers / consumers**: bootloader's `gop_enumerate_and_select()` in `src/boot/uefi/bootx64.c` populates pre-EBS; the kernel multi-head driver consumes `gop_handles[]`. `gop_handle_count==0` only on headless / no-display / enumeration-failure; a single-GPU boot publishes `count==1`.
@@ -76,7 +75,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v22 -- A/B-metadata partition range
 
-- **Commit**: ([A/B dual-slot boot](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md))
+- **Commit**: (A/B dual-slot boot)
 - **Fields added**: `ab_meta_lba` (`uint64_t`), `ab_meta_block_count` (`uint32_t`), `_ab_meta_pad` (`uint32_t`) appended at the v21 tail. Struct size 28528.
 - **Why**: lets the kernel A/B-metadata write path locate the reconciled metadata partition WITHOUT re-deriving GPT state via the weaker kernel `gpt_parse` (which lacks the bootloader's primary+backup reconciliation).
 - **Producers / consumers**: bootloader's `select_active_slot()` publishes; kernel A/B-metadata write path consumes. Both 0 when no A/B metadata partition.
@@ -84,7 +83,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v21 -- OS-visible Loader UEFI variables
 
-- **Commit**: ([Boot entry store / menu policy](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md))
+- **Commit**: (Boot entry store / menu policy)
 - **Fields added**: `loader_vars_degraded` (`uint8_t`) plus `active_slot` + the A/B slot-status snapshot (`ab_select_reason`, `ab_from_slot`, `ab_slot_tries[2]`, `ab_slot_flags`, `ab_status_valid`) carved from the reserved `_loader_vars_pad` region.
 - **Why**: systemd-boot Boot Loader Interface compatibility -- the bootloader publishes 11 read-only `Loader*` UEFI variables and flags degraded publication; the A/B snapshot surfaces the pre-EBS slot decision to kernel diagnostics.
 - **Producers / consumers**: bootloader boot policy publishes; kernel `boot_audit_publish()` + VPD slot diagnostics consume (`ab_status_valid == AB_STATUS_VALID_MAGIC` gates the detailed render).
@@ -92,7 +91,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v20 -- Policy audit surface
 
-- **Commit**: pending ([Policy Audit Trail and Rollback Reason Codes](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#12-policy-audit-trail-and-rollback-reason-codes))
+- **Commit**: pending (Policy Audit Trail and Rollback Reason Codes)
 - **Fields added**: ten fields appended after the v19 selection block -- `audit_degraded` (`uint8_t`), `sticky_present` (`uint8_t`), `sticky_recovery_trigger` (`uint8_t`), `sticky_watchdog_rollback_request` (`uint8_t`), `sticky_last_outcome` (`uint8_t`), `sticky_audit_degraded_last_boot` (`uint8_t`), `sticky_last_event_code` (`uint16_t`), `sticky_last_boot_seq` (`uint32_t`), `sticky_consumed_trigger_seq` (`uint32_t`), `_audit_pad` (`uint32_t`). Mirror updated atomically; manifest dumper + doc-coverage allow-list updated together.
 - **Why**: per-decision boot policy audit needs a way for the bootloader to surface the `ImpossibleOS-BootSticky` UEFI variable's cross-boot trigger bits (recovery request, watchdog rollback request) to the kernel-side publisher, plus a flag indicating whether the sticky read itself was trusted. The sticky var is exceptional-only (per-boot NVRAM writes wear flash); per-boot audit history lands in BlackBox JSONL (`X:\Boot\history.jsonl`) with monotonic `boot_seq` from a BlackBox-side dual-file counter.
 - **Producers / consumers**: bootloader's `boot_sticky_read_into_boot_info()` in `src/boot/uefi/boot_sticky.c` populates the surface pre-policy; `boot_policy_invoke()` consumes `sticky_recovery_trigger` and `sticky_watchdog_rollback_request` as ladder inputs. Kernel's `boot_audit_publish()` in `src/kernel/main/boot_audit.c` reads the full surface to compose the JSONL line, then acks consumed triggers via `uefi_var_set` post-publish (two-phase ack).
@@ -100,7 +99,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v19 -- Boot policy selection
 
-- **Commit**: shipped in [boot policy merge order](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#3-boot-policy-merge-order) (commit `39b9feee`).
+- **Commit**: shipped in boot policy merge order (commit `39b9feee`).
 - **Fields added**: `selected_entry_id[64]`, `selection_reason` (`uint32_t`), `_selection_pad`, `rejected_entries[64]` (each carrying 64-byte id + reason u32), `rejected_entry_count`, `rejected_entry_overflow`. Documented in [`boot-info-fields.md`](boot-info-fields.md) "Boot policy selection (v19)".
 - **Why**: bootloader's policy ladder needs to record the chosen entry id + reason + per-entry rejects so the kernel can populate registry / loader-variables / audit consumers without re-deriving the decision.
 - **Producers / consumers**: bootloader writes via `boot_policy_invoke()`; kernel reads via the v19 Phase-0 ABI validator in `boot_decision.c`. Forward-compat: rejected_entry_overflow=1 advertises that consumers may have missed entries beyond the 64 cap.
@@ -111,7 +110,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v16 -- Local boot device path detail
 
-- **Commit**: pending (Local Boot Device Path Detail Capture in [`todo/01-boot-platform/TODO-05-boot-device-discovery.md`](../../todo/01-boot-platform/TODO-05-boot-device-discovery.md#14-local-boot-device-path-detail-capture))
+- **Commit**: pending (Local Boot Device Path Detail Capture in `todo/01-boot-platform/TODO-05-boot-device-discovery.md`)
 - **Fields added**: four fields appended after the v15 `boot_description` tail -- `boot_nvme_nsid` (`uint32_t` at offset 23952), `boot_nvme_eui64[8]` (offset 23956), `boot_pci_device` (offset 23964), `boot_pci_function` (offset 23965), and `_v16_pad[2]` (offset 23966) for alignment. Per-field `_Static_assert` offsets on both kernel header and bootloader mirror.
 - **Why**: §4 classifies the boot device by Messaging-node subtype (SATA/NVMe/USB/network) but discards the per-bus identifiers Win11 (`MSFT_Disk.UniqueId` / `BusType`) and Linux (`/sys/class/nvme/nvmeX/nsid` + sysfs PCI BDF) both surface. NVMe boots lost NSID + EUI-64; PCI device/function never reached `boot_info`; SD / eMMC boots classified as `boot_device_type=0`. v16 walks the boot device's full UEFI device path for NVMe Messaging nodes (UEFI 2.10 spec 10.3.4.21) and PCI Hardware nodes (UEFI 2.10 spec 10.3.2.1), extends the type enum with `5=SD` / `6=eMMC`, and persists the new identifiers in `HKLM\SYSTEM\Boot\Device\` (`NamespaceId`, `NamespaceEui64`, `PciDevice`, `PciFunction`).
 - **Producers / consumers**: bootloader's existing raw-node walker in `bootx64.c` (the same loop that extracts the §7 partition GUID) extracts NVMe NSID / EUI-64 from the NVMe DP node and leaf PCI Device / Function from the LAST PCI Hardware node. Defaults: NSID=0, EUI-64=all-zero, PCI=0xFF/0xFF when not present. Consumer: `boot_device_populate_registry()` in `boot_hw.c` writes the four registry values; `NamespaceEui64` is a REG_BINARY 8-byte blob that's omitted entirely when all-zero (matches Win11 `MSFT_Disk.UniqueId` behavior of skipping absent identifiers). When the raw NVMe node hits but the text classifier missed it (long vendor prefix truncated `boot_device_path[128]`), the walker also sets `boot_device_type=2` from the trusted raw-node evidence.
@@ -119,15 +118,15 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v15 -- Extended UEFI boot-variable capability surface
 
-- **Commit**: pending (Extended Boot Variable Capability Surface in [`todo/01-boot-platform/TODO-05-boot-device-discovery.md`](../../todo/01-boot-platform/TODO-05-boot-device-discovery.md#13-extended-boot-variable-capability-surface))
+- **Commit**: pending (Extended Boot Variable Capability Surface in `todo/01-boot-platform/TODO-05-boot-device-discovery.md`)
 - **Fields added**: four fields appended after the v14 UKI cluster -- `boot_current_attrs` (`uint32_t` at offset 23872), `boot_option_support` (offset 23876), `os_indications_supported` (`uint64_t` at offset 23880), `boot_description[64]` (offset 23888). Per-field `_Static_assert` offsets on both kernel header and bootloader mirror.
-- **Why**: §6 captured `BootCurrent` / `BootOrder` / `BootNext` and §12 logged the Boot#### description and FilePathList, but the remaining `EFI_LOAD_OPTION.Attributes` word, two firmware-side capability variables (`BootOptionSupport`, `OsIndicationsSupported`), and the Boot#### Description text were still log-only or untouched. Win11 BCDEdit and Linux `efibootmgr -v` both surface these. Read-only `OsIndicationsSupported` (UEFI 2.10 spec 8.5.4) is distinct from the `OsIndications` write-path capsule trigger banned by [`todo/01-boot-platform/TODO-27-uefi-advanced.md`](../../todo/01-boot-platform/TODO-27-uefi-advanced.md) -- the read carries no capsule risk.
+- **Why**: §6 captured `BootCurrent` / `BootOrder` / `BootNext` and §12 logged the Boot#### description and FilePathList, but the remaining `EFI_LOAD_OPTION.Attributes` word, two firmware-side capability variables (`BootOptionSupport`, `OsIndicationsSupported`), and the Boot#### Description text were still log-only or untouched. Win11 BCDEdit and Linux `efibootmgr -v` both surface these. Read-only `OsIndicationsSupported` (UEFI 2.10 spec 8.5.4) is distinct from the `OsIndications` write-path capsule trigger banned by `todo/01-boot-platform/TODO-27-uefi-advanced.md` -- the read carries no capsule risk.
 - **Producers / consumers**: bootloader captures `boot_current_attrs` from `EFI_LOAD_OPTION` `lo_buf[0..3]` (little-endian decode) inside the existing §12 decode block; copies the first 63 ASCII chars (bit-7 stripped) of the UCS-2 Description into `boot_description` with NUL terminator; reads the two firmware globals via two new `GetVariable` calls inside the existing `(rt && rt->GetVariable)` scope. Consumer: `boot_device_populate_registry()` writes 5 new registry values under `HKLM\SYSTEM\Boot\Device\` -- `BootCurrentAttributes` / `BootOptionSupport` / `OsIndicationsSupportedLo` + `OsIndicationsSupportedHi` (split for REG_DWORD compat) / `Description` (REG_SZ).
 - **Back-compat**: defaults of zero / empty when the firmware variable is absent; `BootCurrent==0xFFFF` (the v6 sentinel) gates the description capture, so minimal-NVRAM VMs leave the description empty without misattributing.
 
 ### v14 -- UKI signed-payload addresses
 
-- **Commit**: pending (UKI Signed Payload Sections in [`todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md`](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#16-signed-initrd--recovery--module-pe-sections-in-uki))
+- **Commit**: pending (UKI Signed Payload Sections in `todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md`)
 - **Fields added**: six `uint64` fields appended after `loader_identity` -- `uki_initrd_addr` / `uki_initrd_size` / `uki_recovery_addr` / `uki_recovery_size` / `uki_modules_addr` / `uki_modules_size`. Per-field `_Static_assert` offsets (23824 / 23832 / 23840 / 23848 / 23856 / 23864) on both kernel header and bootloader mirror.
 - **Why**: closes the whole-chain Secure Boot signature gap when the UKI ships an `initrd`, recovery image, or pinned-module CPIO. Prior to v14 the UKI bundled `.osrel` + `.cmdline` + `.linux` only, so any boot path that loaded an `initrd=` from disk read those bytes outside the firmware-verified PE signature. v14 publishes kernel-physical pointers to bootloader-allocated `EfiLoaderData` copies of the new `.initrd` / `.recovery` / `.modules` PE sections so the kernel consumes signed data, and the bootloader rejects any disk-side `initrd=` / `modules=` / `recovery=` cmdline override under `BOOT_FLAG_INVOKED_VIA_UKI`.
 - **Producers / consumers**: bootloader's `detect_uki_sections()` walks the LoadedImage PE table for the new section names; `uki_copy_payloads_to_loader_data()` allocates `EfiLoaderData` pages and copies each payload out of LoadedImage memory before publishing the new physical address into `boot_info`. Consumers: kernel-side initrd / recovery / module loaders (when wired). New `BOOT_ERR_UKI_PAYLOAD` and `BOOT_ERR_UKI_DISK_OVERRIDE` codes for fatal-screen attribution. `uki_find_disk_override_token()` (header-only, shared between bootloader + unit tests) is the canonical scanner.
@@ -135,7 +134,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v13 -- Bootloader build identity
 
-- **Commit**: pending (Bootloader Build Identity in [`todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md`](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#20-bootloader-build-identity))
+- **Commit**: pending (Bootloader Build Identity in `todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md`)
 - **Fields added**: `loader_identity` (64-byte packed `struct boot_loader_identity` at the tail of `struct boot_info`, with `git_sha[20]` + `build_unix_time` + `build_label[24]` + `_pad[12]`).
 - **Why**: prior to this version the kernel could identify which `.bootproto` manifest it was paired with (via the SHA-256 in the descriptor) but not which BOOTX64.EFI binary produced the handoff bytes. Triage paths -- ABI drift screens, rollback refusals, attestation reports, the BlackBox transcript -- could only blame "the bootloader", not a specific git commit + build time + label. The kernel-side identity is already captured by the `.bootproto` manifest hash; bootloader-side parity closes the symmetry.
 - **Producers / consumers**: bootloader populates from compile-time constants in `build/boot_loader_identity.h` (regenerated by `tools/boot-info-manifest/gen-loader-identity.sh` on every build). Consumers: `boot_version_render_fatal` + `boot_version_blackbox_transcribe` (X:\\Diag\\boot-proto-fault.txt) and `HKLM\\SYSTEM\\Boot\\Decision\\Loader{GitSha,BuildTimeLow,BuildTimeHigh,BuildLabel}` registry. The persisted `boot_version_fault` NVRAM record was extended from 48 bytes to 112 bytes (v2) so prior-boot fault attribution captures the failing loader's identity instead of the recovery loader's; old kernels see the size mismatch and clear v2 records (one-way upgrade break, accepted).
@@ -143,7 +142,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 
 ### v12 -- Boot-decision UNSET sentinel + per-reason policy table
 
-- **Commit**: pending (re-review of [Common Boot-Path Provenance and Decision Record](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#12-common-boot-path-provenance-and-decision-record))
+- **Commit**: pending (re-review of Common Boot-Path Provenance and Decision Record)
 - **Fields added**: none (semantic-only ABI change).
 - **Why**: Codex 2026-04-30 H1 caught a phantom-NORMAL-boot bug -- the v8 layout had `BOOT_PATH_NORMAL = BOOT_REASON_NORMAL = 0`, so any producer that did not populate the four boot-decision fields (e.g. `multiboot2_parse.c` pre-adapter wiring) passed validation as if the firmware reported a real cold boot. Fixed by introducing `BOOT_PATH_UNSET = 0` and `BOOT_REASON_UNSET = 0` as sentinels; `NORMAL` shifts to value 1. Other enum values shift up by 1. Validator Rule 1/2 now hard-rejects `UNSET` so a BSS-zero record halts instead of certifying.
 - **Why (consistency review)**: Rule 5/6/7 switches default-allowed any future enum value to bypass classification, and Rule 7 was unidirectional (reason -> flag enforced; flag -> reason not). Replaced with a per-reason policy table (`reason_policy[]` in `boot_decision.c`) indexed by `enum boot_reason_code`, with `_Static_assert` pinning length to `BOOT_REASON_CODE_MAX + 1`. Rule 7b now also enforces the inverse: any trigger flag set in `boot_source_flags` MUST match the current reason (a producer setting `RECOVERY_TRIGGERED` while reporting `reason=NORMAL` is rejected as a provenance contradiction).
@@ -154,7 +153,7 @@ Both halves of the ABI (the kernel header at `include/kernel/boot_info.h` and th
 Adds three boot_info fields populated by the UEFI bootloader's pre-load ESP sanity gate so the kernel knows the partition was structurally validated before any code was loaded.
 
 - **Commit**: [`fb0c6520`](https://github.com/rizonesoft/impossible-os/commit/fb0c6520) "boot: ESP integrity check (GPT type GUID + FAT32 BPB + required-files batch)"
-- **TODO**: [`02-uefi-hardening-secureboot.md` §13](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#13-efi-system-partition-integrity-check)
+- **TODO**: `02-uefi-hardening-secureboot.md` §13
 - **Fields added**: `esp_size_mb` (uint32), `esp_filesystem_type` (uint8 -- FAT32 / FAT16 / unknown), `esp_type_guid_valid` (uint8 -- 1 if the ESP partition's GPT type GUID matched the expected `C12A7328-F81F-11D2-BA4B-00A0C93EC93B`).
 - **Producer contract**: bootloader runs `esp_integrity_check()` before `load_kernel()`; halts via `boot_fatal()` on GPT type GUID mismatch, FAT32 BPB validation failure, or any required-file (BOOTX64.EFI, kernel.exe, boot.conf) missing. On success the three fields are stamped into boot_info as a structural-validity attestation the kernel can echo into BlackBox.
 - **Consumer contract**: `boot_phase0` reads the fields after header validation and surfaces them through the `[BOOT-INTEGRITY]` klog line. A future attestation consumer can chain them into the SRTM PCR replay alongside the v10 UKI flag.
@@ -166,7 +165,7 @@ Adds a single new flag bit to the existing `boot_info.flags` field. No
 struct layout changes; the bump signals that consumers may now observe
 `BOOT_FLAG_INVOKED_VIA_UKI` (`1u << 3`) in the flag word.
 
-- **Owning TODO**: [Unified Signed Boot Artifact (UKI-style)](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#11-unified-signed-boot-artifact-uki-style)
+- **Owning TODO**: Unified Signed Boot Artifact (UKI-style)
 - **Mask update**: `BOOT_FLAG_MASK_KNOWN` extends to include the new bit, so the validator does not reject UKI-marked boot info as unknown-flag drift.
 - **Producer contract**: bootloader sets the bit when `detect_uki_sections()` finds a `.linux` PE section in its own LoadedImage and `load_kernel()` uses the embedded buffer instead of opening `\\kernel.exe` from the ESP. Implies the kernel + cmdline + osrel were covered by the firmware-Secure-Boot-verified PE signature as a single signed unit.
 - **Consumer contract**: kernel attestation surfaces (`HKLM\SYSTEM\Boot\Decision`, future PCR replay) read the bit to report whole-chain signature coverage vs the per-file split path.
@@ -176,16 +175,16 @@ struct layout changes; the bump signals that consumers may now observe
 Two independent ABI extensions land under v9:
 
 - **Commits**: [`11be3e13`](https://github.com/rizonesoft/impossible-os/commit/11be3e13) "boot: anti-rollback security-version binding via UEFI NVRAM" + [`975ef6e5`](https://github.com/rizonesoft/impossible-os/commit/975ef6e5) "boot: warm-kernel-update handoff ABI fields and descriptor"
-- **TODOs**: [§13 Anti-Rollback and Security-Version Binding](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#13-anti-rollback-and-security-version-binding) + [§14 Warm-Kernel-Update Handoff ABI](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#14-warm-kernel-update-handoff-abi)
+- **TODOs**: §13 Anti-Rollback and Security-Version Binding + §14 Warm-Kernel-Update Handoff ABI
 - **Anti-rollback fields added**: `flags`, `os_loader_security_version`, `required_security_version`, `_rollback_pad` (four `uint32_t` fields appended to `struct boot_info` after `boot_fallback_depth`). Also `anti_rollback_raise` (1 byte taken from `boot_config._reserved[10]` -> `_reserved[9]`; boot_config total size unchanged).
 - **Warm-update extensions**: new enum value `BOOT_PAYLOAD_WARM_UPDATE_STATE=9` for `enum boot_payload_type`, new flag bit `BOOT_FLAG_WARM_UPDATE` in `boot_info.flags`, new mmap discriminator `BOOT_MMAP_WARM_UPDATE=15`, and a 6-bit continuation flag family (`BOOT_WARM_UPDATE_CONT_*`) carried in `boot_payload_desc.flags` bits 8..13 alongside the standard `BOOT_PAYLOAD_FLAG_*` family. No struct field changes for the warm-update half -- ABI extension via new enum + flag values.
 - **Anti-rollback why**: bind a monotonic counter to UEFI NVRAM variable `IPOSRequiredSecVersion` so a stored-but-older signed `kernel.exe` cannot boot on a machine whose policy has advanced past that version. Windows 11 ships `OsLoaderSecurityVersion` in LPB; Linux uses shim+SBAT revocation. Validator: [`boot_rollback_validate`](../../src/kernel/main/boot_rollback.c) wired from `boot_hw.c` after `boot_decision_validate`. Phase-3 raise hook in `boot_desktop.c` after `POST16_BOOT_OK`, gated on `boot_config.anti_rollback_raise` opt-in, uses `uefi_set_variable` to advance the NVRAM counter. Never decreases. Never writes a redundant same-value. Refusal path is pre-jump bootloader halt with a UEFI fatal screen + serial diagnostic.
-- **Warm-update why**: matches the Linux 6.16 Kexec Handover ABI surface so kernel replacement on cloud / server hosts can preserve memory state across kexec. Validator: [`boot_warm_update_consume`](../../src/kernel/main/boot_warm_update.c) returns `ACCEPTED` or `COLD_FALLBACK` (fail-closed on any rejection; partial reattach would leave unreconciled subsystem state). Actual runtime live-update machinery is out-of-scope here; tracked in [03-memory-concurrency/TODO-11 Warm-Kernel-Update Runtime](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md).
+- **Warm-update why**: matches the Linux 6.16 Kexec Handover ABI surface so kernel replacement on cloud / server hosts can preserve memory state across kexec. Validator: [`boot_warm_update_consume`](../../src/kernel/main/boot_warm_update.c) returns `ACCEPTED` or `COLD_FALLBACK` (fail-closed on any rejection; partial reattach would leave unreconciled subsystem state). Actual runtime live-update machinery is out-of-scope here; tracked in 03-memory-concurrency/TODO-11 Warm-Kernel-Update Runtime.
 
 ### v8 -- Boot-path provenance and decision record
 
 - **Commit**: [`12f39619`](https://github.com/rizonesoft/impossible-os/commit/12f39619) "boot: add common boot decision record"
-- **TODO**: [Common Boot-Path Provenance and Decision Record](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#12-common-boot-path-provenance-and-decision-record)
+- **TODO**: Common Boot-Path Provenance and Decision Record
 - **Fields added**: `boot_path`, `boot_reason`, `boot_source_flags`, `boot_fallback_depth` (four `uint32_t` fields appended to `struct boot_info` after `caps_degraded`).
 - **Manifest**: 232 fields, `struct_size = 23736` bytes.
 - **Kernel canonical SHA-256**: `ec89e4588783...` (produced by `tools/boot-info-manifest/dump-kernel.c`; kernel and mirror must agree).
@@ -194,7 +193,7 @@ Two independent ABI extensions land under v9:
 ### v7 -- Capability negotiation
 
 - **Commit**: [`bed68e53`](https://github.com/rizonesoft/impossible-os/commit/bed68e53) "boot: add boot_info capability negotiation"
-- **TODO**: [Capability Negotiation and Degraded-Feature Flags](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#11-capability-negotiation-and-degraded-feature-flags)
+- **TODO**: Capability Negotiation and Degraded-Feature Flags
 - **Fields added**: `caps_required`, `caps_present`, `caps_degraded` (three `uint64_t` bitmasks appended to `struct boot_info` after `payload_total_bytes`).
 - **Manifest**: 228 fields, `struct_size = 23720` bytes.
 - **Kernel canonical SHA-256**: `a44cc0c61ce7...` (produced by `tools/boot-info-manifest/dump-kernel.c`; kernel and mirror must agree).
@@ -203,16 +202,16 @@ Two independent ABI extensions land under v9:
 ### v6 -- Typed payload descriptor array
 
 - **Commit**: [`01991083`](https://github.com/rizonesoft/impossible-os/commit/01991083) "boot: add typed payload descriptors"
-- **TODO**: [Optional Payload Descriptor Array](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#4-optional-payload-descriptor-array)
+- **TODO**: Optional Payload Descriptor Array
 - **Fields added**: `payload_descriptors[32]`, `payload_count`, `payload_overflow`, `payload_total_bytes`.
 - **Manifest**: 225 fields, `struct_size = 23696` bytes.
 - **Kernel canonical SHA-256**: `eb5f035e21f5...` (produced by `tools/boot-info-manifest/dump-kernel.c`; kernel and mirror must agree).
-- **Why**: establish the typed payload ABI that the [Module and initrd Handoff Contract](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#5-module-and-initrd-handoff-contract) fills in (module, initrd, recovery_image) and that the [Handoff Memory Ownership section](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#6-handoff-memory-ownership-and-pmm-reservation-table) reserves from PMM reclaim. Post-v6 hardening (2026-04-23) tightened the NONE-empty-slot invariant so the validator rejects descriptors with `type=BOOT_PAYLOAD_NONE` that carry non-zero fields; this is a validator tightening, not a layout change, so no version bump.
+- **Why**: establish the typed payload ABI that the Module and initrd Handoff Contract fills in (module, initrd, recovery_image) and that the Handoff Memory Ownership section reserves from PMM reclaim. Post-v6 hardening (2026-04-23) tightened the NONE-empty-slot invariant so the validator rejects descriptors with `type=BOOT_PAYLOAD_NONE` that carry non-zero fields; this is a validator tightening, not a layout change, so no version bump.
 
 ### v5 -- Removable media detection
 
 - **Commit**: [`e4bd76be`](https://github.com/rizonesoft/impossible-os/commit/e4bd76be) "boot: detect removable media via EFI_BLOCK_IO_PROTOCOL"
-- **TODO**: [UEFI Hardening + Secure Boot](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md) (boot media classification work).
+- **TODO**: UEFI Hardening + Secure Boot (boot media classification work).
 - **Fields added**: removable-media / boot partition classification flags in the boot_device area.
 - **Why**: downstream consumers (recovery path, default drive selection) need to distinguish removable from fixed boot media before mounting.
 

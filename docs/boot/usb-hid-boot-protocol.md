@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-18-usb-hid-keyboard-mouse.md sources=src/kernel/drivers/xhci_dev.c,src/kernel/drivers/xhci_ring.c,include/kernel/drivers/xhci_dev.h,src/kernel/drivers/keyboard.c,src/kernel/drivers/mouse.c,include/kernel/drivers/mouse.h,src/kernel/drivers/usb_input_diag.c,src/kernel/timer.c,src/kernel/test/test_usb_hid.c reviewed=2026-11-07 order=18 -->
 # USB HID Boot-Protocol Keyboard and Mouse
 
 ## What is it?
@@ -48,9 +47,9 @@ To try the live path in QEMU, boot with `-device usb-kbd` and `-device usb-mouse
 
 ## What is not implemented yet?
 
-- Safe hot-plug: with MSI enabled, a keyboard or mouse attached after boot is already enumerated and polled, but from the interrupt handler, on the event ring the foreground command and transfer loops also consume. Moving enumeration to a serialized worker is open: [Hot-Plug Keyboard/Mouse Detection](../../todo/01-boot-platform/TODO-18-usb-hid-keyboard-mouse.md#6-hot-plug-keyboardmouse-detection).
-- Removal: an error completion after unplug stops polling that device, but nothing tears down its slot or frees its endpoint ring: [Hot-Plug Keyboard/Mouse Detection](../../todo/01-boot-platform/TODO-18-usb-hid-keyboard-mouse.md#6-hot-plug-keyboardmouse-detection).
-- All USB mice share one button slot, so with two USB mice attached one can release a button still held on the other: [Hot-Plug Keyboard/Mouse Detection](../../todo/01-boot-platform/TODO-18-usb-hid-keyboard-mouse.md#6-hot-plug-keyboardmouse-detection).
+- Safe hot-plug: with MSI enabled, a keyboard or mouse attached after boot is already enumerated and polled, but from the interrupt handler, on the event ring the foreground command and transfer loops also consume. Moving enumeration to a serialized worker is open: Hot-Plug Keyboard/Mouse Detection.
+- Removal: an error completion after unplug stops polling that device, but nothing tears down its slot or frees its endpoint ring: Hot-Plug Keyboard/Mouse Detection.
+- All USB mice share one button slot, so with two USB mice attached one can release a button still held on the other: Hot-Plug Keyboard/Mouse Detection.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,7 +57,7 @@ Interrupt endpoint setup, USB keyboard and mouse during boot, and PS/2 plus USB 
 
 ## See also
 
-- [USB HID Boot-Protocol Keyboard and Mouse roadmap](../../todo/01-boot-platform/TODO-18-usb-hid-keyboard-mouse.md)
+- USB HID Boot-Protocol Keyboard and Mouse roadmap
 - [USB Boot Storage (xHCI)](xhci-usb-boot.md)
 - [USB Boot Hardening](usb-boot-hardening.md)
 - [Interrupt Architecture and the Unified Timer Subsystem](interrupt-timer-architecture.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md sources=include/kernel/acpi.h,src/kernel/acpi.c,include/kernel/smp.h,src/kernel/smp/smp.c,include/kernel/sched/dpc.h reviewed=2026-09-30 order=3 -->
 # SMP Scaling and Processor Groups
 
 ## What is it?
@@ -53,13 +52,13 @@ A machine with more than 16 processors boots with at most 16, and possibly fewer
 
 Nothing in this roadmap is implemented.
 
-- [Raise MAX_CPUS and Dynamic Per-CPU Allocation](../../todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md#1-raise-max_cpus-and-dynamic-per-cpu-allocation)
-- [PROCESSOR_NUMBER Type](../../todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md#2-processor_number-type)
-- [KeSetTargetProcessorDpcEx](../../todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md#3-kesettargetprocessordpcex)
-- [GROUP_AFFINITY for Affinity APIs](../../todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md#4-group_affinity-for-affinity-apis)
-- [MADT Parsing for >64 LAPICs](../../todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md#5-madt-parsing-for-64-lapics)
+- Raise MAX_CPUS and Dynamic Per-CPU Allocation
+- PROCESSOR_NUMBER Type
+- KeSetTargetProcessorDpcEx
+- GROUP_AFFINITY for Affinity APIs
+- MADT Parsing for >64 LAPICs
 
-Three limits the roadmap did not name are filed in section 1: the 32-bit online mask that caps `MAX_CPUS` at 32, the silent drop of processors past the limit, and the BSP-only fallback when the BSP is listed after the sixteenth usable record. The parser itself has no 64-entry ceiling, so the real blockers for large machines are `MAX_CPUS` and x2APIC IPI delivery, which [x2APIC mode in the APIC routing roadmap](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#1-x2apic-mode----msr-register-access) owns.
+Three limits the roadmap did not name are filed in section 1: the 32-bit online mask that caps `MAX_CPUS` at 32, the silent drop of processors past the limit, and the BSP-only fallback when the BSP is listed after the sixteenth usable record. The parser itself has no 64-entry ceiling, so the real blockers for large machines are `MAX_CPUS` and x2APIC IPI delivery, which x2APIC mode in the APIC routing roadmap owns.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,7 +66,7 @@ Windows supports more than 64 processors through processor groups, `GROUP_AFFINI
 
 ## See also
 
-- [SMP scaling and processor groups roadmap](../../todo/16-architecture-ports/TODO-03-smp-scaling-processor-groups.md)
+- SMP scaling and processor groups roadmap
 - [SMP Phase 2](../memory/smp-phase2.md)
 - [IRQL and DPCs](../kernel/irql-dpc.md)
 - [APIC Interrupt Routing](../hardware/apic-interrupt-routing.md)

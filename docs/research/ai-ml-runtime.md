@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/18-future-research/TODO-05-ai-ml-runtime.md sources=Makefile,src/kernel/cpuid.c,src/kernel/gfx/gfx_simd_avx512.c,src/kernel/sched/task.c,include/kernel/sched/task.h,src/kernel/mm/memops_avx512.c,src/kernel/gfx/gfx_simd.c reviewed=2026-12-20T19:45 order=5 -->
 # AI and ML Native Inference Runtime
 
 ## What is it?
@@ -10,7 +9,7 @@ This research spike asks whether FarfaOS 64 can run machine-learning models, suc
 **Today.** Two things the spike's section 2 planned are partly in the kernel, delivered by the [x86-64 architecture roadmap](../kernel/x86-64-architecture.md):
 
 - **Extended state is enabled.** `cpu_configure_xcr0()` in [`src/kernel/cpuid.c`](../../src/kernel/cpuid.c) sets XCR0 to include the AVX (YMM) state, and the AVX-512 opmask and ZMM states when the CPU has AVX-512F. Later in boot, `simd_enable_avx512()` in [`src/kernel/gfx/gfx_simd.c`](../../src/kernel/gfx/gfx_simd.c) measures whether AVX-512 work throttles the clock and, if it does, clears those AVX-512 bits from XCR0 again. The CPUID bit then still says AVX-512F while the state is off, so code choosing an AVX-512 path must test the active XCR0 (`g_cpu.xcr0_active`), not the CPUID bit.
-- **Each process has one saved vector state.** `struct task` (the process) in [`include/kernel/sched/task.h`](../../include/kernel/sched/task.h) carries a single `xsave_area` next to its array of threads, allocated on first use: the first floating-point or SIMD instruction traps with `#NM`, and the handler in [`src/kernel/sched/task.c`](../../src/kernel/sched/task.c) allocates the area with `pmm_alloc_contiguous()`, loads a clean state and lets the instruction retry. If that allocation fails, the handler still marks the process as an FPU user but loads nothing, so the process runs on whatever register contents the previous process left and its own state is never saved; making that path fail closed is filed with the per-thread work below. On a context switch the outgoing process's state is saved with `XSAVEOPT` (or `XSAVE`) when it has used the FPU. Because the area belongs to the process, two threads of one process share it, so a multithreaded SIMD workload (which an inference thread pool is) can resume with a sibling thread's registers. Moving the area to `struct thread` is owned by [section 16 of the scheduler roadmap](../../todo/03-memory-concurrency/TODO-06-scheduler-enhancement.md#16-move-xsave--fpu-state-ownership-from-struct-task-to-struct-thread).
+- **Each process has one saved vector state.** `struct task` (the process) in [`include/kernel/sched/task.h`](../../include/kernel/sched/task.h) carries a single `xsave_area` next to its array of threads, allocated on first use: the first floating-point or SIMD instruction traps with `#NM`, and the handler in [`src/kernel/sched/task.c`](../../src/kernel/sched/task.c) allocates the area with `pmm_alloc_contiguous()`, loads a clean state and lets the instruction retry. If that allocation fails, the handler still marks the process as an FPU user but loads nothing, so the process runs on whatever register contents the previous process left and its own state is never saved; making that path fail closed is filed with the per-thread work below. On a context switch the outgoing process's state is saved with `XSAVEOPT` (or `XSAVE`) when it has used the FPU. Because the area belongs to the process, two threads of one process share it, so a multithreaded SIMD workload (which an inference thread pool is) can resume with a sibling thread's registers. Moving the area to `struct thread` is owned by section 16 of the scheduler roadmap.
 
 The spike's premise that kernel code never uses AVX is out of date: the kernel's memory copy has AVX2 and AVX-512 variants selected at run time ([`src/kernel/mm/memops_avx512.c`](../../src/kernel/mm/memops_avx512.c)), and the graphics blitters in [`src/kernel/gfx/gfx_simd.c`](../../src/kernel/gfx/gfx_simd.c) use SSE2 and AVX2. Those modules are compiled separately, with the vector flags the rest of the kernel turns off.
 
@@ -43,15 +42,15 @@ There is nothing to run. The boot log's `cpu` lines report which vector extensio
 
 ## What is not implemented yet?
 
-- [Inference Runtime Options Survey](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#1-inference-runtime-options-survey)
-- [SIMD Enablement for User Mode](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#2-simd-enablement-for-user-mode): XCR0 and per-process XSAVE with XSAVEOPT ship; per-thread save areas, the TEB field and the benchmark do not.
-- [ggml C99 Kernel Port](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#3-ggml-c99-kernel-port)
-- [GGUF Model Format and Loading](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#4-gguf-model-format--loading)
-- [OS Integration Points](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#5-os-integration-points-sys_ai_infer--apps)
-- [GPU Inference Research (Stretch)](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#6-gpu-inference-research-stretch)
-- [Research Deliverables](../../todo/18-future-research/TODO-05-ai-ml-runtime.md#7-research-deliverables)
+- Inference Runtime Options Survey
+- SIMD Enablement for User Mode: XCR0 and per-process XSAVE with XSAVEOPT ship; per-thread save areas, the TEB field and the benchmark do not.
+- ggml C99 Kernel Port
+- GGUF Model Format and Loading
+- OS Integration Points
+- GPU Inference Research (Stretch)
+- Research Deliverables
 
-Building inference apps also needs a C compiler in the SDK, which the [compiler SDK roadmap](../../todo/10-platform-services/TODO-09-compiler-sdk.md) owns.
+Building inference apps also needs a C compiler in the SDK, which the compiler SDK roadmap owns.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -59,7 +58,7 @@ Windows 11 runs on-device models through ONNX Runtime, DirectML and the NPU on C
 
 ## See also
 
-- [AI and ML runtime research roadmap](../../todo/18-future-research/TODO-05-ai-ml-runtime.md)
+- AI and ML runtime research roadmap
 - [x86-64 Architecture Features](../kernel/x86-64-architecture.md), where XSAVE and the AVX memory copy ship
 - [CPU Boot Sequencing](../boot/cpu-boot-sequencing.md)
 - [GPU-Accelerated Compositor](gpu-compositor.md)

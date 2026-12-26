@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-A-user32-export-master-table.md sources=src/kernel/pe.c,include/kernel/nt/ssdt.h,src/kernel/nt/ssdt.c reviewed=2026-09-29 order=13 -->
 # user32 Export Master Table
 
 ## What is it?
@@ -38,10 +37,10 @@ Before implementing a `user32` export, find its row, make sure its Owner names a
 
 Every row. The tiers are worked through their owners:
 
-- [Tier 1](../../todo/10-platform-services/TODO-A-user32-export-master-table.md#tier-1----core-window-class-and-message-pump-from-todo-08-section-10), owned by [Window Management (`user32.dll`)](../../todo/10-platform-services/TODO-08-win32-api-surface.md#10-window-management-user32dll) and the [Win32 GDI and USER32 roadmap](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md)
-- [Tier 2](../../todo/10-platform-services/TODO-A-user32-export-master-table.md#tier-2----todo-14-stub-suite-extend-rows-as-sections-2-to-8-land), owned by sections 2 to 8 of the Win32 GDI and USER32 roadmap
-- [Tier 3](../../todo/10-platform-services/TODO-A-user32-export-master-table.md#tier-3----full-named-export-roster-alphabetical-wine-scaffold), mostly `NO_OWNING_TODO`
-- A dump of a pinned Windows 11 `user32.dll` to reconcile against the Wine scaffold ([Implementation Order](../../todo/10-platform-services/TODO-A-user32-export-master-table.md#implementation-order) step 3)
+- Tier 1, owned by Window Management (`user32.dll`) and the Win32 GDI and USER32 roadmap
+- Tier 2, owned by sections 2 to 8 of the Win32 GDI and USER32 roadmap
+- Tier 3, mostly `NO_OWNING_TODO`
+- A dump of a pinned Windows 11 `user32.dll` to reconcile against the Wine scaffold (Implementation Order step 3)
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -49,7 +48,7 @@ Windows 11 documents `user32` through the SDK headers and Microsoft Learn, with 
 
 ## See also
 
-- [user32.dll Export Master Table](../../todo/10-platform-services/TODO-A-user32-export-master-table.md)
+- user32.dll Export Master Table
 - [Win32 API Surface](win32-api-surface.md)
 - [Win32 GDI and USER32 Desktop API](../graphics/win32-gdi-user32.md)
 - [Win32k Shadow SSDT Master Table](../graphics/win32k-shadow-master-table.md)

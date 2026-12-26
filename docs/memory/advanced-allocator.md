@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-03-advanced-allocator.md sources=include/kernel/mm/heap.h,src/kernel/mm/heap.c,include/kernel/mm/pmm.h,src/kernel/mm/pmm.c,src/kernel/test/test_heap.c reviewed=2026-09-28 order=3 -->
 # Kernel Heap and Allocators
 
 ## What is it?
@@ -41,14 +40,14 @@ bash scripts/test.sh SUITE=mm
 
 ## What is not implemented yet?
 
-- **Heap growth.** The heap is fixed at 2 MiB with no segments and no `HeapMaxMiB` Registry key, and the frame allocator has no lock of its own ([Growable Kernel Heap + SMP Spinlock](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#1-growable-kernel-heap--smp-spinlock)).
-- **Memory-pressure notifications** ([Memory Pressure Notifications](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#2-memory-pressure-notifications)).
-- **`vmalloc`** for virtually contiguous buffers ([vmalloc](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#3-vmalloc----virtual-contiguous-allocator)).
-- **SLAB caches with a per-CPU fast path, and a shrinker** ([SLAB Allocator](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#4-slab-allocator--lock-free-per-cpu-fast-path), [SLAB Shrinker](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#5-slab-shrinker)).
-- **Per-tag accounting.** The tag API exists but no `PTAG_*` constants or per-tag totals ([Tagged Allocation API](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#6-tagged-allocation-api)).
-- **NonPagedPool and PagedPool** ([NonPagedPool / PagedPool](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#7-nonpagedpool--pagedpool)).
-- **Hardening beyond cookies and redzones:** out-of-band metadata, type-isolated pools, per-page keys, KFENCE-style sampled guard pages, delayed reuse and zero-on-free for slab caches, `kmalloc` itself having scrubbed freed payloads since 2026-11-07 ([Out-of-Band Metadata](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#8-out-of-band-metadata) to [Zero-on-Free](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#13-zero-on-free)).
-- **Bulk allocation and `/sys/slab`, `/sys/pooltags` statistics** ([Bulk Alloc/Free API](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#14-bulk-allocfree-api), [`/sys/slab` + `/sys/pooltags`](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md#15-sysslab--syspooltags--shell-commands)).
+- **Heap growth.** The heap is fixed at 2 MiB with no segments and no `HeapMaxMiB` Registry key, and the frame allocator has no lock of its own (Growable Kernel Heap + SMP Spinlock).
+- **Memory-pressure notifications** (Memory Pressure Notifications).
+- **`vmalloc`** for virtually contiguous buffers (vmalloc).
+- **SLAB caches with a per-CPU fast path, and a shrinker** (SLAB Allocator, SLAB Shrinker).
+- **Per-tag accounting.** The tag API exists but no `PTAG_*` constants or per-tag totals (Tagged Allocation API).
+- **NonPagedPool and PagedPool** (NonPagedPool / PagedPool).
+- **Hardening beyond cookies and redzones:** out-of-band metadata, type-isolated pools, per-page keys, KFENCE-style sampled guard pages, delayed reuse and zero-on-free for slab caches, `kmalloc` itself having scrubbed freed payloads since 2026-11-07 (Out-of-Band Metadata to Zero-on-Free).
+- **Bulk allocation and `/sys/slab`, `/sys/pooltags` statistics** (Bulk Alloc/Free API, `/sys/slab` + `/sys/pooltags`).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -56,7 +55,7 @@ Windows 11 (segment heap, lookaside lists, tagged pools, NonPagedPool and PagedP
 
 ## See also
 
-- [Advanced Kernel Allocator roadmap](../../todo/03-memory-concurrency/TODO-03-advanced-allocator.md)
+- Advanced Kernel Allocator roadmap
 - [Kernel Security Hardening](../kernel/kernel-security-hardening.md)
 - [Virtual Memory Protection](vmm-memory-protection.md)
 - [Concurrency and Memory Diagnostics](concurrency-diagnostics.md)

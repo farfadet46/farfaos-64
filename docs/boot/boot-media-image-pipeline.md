@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,include/boot/uki_cmdline_media_role.h,src/kernel/main/boot_hw.c,src/kernel/main/boot_decision.c reviewed=2026-12-20 order=6 -->
 # Boot Media, Image Pipeline and Installer Handoff
 
 ## What is it?
@@ -63,14 +62,14 @@ For the artifact side of the pipeline (building, converting, signing, and inspec
 
 ## What is not implemented yet?
 
-- Manifest signing with the release key and bootloader-side signature verification are blocked on a vendored Ed25519+SHA-256 implementation the freestanding bootloader can call: [Artifact Signing and Manifest Verification](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#7-artifact-signing-and-manifest-verification).
+- Manifest signing with the release key and bootloader-side signature verification are blocked on a vendored Ed25519+SHA-256 implementation the freestanding bootloader can call: Artifact Signing and Manifest Verification.
 - Rejecting modified installer/recovery media by default (`allow_unsigned_media=1` opt-out) is blocked on the same crypto work: same section as above.
-- A non-normal media role is metadata only today: the kernel records it and logs which roadmap owns the matching shell, but it does not launch an installer, recovery or diagnostics environment, because those shells do not exist yet: [Bootloader Handoff of Media Role](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#6-bootloader-handoff-of-media-role).
-- Cryptographic signature checking (`Signature: OK`/`FAIL`) in the offline artifact inspector is blocked on the same crypto work; it currently reports `unverified`/`unsigned` only: [Offline Artifact Inspector](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#8-offline-artifact-inspector).
-- Hardening `media_role_locate_blackbox_fs()` to bind the BlackBox partition by GPT name/GUID instead of FAT label plus same-disk check is an open item, tracked in the [BlackBox service partition roadmap](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#11-fat32-volume-label----set-blackbox-at-format-time).
-- The Hyper-V VHDX boot leg of the CI artifact matrix is blocked on a non-interactive Windows WHPX runner script: [CI Boot Matrix for Every Artifact](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#9-ci-boot-matrix-for-every-artifact).
-- The network-boot half of the cross-format media-role contract (publishing `boot_media_role=network` and verifying a DHCP-served manifest signature) is blocked on the network bootloader infrastructure: [Alternate Artifact Formats: UKI and Network Boot](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#11-alternate-artifact-formats-uki-and-network-boot), reciprocal item in the [network PXE and HTTP boot roadmap](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md).
-- Building the artifacts themselves (raw/USB/VHD/VHDX/VDI/ISO generation, manifest production, code signing pipeline) is not owned by this section at all; see [Disk Image, USB & Release Artifacts](../../todo/15-installer-release/TODO-01-release-artifacts.md) and [Installer ISO](../../todo/10-platform-services/TODO-11-installer-iso.md).
+- A non-normal media role is metadata only today: the kernel records it and logs which roadmap owns the matching shell, but it does not launch an installer, recovery or diagnostics environment, because those shells do not exist yet: Bootloader Handoff of Media Role.
+- Cryptographic signature checking (`Signature: OK`/`FAIL`) in the offline artifact inspector is blocked on the same crypto work; it currently reports `unverified`/`unsigned` only: Offline Artifact Inspector.
+- Hardening `media_role_locate_blackbox_fs()` to bind the BlackBox partition by GPT name/GUID instead of FAT label plus same-disk check is an open item, tracked in the BlackBox service partition roadmap.
+- The Hyper-V VHDX boot leg of the CI artifact matrix is blocked on a non-interactive Windows WHPX runner script: CI Boot Matrix for Every Artifact.
+- The network-boot half of the cross-format media-role contract (publishing `boot_media_role=network` and verifying a DHCP-served manifest signature) is blocked on the network bootloader infrastructure: Alternate Artifact Formats: UKI and Network Boot, reciprocal item in the network PXE and HTTP boot roadmap.
+- Building the artifacts themselves (raw/USB/VHD/VHDX/VDI/ISO generation, manifest production, code signing pipeline) is not owned by this section at all; see Disk Image, USB & Release Artifacts and Installer ISO.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -78,7 +77,7 @@ On the fundamentals, once the boot-platform-native sections finish, FarfaOS 64 m
 
 ## See also
 
-- [Boot Media, Image Pipeline & Installer Handoff roadmap](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md)
+- Boot Media, Image Pipeline & Installer Handoff roadmap
 - [Boot Artifacts: Build, Verify, Write](../release/boot-artifacts.md)
 - [Boot Artifact Manifest Schema](../release/boot-artifact-manifest.md)
 - [Windows Host Tooling](../release/windows-host-tooling.md)

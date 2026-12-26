@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-26-power-management.md sources=src/kernel/acpi.c,include/kernel/acpi.h,src/kernel/pm_idle.c,include/kernel/pm.h,src/kernel/pm/power_callback.c,include/kernel/pm/power_callback.h,src/kernel/drivers/pci_pm.c,include/kernel/drivers/pci_pm.h,src/kernel/smp/smp.c,include/kernel/smp.h,src/kernel/test/test_acpi_power.c,src/kernel/test/test_pm_idle.c,src/kernel/test/test_smp_rendezvous.c reviewed=2026-11-07 order=26 -->
 # Power Management
 
 ## What is it?
@@ -41,11 +40,11 @@ The serial boot log reports what firmware advertised (`Sleep states: S1=... S3=.
 
 ## What is not implemented yet?
 
-- **S3 suspend to RAM.** The state is discovered and its `SLP_TYP` values are known, but entering it is refused: ACPI `_PTS`/`_WAK` evaluation, CPU state save and restore, and the firmware waking vector do not exist yet ([S3: Suspend to RAM](../../todo/02-kernel-core/TODO-26-power-management.md#3-s3-suspend-to-ram)).
-- **The ACPI Embedded Controller for real traffic.** EC discovery and transaction code exists but is gated off pending GPE handling, which also blocks battery, lid and AC-adapter status ([ACPI Embedded Controller (EC) Driver](../../todo/02-kernel-core/TODO-26-power-management.md#5-acpi-embedded-controller-ec-driver)).
-- **Runtime device idle management.** No per-device idle timer or `runtime_suspend`/`runtime_idle` pair exists to put an unused device into a low-power state outside a full system sleep ([Runtime Device Idle Management](../../todo/02-kernel-core/TODO-26-power-management.md#12-runtime-device-idle-management)).
-- **CPU frequency and idle governors.** No P-state (HWP/CPPC) or C-state governor exists, and there is no `powercfg` or Power Options panel to configure one ([CPU Frequency Scaling Governor Framework](../../todo/02-kernel-core/TODO-26-power-management.md#15-cpu-frequency-scaling-governor-framework)).
-- **S4 hibernation's write and resume path.** The on-disk image format and its codec are unit-tested, but nothing writes an image to disk or resumes from one; the boot-side half is described in [Hibernation Resume and Fast Startup Handoff](../boot/hibernation-resume-handoff.md) ([S4 Orchestration: Hibernation Image Write and Resume Path](../../todo/02-kernel-core/TODO-26-power-management.md#28-s4-orchestration-hibernation-image-write-and-resume-path)).
+- **S3 suspend to RAM.** The state is discovered and its `SLP_TYP` values are known, but entering it is refused: ACPI `_PTS`/`_WAK` evaluation, CPU state save and restore, and the firmware waking vector do not exist yet (S3: Suspend to RAM).
+- **The ACPI Embedded Controller for real traffic.** EC discovery and transaction code exists but is gated off pending GPE handling, which also blocks battery, lid and AC-adapter status (ACPI Embedded Controller (EC) Driver).
+- **Runtime device idle management.** No per-device idle timer or `runtime_suspend`/`runtime_idle` pair exists to put an unused device into a low-power state outside a full system sleep (Runtime Device Idle Management).
+- **CPU frequency and idle governors.** No P-state (HWP/CPPC) or C-state governor exists, and there is no `powercfg` or Power Options panel to configure one (CPU Frequency Scaling Governor Framework).
+- **S4 hibernation's write and resume path.** The on-disk image format and its codec are unit-tested, but nothing writes an image to disk or resumes from one; the boot-side half is described in [Hibernation Resume and Fast Startup Handoff](../boot/hibernation-resume-handoff.md) (S4 Orchestration: Hibernation Image Write and Resume Path).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -53,7 +52,7 @@ For the pieces that ship, FarfaOS 64 follows the shape of both operating systems
 
 ## See also
 
-- [Power Management roadmap](../../todo/02-kernel-core/TODO-26-power-management.md)
+- Power Management roadmap
 - [Hibernation Resume and Fast Startup Handoff](../boot/hibernation-resume-handoff.md)
 - [IRQL, DPCs and APCs](irql-dpc.md)
 - [x86-64 Architecture Features](x86-64-architecture.md)

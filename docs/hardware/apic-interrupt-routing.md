@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md sources=include/kernel/drivers/lapic.h,src/kernel/drivers/lapic.c,src/kernel/drivers/ioapic.c,include/kernel/irq.h,src/kernel/irq.c,include/kernel/vectors.h,src/kernel/acpi.c,src/kernel/timer.c,src/kernel/test/test_irq_timer.c reviewed=2026-09-28 order=2 -->
 # APIC and Interrupt Routing
 
 ## What is it?
@@ -49,12 +48,12 @@ At boot, look for the calibration tier line and a `LAPIC/IOAPIC` line in the ser
 
 ## What is not implemented yet?
 
-- **x2APIC mode** with MSR register access and 32-bit APIC IDs ([x2APIC Mode](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#1-x2apic-mode----msr-register-access)).
-- **The roadmap's HPET-only calibration and 1 ms tick.** Calibration ships as the three-tier design above; the section's specific items differ ([LAPIC Timer Calibration via HPET](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#2-lapic-timer-calibration-via-hpet)).
-- **MSI address and data helpers** on top of the vector allocator ([MSI Vector Bitmap Allocator](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#3-msi-vector-bitmap-allocator)).
-- **TLB shootdown.** Vector `0xFE` is reserved with no handler ([TLB Shootdown IPI](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#4-tlb-shootdown-ipi)).
-- **An NMI watchdog** that catches a CPU stuck with interrupts off ([NMI Watchdog via PMI Counter Overflow](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#5-nmi-watchdog-via-pmi-counter-overflow)).
-- **An interrupt profiler** with per-vector time as well as counts ([Interrupt Profiler](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md#6-interrupt-profiler----sysinterrupts)).
+- **x2APIC mode** with MSR register access and 32-bit APIC IDs (x2APIC Mode).
+- **The roadmap's HPET-only calibration and 1 ms tick.** Calibration ships as the three-tier design above; the section's specific items differ (LAPIC Timer Calibration via HPET).
+- **MSI address and data helpers** on top of the vector allocator (MSI Vector Bitmap Allocator).
+- **TLB shootdown.** Vector `0xFE` is reserved with no handler (TLB Shootdown IPI).
+- **An NMI watchdog** that catches a CPU stuck with interrupts off (NMI Watchdog via PMI Counter Overflow).
+- **An interrupt profiler** with per-vector time as well as counts (Interrupt Profiler).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -62,7 +61,7 @@ Windows 11 and Linux both run x2APIC where the firmware enables it, flush remote
 
 ## See also
 
-- [APIC roadmap](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md)
+- APIC roadmap
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [SMP Phase 2](../memory/smp-phase2.md)
 - [CPU Boot Sequencing](../boot/cpu-boot-sequencing.md)

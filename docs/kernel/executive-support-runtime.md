@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-06-executive-support-runtime.md sources=include/kernel/ex.h,src/kernel/ex/ex.c,src/kernel/ex/ex_slist.c,src/kernel/ex/ex_rundown.c,src/kernel/ex/ex_callback.c,src/kernel/ex/ex_lookaside.c,src/kernel/ex/ex_fastref.c,src/kernel/ex/ex_avltable.c,src/kernel/ex/ex_hashtable.c,src/kernel/ex/ex_bitmap.c,src/kernel/ex/ex_workitem.c,src/kernel/test/test_ex.c,src/kernel/main/boot_storage.c reviewed=2026-12-20 order=6 -->
 # Executive Support Runtime
 
 ## What is it?
@@ -52,13 +51,13 @@ From kernel code, allocate the control structure (most are caller-owned), call i
 
 ## What is not implemented yet?
 
-- **Push locks** need an address-keyed park and wake primitive, because spinning with yields on a contended lock can deadlock the strict-priority scheduler ([Push Locks](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#8-push-locks)).
-- **Fast and guarded mutexes** need a per-thread APC disable that survives a context switch ([Fast and Guarded Mutexes](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#9-fast-and-guarded-mutexes)).
-- **The ERESOURCE wrapper** waits for a reader/writer lock that is correct on SMP; the current `rwlock_t` can admit readers and a writer together ([Executive Resource Wrapper](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#10-executive-resource-wrapper)).
-- **Run-once initialization** needs the same address-keyed wait object as push locks ([Run-Once Initialization](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#11-run-once-initialization)).
-- **Delayed work items and Ex timers** need a cancellable multi-deadline timer queue ([Worker Items, Delayed Work, and Ex Timers](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#12-worker-items-delayed-work-and-ex-timers)).
-- **Bugcheck reason callbacks** need every CPU frozen at panic time and a dump writer to consume the data ([Bugcheck Reason Callbacks](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#13-bugcheck-reason-callbacks)).
-- **The executive verifier** mostly checks misuse of the primitives above ([Executive Verifier Hooks](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md#14-executive-verifier-hooks)).
+- **Push locks** need an address-keyed park and wake primitive, because spinning with yields on a contended lock can deadlock the strict-priority scheduler (Push Locks).
+- **Fast and guarded mutexes** need a per-thread APC disable that survives a context switch (Fast and Guarded Mutexes).
+- **The ERESOURCE wrapper** waits for a reader/writer lock that is correct on SMP; the current `rwlock_t` can admit readers and a writer together (Executive Resource Wrapper).
+- **Run-once initialization** needs the same address-keyed wait object as push locks (Run-Once Initialization).
+- **Delayed work items and Ex timers** need a cancellable multi-deadline timer queue (Worker Items, Delayed Work, and Ex Timers).
+- **Bugcheck reason callbacks** need every CPU frozen at panic time and a dump writer to consume the data (Bugcheck Reason Callbacks).
+- **The executive verifier** mostly checks misuse of the primitives above (Executive Verifier Hooks).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -68,6 +67,6 @@ Push locks, fast and guarded mutexes, ERESOURCE, run-once, bugcheck reason callb
 
 ## See also
 
-- [Executive Support Runtime roadmap](../../todo/02-kernel-core/TODO-06-executive-support-runtime.md)
+- Executive Support Runtime roadmap
 - [Object Manager](object-manager.md)
 - [IRQL, DPCs and APCs](irql-dpc.md)

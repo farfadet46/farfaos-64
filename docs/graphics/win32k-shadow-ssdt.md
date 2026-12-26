@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md sources=src/kernel/nt/ssdt.c,include/kernel/nt/ssdt.h,src/kernel/nt/syscall_filter.c,src/kernel/nt/pledge.c reviewed=2026-09-29 order=15 -->
 # Win32k Shadow SSDT
 
 ## What is it?
@@ -44,10 +43,10 @@ Nothing is callable beyond the stub result, and even that is not a safe probe: a
 
 ## What is not implemented yet?
 
-- [Shadow SSDT Infrastructure (Table 1 Dispatch)](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#1-shadow-ssdt-infrastructure-table-1-dispatch), including the capacity gap.
-- The GDI core: [device contexts](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#2-gdi-device-context-dc-object-table), [drawing](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#3-gdi-drawing-syscalls), [text and fonts](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#4-gdi-text-and-font-syscalls), [bitmaps](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#5-gdi-bitmap-and-dib-syscalls) and [pens, brushes and regions](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#6-gdi-pen-brush-and-region-syscalls).
-- The USER core: [windows](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#7-user-window-management-syscalls), [message queues](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#8-user-message-queue-syscalls), [input and cursors](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#9-user-input-and-cursor-syscalls), [menus](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#10-user-menu-and-accelerator-syscalls) and [the clipboard](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#11-user-clipboard-syscalls).
-- [Migrate Legacy SYS_* to Shadow SSDT](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#12-migrate-legacy-sys_-to-shadow-ssdt), then the extension waves 13 to 26 and [FarfaOS 64 Exclusive Graphics Extensions](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md#27-farfaos-64-exclusive-graphics-extensions).
+- Shadow SSDT Infrastructure (Table 1 Dispatch), including the capacity gap.
+- The GDI core: device contexts, drawing, text and fonts, bitmaps and pens, brushes and regions.
+- The USER core: windows, message queues, input and cursors, menus and the clipboard.
+- Migrate Legacy SYS_* to Shadow SSDT, then the extension waves 13 to 26 and FarfaOS 64 Exclusive Graphics Extensions.
 - The routing contract is in [Win32k Shadow Native API](win32k-shadow-router.md), and the user-mode side in [Win32 GDI and USER32](win32-gdi-user32.md).
 
 ## How does it compare with Windows 11 and Linux?
@@ -56,7 +55,7 @@ Windows 11 puts about 1,300 `NtGdi` and `NtUser` services in `win32k.sys`'s shad
 
 ## See also
 
-- [Win32k Shadow SSDT roadmap](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md)
+- Win32k Shadow SSDT roadmap
 - [Native API and the SSDT](../kernel/native-api-ssdt.md)
 - [Win32k Shadow SSDT Master Table](win32k-shadow-master-table.md)
 - [Win32k Shadow Native API](win32k-shadow-router.md)

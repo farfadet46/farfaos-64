@@ -4161,12 +4161,6 @@ if [ "${#UTEST_FILTER}" -gt 63 ]; then
     exit 2
 fi
 
-# CI_CONTAINER=1 -- the same suites from a clean clone of HEAD in the pinned CI image.
-# Checked first and handed off whole: nothing below applies to this host's tree.
-if [ "${CI_CONTAINER:-0}" = "1" ]; then
-    exec bash "$PROJECT/scripts/ci-container.sh"
-fi
-
 # CI_PARITY=1 -- reproduce what CI runs, exactly, before code leaves the machine.
 #
 # This is a TIER, not a replacement for the KVM inner loop. KVM stays the default
@@ -4393,7 +4387,7 @@ rm -f "$TEST_LOG"
 if [ "$KEEP_DISK" = "1" ]; then
     # Single key-only snapshot validates build-input + toolchain receipts and returns SUITE_BOOTED
     # in one invocation (instead of running check-build followed by snapshot --key-only).
-    if ! SUITE_BOOTED=$(python3 "$PROJECT/scripts/overnight/receipts.py" snapshot "$PROJECT" --key-only 2>&1); then
+    if ! SUITE_BOOTED=$(python3 "$PROJECT/scripts/lib/receipts.py" snapshot "$PROJECT" --key-only 2>&1); then
         echo -e "${RED}${BOLD}[FAIL]${RESET} KEEP_DISK=1 needs the build the previous boot used, and it is not current: ${SUITE_BOOTED}"
         exit 1
     fi
@@ -4412,7 +4406,7 @@ else
     # The build key of the image this run boots, taken now: the suite receipt names what booted, so a source saved
     # while the guest runs leaves a receipt for the old key, which check-suite then refuses. Only the validated
     # build key is consumed here (`--key-only` skips hashing kernel.exe and BOOTX64.EFI).
-    SUITE_BOOTED=$(python3 "$PROJECT/scripts/overnight/receipts.py" snapshot "$PROJECT" --key-only 2>/dev/null || true)
+    SUITE_BOOTED=$(python3 "$PROJECT/scripts/lib/receipts.py" snapshot "$PROJECT" --key-only 2>/dev/null || true)
 fi
 SUITE_SCOPE=""
 
@@ -4478,7 +4472,7 @@ cleanup() {
     # The suite receipt is published only after the restore, and only by a run still green then: a run
     # this handler turns red must leave no evidence that says it passed.
     if [ "$ec" -eq 0 ] && [ -n "$SUITE_BOOTED" ] && [ -n "$SUITE_SCOPE" ]; then
-        python3 "$PROJECT/scripts/overnight/receipts.py" record-suite "$PROJECT" "$SUITE_SCOPE" \
+        python3 "$PROJECT/scripts/lib/receipts.py" record-suite "$PROJECT" "$SUITE_SCOPE" \
             --booted "${SUITE_BOOTED%% *}" >/dev/null 2>&1 || true
     fi
     # This handler replaced the Step 0 EXIT trap, so it owns the artifact
@@ -4674,7 +4668,7 @@ UTEST_POLL_STATE="${TEST_LOG}.framestate"
 # crash). Only a confirmed absence lets the kernel summary end the poll.
 utest_scope_poll() {
     local log="$1" remain="$2" rc=0
-    timeout "$remain" python3 "$PROJECT/scripts/overnight/receipts.py" launcher-announced "$log" \
+    timeout "$remain" python3 "$PROJECT/scripts/lib/receipts.py" launcher-announced "$log" \
         >/dev/null 2>&1 || rc=$?
     case "$rc" in
     0) echo announced ;;
@@ -6098,7 +6092,7 @@ utest_finalize_record complete || true
 # the run instead of passing it as kernel-only. A log with no scope line (an older image) asks nothing.
 SUITE_LAUNCHED=0
 [ "$HAS_UTEST" -eq 1 ] && [ -n "$FRAME_COMPLETE_RUN" ] && SUITE_LAUNCHED=1
-if ! LAUNCHER_WHY=$(python3 "$PROJECT/scripts/overnight/receipts.py" launcher-check "$TEST_LOG" \
+if ! LAUNCHER_WHY=$(python3 "$PROJECT/scripts/lib/receipts.py" launcher-check "$TEST_LOG" \
         "$SUITE_LAUNCHED" 2>&1); then
     echo -e "  ${RED}FAIL${RESET}  user-mode launcher: ${LAUNCHER_WHY}"
     UTEST_FAIL=$((${UTEST_FAIL:-0} + 1))
@@ -6124,7 +6118,7 @@ if [ "$TOTAL_FAIL" = "0" ]; then
     # Named for what the guest says it ran (its one TEST-SCOPE line) and only when the launcher completed
     # a framed run here; a run that skipped or filtered a half names nothing. The cleanup handler
     # publishes it once the image is restored.
-    SUITE_SCOPE=$(python3 "$PROJECT/scripts/overnight/receipts.py" suite-scope "$TEST_LOG" \
+    SUITE_SCOPE=$(python3 "$PROJECT/scripts/lib/receipts.py" suite-scope "$TEST_LOG" \
         "$SUITE_LAUNCHED" 2>/dev/null || true)
     exit 0
 else

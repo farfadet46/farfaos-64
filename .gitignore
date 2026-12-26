@@ -66,21 +66,6 @@ compile_commands.events.json
 # Extracted debug logs
 /debug/
 
-# Claude Code user-local harness overrides (personal permissions, scratch rules).
-# Shared repo policy lives in .claude/settings.json; per-user overrides go in
-# .claude/settings.local.json (never committed). See
-# docs/infrastructure/ai-system.md "MCP, Permissions, and Extension Boundary".
-.claude/settings.local.json
-
-# .claude/state/ -- runtime state files for hooks (last-codex-review.json etc).
-# Keep .keep + README.md tracked; everything else is per-session/runtime.
-.claude/state/*
-!.claude/state/.keep
-!.claude/state/README.md
-!.claude/state/live-gotchas.md
-.claude/scheduled_tasks.lock
-
-
 # Bootloader build intermediate.  bootx64.so is produced by linking
 # .o files from src/boot/uefi/Makefile, then objcopy'd into
 # build/tools/BOOTX64.EFI which is what ships in the GPT image.
@@ -98,12 +83,6 @@ src/boot/uefi/*.o
 src/boot/uefi/*.o.tmp
 src/boot/uefi/.uefi-cflags.stamp
 
-# .claude/overnight/ -- overnight-runner CLI runtime state (never committed).
-.claude/overnight/
-
-# .claude/worktrees/ -- harness-created git worktrees (embedded repos).
-.claude/worktrees/
-
 # Local serial-capture scratch (any suffix, not just *.log)
 debug-tmp/
 
@@ -116,9 +95,6 @@ debug-tmp/
 # If one reappears, find the probe that forgot to strip rather than widening
 # this ignore: a .d in the root always means a compile ran with the wrong cwd.
 
-# Docs accessibility audit dependencies (scripts/site/a11y/package-lock.json pins them)
-scripts/site/a11y/node_modules/
-
 # boot.conf lock held by every boot of build/system-disk.img (scripts/lib/boot-conf-lock.sh)
 /.boot-conf.lock
 # one build of the tree at a time (scripts/build.sh)
@@ -129,9 +105,3 @@ scripts/site/a11y/node_modules/
 .env
 *.env
 !*.env.tpl
-.conclave/local.toml
-
-# Diagnostic replay runs (TODO-12 section 3): only a --record run writes the evidence an activation names.
-scripts/overnight/replay/mechanics/*.last.json
-.conclave/mechanics.json.lock
-.conclave/replay-*.lock

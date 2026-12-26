@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md sources=include/kernel/ob/ob.h,src/kernel/ob/ob.c,src/kernel/ob/ob_ns.c,src/kernel/sched/syscall.c,user/include/syscall.h,user/test/test_syscall.c reviewed=2026-12-20 order=14 -->
 # ObBrowse: Object Namespace Browser
 
 ## What is it?
@@ -53,10 +52,10 @@ sequenceDiagram
 
 The tool itself has not started; only the wrappers in section 1 already exist:
 
-- [User-Mode Syscall Wrappers](../../todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md#1-user-mode-syscall-wrappers), largely already shipped as `sys_opendirobj()` and `sys_querydirobj()`
-- [Console-Mode ObBrowse](../../todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md#2-console-mode-obbrowse)
-- [GUI ObBrowse with Tree View](../../todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md#3-gui-obbrowse-with-tree-view)
-- [Object Detail and Type Icons](../../todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md#4-object-detail-and-type-icons), which needs a user-mode path to object details
+- User-Mode Syscall Wrappers, largely already shipped as `sys_opendirobj()` and `sys_querydirobj()`
+- Console-Mode ObBrowse
+- GUI ObBrowse with Tree View
+- Object Detail and Type Icons, which needs a user-mode path to object details
 
 On the kernel side, `NtQueryDirectoryObject()` reports its return length as an entry count rather than bytes; that fix is parked in the [Object Manager](../kernel/object-manager.md) roadmap.
 
@@ -66,7 +65,7 @@ Windows has no inbox namespace browser: WinObj is a free Sysinternals download, 
 
 ## See also
 
-- [ObBrowse roadmap](../../todo/13-tools-accessories/TODO-01-obbrowse-namespace-browser.md)
+- ObBrowse roadmap
 - [Object Manager](../kernel/object-manager.md)
 - [Native API and SSDT](../kernel/native-api-ssdt.md)
 - [User-Mode Test Framework](../infrastructure/usermode-test-framework.md)

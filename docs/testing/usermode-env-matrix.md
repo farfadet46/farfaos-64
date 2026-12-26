@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-04-usermode-test-framework.md sources=src/kernel/test/test_usermode.c,user/include/test.h,include/kernel/test/test_usermode.h,scripts/test.sh reviewed=2026-12-20 -->
 # User-Mode Test Environment Matrix
 
 Canonical platform-expectation matrix for the user-mode test framework.
@@ -10,7 +9,7 @@ The launcher itself lives in [src/kernel/test/test_usermode.c](../../src/kernel/
 The user-side harness header is [user/include/test.h](../../user/include/test.h).
 Per-binary deploy happens via the Makefile's `userland` target.
 
-Governing roadmap: [TODO-04 -- User-Mode Test Framework](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md).
+Governing roadmap: TODO-04 -- User-Mode Test Framework.
 
 ---
 
@@ -102,7 +101,7 @@ platform workarounds"*.
 ### 3. First-boot cold-cache timings
 First launch of a binary requires ELF parse + page fault cascade.
 Repeatable timings measure the second invocation or later. Future
-[Test Type Taxonomy](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md#8-test-type-taxonomy-smoke--correctness--stress--perf)
+Test Type Taxonomy
 perf binaries should run each measurement twice and discard the first
 sample.
 
@@ -138,7 +137,7 @@ VBox doesn't expose NVMe at all.
 - **Launcher implementation:** [src/kernel/test/test_usermode.c](../../src/kernel/test/test_usermode.c)
 - **Public API contract:** [include/kernel/test/test_usermode.h](../../include/kernel/test/test_usermode.h)
 - **User-side harness:** [user/include/test.h](../../user/include/test.h)
-- **Governing TODO:** [TODO-04 -- User-Mode Test Framework](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md)
+- **Governing TODO:** TODO-04 -- User-Mode Test Framework
 - **Bare-metal gotchas (authoritative):** [CLAUDE.md](../../CLAUDE.md) -- *Bare Metal Gotchas*
-- **Kernel test category infrastructure:** [TODO-03 -- Kernel Test Harness](../../todo/00-infrastructure/TODO-03-kernel-test-harness.md)
-- **[Binary format loader coverage](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md#15-binary-format-loader-coverage-elf--pe32--eif):** `test_loader_elf.exe` / `test_loader_pe.exe` / `test_loader_eif.exe`
+- **Kernel test category infrastructure:** TODO-03 -- Kernel Test Harness
+- **Binary format loader coverage:** `test_loader_elf.exe` / `test_loader_pe.exe` / `test_loader_eif.exe`

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-03-http-tls.md sources=src/libs/PROVENANCE.md,Makefile,src/libs/mbedtls/include/mbedtls/mbedtls_config.h,include/kernel/csprng.h,include/kernel/crypto/sha256.h,src/kernel/net/url.c,include/kernel/net/http.h reviewed=2026-12-20 order=3 -->
 # HTTP, HTTPS and TLS
 
 ## What is it?
@@ -79,8 +78,8 @@ For the rest, the closest check today is confirming the library is vendored: the
 ## What is not implemented yet?
 
 - **Prerequisites**: TCP ([TCP and Network Infrastructure](tcp-network-infrastructure.md)) and name resolution and sockets ([DNS Resolver and Sockets](dns-sockets.md)).
-- **Plain HTTP**: [HTTP GET](../../todo/07-networking/TODO-03-http-tls.md#2-http-get), [HTTP POST + Chunked Transfer Encoding](../../todo/07-networking/TODO-03-http-tls.md#3-http-post--chunked-transfer-encoding) and [`wget` / `curl` Shell Commands](../../todo/07-networking/TODO-03-http-tls.md#4-wget--curl-shell-commands).
-- **TLS**: [Mbed TLS Kernel Port](../../todo/07-networking/TODO-03-http-tls.md#5-mbed-tls-kernel-port), [CA Certificate Store](../../todo/07-networking/TODO-03-http-tls.md#6-ca-certificate-store), [HTTPS GET / POST](../../todo/07-networking/TODO-03-http-tls.md#7-https-get--post) and [HTTP/1.1 Keep-Alive Connection Pool](../../todo/07-networking/TODO-03-http-tls.md#8-http11-keep-alive-connection-pool).
+- **Plain HTTP**: HTTP GET, HTTP POST + Chunked Transfer Encoding and `wget` / `curl` Shell Commands.
+- **TLS**: Mbed TLS Kernel Port, CA Certificate Store, HTTPS GET / POST and HTTP/1.1 Keep-Alive Connection Pool.
 - **HTTP/2 and HTTP/3** are not planned.
 
 ## How does it compare with Windows 11 and Linux?
@@ -89,7 +88,7 @@ Windows 11 ships WinHTTP and WinINet, TLS in `schannel.dll`, the Windows Certifi
 
 ## See also
 
-- [HTTP and TLS roadmap](../../todo/07-networking/TODO-03-http-tls.md)
+- HTTP and TLS roadmap
 - [Kernel Libraries](../kernel/kernel-libraries.md)
 - [DNS Resolver and Sockets](dns-sockets.md)
 - [Web Browser](web-browser.md)

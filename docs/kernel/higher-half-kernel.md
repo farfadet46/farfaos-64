@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md sources=include/kernel/mm/memmap.h,include/kernel/mm/user_range.h,src/boot/linker.ld,src/kernel/mm/vmm.c,include/kernel/mm/vmm.h,tools/memmap-check/check.sh reviewed=2026-12-10 order=33 -->
 # Higher-Half Kernel Relocation
 
 ## What is it?
@@ -36,9 +35,9 @@ bash scripts/test-smoke.sh
 
 ## What is not implemented yet?
 
-- **A shared high kernel half with a private low user half per process** ([Per-Process PML4: Kernel High Shared, User Low Private](../../todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md#6-per-process-pml4-kernel-high-shared-user-low-private)).
-- **Retiring the `0x800000` ceiling and its build guard** ([Retire the `0x800000` USER_BASE Ceiling + BSS Guard](../../todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md#7-retire-the-0x800000-user_base-ceiling--bss-guard)).
-- **Optional 5-level paging** ([5-Level Paging (LA57) Support -- Exceeds Win11](../../todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md#8-5-level-paging-la57-support----exceeds-win11)).
+- **A shared high kernel half with a private low user half per process** (Per-Process PML4: Kernel High Shared, User Low Private).
+- **Retiring the `0x800000` ceiling and its build guard** (Retire the `0x800000` USER_BASE Ceiling + BSS Guard).
+- **Optional 5-level paging** (5-Level Paging (LA57) Support -- Exceeds Win11).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -46,7 +45,7 @@ Windows 11 and Linux both run the kernel in the upper canonical half; Linux keep
 
 ## See also
 
-- [Higher-Half Kernel Relocation roadmap](../../todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md)
+- Higher-Half Kernel Relocation roadmap
 - [Kernel Address Space](../infrastructure/kernel-address-space.md)
 - [Kernel Security Hardening](kernel-security-hardening.md)
 - [Kernel Bulletproofing](kernel-bulletproofing.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md sources=include/kernel/drivers/framebuffer.h,include/desktop/wm.h,include/desktop/terminal.h,scripts/test-desktop.sh,scripts/compare-screenshot.sh,scripts/test-visual-regression.sh reviewed=2026-09-28 order=6 -->
 # Desktop and UI Test Framework
 
 ## What is it?
@@ -45,7 +44,7 @@ flowchart LR
 | `input_record_begin()`, `input_replay_from_jsonl()` | Input record and replay ([`input_record.h`](../../include/kernel/test/input_record.h)) |
 | `test_desktop_reset()` | Per-suite isolation ([`test_desktop_reset.h`](../../include/kernel/test/test_desktop_reset.h)) |
 | [`scripts/test-desktop.sh`](../../scripts/test-desktop.sh) | Boot, capture, and check the screen is rendered |
-| [`scripts/compare-screenshot.sh`](../../scripts/compare-screenshot.sh) | Pixel, SSIM or SSIMULACRA2 comparison, plus region needles through [`needle-compare.py`](../../scripts/needle-compare.py) |
+| [`scripts/compare-screenshot.sh`](../../scripts/compare-screenshot.sh) | Pixel, SSIM or SSIMULACRA2 comparison, plus region needles through `needle-compare.py` |
 | [`scripts/test-visual-regression.sh`](../../scripts/test-visual-regression.sh) | The visual regression suite CI runs |
 
 ## How do I use it?
@@ -61,9 +60,9 @@ The repository does not yet commit reference images (`tests/references/` holds o
 
 ## What is not implemented yet?
 
-- **Multi-monitor and DPI matrix.** The per-output snapshot API exists, but only one output is available until a multi-output virtio-gpu driver lands, so most matrix cells skip: [Multi-Monitor and DPI Scaling Test Matrix](../../todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md#13-multi-monitor-and-dpi-scaling-test-matrix).
-- **WCAG sweep.** `make test-wcag` runs a scaffold that reports a pending result until the UI automation tree provider exists: [WCAG Sweep Over Automation Tree](../../todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md#14-wcag-sweep-over-automation-tree).
-- **Live interaction.** Desktop suites run in the kernel test phase, before the shell starts, so the terminal `dir` roundtrip test synthesises the shell's output instead of driving the real `cmd.exe`. A late-phase harness that runs after desktop init is planned in the [Desktop Test Late-Phase Harness](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#1-post-desktop-init-test-harness), with failure capture ([section 2](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#2-failure-capture-hook-and-artifact-bundle)) and lock-safe snapshots of the framebuffer and terminal ([section 4](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#4-snapshot-time-read-side-sync)).
+- **Multi-monitor and DPI matrix.** The per-output snapshot API exists, but only one output is available until a multi-output virtio-gpu driver lands, so most matrix cells skip: Multi-Monitor and DPI Scaling Test Matrix.
+- **WCAG sweep.** `make test-wcag` runs a scaffold that reports a pending result until the UI automation tree provider exists: WCAG Sweep Over Automation Tree.
+- **Live interaction.** Desktop suites run in the kernel test phase, before the shell starts, so the terminal `dir` roundtrip test synthesises the shell's output instead of driving the real `cmd.exe`. A late-phase harness that runs after desktop init is planned in the Desktop Test Late-Phase Harness, with failure capture (section 2) and lock-safe snapshots of the framebuffer and terminal (section 4).
 - **Visual references.** No reference screenshots are committed yet, so visual regression is advisory: the suite skips every scenario without a reference and passes. Seeding them is `make update-ui-refs` plus a reviewed commit.
 - Host-side capture and input use the QEMU monitor, so they do not work on VirtualBox or bare metal; the kernel-side hooks do.
 
@@ -73,6 +72,6 @@ Windows 11 has UI Automation and `DwmGetCompositionTimingInfo`, and Linux distri
 
 ## See also
 
-- [Desktop and UI Test Framework roadmap](../../todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md)
+- Desktop and UI Test Framework roadmap
 - [Kernel Test Harness](kernel-test-harness.md): the runner these suites use
 - [Shell Specification](../design/shell.md): the reference the screenshots are judged against

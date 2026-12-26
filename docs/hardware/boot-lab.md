@@ -1,13 +1,12 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-28-boot-validation-certification-matrix.md sources=tools/boot-cert/boot-cert.yml,tools/boot-cert/boot-cert.schema.json,tools/boot-cert/lint.py,tools/boot-cert/result.schema.json reviewed=2026-12-20 -->
 # Bare-Metal Boot Lab Inventory
 
-> Owner: [`todo/01-boot-platform/TODO-28-boot-validation-certification-matrix.md`](../../todo/01-boot-platform/TODO-28-boot-validation-certification-matrix.md) §7. This is the manual-evidence half of the boot certification matrix: the VM suites (§2-§6) automate what they can; real hardware is validated here by an operator and the structured results are attached to the release gate (§9).
+> Owner: `todo/01-boot-platform/TODO-28-boot-validation-certification-matrix.md` §7. This is the manual-evidence half of the boot certification matrix: the VM suites (§2-§6) automate what they can; real hardware is validated here by an operator and the structured results are attached to the release gate (§9).
 
 Bare metal is the acceptance platform (CLAUDE.md "Development Strategy"). "Verified on QEMU/WHPX" is necessary but not sufficient -- a build is boot-certified only when each required certification class below has a current, passing manual evidence record.
 
 ## Certification classes
 
-The five minimum classes mirror the `baremetal-*` platform classes in [`tools/boot-cert/boot-cert.yml`](../../tools/boot-cert/boot-cert.yml) (validated by `tools/boot-cert/boot-cert.schema.json`). `boot_device_type` values are the `struct boot_info` enum documented in [boot-info-fields.md](../boot/boot-info-fields.md#boot-device-identity).
+The five minimum classes mirror the `baremetal-*` platform classes in `tools/boot-cert/boot-cert.yml` (validated by `tools/boot-cert/boot-cert.schema.json`). `boot_device_type` values are the `struct boot_info` enum documented in [boot-info-fields.md](../boot/boot-info-fields.md#boot-device-identity).
 
 | Class | `boot-cert.yml` platform class | Boot device | `boot_device_type` | Why it is a distinct class |
 |---|---|---|---|---|
@@ -92,4 +91,4 @@ This is the manual counterpart to the `tools/boot-cert/result.schema.json` objec
 
 Bare-metal firmware quirks (GOP timing, NVMe identify oddities, USB routing, ACPI/SMBIOS table defects, Secure Boot key handling) are owned by the firmware-table platform inventory. File each observed quirk there with the `machine_id`, firmware vendor/version, and the observed-vs-expected behavior, and link the run's evidence record.
 
--> XREF: [`TODO-04-firmware-table-platform-inventory.md`](../../todo/01-boot-platform/TODO-04-firmware-table-platform-inventory.md) §9 (Firmware Quirk Database -- the `s_quirks[]` SMBIOS-keyed descriptor table). File a newly observed lab quirk there. The §11 firmware-sanity certification gate consumes the resulting `firmware-tables.json` (`quirks_active[]`); this lab inventory is where the human-observed quirks that feed §9 are first recorded.
+-> XREF: `TODO-04-firmware-table-platform-inventory.md` §9 (Firmware Quirk Database -- the `s_quirks[]` SMBIOS-keyed descriptor table). File a newly observed lab quirk there. The §11 firmware-sanity certification gate consumes the resulting `firmware-tables.json` (`quirks_active[]`); this lab inventory is where the human-observed quirks that feed §9 are first recorded.

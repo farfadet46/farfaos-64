@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-03-kernel-test-harness.md sources=include/kernel/test/test.h,include/kernel/test/klog_suppress.h,src/kernel/klog.c,src/kernel/test/test_runner.c,src/kernel/test/test_usermode.c,src/kernel/test/utest_klog_attr.c,tests/usermode.manifest,include/kernel/mm/heap.h,include/kernel/test/race_barrier.h,include/kernel/test/scratch.h,scripts/test.sh reviewed=2026-12-20 order=4 -->
 # Kernel Test Harness
 
 ## What is it?
@@ -82,7 +81,7 @@ Live suite and assertion counts per file are on the generated [Kernel Test Cover
 
 ## What is not implemented yet?
 
-- The audit of the leak failures that per-test leak detection first surfaced is closed on QEMU (KVM, TCG) and WHPX, but its VirtualBox and bare-metal legs need an operator: [Audit and Classify the Leak Failures](../../todo/00-infrastructure/TODO-03-kernel-test-harness.md#9-audit--classify-the-50-leak-failures-8-surfaced).
+- The audit of the leak failures that per-test leak detection first surfaced is closed on QEMU (KVM, TCG) and WHPX, but its VirtualBox and bare-metal legs need an operator: Audit and Classify the Leak Failures.
 
 Every other section of the roadmap file has shipped.
 
@@ -92,7 +91,7 @@ Linux has in-kernel unit testing through KUnit, fault injection through `failsla
 
 ## See also
 
-- [Kernel Test Harness roadmap](../../todo/00-infrastructure/TODO-03-kernel-test-harness.md)
+- Kernel Test Harness roadmap
 - [Test Code Policy](test-policy.md)
 - [Kernel Test Coverage](../test-coverage/coverage.md)
 - [User-Mode Test Framework](usermode-test-framework.md)

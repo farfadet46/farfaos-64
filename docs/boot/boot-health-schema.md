@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-29-boot-perf-health-observability.md sources=src/kernel/main/boot_health.c,src/kernel/main/boot_trend.c reviewed=2026-12-20 -->
 # `boot-health.json` Wire Format (schema_version 1)
 
 > Canonical wire format for `X:\Diag\boot-health.json`. Single source of
@@ -117,7 +116,7 @@ Each entry is one boot-step that exceeded its budget classification:
   NOT carry `recent_boot_times_unix` or `perf_breaches`; wire format:
   [`boot-trend-schema.md`](boot-trend-schema.md).
 - CI regression gate (planned, owned by
-  [TODO-28 boot validation and certification matrix](../../todo/01-boot-platform/TODO-28-boot-validation-certification-matrix.md)
+  TODO-28 boot validation and certification matrix
   section 9, NOT by the trend section above): refuses a green build if
   any HARD perf breach or MAT W^X violation appears in the JSON.
 - Bare-metal triage: read directly from `X:\Diag\boot-health.json` over

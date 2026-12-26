@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-01-developer-tooling-stack.md sources=scripts/setup.sh,scripts/build.sh,scripts/test.sh,scripts/lint.sh,scripts/tooling-doctor.sh,scripts/install-hooks.sh,scripts/run-with-boot-conf.sh,scripts/patch-boot-conf.sh,scripts/run-qemu.sh,scripts/lib/boot-conf-lock.sh,scripts/with-boot-conf-lock.sh,scripts/test-swtpm.sh,Makefile,scripts/lint/check_make_duplicates.sh reviewed=2026-12-20 order=2 -->
 # Developer Tooling Stack
 
 ## What is it?
 
-The developer tooling stack is the set of host-side scripts that set up a machine, build the image, run it, test it and gate commits, all behind one contract. It exists so that a laptop, the devcontainer and GitHub Actions run the same commands with the same flags and write the same logs, instead of each drifting its own way. This page is the overview; the full reference is [Development Tooling](development-tooling.md), and the launcher catalogue is the [Machine Matrix](machine-matrix.md).
+The developer tooling stack is the set of host-side scripts that set up a machine, build the image, run it, test it and gate commits, all behind one contract. It exists so that a laptop, the devcontainer and GitHub Actions run the same commands with the same flags and write the same logs, instead of each drifting its own way. This page is the overview; the full reference is [Development Tooling](development-tooling.md), and the launcher catalogue is the Machine Matrix.
 
 ## How does it work?
 
@@ -22,10 +21,10 @@ flowchart LR
 
 - **Bootstrap.** [`scripts/setup.sh`](../../scripts/setup.sh) installs the toolchain through [`scripts/setup-deps.sh`](../../scripts/setup-deps.sh) and, with `--verify`, fails closed when a required tool is missing or older than its version floor.
 - **Wrappers.** [`scripts/build.sh`](../../scripts/build.sh), [`scripts/test.sh`](../../scripts/test.sh), [`scripts/lint.sh`](../../scripts/lint.sh), [`scripts/run-qemu.sh`](../../scripts/run-qemu.sh) and [`scripts/debug.sh`](../../scripts/debug.sh) are the five canonical entry points. Each answers `--help`. Raw `make` is not the supported interface.
-- **Launchers.** [`scripts/machines/`](../../scripts/machines/) holds one launcher per hypervisor and scenario (KVM, TCG, WHPX, VirtualBox, storage, filesystem, Secure Boot, bare metal), all taking the same `-ExtraArgs` surface.
-- **Hooks.** [`scripts/install-hooks.sh`](../../scripts/install-hooks.sh) points git at the tracked [`.githooks/`](../../.githooks/) directory: pre-commit lint and post-commit bookkeeping are always on, and the build and test pre-push gate is opt-in.
+- **Launchers.** `scripts/machines/` holds one launcher per hypervisor and scenario (KVM, TCG, WHPX, VirtualBox, storage, filesystem, Secure Boot, bare metal), all taking the same `-ExtraArgs` surface.
+- **Hooks.** `scripts/install-hooks.sh` points git at the tracked `.githooks/` directory: pre-commit lint and post-commit bookkeeping are always on, and the build and test pre-push gate is opt-in.
 - **Boot assertions.** [`tools/post16-manifest/generate.sh`](../../tools/post16-manifest/generate.sh) turns the `POST16_*` boot-phase codes into a manifest, so the smoke test asserts codes rather than fragile log strings.
-- **Health.** [`scripts/tooling-doctor.sh`](../../scripts/tooling-doctor.sh) is a read-only health check of the whole stack, and [`scripts/test-tooling.sh`](../../scripts/test-tooling.sh) is the regression pack that tests the scripts themselves. It starts its nested suites together, and the todo-graph build suite runs there as four shards (`scripts/todo-graph/tests/test_build*.sh`, sharing `test_build_lib.sh`), so that block costs what its longest shard does: 390 s on 2026-11-11, against 590 s when the suite was one file. Only the core shard, `test_build.sh`, touches the real `build/todo-cache.json`, and no test rewrites a committed file.
+- **Health.** `scripts/tooling-doctor.sh` is a read-only health check of the whole stack, and `scripts/test-tooling.sh` is the regression pack that tests the scripts themselves. It starts its nested suites together, and the todo-graph build suite runs there as four shards (`scripts/todo-graph/tests/test_build*.sh`, sharing `test_build_lib.sh`), so that block costs what its longest shard does: 390 s on 2026-11-11, against 590 s when the suite was one file. Only the core shard, `test_build.sh`, touches the real `build/todo-cache.json`, and no test rewrites a committed file.
 
 ## What are its interfaces?
 
@@ -85,7 +84,7 @@ Mature Windows and Linux projects commonly have build wrappers and CI policy, an
 
 ## See also
 
-- [Developer Tooling Stack roadmap](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md)
+- Developer Tooling Stack roadmap
 - [Development Tooling](development-tooling.md): the full reference, including host profiles and the local CI hooks
-- [Machine Matrix](machine-matrix.md): every launcher and debug profile
+- Machine Matrix: every launcher and debug profile
 - [GitHub Setup](github-setup.md): workflows and repository settings

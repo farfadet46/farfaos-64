@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-17-binary-system.md sources=src/kernel/exec.c,include/kernel/exec.h,src/kernel/elf.c,src/kernel/elf_parse.c,src/kernel/pe_validate.c,src/kernel/eif_parse.c,include/kernel/elf.h,src/kernel/pe.c,include/kernel/pe.h,src/kernel/eif.c,include/kernel/eif.h,specs/eif-format.md,src/kernel/sched/task.c reviewed=2026-11-11 order=17 -->
 # Binary Format System
 
 ## What is it?
@@ -50,13 +49,13 @@ bash scripts/test.sh SUITE=exec     # or: make test-exec
 
 ## What is not implemented yet?
 
-- Per-segment mapping and permissions: there is no `vmm_map_pages()`, so segments are not mapped with their own R/W/X permissions ([Enhanced ELF Loader](../../todo/02-kernel-core/TODO-17-binary-system.md#2-enhanced-elf-loader)).
-- RELRO write-protection and CET enforcement for ELF are parsed but never applied: `elf_exec_wrapper()` discards the security fields `elf_load()` computed ([ELF Security Segments](../../todo/02-kernel-core/TODO-17-binary-system.md#3-elf-security-segments-gnu_stack-relro-gnu_property)).
-- PE imports are not callable: the IAT holds a raw SSDT service number rather than a trampoline, so no PE binary can actually invoke an imported function yet ([PE32+ Import Table Resolver](../../todo/02-kernel-core/TODO-17-binary-system.md#9-pe32-import-table-resolver-win32-dispatch)).
-- PE base relocation, TLS directory processing, and Load Config/CFG parsing are all unimplemented, each blocked on a shared "mapped-aware reads" prerequisite in the section loader ([PE32+ Base Relocation](../../todo/02-kernel-core/TODO-17-binary-system.md#10-pe32-base-relocation), [TLS](../../todo/02-kernel-core/TODO-17-binary-system.md#11-pe32-tls-directory-processing), [Load Config](../../todo/02-kernel-core/TODO-17-binary-system.md#12-pe32-load-config-and-cfg-bitmap)).
-- The ELF dynamic linker (shared library loading), ASLR for all three formats, and ELF `PT_TLS` are unimplemented, all blocked on per-segment mapping into a process's own address space ([ELF Dynamic Linker](../../todo/02-kernel-core/TODO-17-binary-system.md#14-elf-dynamic-linker), [ASLR](../../todo/02-kernel-core/TODO-17-binary-system.md#15-aslr----address-space-layout-randomization), [PT_TLS](../../todo/02-kernel-core/TODO-17-binary-system.md#18-elf-pt_tls-template-loading)).
-- `elf2eif`, the host-side ELF-to-EIF converter, and EIF code signing are both unimplemented ([elf2eif](../../todo/02-kernel-core/TODO-17-binary-system.md#13-elf2eif-host-side-converter), [EIF Code Signing](../../todo/02-kernel-core/TODO-17-binary-system.md#17-eif-code-signing)).
-- Shebang (`#!`) dispatch is unimplemented; it needs caller-argv passing through `exec_load()`, which does not exist yet ([Script/Shebang Interpreter Support](../../todo/02-kernel-core/TODO-17-binary-system.md#16-scriptshebang-interpreter-support)).
+- Per-segment mapping and permissions: there is no `vmm_map_pages()`, so segments are not mapped with their own R/W/X permissions (Enhanced ELF Loader).
+- RELRO write-protection and CET enforcement for ELF are parsed but never applied: `elf_exec_wrapper()` discards the security fields `elf_load()` computed (ELF Security Segments).
+- PE imports are not callable: the IAT holds a raw SSDT service number rather than a trampoline, so no PE binary can actually invoke an imported function yet (PE32+ Import Table Resolver).
+- PE base relocation, TLS directory processing, and Load Config/CFG parsing are all unimplemented, each blocked on a shared "mapped-aware reads" prerequisite in the section loader (PE32+ Base Relocation, TLS, Load Config).
+- The ELF dynamic linker (shared library loading), ASLR for all three formats, and ELF `PT_TLS` are unimplemented, all blocked on per-segment mapping into a process's own address space (ELF Dynamic Linker, ASLR, PT_TLS).
+- `elf2eif`, the host-side ELF-to-EIF converter, and EIF code signing are both unimplemented (elf2eif, EIF Code Signing).
+- Shebang (`#!`) dispatch is unimplemented; it needs caller-argv passing through `exec_load()`, which does not exist yet (Script/Shebang Interpreter Support).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -64,7 +63,7 @@ Windows loads only PE32+ natively; Linux loads only ELF natively. FarfaOS 64's d
 
 ## See also
 
-- [Binary Format System roadmap](../../todo/02-kernel-core/TODO-17-binary-system.md)
+- Binary Format System roadmap
 - [Kernel Image and Module Registry](kernel-image-module-registry.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)
 - [Native API and SSDT](native-api-ssdt.md)

@@ -37,46 +37,12 @@ see version floors with `bash scripts/setup.sh --versions`.
 Containers extension installed and "Reopen in Container" -- the devcontainer
 runs `bash scripts/setup.sh` on first start.
 
-### Enable Git Hooks
-
-One command wires up the always-on hooks (pre-commit lint + post-commit
-`COUNT.md`) and tells you the current state:
+### Before a commit
 
 ```bash
-bash scripts/install-hooks.sh              # sets core.hooksPath=.githooks (idempotent)
-bash scripts/install-hooks.sh --with-pre-push  # same + enables the opt-in pre-push gate
-bash scripts/install-hooks.sh --status     # print current state
-bash scripts/install-hooks.sh --remove     # undo all of the above
+bash scripts/lint.sh          # 0 error expected
+bash scripts/test-smoke.sh    # boots the image
 ```
-
-Always-on hooks once `core.hooksPath=.githooks` is set:
-- [`.githooks/pre-commit`](.githooks/pre-commit) -- runs the repository
-  lint (`scripts/lint.sh`), enforces the test-file live-call ban, and
-  refuses any staged file that gains an en or em dash (documentation
-  commits included).
-- [`.githooks/prepare-commit-msg`](.githooks/prepare-commit-msg) -- refuses
-  a commit made with `--no-verify`, which would skip every other gate.
-- [`.githooks/commit-msg`](.githooks/commit-msg) -- the same dash check for
-  a merge, judged against every parent.
-- [`.githooks/post-commit`](.githooks/post-commit) -- regenerates
-  [`COUNT.md`](COUNT.md) and amends the commit. Silent on success.
-
-- [`.githooks/pre-push`](.githooks/pre-push) -- always refuses a push to a
-  branch other than `main` or `gh-pages`, a test-fixture identity, and an
-  outgoing commit that adds a dash.
-
-**Opt-in** pre-push build/test step (`--with-pre-push` or `--enable-pre-push`):
-[`.githooks/pre-push`](.githooks/pre-push) delegates to
-[`scripts/hooks/pre-push`](scripts/hooks/pre-push) when the
-`.git/.impossible-os-prepush` sentinel exists. On push it runs
-`bash scripts/build.sh` then `bash scripts/test.sh`; any failure blocks
-the push with a pointer at the manual re-run command. Skip it at your
-discretion: GitHub Actions runs on every push to `main` and remains the
-mandatory gate.
-Disable with `bash scripts/install-hooks.sh --disable-pre-push`.
-
-Full lifecycle reference:
-[Local CI Hooks](docs/infrastructure/development-tooling.md#local-ci-hooks).
 
 ---
 
@@ -133,7 +99,7 @@ This is the most common source of bugs. **Read carefully:**
 
 ### Documentation Pages
 
-Every roadmap file under `todo/` needs a docs page under `docs/`. A new roadmap file cannot be committed without one; files written before the rule are listed in `docs/.coverage-baseline.json`, which only shrinks as their pages land. Pages follow the [Documentation Page Contract](docs/contributing/docs-page-contract.md): start from [the template](docs/contributing/_template.md), put the page in its domain's folder, and run `python3 scripts/site/build.py --check` before committing.
+Pages follow the [Documentation Page Contract](docs/contributing/docs-page-contract.md): start from [the template](docs/contributing/_template.md) and put the page in its domain's folder.
 
 ---
 
@@ -172,13 +138,12 @@ docs: professional README with feature table
 
 ### AI-Assisted Commit Policy (zero trailer)
 
-FarfaOS 64 uses Claude Code and Antigravity CLI (`agy`) as interchangeable writers orchestrated under one doctrine (see [docs/infrastructure/ai-system.md](docs/infrastructure/ai-system.md) Authority Hierarchy). AI assistance is implicit in the project's identity, not a per-commit attribution concern. Commits in this repo therefore:
+FarfaOS 64 uses Claude Code and Antigravity CLI (`agy`) as interchangeable writers orchestrated under one doctrine (see docs/infrastructure/ai-system.md Authority Hierarchy). AI assistance is implicit in the project's identity, not a per-commit attribution concern. Commits in this repo therefore:
 
 - **Do NOT carry `Co-Authored-By: Claude` or similar attribution trailers.** Every commit here comes from a human operator working with either writer (`claude` or `agy`) or from a lane the operator started (see [CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)); that authorship is the repo's default mode of operation, not a special case per commit.
 - **Do NOT carry `Assisted-by: TOOL:MODEL` trailers** (the Linux kernel 2025-12 convention from [Documentation/process/coding-assistants.rst](https://docs.kernel.org/process/coding-assistants.html), Sasha Levin / Jonathan Corbet; Fedora adopted a similar policy in October 2025). FarfaOS 64's divergence from that convention is deliberate, not an oversight. See the stance-change condition below.
-- **The screening bar for AI slop is the existing review workflow**, not a commit-trailer check. [`/implement-todo-section`](.claude/skills/implement-todo-section/) and [`/review-todo-section`](.claude/skills/review-todo-section/) review every section through the passes the reviewer schedule in [`.conclave/reviewers.toml`](.conclave/reviewers.toml) names (a plan pass before the code, then round, performance and completion passes on the committed candidate, with reconciliation after a completion that returned gaps); the scope-gap protocol, domain code-quality gates, and `superpowers:receiving-code-review` discipline catch phantom helpers, pointless refactors "for consistency", and stub-behind-stamp patterns before they reach `main`. If a commit looks like AI slop in review, the review pipeline was skipped; the fix is to re-run it, not to add a trailer.
+- **The screening bar for AI slop is the existing review workflow**, not a commit-trailer check. `/implement-todo-section` and `/review-todo-section` review every section through the passes the reviewer schedule in `.conclave/reviewers.toml` names (a plan pass before the code, then round, performance and completion passes on the committed candidate, with reconciliation after a completion that returned gaps); the scope-gap protocol, domain code-quality gates, and `superpowers:receiving-code-review` discipline catch phantom helpers, pointless refactors "for consistency", and stub-behind-stamp patterns before they reach `main`. If a commit looks like AI slop in review, the review pipeline was skipped; the fix is to re-run it, not to add a trailer.
 
-**Stance-change condition.** This zero-trailer stance stands as long as FarfaOS 64 only accepts contributions from project members through the run and their attended sessions ([CLAUDE.md "Two engines, one gate set"](CLAUDE.md#two-engines-one-gate-set)). If the project ever opens to external AI-assisted contributions from non-project-members (e.g. community PRs from contributors using Codex CLI, Aider, Copilot coding-agent, Cursor, etc.), the project adopts the Linux-kernel `Assisted-by: TOOL:MODEL [AGENT_NAME]` trailer grammar at that point. Until then, any commit in this repo carrying such a trailer is the policy bug, not the commit; the trailer gets removed via `git commit --amend` or interactive rebase before merge.
 
 ---
 
@@ -195,10 +160,10 @@ Changes land on `main` from the run and from attended sessions ([CLAUDE.md "Two 
    ```
    See [Wrapper Contract](docs/infrastructure/development-tooling.md#wrapper-contract)
    for the full command reference including `--help`, `SUITE=<cat>`, and `QUIET=1` modes.
-3. **Commit** on `main` with a `"scope: description"` message; the `.githooks/` gates run on every commit.
+3. **Commit** on `main` with a `"scope: description"` message.
 4. **Push** to `main` once the section is reviewed and stamped; pre-push and CI gate it.
 
-**Imported code is reviewed in full.** An external pull request, when one is taken, and any code imported from another repository or a vendored upstream, is read by either writer (`claude` or `agy`) and reviewed through the pinned review passes (Astra, [`.conclave/reviewers.toml`](.conclave/reviewers.toml)) before it merges. Green CI is not enough, and neither is reviewing only the seam where it meets this code ([CLAUDE.md "Vendor-First Evaluation"](CLAUDE.md#vendor-first-evaluation----prefer-a-mature-upstream-over-a-fresh-implementation)).
+**Imported code is reviewed in full.** An external pull request, when one is taken, and any code imported from another repository or a vendored upstream, is read by either writer (`claude` or `agy`) and reviewed through the pinned review passes (Astra, `.conclave/reviewers.toml`) before it merges. Green CI is not enough, and neither is reviewing only the seam where it meets this code ([CLAUDE.md "Vendor-First Evaluation"](CLAUDE.md#vendor-first-evaluation----prefer-a-mature-upstream-over-a-fresh-implementation)).
 
 ### Commit Checklist
 
@@ -214,7 +179,6 @@ Changes land on `main` from the run and from attended sessions ([CLAUDE.md "Two 
 
 All development is tracked in the TODO system:
 
-- **Start here:** [`todo/TODO-00-INDEX.md`](todo/TODO-00-INDEX.md) -- master index of all work
 - **Each TODO file** contains detailed sections with implementation prompts
 - **Status markers:** `[ ]` uncompleted, `[/]` in progress, `[x]` completed
 - **Look for** sections marked with priority: 🔴 P0, 🟠 P1, 🟡 P2, 🟢 P3

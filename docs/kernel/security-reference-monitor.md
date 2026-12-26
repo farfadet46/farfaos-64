@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-15-security-reference-monitor.md sources=include/kernel/security/sid.h,include/kernel/security/luid.h,include/kernel/security/privileges.h,include/kernel/security/acl.h,include/kernel/security/token.h,include/kernel/security/mic.h,include/kernel/security/generic_mapping.h,include/kernel/security/default_sds.h,include/kernel/security/assign_security.h,src/kernel/security/sid.c,src/kernel/security/luid.c,src/kernel/security/privileges.c,src/kernel/security/acl.c,src/kernel/security/token.c,src/kernel/security/ps_token.c,src/kernel/security/mic.c,src/kernel/security/default_sds.c,src/kernel/security/assign_security.c,src/kernel/nt/nt_token.c,src/kernel/test/test_security.c reviewed=2026-09-28 order=15 -->
 # Security Reference Monitor
 
 ## What is it?
@@ -47,15 +46,15 @@ A kernel path that must require a privilege calls `SeSinglePrivilegeCheck(&SeXxx
 
 ## What is not implemented yet?
 
-- `SeAccessCheck()`, the DACL-walk engine itself, is designed (an 8-step algorithm: kernel bypass, owner bypass, empty/absent DACL, MIC pre-check, ACE walk, restricted-token second pass) but has no code ([SeAccessCheck Engine](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#5-seaccesscheck-engine)).
-- `ObpReferenceObjectByHandle` does not call any access-check function, so Object Manager handles are not gated by a security descriptor today ([SeAccessCheck Engine](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#5-seaccesscheck-engine)).
-- `NtFilterToken`, restricted tokens, and the UAC linked-token elevation protocol are deliberately unbuilt: shipping them without `SeAccessCheck` honoring the restriction would be false sandboxing ([UAC Token Split & NtFilterToken](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#9-uac-token-split--ntfiltertoken)).
-- Win32 wrappers (`OpenProcessToken`, `GetTokenInformation`, `ConvertSidToStringSidW`, SDDL parsing) are not exposed to user mode; they need a per-thread kernel Win32 last-error facility first ([Win32 Security API Wrappers](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#10-win32-security-api-wrappers)).
-- The live token inspector (`whoami.exe` and tray popout) and the access-denial explainer cascade on the two gaps above and are not built ([Live Token Inspector](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#11-live-token-inspector), [Access Denial Explainer](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#15-access-denial-explainer)).
-- AppContainer/LowBox tokens cascade on `SeAccessCheck` and UAC ([AppContainer / LowBox Tokens](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#14-appcontainer--lowbox-tokens)).
-- `ACCESS_TOKEN` has no per-token lock yet, so the token query, adjust and set syscalls are not safe against two threads of one process touching the same token concurrently ([ACCESS_TOKEN Object](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#4-access_token-object)).
-- SD inheritance (`SeAssignSecurity`) has no live caller: neither the Object Manager nor the VFS wires it into object creation yet ([SD Inheritance / SeAssignSecurity](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#13-security-descriptor-inheritance-seassignsecurity)).
-- SHA-1 service-SID derivation and constant-time SID comparison wait on `cng_sha1()` and `cng_consttime_compare()` from the [CNG crypto primitives](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#1-crypto-primitives) ([Security Primitive Hardening](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md#16-security-primitive-hardening)).
+- `SeAccessCheck()`, the DACL-walk engine itself, is designed (an 8-step algorithm: kernel bypass, owner bypass, empty/absent DACL, MIC pre-check, ACE walk, restricted-token second pass) but has no code (SeAccessCheck Engine).
+- `ObpReferenceObjectByHandle` does not call any access-check function, so Object Manager handles are not gated by a security descriptor today (SeAccessCheck Engine).
+- `NtFilterToken`, restricted tokens, and the UAC linked-token elevation protocol are deliberately unbuilt: shipping them without `SeAccessCheck` honoring the restriction would be false sandboxing (UAC Token Split & NtFilterToken).
+- Win32 wrappers (`OpenProcessToken`, `GetTokenInformation`, `ConvertSidToStringSidW`, SDDL parsing) are not exposed to user mode; they need a per-thread kernel Win32 last-error facility first (Win32 Security API Wrappers).
+- The live token inspector (`whoami.exe` and tray popout) and the access-denial explainer cascade on the two gaps above and are not built (Live Token Inspector, Access Denial Explainer).
+- AppContainer/LowBox tokens cascade on `SeAccessCheck` and UAC (AppContainer / LowBox Tokens).
+- `ACCESS_TOKEN` has no per-token lock yet, so the token query, adjust and set syscalls are not safe against two threads of one process touching the same token concurrently (ACCESS_TOKEN Object).
+- SD inheritance (`SeAssignSecurity`) has no live caller: neither the Object Manager nor the VFS wires it into object creation yet (SD Inheritance / SeAssignSecurity).
+- SHA-1 service-SID derivation and constant-time SID comparison wait on `cng_sha1()` and `cng_consttime_compare()` from the CNG crypto primitives (Security Primitive Hardening).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -63,7 +62,7 @@ Windows 11's token-and-DACL model is the reference this subsystem follows exactl
 
 ## See also
 
-- [Security Reference Monitor roadmap](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md)
+- Security Reference Monitor roadmap
 - [Registry](registry.md)
 - [Object Manager](object-manager.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)

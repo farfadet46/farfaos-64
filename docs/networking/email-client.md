@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/07-networking/TODO-09-email-client.md sources=include/kernel/kcodec.h,src/kernel/kcodec.c,include/registry.h,src/libs/PROVENANCE.md reviewed=2026-09-29 order=9 -->
 # Email Protocols
 
 ## What is it?
 
-This roadmap is the protocol half of the FarfaOS 64 mail client: a message and MIME parser, SMTP for sending, POP3 and IMAP for receiving, an account manager with server autodiscovery, contacts and search. The mail window, compose window and new-mail notifications are built by the [Email Client app roadmap](../../todo/11-apps/TODO-04-email-client.md), which calls into this code. Nothing here exists yet, and every protocol needs TCP and TLS first. Seven sections are unstarted; the three GUI sections are marked in progress only because their visible parts moved to the app roadmap, leaving small hooks here.
+This roadmap is the protocol half of the FarfaOS 64 mail client: a message and MIME parser, SMTP for sending, POP3 and IMAP for receiving, an account manager with server autodiscovery, contacts and search. The mail window, compose window and new-mail notifications are built by the Email Client app roadmap, which calls into this code. Nothing here exists yet, and every protocol needs TCP and TLS first. Seven sections are unstarted; the three GUI sections are marked in progress only because their visible parts moved to the app roadmap, leaving small hooks here.
 
 ## How does it work?
 
@@ -47,8 +46,8 @@ It cannot be used yet.
 
 ## What is not implemented yet?
 
-- **Parsing and protocols**: [Message Parser](../../todo/07-networking/TODO-09-email-client.md#1-message-parser), [SMTP Client](../../todo/07-networking/TODO-09-email-client.md#2-smtp-client), [POP3 Client](../../todo/07-networking/TODO-09-email-client.md#3-pop3-client) and [IMAP Client](../../todo/07-networking/TODO-09-email-client.md#4-imap-client).
-- **Accounts and user features**: [Email Account Manager](../../todo/07-networking/TODO-09-email-client.md#5-email-account-manager), [Notifications](../../todo/07-networking/TODO-09-email-client.md#6-notifications), [Email GUI](../../todo/07-networking/TODO-09-email-client.md#7-email-gui), [Compose Window](../../todo/07-networking/TODO-09-email-client.md#8-compose-window), [Contacts Integration](../../todo/07-networking/TODO-09-email-client.md#9-contacts-integration) and [Search](../../todo/07-networking/TODO-09-email-client.md#10-search).
+- **Parsing and protocols**: Message Parser, SMTP Client, POP3 Client and IMAP Client.
+- **Accounts and user features**: Email Account Manager, Notifications, Email GUI, Compose Window, Contacts Integration and Search.
 - **Password storage**: account passwords go in the encrypted credential store owned by the app roadmap's Account Management section, never in a plain Registry value. That store needs the kernel's AES-256-GCM and key store first.
 - **Not planned**: OAuth sign-in (which Gmail and Microsoft 365 now require for most accounts), Exchange and JMAP, and S/MIME or PGP encryption.
 
@@ -58,8 +57,8 @@ Windows 11 ships the Outlook app, with mail and calendar tied to Microsoft accou
 
 ## See also
 
-- [Email protocol roadmap](../../todo/07-networking/TODO-09-email-client.md)
-- [Email Client app roadmap](../../todo/11-apps/TODO-04-email-client.md)
+- Email protocol roadmap
+- Email Client app roadmap
 - [HTTP, HTTPS and TLS](http-tls.md)
 - [Registry](../kernel/registry.md)
 - [Networking](index.md)

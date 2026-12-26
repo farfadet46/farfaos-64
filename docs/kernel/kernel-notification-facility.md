@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-16-kernel-notification-facility.md sources=include/kernel/knf/knf.h,src/kernel/knf/knf.c,include/kernel/nt/knf_syscall_info.h,src/kernel/nt/nt_syscall.c,src/kernel/test/test_knf.c reviewed=2026-09-28 order=16 -->
 # Kernel Notification Facility
 
 ## What is it?
@@ -54,13 +53,13 @@ A kernel producer creates or opens a state under one of the four built-in catego
 
 ## What is not implemented yet?
 
-- Subscription handles are not waitable objects: `NtWaitForSingleObject` cannot block on a KNF subscription, because the wait primitive needs a race-free wait and rundown-pinned wake that the current kernel `event_t` does not provide ([Waitable User Subscriptions](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#3-waitable-user-subscriptions)).
-- No access control: publish and subscribe are not gated by a security descriptor, because the `SeAccessCheck` engine they depend on does not exist yet ([Security and Namespace Policy](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#4-security-and-namespace-policy)).
-- The built-in state-name catalog (power, device, session, security, system, registry state names) is not provisioned, ordered behind the access-control gate above ([Built-In State-Name Catalog](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#5-built-in-state-name-catalog)).
-- The WNF-compatible `Nt*WnfStateData` syscalls are reserved SSDT slots only; the `WNF_STATE_NAME` ABI compatibility level (byte-compatible Windows encoding vs internal name mapping) is an unresolved, ship-blocking decision ([Native WNF-Compatible Syscall Surface](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#8-native-wnf-compatible-syscall-surface)).
-- `KNF_MODE_SECRET` is recorded but not enforced: nothing yet redacts a secret state's payload before a hypothetical user-mode read, since that surface does not exist ([Coalescing and Payload Retention](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#7-coalescing-and-payload-retention)).
-- Persistent-lifetime states are not written to or restored from the registry, so `KNF_LIFETIME_PERSISTENT` does not survive a reboot yet ([Coalescing and Payload Retention](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#7-coalescing-and-payload-retention)).
-- Edge-triggered delivery (every update, not just the latest) is not built; every state today is level-triggered/coalescing ([Coalescing and Payload Retention](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md#7-coalescing-and-payload-retention)).
+- Subscription handles are not waitable objects: `NtWaitForSingleObject` cannot block on a KNF subscription, because the wait primitive needs a race-free wait and rundown-pinned wake that the current kernel `event_t` does not provide (Waitable User Subscriptions).
+- No access control: publish and subscribe are not gated by a security descriptor, because the `SeAccessCheck` engine they depend on does not exist yet (Security and Namespace Policy).
+- The built-in state-name catalog (power, device, session, security, system, registry state names) is not provisioned, ordered behind the access-control gate above (Built-In State-Name Catalog).
+- The WNF-compatible `Nt*WnfStateData` syscalls are reserved SSDT slots only; the `WNF_STATE_NAME` ABI compatibility level (byte-compatible Windows encoding vs internal name mapping) is an unresolved, ship-blocking decision (Native WNF-Compatible Syscall Surface).
+- `KNF_MODE_SECRET` is recorded but not enforced: nothing yet redacts a secret state's payload before a hypothetical user-mode read, since that surface does not exist (Coalescing and Payload Retention).
+- Persistent-lifetime states are not written to or restored from the registry, so `KNF_LIFETIME_PERSISTENT` does not survive a reboot yet (Coalescing and Payload Retention).
+- Edge-triggered delivery (every update, not just the latest) is not built; every state today is level-triggered/coalescing (Coalescing and Payload Retention).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -70,7 +69,7 @@ FarfaOS 64 matches WNF's core publish/subscribe shape: named states with lifetim
 
 ## See also
 
-- [Kernel Notification Facility roadmap](../../todo/02-kernel-core/TODO-16-kernel-notification-facility.md)
+- Kernel Notification Facility roadmap
 - [Object Manager](object-manager.md)
 - [IRQL, DPCs and APCs](irql-dpc.md)
 - [Native API and SSDT](native-api-ssdt.md)

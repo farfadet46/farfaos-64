@@ -1,4 +1,3 @@
-<!-- docs: covers= sources= reviewed= order=9 title=Page Template -->
 # Subsystem Name
 
 Copy this file into the domain's docs folder (see [the folder map](../contributing/docs-page-contract.md#where-does-each-domains-page-go)), fill in the directive on line 1 and replace every paragraph below. The [page contract](../contributing/docs-page-contract.md) explains each part.

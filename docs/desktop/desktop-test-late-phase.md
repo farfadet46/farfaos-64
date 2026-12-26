@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md sources=src/kernel/test/test_desktop.c,include/kernel/drivers/framebuffer.h,src/kernel/drivers/framebuffer.c,include/desktop/terminal.h,src/desktop/wm.c,src/kernel/ob/ob_info_file.c,scripts/test-desktop.sh,scripts/test-visual-regression.sh,.github/workflows/farfa-ci.yml reviewed=2026-12-20 order=20 -->
 # Desktop Test Late-Phase Harness
 
 ## What is it?
@@ -41,12 +40,12 @@ Run the desktop smoke test with `bash scripts/test-desktop.sh`; it prints `monit
 
 ## What is not implemented yet?
 
-- [Post-Desktop-Init Test Harness](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#1-post-desktop-init-test-harness)
-- [Failure Capture Hook and Artifact Bundle](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#2-failure-capture-hook-and-artifact-bundle)
-- [Committed JSONL Input Traces](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#3-committed-jsonl-input-traces)
-- [Snapshot-Time Read-Side Sync](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#4-snapshot-time-read-side-sync)
-- [Virtio-GPU Multi-Output Driver](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md#5-virtio-gpu-multi-output-driver)
-- Reference images for visual regression, and scenarios beyond the idle desktop, from the [Desktop and UI Test Framework roadmap](../../todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md)
+- Post-Desktop-Init Test Harness
+- Failure Capture Hook and Artifact Bundle
+- Committed JSONL Input Traces
+- Snapshot-Time Read-Side Sync
+- Virtio-GPU Multi-Output Driver
+- Reference images for visual regression, and scenarios beyond the idle desktop, from the Desktop and UI Test Framework roadmap
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -54,7 +53,7 @@ Windows has no public late-boot kernel test hook, and its frame timing is expose
 
 ## See also
 
-- [Desktop Test Late-Phase Harness roadmap](../../todo/09-desktop-shell/TODO-14-desktop-test-late-phase-harness.md)
+- Desktop Test Late-Phase Harness roadmap
 - [Desktop and UI Test Framework](../infrastructure/desktop-ui-test-framework.md)
 - [Object Manager](../kernel/object-manager.md)
 - [Desktop Compositor](compositor.md)

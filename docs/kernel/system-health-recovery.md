@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md sources=src/kernel/main/boot_init.c,src/kernel/panic.c,src/kernel/klog.c reviewed=2026-09-28 order=30 -->
 # System Health and Recovery Orchestrator
 
 ## What is it?
@@ -27,13 +26,13 @@ There is nothing to use. No boot flag, Registry key or native query exposes a sy
 
 ## What is not implemented yet?
 
-- **Health state model and registry.** No health state type or per-subsystem health record exists ([Health State Model and Registry](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#1-health-state-model-and-registry)).
-- **Subsystem heartbeat API.** No registration, heartbeat or error-report calls exist ([Subsystem Heartbeat API](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#2-subsystem-heartbeat-api)).
-- **Failure bucket taxonomy.** No stable bucket IDs or bugcheck-to-bucket mapping exist ([Failure Bucket Taxonomy](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#3-failure-bucket-taxonomy)).
-- **Live kernel dump trigger.** Also depends on the unbuilt minidump writer described in [Crash Dump Generation](crash-dump-generation.md) ([Live Kernel Dump Trigger](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#4-live-kernel-dump-trigger)).
-- **Degraded-mode transitions and recovery actions.** Nothing moves the system into a degraded state or dispatches a recovery action ([Degraded-Mode Transition Engine](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#5-degraded-mode-transition-engine), [Recovery Action Dispatcher](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#6-recovery-action-dispatcher)).
-- **Repeated-failure escalation.** No cross-boot per-bucket failure counting exists ([Repeated-Failure Escalation](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#7-repeated-failure-escalation)).
-- **Native health APIs, notifications and tests.** No `NtQuerySystemInformation` health class, health notifications, or chaos tests exist ([Native Health Query/Control APIs](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#8-native-health-querycontrol-apis), [Health Notifications and Dashboards](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#9-health-notifications-and-dashboards), [Tests and Chaos Scenarios](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md#10-tests-and-chaos-scenarios)).
+- **Health state model and registry.** No health state type or per-subsystem health record exists (Health State Model and Registry).
+- **Subsystem heartbeat API.** No registration, heartbeat or error-report calls exist (Subsystem Heartbeat API).
+- **Failure bucket taxonomy.** No stable bucket IDs or bugcheck-to-bucket mapping exist (Failure Bucket Taxonomy).
+- **Live kernel dump trigger.** Also depends on the unbuilt minidump writer described in [Crash Dump Generation](crash-dump-generation.md) (Live Kernel Dump Trigger).
+- **Degraded-mode transitions and recovery actions.** Nothing moves the system into a degraded state or dispatches a recovery action (Degraded-Mode Transition Engine, Recovery Action Dispatcher).
+- **Repeated-failure escalation.** No cross-boot per-bucket failure counting exists (Repeated-Failure Escalation).
+- **Native health APIs, notifications and tests.** No `NtQuerySystemInformation` health class, health notifications, or chaos tests exist (Native Health Query/Control APIs, Health Notifications and Dashboards, Tests and Chaos Scenarios).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -41,7 +40,7 @@ The roadmap file has no OS Comparison table, so this stays to the shape of the i
 
 ## See also
 
-- [System Health & Recovery Orchestrator roadmap](../../todo/02-kernel-core/TODO-30-system-health-recovery-orchestrator.md)
+- System Health & Recovery Orchestrator roadmap
 - [Kernel Init Sequencing](kernel-init-sequencing.md)
 - [Panic Screen and Crash Experience](panic-screen-crash-experience.md)
 - [System Logging (klog)](system-logging.md)

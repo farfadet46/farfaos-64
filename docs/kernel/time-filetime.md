@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-08-time-filetime-management.md sources=include/kernel/nt/filetime.h,src/kernel/nt/filetime.c,include/kernel/time/mono_clock.h,src/kernel/time/mono_clock.c,include/kernel/time/wall_clock.h,src/kernel/time/wall_clock.c,include/kernel/time/timezone.h,src/kernel/time/timezone.c,include/kernel/time/timer_resolution.h,src/kernel/time/timer_resolution.c,include/kernel/time/ntp_adj.h,src/kernel/time/kusd_time.c,include/kernel/nt/kusd.h,src/kernel/drivers/hpet.c,src/kernel/drivers/rtc.c,src/kernel/test/test_time.c reviewed=2026-12-02T19:00 order=8 -->
 # Time and FILETIME
 
 ## What is it?
@@ -58,12 +57,12 @@ Serial shows the chosen monotonic source and the time zone default (`Timezone: U
 
 ## What is not implemented yet?
 
-- Per-CPU TSC synchronization at AP startup is parked: it needs a synchronization point the AP bringup handoff does not have ([Invariant TSC Detection and Per-CPU Offset Calibration](../../todo/02-kernel-core/TODO-08-time-filetime-management.md#3-invariant-tsc-detection-and-per-cpu-offset-calibration)).
-- Suspend and hibernate bias tracking waits on the S3 and S4 resume path; only `ke_suspend_bias_update()` exists ([Suspend/Hibernate Time Bias Tracking](../../todo/02-kernel-core/TODO-08-time-filetime-management.md#14-suspendhibernate-time-bias-tracking)).
-- The Windows 11 24H2 performance-counter bypass fields stay zero until a user-mode reader uses them ([KUSER_SHARED_DATA Time Field Updates](../../todo/02-kernel-core/TODO-08-time-filetime-management.md#12-kuser_shared_data-time-field-updates)).
-- A watchdog leg that checks the PM timer itself needs a fourth independent reference clock ([Clocksource Quality Watchdog](../../todo/02-kernel-core/TODO-08-time-filetime-management.md#18-clocksource-quality-watchdog)).
-- The time zone always starts at UTC; Registry-backed persistence is not built ([Timezone Bias and DST Management](../../todo/02-kernel-core/TODO-08-time-filetime-management.md#11-timezone-bias-and-dst-management)).
-- The NTP protocol client itself does not exist; only the kernel hooks do ([NTP Clock Adjustment Hooks](../../todo/02-kernel-core/TODO-08-time-filetime-management.md#17-ntp-clock-adjustment-hooks)).
+- Per-CPU TSC synchronization at AP startup is parked: it needs a synchronization point the AP bringup handoff does not have (Invariant TSC Detection and Per-CPU Offset Calibration).
+- Suspend and hibernate bias tracking waits on the S3 and S4 resume path; only `ke_suspend_bias_update()` exists (Suspend/Hibernate Time Bias Tracking).
+- The Windows 11 24H2 performance-counter bypass fields stay zero until a user-mode reader uses them (KUSER_SHARED_DATA Time Field Updates).
+- A watchdog leg that checks the PM timer itself needs a fourth independent reference clock (Clocksource Quality Watchdog).
+- The time zone always starts at UTC; Registry-backed persistence is not built (Timezone Bias and DST Management).
+- The NTP protocol client itself does not exist; only the kernel hooks do (NTP Clock Adjustment Hooks).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -73,6 +72,6 @@ Two gaps remain: per-CPU TSC synchronization (Windows syncs at CPU start, Linux 
 
 ## See also
 
-- [Time and FILETIME Management roadmap](../../todo/02-kernel-core/TODO-08-time-filetime-management.md)
+- Time and FILETIME Management roadmap
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)

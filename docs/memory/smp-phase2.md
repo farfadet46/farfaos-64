@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-07-smp-phase2.md sources=src/kernel/sched/user_cores.c,include/kernel/sched/user_cores.h,include/kernel/barrier.h,include/kernel/smp.h,include/kernel/vectors.h,include/kernel/rcu.h,src/kernel/smp/smp.c,src/kernel/rcu.c,src/kernel/cpu_security.c,src/kernel/test/test_smp_rendezvous.c,src/kernel/test/test_smp_lifecycle.c,src/kernel/sched/task.c reviewed=2026-12-23 order=7 -->
 # SMP Phase 2
 
 ## What is it?
@@ -55,13 +54,13 @@ bash scripts/test-smoke-matrix.sh
 
 ## What is not implemented yet?
 
-- **An atomics audit** of every shared counter and flag against the barrier set above ([SMP-Safe Atomics Audit](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#1-smp-safe-atomics-audit--smp_mb-barriers)).
-- **Per-CPU run queues and work stealing.** The run queue is one, and only the boot CPU schedules from it; a program that calls the kernel often gains nothing from other CPUs ([Per-CPU Run Queues](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#3-per-cpu-run-queues), [Work-Stealing Load Balancer](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#4-work-stealing-load-balancer)).
-- **Adaptive mutex spinning** ([Adaptive Mutex Spin-on-Owner](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#5-adaptive-mutex-spin-on-owner)).
-- **Per-CPU RCU with `call_rcu()`** ([Per-CPU RCU Upgrade](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#6-per-cpu-rcu-upgrade)).
-- **CPU hotplug.** Only a test-only park helper exists ([CPU Hotplug Stub](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#7-cpu-hotplug-stub)).
-- **`READ_ONCE` and `WRITE_ONCE`** ([`READ_ONCE` / `WRITE_ONCE` Macros](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#8-read_once--write_once-macros)).
-- **The roadmap's feature intersection design.** A global reduction ships; the per-CPU CPUID record and offlining of a CPU that lacks a required feature are open ([CPU Feature Intersection at AP Bringup](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md#9-cpu-feature-intersection-at-ap-bringup)).
+- **An atomics audit** of every shared counter and flag against the barrier set above (SMP-Safe Atomics Audit).
+- **Per-CPU run queues and work stealing.** The run queue is one, and only the boot CPU schedules from it; a program that calls the kernel often gains nothing from other CPUs (Per-CPU Run Queues, Work-Stealing Load Balancer).
+- **Adaptive mutex spinning** (Adaptive Mutex Spin-on-Owner).
+- **Per-CPU RCU with `call_rcu()`** (Per-CPU RCU Upgrade).
+- **CPU hotplug.** Only a test-only park helper exists (CPU Hotplug Stub).
+- **`READ_ONCE` and `WRITE_ONCE`** (`READ_ONCE` / `WRITE_ONCE` Macros).
+- **The roadmap's feature intersection design.** A global reduction ships; the per-CPU CPUID record and offlining of a CPU that lacks a required feature are open (CPU Feature Intersection at AP Bringup).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -69,7 +68,7 @@ Windows 11 and Linux both have TLB shootdown, per-CPU run queues with load balan
 
 ## See also
 
-- [SMP Phase 2 roadmap](../../todo/03-memory-concurrency/TODO-07-smp-phase2.md)
+- SMP Phase 2 roadmap
 - [CPU Boot Sequencing](../boot/cpu-boot-sequencing.md)
 - [Scheduler](scheduler.md)
 - [Synchronisation Primitives](advanced-sync.md)

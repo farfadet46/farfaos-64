@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-04-ipv6-dual-stack.md sources=src/kernel/net/ethernet.c,src/kernel/net/ip.c,src/kernel/net/udp.c,include/kernel/net/net.h,user/cmd.c reviewed=2026-12-20T19:45 order=4 -->
 # IPv6 Dual Stack
 
 ## What is it?
@@ -48,9 +47,9 @@ It cannot be used yet. `ifconfig` in [`user/cmd.c`](../../user/cmd.c) shows only
 
 Everything in the roadmap:
 
-- **Packets**: [IPv6 Header + Ethertype Routing](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#1-ipv6-header--ethertype-routing) and [IPv6 Send / Receive](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#2-ipv6-send--receive).
-- **Neighbours and addresses**: [ICMPv6 Neighbor Discovery](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#3-icmpv6----neighbor-discovery-ns--na--rs--ra), [Link-Local EUI-64 Autoconfiguration](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#4-link-local-eui-64-autoconfiguration), [NDP Neighbor Cache](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#5-ndp-neighbor-cache), [SLAAC](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#6-slaac----stateless-address-autoconfiguration) and [DHCPv6 Client](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#7-dhcpv6-client).
-- **Applications**: [DNS AAAA Activation](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#8-dns-aaaa-activation), [Dual-Stack Socket API](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#9-dual-stack-socket-api) and [`ifconfig` IPv6 Display](../../todo/07-networking/TODO-04-ipv6-dual-stack.md#10-ifconfig-ipv6-display).
+- **Packets**: IPv6 Header + Ethertype Routing and IPv6 Send / Receive.
+- **Neighbours and addresses**: ICMPv6 Neighbor Discovery, Link-Local EUI-64 Autoconfiguration, NDP Neighbor Cache, SLAAC and DHCPv6 Client.
+- **Applications**: DNS AAAA Activation, Dual-Stack Socket API and `ifconfig` IPv6 Display.
 - **Not planned here**: privacy (temporary) addresses, multicast listener discovery beyond what Neighbor Discovery needs, and IPv6 firewall rules, which belong to the [Network Firewall](firewall.md).
 
 ## How does it compare with Windows 11 and Linux?
@@ -59,7 +58,7 @@ Both have had dual-stack IPv6 on by default for over a decade. Windows 11 implem
 
 ## See also
 
-- [IPv6 roadmap](../../todo/07-networking/TODO-04-ipv6-dual-stack.md)
+- IPv6 roadmap
 - [TCP and Network Infrastructure](tcp-network-infrastructure.md)
 - [DNS Resolver and Sockets](dns-sockets.md)
 - [Network Firewall](firewall.md)

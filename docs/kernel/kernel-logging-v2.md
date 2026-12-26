@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md sources=src/kernel/klog.c,include/kernel/klog.h,src/kernel/klog_disk.c,include/kernel/smp.h reviewed=2026-09-28 order=32 -->
 # Kernel Logging v2 (Lockless, Priority Lanes)
 
 ## What is it?
@@ -23,16 +22,16 @@ There is nothing to use yet: no v2 build switch and no v2 symbol exist. Code tha
 
 All ten sections:
 
-- **Per-CPU rings and atomic primitives** ([Per-CPU SPSC Ring Buffer + Atomic Primitives](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#1-per-cpu-spsc-ring-buffer--atomic-primitives)).
-- **The lockless enqueue and format helpers** ([Lockless `klog_v2()` Enqueue + Format Helpers](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#2-lockless-klog_v2-enqueue--format-helpers)).
-- **Priority lanes and per-level budgets** ([Priority Lanes + Per-Level Sub-Budgets](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#3-priority-lanes--per-level-sub-budgets)).
-- **The fail-proof fatal path** ([Fail-Proof FATAL Emergency Path](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#4-fail-proof-fatal-emergency-path)).
-- **Per-subsystem rate limits** ([Configurable Per-Subsystem Rate Limits + Diagnostic Exemption](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#5-configurable-per-subsystem-rate-limits--diagnostic-exemption)).
-- **The background drain worker** ([Background Drain Worker](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#6-background-drain-worker)).
-- **Backpressure-aware serial drain** ([Backpressure-Aware Serial Drain + Pressure Counters](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#7-backpressure-aware-serial-drain--pressure-counters)).
-- **The structured wire format and its ETW and JSON Lines feeds** ([Native Structured Field Wire Format + ETW + JSON Lines Feed](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#8-native-structured-field-wire-format--etw--json-lines-feed)).
-- **Boot-survival snapshot and recovery** ([Boot-Survival Ring Snapshot + Recovery](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#9-boot-survival-ring-snapshot--recovery)).
-- **The v1 to v2 switch, benchmarks and v1 retirement** ([v1 -> v2 Migration Switch + Benchmarks + Retire v1](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md#10-v1---v2-migration-switch--benchmarks--retire-v1)).
+- **Per-CPU rings and atomic primitives** (Per-CPU SPSC Ring Buffer + Atomic Primitives).
+- **The lockless enqueue and format helpers** (Lockless `klog_v2()` Enqueue + Format Helpers).
+- **Priority lanes and per-level budgets** (Priority Lanes + Per-Level Sub-Budgets).
+- **The fail-proof fatal path** (Fail-Proof FATAL Emergency Path).
+- **Per-subsystem rate limits** (Configurable Per-Subsystem Rate Limits + Diagnostic Exemption).
+- **The background drain worker** (Background Drain Worker).
+- **Backpressure-aware serial drain** (Backpressure-Aware Serial Drain + Pressure Counters).
+- **The structured wire format and its ETW and JSON Lines feeds** (Native Structured Field Wire Format + ETW + JSON Lines Feed).
+- **Boot-survival snapshot and recovery** (Boot-Survival Ring Snapshot + Recovery).
+- **The v1 to v2 switch, benchmarks and v1 retirement** (v1 -> v2 Migration Switch + Benchmarks + Retire v1).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -40,6 +39,6 @@ The roadmap's comparison table sets the target: since 5.10 Linux printk writes l
 
 ## See also
 
-- [Kernel Logging v2 roadmap](../../todo/02-kernel-core/TODO-32-kernel-logging-v2-lockless.md)
+- Kernel Logging v2 roadmap
 - [System Logging (klog)](system-logging.md)
 - [Serial Log Cleanliness](serial-log-cleanliness.md)

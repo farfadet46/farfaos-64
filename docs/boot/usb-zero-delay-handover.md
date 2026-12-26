@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,src/kernel/drivers/xhci.c,src/kernel/drivers/xhci_ring.c reviewed=2026-12-20 order=20 -->
 # USB Zero-Delay Handover
 
 ## What is it?
@@ -42,14 +41,14 @@ If a handover step fails, the kernel logs `Handover halt timeout -- falling back
 
 ## What is not implemented yet?
 
-- The bootloader does not enumerate devices before `ExitBootServices`; slot contexts and endpoint rings are still built by the kernel after the inherit: [Bootloader Enumerates Devices with Persistent State](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#3-bootloader-enumerates-devices-with-persistent-state).
-- `boot_usb_controller.max_scratchpads` carries the raw, unclamped `MaxScratchpadBufs` value, so a controller reporting more than `BOOT_USB_MAX_SCRATCHPADS` (16) exceeds the documented ABI surface: [Bootloader Allocates xHCI DMA Structures](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#1-bootloader-allocates-xhci-dma-structures).
-- `bl_usblegsup_handoff()` treats a USBLEGSUP timeout as success rather than aborting the handover: [Bootloader Performs USBLEGSUP + Controller Takeover](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#2-bootloader-performs-usblegsup--controller-takeover).
-- There is no per-device payload (slot ID, output context, EP0 and bulk ring addresses) in `boot_info`, and no typed handover payload descriptor; both wait on a DMA-shape ABI decision: [boot_info Passes Controller + Device DMA State](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#4-boot_info-passes-controller--device-dma-state).
-- The kernel inherit still halts to resynchronize, allocates new rings instead of using the bootloader's, pays the Intel USB 2.0 port-routing wait and re-enumerates ports. It also does not check that the handover state belongs to the controller being initialized (PCI address or MMIO base) before programming DCBAAP from it: [Kernel Inherits Controller Without Halt/Reset](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#5-kernel-inherits-controller-without-haltreset).
-- USB mass-storage devices always go through the full INQUIRY and READ CAPACITY path; nothing yet registers them from bootloader-captured geometry: [Kernel Registers MSC Devices from boot_info Geometry](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#6-kernel-registers-msc-devices-from-boot_info-geometry).
-- There is no explicit post-handover validation stage (halted-bit check, a No-Op command round trip, a DCBAAP match) and no IOMMU mapping step for the inherited DMA pages: [Fallback: Detect Corrupt State, Revert to TODO-17 Path](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#7-fallback-detect-corrupt-state-revert-to-todo-17-path).
-- No unit test covers the handover-active path, and the smoke test does not boot the `run-usb` configuration: [Unit Tests](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md#unit-tests).
+- The bootloader does not enumerate devices before `ExitBootServices`; slot contexts and endpoint rings are still built by the kernel after the inherit: Bootloader Enumerates Devices with Persistent State.
+- `boot_usb_controller.max_scratchpads` carries the raw, unclamped `MaxScratchpadBufs` value, so a controller reporting more than `BOOT_USB_MAX_SCRATCHPADS` (16) exceeds the documented ABI surface: Bootloader Allocates xHCI DMA Structures.
+- `bl_usblegsup_handoff()` treats a USBLEGSUP timeout as success rather than aborting the handover: Bootloader Performs USBLEGSUP + Controller Takeover.
+- There is no per-device payload (slot ID, output context, EP0 and bulk ring addresses) in `boot_info`, and no typed handover payload descriptor; both wait on a DMA-shape ABI decision: boot_info Passes Controller + Device DMA State.
+- The kernel inherit still halts to resynchronize, allocates new rings instead of using the bootloader's, pays the Intel USB 2.0 port-routing wait and re-enumerates ports. It also does not check that the handover state belongs to the controller being initialized (PCI address or MMIO base) before programming DCBAAP from it: Kernel Inherits Controller Without Halt/Reset.
+- USB mass-storage devices always go through the full INQUIRY and READ CAPACITY path; nothing yet registers them from bootloader-captured geometry: Kernel Registers MSC Devices from boot_info Geometry.
+- There is no explicit post-handover validation stage (halted-bit check, a No-Op command round trip, a DCBAAP match) and no IOMMU mapping step for the inherited DMA pages: Fallback: Detect Corrupt State, Revert to TODO-17 Path.
+- No unit test covers the handover-active path, and the smoke test does not boot the `run-usb` configuration: Unit Tests.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 does this by design: `winload.efi` configures the controller and `ius
 
 ## See also
 
-- [USB Zero-Delay Handover roadmap](../../todo/01-boot-platform/TODO-20-usb-zero-delay-handover.md)
+- USB Zero-Delay Handover roadmap
 - [USB Boot Storage (xHCI)](xhci-usb-boot.md)
 - [USB Boot Hardening](usb-boot-hardening.md)
 - [boot_info Field Ownership](boot-info-fields.md)

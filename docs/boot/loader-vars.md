@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/loader_vars.c,include/boot/loader_vars.h,src/kernel/uefi_runtime.c,src/kernel/main/loader_vars_readback.c reviewed=2026-12-20 -->
 # OS-Visible Loader UEFI Variables
 
-> **Owner:** [OS-Visible Loader UEFI Variables](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#15-os-visible-loader-uefi-variables).
+> **Owner:** OS-Visible Loader UEFI Variables.
 > Mirrors the upstream Linux systemd-boot Boot Loader Interface so user-mode
 > tools (`bootctl`, `systemctl reboot --boot-loader-entry`, custom UEFI
 > introspection) Just Work against an FarfaOS 64-booted system.

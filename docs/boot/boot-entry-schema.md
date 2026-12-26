@@ -1,10 +1,9 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=include/boot/boot_entries.h,tools/boot-entry-validate/validate.py,resources/boot/bootentries-example.json,include/boot/uki_cmdline_check.h,src/boot/uefi/boot_entries_parser.c,include/boot/boot_entry_kind.h reviewed=2026-11-09T12:00 -->
 # Boot Entry Store Schema
 
 > Canonical specification for `\EFI\FarfaOS\bootentries.json`. Authoritative for envelope
 > layout, kind enum, flag bits, CRC-32 algorithm, schema-version policy, forward-compat rules,
 > and the in-firmware fallback contract. Owned by the
-> [Boot Entry File Format](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#1-boot-entry-file-format)
+> Boot Entry File Format
 > section of the boot entry store TODO.
 >
 > C header (single source of truth for kind values + flag bits + size caps):
@@ -18,7 +17,7 @@
 The boot entry store is the OS-owned counterpart to UEFI `Boot####` variables. Where firmware
 `Boot####` controls "which FarfaOS 64 boot loader runs", this store controls "which internal
 entry the loader picks once running" -- a separate layer documented in the
-[Boot Policy Merge Order](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#3-boot-policy-merge-order)
+Boot Policy Merge Order
 section.
 
 The store is a single JSON file at `\EFI\FarfaOS\bootentries.json` on the EFI System
@@ -44,7 +43,7 @@ not relax that contract.
 Under split-path, the CRC-32 in the envelope detects **corruption**, not adversary substitution.
 An attacker with ESP write access can produce a valid-CRC store. Authentication of the store
 proper (Ed25519 from the
-[CNG crypto TODO](../../todo/09-desktop-shell/TODO-07-cng-crypto.md)) is tracked as a Branch B
+CNG crypto TODO) is tracked as a Branch B
 follow-up; until then, the split-path threat model accepts the store as configuration, not
 authority.
 

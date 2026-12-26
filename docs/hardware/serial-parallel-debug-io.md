@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md sources=include/kernel/drivers/serial.h,src/kernel/drivers/serial.c,include/kernel/drivers/serial_emergency.h,src/kernel/sched/syscall.c,src/kernel/nt/nt_syscall.c,src/kernel/test/test_serial_emergency.c reviewed=2026-09-28 order=20 -->
 # Serial, Parallel and Debug I/O
 
 ## What is it?
@@ -44,12 +43,12 @@ bash scripts/test.sh SUITE=boot
 
 ## What is not implemented yet?
 
-- **Openable COM devices** with exclusive open, interrupt-driven receive and line settings ([Runtime COM Device Model](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#1-runtime-com-device-model), [UART 16550A Cleanup](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#2-uart-16550a-cleanup)).
-- **Adapters**: [PCI Multiport Serial](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#3-pci-multiport-serial) and [USB CDC-ACM Integration](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#4-usb-cdc-acm-integration), which needs the [USB CDC-ACM class driver](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#12-usb-cdc-acm-serial).
-- **Port ownership** between the debugger, the console and programs ([Ownership Arbitration](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#5-ownership-arbitration)).
-- **Parallel ports** ([Parallel/LPT Driver](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#6-parallellpt-driver)), which printing also depends on ([Printing and Scanning Device Path](printing-scanning.md)).
-- **GPIO, SPI and diagnostics** ([GPIO Framework](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#7-gpio-framework), [SPI Framework](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#8-spi-framework), [Industrial I/O Diagnostics](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#9-industrial-io-diagnostics)).
-- **Loopback and adapter tests** ([Tests](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md#10-tests)).
+- **Openable COM devices** with exclusive open, interrupt-driven receive and line settings (Runtime COM Device Model, UART 16550A Cleanup).
+- **Adapters**: PCI Multiport Serial and USB CDC-ACM Integration, which needs the USB CDC-ACM class driver.
+- **Port ownership** between the debugger, the console and programs (Ownership Arbitration).
+- **Parallel ports** (Parallel/LPT Driver), which printing also depends on ([Printing and Scanning Device Path](printing-scanning.md)).
+- **GPIO, SPI and diagnostics** (GPIO Framework, SPI Framework, Industrial I/O Diagnostics).
+- **Loopback and adapter tests** (Tests).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 exposes `COMn` through `serial.sys` and `usbser.sys`, with GPIO and S
 
 ## See also
 
-- [Serial, parallel and debug I/O roadmap](../../todo/04-drivers-hardware/TODO-20-serial-parallel-debug-io.md)
+- Serial, parallel and debug I/O roadmap
 - [Kernel Debugger](../kernel/kernel-debugger-kd.md)
 - [Boot Info Fields](../boot/boot-info-fields.md)
 - [USB Stack](usb-stack.md)

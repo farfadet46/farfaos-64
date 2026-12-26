@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/14-host-tools/TODO-03-addr2line.md sources=tools/convert_symmap.py,src/kernel/symtab.c,include/kernel/boot_init.h,Makefile reviewed=2026-12-20 order=3 -->
 # Address Resolver (ixfs-addr2line)
 
 ## What is it?
@@ -56,11 +55,11 @@ The first command prints the function name and `file:line`; the second shows the
 
 ## What is not implemented yet?
 
-- [Symbol Map Parser](../../todo/14-host-tools/TODO-03-addr2line.md#1-symbol-map-parser)
-- [Source Context Display](../../todo/14-host-tools/TODO-03-addr2line.md#2-source-context-display)
-- [Error Code Decoder](../../todo/14-host-tools/TODO-03-addr2line.md#3-error-code-decoder)
-- [Memory Region Mapper](../../todo/14-host-tools/TODO-03-addr2line.md#4-memory-region-mapper)
-- [Full Crash Decode Mode](../../todo/14-host-tools/TODO-03-addr2line.md#5-full-crash-decode-mode)
+- Symbol Map Parser
+- Source Context Display
+- Error Code Decoder
+- Memory Region Mapper
+- Full Crash Decode Mode
 
 Two design points are settled in the roadmap as of 2026-09-30. The host tool reads `kernel.map`, not `kernel.sym`, whose 31-character names are too short for some kernel symbols. The region mapper takes the address space from [`include/kernel/mm/memmap.h`](../../include/kernel/mm/memmap.h) (see [Kernel Address Space](../infrastructure/kernel-address-space.md)) and section bounds from the ELF headers, instead of the fixed addresses the first draft listed. The tool's `ixfs-` prefix is also historical: it has nothing to do with IXFS.
 
@@ -70,7 +69,7 @@ On Windows, WinDbg resolves addresses against PDB symbols and `!analyze -v` deco
 
 ## See also
 
-- [Address resolver roadmap](../../todo/14-host-tools/TODO-03-addr2line.md)
+- Address resolver roadmap
 - [Crash Decoder](crash-decode.md), which plans to call this tool
 - [Panic Screen and Crash Experience](../kernel/panic-screen-crash-experience.md)
 - [Boot Diagnostics](../boot/boot-diagnostics.md) for POST codes

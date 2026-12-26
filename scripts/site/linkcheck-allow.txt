@@ -1,3 +1,0 @@
-# External links scripts/site/linkcheck.py does not fetch. One URL prefix per
-# line, then `  # <reason>`. Keep this short: an entry hides rot as well as noise.
-https://github.com/farfadet46/farfaos-64/settings  # repo admin pages: 404 to a signed-out client by design

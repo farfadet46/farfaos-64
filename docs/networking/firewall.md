@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-05-firewall.md sources=src/kernel/net/ip.c,src/kernel/net/udp.c,src/kernel/net/dhcp.c,include/kernel/net/net.h,include/registry.h reviewed=2026-12-20T19:45 order=5 -->
 # Network Firewall
 
 ## What is it?
@@ -50,9 +49,9 @@ It cannot be used yet.
 
 ## What is not implemented yet?
 
-- **Engine and hooks**: [Packet Filter Engine](../../todo/07-networking/TODO-05-firewall.md#1-packet-filter-engine), [IP Layer Hooks](../../todo/07-networking/TODO-05-firewall.md#2-ip-layer-hooks) and [Stateful Connection Tracking Integration](../../todo/07-networking/TODO-05-firewall.md#3-stateful-connection-tracking-integration).
-- **Policy**: [Default Ruleset](../../todo/07-networking/TODO-05-firewall.md#4-default-ruleset) and [IPv6 Firewall](../../todo/07-networking/TODO-05-firewall.md#5-ipv6-firewall).
-- **Management**: [Firewall CLI](../../todo/07-networking/TODO-05-firewall.md#6-firewall-cli), [Registry Persistence](../../todo/07-networking/TODO-05-firewall.md#7-registry-persistence), [`firewall.cpl` Control Panel Applet](../../todo/07-networking/TODO-05-firewall.md#8-firewallcpl-control-panel-applet) and [Per-Rule Hit Counters](../../todo/07-networking/TODO-05-firewall.md#9-per-rule-hit-counters).
+- **Engine and hooks**: Packet Filter Engine, IP Layer Hooks and Stateful Connection Tracking Integration.
+- **Policy**: Default Ruleset and IPv6 Firewall.
+- **Management**: Firewall CLI, Registry Persistence, `firewall.cpl` Control Panel Applet and Per-Rule Hit Counters.
 - **Not planned**: per-application rules, network profiles (domain, private and public) and NAT.
 
 ## How does it compare with Windows 11 and Linux?
@@ -61,7 +60,7 @@ Windows 11 has Windows Defender Firewall on top of the Windows Filtering Platfor
 
 ## See also
 
-- [Firewall roadmap](../../todo/07-networking/TODO-05-firewall.md)
+- Firewall roadmap
 - [TCP and Network Infrastructure](tcp-network-infrastructure.md)
 - [IPv6 Dual Stack](ipv6.md)
 - [Registry](../kernel/registry.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md sources=include/kernel/ci/ci.h,src/kernel/ci/ci_policy.c,include/kernel/ci/ci_image.h,src/kernel/ci/ci_image.c,include/kernel/ci/ci_crypto.h,src/kernel/ci/ci_crypto.c,src/kernel/test/test_ci.c reviewed=2026-09-28 order=19 -->
 # Code Integrity and Trust Policy
 
 ## What is it?
@@ -53,13 +52,13 @@ bash scripts/test.sh SUITE=security   # or: make test-security
 
 ## What is not implemented yet?
 
-- `ci_init()` and `ci_image_init()` are never called at boot, so every accessor stays permanently fail-closed and no loader observes a real verdict ([Code Integrity Policy Object](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#1-code-integrity-policy-object)).
-- Embedded signature validation for EIF, PE and ELF images is blocked on a signer-key delivery decision: the EIF signature block has no pubkey field to verify against ([Embedded Signature Validation](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#4-embedded-signature-validation)).
-- The catalog database (hash-to-signer mapping loaded from disk) has no on-disk format decision yet ([Catalog Database](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#5-catalog-database)).
-- Revocation is enforced in the engine, but there is no registry-backed population path or update notification for the revoked-hash list ([Revocation and Deny Lists](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#6-revocation-and-deny-lists)).
-- The policy digest is not recorded in a TPM PCR event log, and Secure Boot state is read but not bound to driver enforcement ([Measured-Boot and Secure Boot Binding](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#7-measured-boot-and-secure-boot-binding)).
-- No driver or `.kmod` image is validated at load, and no loader calls `ci_validate_image` for a user-mode image either ([Driver/Module Enforcement](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#8-drivermodule-enforcement), [User-Mode Image Enforcement](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#9-user-mode-image-enforcement)).
-- There is no `NtQuerySystemInformation(SystemCodeIntegrityInformation)` or policy-refresh syscall, and no tamper-evident audit log; decisions currently reach only klog ([CI Audit, Telemetry, and Syscalls](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md#10-ci-audit-telemetry-and-syscalls)).
+- `ci_init()` and `ci_image_init()` are never called at boot, so every accessor stays permanently fail-closed and no loader observes a real verdict (Code Integrity Policy Object).
+- Embedded signature validation for EIF, PE and ELF images is blocked on a signer-key delivery decision: the EIF signature block has no pubkey field to verify against (Embedded Signature Validation).
+- The catalog database (hash-to-signer mapping loaded from disk) has no on-disk format decision yet (Catalog Database).
+- Revocation is enforced in the engine, but there is no registry-backed population path or update notification for the revoked-hash list (Revocation and Deny Lists).
+- The policy digest is not recorded in a TPM PCR event log, and Secure Boot state is read but not bound to driver enforcement (Measured-Boot and Secure Boot Binding).
+- No driver or `.kmod` image is validated at load, and no loader calls `ci_validate_image` for a user-mode image either (Driver/Module Enforcement, User-Mode Image Enforcement).
+- There is no `NtQuerySystemInformation(SystemCodeIntegrityInformation)` or policy-refresh syscall, and no tamper-evident audit log; decisions currently reach only klog (CI Audit, Telemetry, and Syscalls).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,7 +66,7 @@ Windows 11 enforces code integrity through `ci.dll` (CI/WDAC) with audit and enf
 
 ## See also
 
-- [Code Integrity and Trust Policy roadmap](../../todo/02-kernel-core/TODO-19-code-integrity-trust-policy.md)
+- Code Integrity and Trust Policy roadmap
 - [Object Manager](object-manager.md)
 - [Kernel Security Hardening](kernel-security-hardening.md)
 - [Native API and SSDT](native-api-ssdt.md)

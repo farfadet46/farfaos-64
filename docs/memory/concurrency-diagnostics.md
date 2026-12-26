@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md sources=include/kernel/mm/vmm.h,src/kernel/mm/heap.c,src/kernel/sched/task.c,include/kernel/sched/task.h,include/kernel/smp.h,src/kernel/nt/nt_syscall.c,src/kernel/test/test_vmm.c,src/kernel/test/test_heap.c,src/kernel/mm/vmm.c,include/kernel/mm/heap.h reviewed=2026-09-28 order=10 -->
 # Concurrency and Memory Diagnostics
 
 ## What is it?
@@ -34,14 +33,14 @@ bash scripts/test.sh SUITE=mm
 
 ## What is not implemented yet?
 
-- **Guards on every stack.** The per-thread names and usage reporting are still to come ([Thread Stack Guard Pages](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#1-thread-stack-guard-pages)).
-- **Preemption debugging.** No `preempt_disable()`, depth limit or `preemptible()` check ([Preemption Count -- Debug Extensions](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#2-preemption-count----debug-extensions)).
-- **SLAB red zones and a free-time canary** ([Heap Canaries + SLAB Red Zones](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#3-heap-canaries--slab-red-zones)).
-- **Lockdep** for lock-order validation ([Lock Dependency Validator](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#4-lock-dependency-validator-lockdep)).
-- **A soft-lockup watchdog thread.** The ACPI hardware watchdog in [Boot Watchdog](../boot/boot-watchdog.md) is a different feature ([Kernel Watchdog Thread](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#5-kernel-watchdog-thread)).
-- **KCSAN and KASAN** ([KCSAN](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#6-kcsan----kernel-concurrency-sanitiser), [KASAN](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#9-kasan----kernel-address-sanitiser)).
-- **A graphical deadlock view and `/sys/locks`** ([Graphical Deadlock Visualisation](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#7-graphical-deadlock-visualisation), [Named Lock Browser](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#8-named-lock-browser-syslocks)).
-- **`/sys/mem`**, one memory statistics file for Win32 and Linux-style readers ([`/sys/mem` Unified Memory Observability](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md#10-sysmem-unified-memory-observability)).
+- **Guards on every stack.** The per-thread names and usage reporting are still to come (Thread Stack Guard Pages).
+- **Preemption debugging.** No `preempt_disable()`, depth limit or `preemptible()` check (Preemption Count -- Debug Extensions).
+- **SLAB red zones and a free-time canary** (Heap Canaries + SLAB Red Zones).
+- **Lockdep** for lock-order validation (Lock Dependency Validator).
+- **A soft-lockup watchdog thread.** The ACPI hardware watchdog in [Boot Watchdog](../boot/boot-watchdog.md) is a different feature (Kernel Watchdog Thread).
+- **KCSAN and KASAN** (KCSAN, KASAN).
+- **A graphical deadlock view and `/sys/locks`** (Graphical Deadlock Visualisation, Named Lock Browser).
+- **`/sys/mem`**, one memory statistics file for Win32 and Linux-style readers (`/sys/mem` Unified Memory Observability).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -49,7 +48,7 @@ Windows 11 has stack guards, Driver Verifier special pool and deadlock detection
 
 ## See also
 
-- [Concurrency and Memory Diagnostics roadmap](../../todo/03-memory-concurrency/TODO-10-concurrency-diagnostics.md)
+- Concurrency and Memory Diagnostics roadmap
 - [Kernel Heap and Allocators](advanced-allocator.md)
 - [Kernel Security Hardening](../kernel/kernel-security-hardening.md)
 - [Panic Screen and Crash Experience](../kernel/panic-screen-crash-experience.md)

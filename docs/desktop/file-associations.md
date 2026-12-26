@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-02-file-associations-resources.md sources=src/kernel/icon_store.c,include/icon_store.h,src/desktop/desktop.c,include/font_mgr.h,src/kernel/gfx/gfx_text.c,include/registry.h,src/kernel/registry.c reviewed=2026-12-20T19:45 order=8 -->
 # File Associations, Shortcuts and System Resources
 
 ## What is it?
@@ -43,11 +42,11 @@ It cannot be used yet. Nothing opens a file by type today: the shell runs only i
 
 ## What is not implemented yet?
 
-- [Extension-to-App Mapping](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#1-extension-to-app-mapping) and [Default Associations on First Boot](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#2-default-associations-on-first-boot)
-- [Open With Dialog](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#3-open-with-dialog)
-- [Shortcut Files (.lnk)](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#4-shortcut-files-lnk) and [Desktop Shortcut Integration](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#5-desktop-shortcut-integration)
-- [Recycle Bin Desktop Icon States](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#6-recycle-bin-desktop-icon-states), with the Recycle Bin itself owned by [Recycle Bin, ZIP and Task Scheduler](recycle-bin-zip-scheduler.md)
-- [System Sounds](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#7-system-sounds), [Font Manager App](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#8-font-manager-app) and [Icon Extraction](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md#9-icon-extraction-eif-svg-and-pe-ico-resources)
+- Extension-to-App Mapping and Default Associations on First Boot
+- Open With Dialog
+- Shortcut Files (.lnk) and Desktop Shortcut Integration
+- Recycle Bin Desktop Icon States, with the Recycle Bin itself owned by [Recycle Bin, ZIP and Task Scheduler](recycle-bin-zip-scheduler.md)
+- System Sounds, Font Manager App and Icon Extraction
 
 The desktop icon roadmap also plans a `.lnk` format and file-type icons ([Desktop Icons](desktop-icons.md)); both plans describe the same plain-text shortcut, and the missing leading-dot and case handling in `icon_for_extension()` is owned there.
 
@@ -57,7 +56,7 @@ Windows 11 resolves a file through `HKCR` and `ShellExecuteEx`, ships default as
 
 ## See also
 
-- [File Associations, Shortcuts and System Resources roadmap](../../todo/09-desktop-shell/TODO-02-file-associations-resources.md)
+- File Associations, Shortcuts and System Resources roadmap
 - [Registry](../kernel/registry.md)
 - [Desktop Icons](desktop-icons.md)
 - [Text and Fonts](../graphics/text-fonts.md)

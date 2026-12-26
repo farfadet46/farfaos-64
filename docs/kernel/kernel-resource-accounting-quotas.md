@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md sources=include/kernel/quota/quota.h,include/kernel/quota/quota_ledger.h,include/kernel/quota/quota_policy.h,include/kernel/quota/quota_pressure.h,include/kernel/quota/quota_stall.h,include/kernel/nt/quota_syscall_info.h,include/kernel/nt/quota_pressure_info.h,src/kernel/quota/quota.c,src/kernel/quota/quota_owner.c,src/kernel/quota/quota_config.c,src/kernel/quota/quota_ledger.c,src/kernel/quota/quota_policy.c,src/kernel/quota/quota_pressure.c,src/kernel/quota/quota_stall.c,src/kernel/ob/ob_job.c,include/kernel/ob/ob_job.h,src/kernel/test/test_quota.c reviewed=2026-11-07 order=25 -->
 # Kernel Resource Accounting and Quotas
 
 ## What is it?
@@ -40,11 +39,11 @@ make test-quota                    # shorthand for the same suite
 
 ## What is not implemented yet?
 
-- **Pool and paged/nonpaged allocation charging.** No pool-class allocator exists to hook yet, only one unified arena, so `kmalloc`/`pmm_alloc_contiguous` traffic is not charged to any owner ([Pool and Allocation Quota Integration](../../todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md#5-pool-and-allocation-quota-integration)).
-- **Registry byte and watcher charging, and finite per-user caps.** The `quota.user.<type>` tunable mechanism ships and re-limits live blocks, but every taxonomy default stays unlimited because no production privileged setter exists, and registry value slots have no charge point yet ([Registry, ALPC, Notification Quotas](../../todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md#6-registry-alpc-notification-quotas)).
-- **Handle-table and object-body charging in the Object Manager.** Blocked on a handle-table reservation primitive that can report `STATUS_QUOTA_EXCEEDED`, and on a Directory `on_delete` path so name-entry charges are not leaked at teardown ([Object Manager Charge Points](../../todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md#13-object-manager-charge-points)).
-- **Bounded charge-path latency under real contention.** The charge, ledger and pressure guarantees are proven by deterministic interleaving tests, not by measured parallel contention; that bounding work is tracked as one deferred unit ([Infrastructure-Gated Charge-Path Bounding and Stall Lanes](../../todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md#17-infrastructure-gated-charge-path-bounding-and-stall-lanes)).
-- **Per-process network I/O accounting.** CPU and disk I/O are charged per task, but socket send and receive bytes are not ([Per-Process Network I/O Accounting](../../todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md#20-per-process-network-io-accounting)).
+- **Pool and paged/nonpaged allocation charging.** No pool-class allocator exists to hook yet, only one unified arena, so `kmalloc`/`pmm_alloc_contiguous` traffic is not charged to any owner (Pool and Allocation Quota Integration).
+- **Registry byte and watcher charging, and finite per-user caps.** The `quota.user.<type>` tunable mechanism ships and re-limits live blocks, but every taxonomy default stays unlimited because no production privileged setter exists, and registry value slots have no charge point yet (Registry, ALPC, Notification Quotas).
+- **Handle-table and object-body charging in the Object Manager.** Blocked on a handle-table reservation primitive that can report `STATUS_QUOTA_EXCEEDED`, and on a Directory `on_delete` path so name-entry charges are not leaked at teardown (Object Manager Charge Points).
+- **Bounded charge-path latency under real contention.** The charge, ledger and pressure guarantees are proven by deterministic interleaving tests, not by measured parallel contention; that bounding work is tracked as one deferred unit (Infrastructure-Gated Charge-Path Bounding and Stall Lanes).
+- **Per-process network I/O accounting.** CPU and disk I/O are charged per task, but socket send and receive bytes are not (Per-Process Network I/O Accounting).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -52,7 +51,7 @@ FarfaOS 64 unifies what both operating systems keep split: Windows charges quota
 
 ## See also
 
-- [Kernel Resource Accounting and Quotas roadmap](../../todo/02-kernel-core/TODO-25-kernel-resource-accounting-quotas.md)
+- Kernel Resource Accounting and Quotas roadmap
 - [Object Manager](object-manager.md)
 - [Process Model Extensions](process-model-extensions.md)
 - [Native API and the SSDT](native-api-ssdt.md)

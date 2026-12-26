@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md sources=src/kernel/nt/ssdt.c,include/kernel/nt/ssdt.h,include/kernel/nt/syscall_filter.h,src/kernel/sched/syscall_fast.c reviewed=2026-09-29 order=16 -->
 # Win32k Shadow Native API
 
 ## What is it?
@@ -49,10 +48,10 @@ A user program issues a shadow call like any other system call, with the number 
 
 ## What is not implemented yet?
 
-- [Dispatch split and guard rails](../../todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md#1-dispatch-split-and-guard-rails), including the 1,024-slot capacity against the 1,300 planned services.
-- [NTSTATUS and user-buffer rules](../../todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md#2-ntstatus-and-user-buffer-rules) and [Static asserts, headers, and audits](../../todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md#3-static-asserts-headers-and-audits).
-- [User-mode index contract](../../todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md#4-user-mode-index-contract) and [KeUserModeCallback integration review](../../todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md#5-keusermodecallback-integration-review).
-- The callback mechanism itself is [Kernel-to-User-Mode Callback Dispatch](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#26-kernel-to-user-mode-callback-dispatch).
+- Dispatch split and guard rails, including the 1,024-slot capacity against the 1,300 planned services.
+- NTSTATUS and user-buffer rules and Static asserts, headers, and audits.
+- User-mode index contract and KeUserModeCallback integration review.
+- The callback mechanism itself is Kernel-to-User-Mode Callback Dispatch.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -60,7 +59,7 @@ Windows 11 keeps `ntoskrnl.exe` and `win32k.sys` services in separate tables cho
 
 ## See also
 
-- [Win32k Shadow Native API roadmap](../../todo/08-graphics-ui/TODO-16-win32k-shadow-native-api.md)
+- Win32k Shadow Native API roadmap
 - [Native API and the SSDT](../kernel/native-api-ssdt.md)
 - [Win32k Shadow SSDT](win32k-shadow-ssdt.md)
 - [Win32k Shadow SSDT Master Table](win32k-shadow-master-table.md)

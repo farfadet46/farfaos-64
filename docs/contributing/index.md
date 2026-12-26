@@ -1,4 +1,3 @@
-<!-- docs: sources=scripts/site/build.py reviewed=2026-12-20 -->
 # Contributing to the Docs
 
 How documentation pages are written, where they go and how they are kept accurate.

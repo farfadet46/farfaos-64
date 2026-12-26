@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-09-ext4-readwrite.md sources=src/kernel/fs/partition.c,include/kernel/fs/partition.h,include/kernel/fs/vfs.h reviewed=2026-09-28 order=9 -->
 # ext4
 
 ## What is it?
@@ -45,10 +44,10 @@ It cannot be used yet. A Linux partition on an attached disk is scanned and reco
 
 Everything in the roadmap:
 
-- **Reading**: [Superblock + Block Group Descriptors](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#1-superblock--block-group-descriptors), [Inode Reader](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#2-inode-reader), [Extent Tree Decoder](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#3-extent-tree-decoder), [Directory htree + Readdir](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#4-directory-htree-b-tree--readdir) and [File Read](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#5-file-read).
-- **The journal**: [JBD2 Journal Replay](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#6-jbd2-journal-replay).
-- **Writing**: [File Write](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#7-file-write), [Extent Tree Write](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#8-extent-tree-write), [Directory Write](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#9-directory-write) and [Create / Delete / Rename](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#10-file-create--delete--rename).
-- **The rest**: [Extended Attributes](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#11-extended-attributes) and [VFS Registration + Probe + fsck](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md#12-vfs-registration--probe--fsck).
+- **Reading**: Superblock + Block Group Descriptors, Inode Reader, Extent Tree Decoder, Directory htree + Readdir and File Read.
+- **The journal**: JBD2 Journal Replay.
+- **Writing**: File Write, Extent Tree Write, Directory Write and Create / Delete / Rename.
+- **The rest**: Extended Attributes and VFS Registration + Probe + fsck.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -56,7 +55,7 @@ Windows 11 has no native ext4 driver; its Linux subsystem (WSL 2) can mount an e
 
 ## See also
 
-- [ext4 roadmap](../../todo/05-storage-filesystems/TODO-09-ext4-readwrite.md)
+- ext4 roadmap
 - [Btrfs](btrfs.md)
 - [Volume Management and Auto-mount](volume-management.md)
 - [ext4 specification notes](../../specs/storage/filesystems/ext4.md)

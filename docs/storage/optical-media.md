@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-11-optical-media.md sources=src/kernel/drivers/ahci/ahci_atapi.c,src/kernel/main/blkdev_adapters.c,src/kernel/fs/partition.c,include/kernel/drivers/ahci.h reviewed=2026-09-28 order=11 -->
 # Optical Media
 
 ## What is it?
@@ -42,15 +41,15 @@ No filesystem interface exists yet.
 
 ## How do I use it?
 
-Do not boot with a data disc in an optical drive yet. The boot partition scan reads the disc's first 2048-byte sector into a 512-byte stack buffer and overwrites 1536 bytes of kernel stack; the fix is filed under [Boot Mount Sequence Rewrite](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#2-boot-mount-sequence-rewrite). An empty drive is safe: it logs the INQUIRY line above and registers as `cdromN`. Even with the fix, no drive letter appears and no program can open files on a disc. No unit suite covers the optical path.
+Do not boot with a data disc in an optical drive yet. The boot partition scan reads the disc's first 2048-byte sector into a 512-byte stack buffer and overwrites 1536 bytes of kernel stack; the fix is filed under Boot Mount Sequence Rewrite. An empty drive is safe: it logs the INQUIRY line above and registers as `cdromN`. Even with the fix, no drive letter appears and no program can open files on a disc. No unit suite covers the optical path.
 
 ## What is not implemented yet?
 
-- **The MMC command layer** ([SCSI MMC Layer](../../todo/05-storage-filesystems/TODO-11-optical-media.md#1-scsi-mmc-layer----read-toc-disc-info-track-info)).
-- **Disc filesystems**: [ISO 9660 Base](../../todo/05-storage-filesystems/TODO-11-optical-media.md#2-iso-9660-base), [Rock Ridge Extensions](../../todo/05-storage-filesystems/TODO-11-optical-media.md#3-rock-ridge-extensions), [Joliet](../../todo/05-storage-filesystems/TODO-11-optical-media.md#4-joliet) and [UDF](../../todo/05-storage-filesystems/TODO-11-optical-media.md#5-udf).
-- **Choosing and naming the volume**: [Auto-Probe Priority](../../todo/05-storage-filesystems/TODO-11-optical-media.md#6-auto-probe-priority) and [Disc Label + Metadata](../../todo/05-storage-filesystems/TODO-11-optical-media.md#7-disc-label--metadata).
-- **Audio CDs** ([Audio CD Raw Reads](../../todo/05-storage-filesystems/TODO-11-optical-media.md#8-audio-cd-raw-reads)).
-- **Eject, disc-change events and the drive letter itself** belong to [Optical Drive Handling](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#7-optical-drive-handling).
+- **The MMC command layer** (SCSI MMC Layer).
+- **Disc filesystems**: ISO 9660 Base, Rock Ridge Extensions, Joliet and UDF.
+- **Choosing and naming the volume**: Auto-Probe Priority and Disc Label + Metadata.
+- **Audio CDs** (Audio CD Raw Reads).
+- **Eject, disc-change events and the drive letter itself** belong to Optical Drive Handling.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,7 +57,7 @@ Windows 11 reads ISO 9660 and Joliet through `cdfs.sys` and UDF through `udfs.sy
 
 ## See also
 
-- [Optical media roadmap](../../todo/05-storage-filesystems/TODO-11-optical-media.md)
+- Optical media roadmap
 - [Storage Controllers and Removable Media](../hardware/storage-controllers.md)
 - [Volume Management and Auto-mount](volume-management.md)
 - [ISO 9660 specification notes](../../specs/storage/filesystems/iso9660.md)

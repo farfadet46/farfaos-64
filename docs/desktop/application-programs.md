@@ -1,4 +1,3 @@
-<!-- docs: sources=include/desktop/farfa_abi.h,src/desktop/remote_app.c,src/desktop/remote_app_more.c,src/desktop/app_launch.c,src/kernel/nt/nt_farfa.c,user/farfa reviewed=2026-12-24 -->
 # The applications as programs
 
 ## What is it?

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-21-ab-boot-rollback.md sources=include/boot/ab_boot_metadata.h,src/boot/uefi/bootx64.c,src/boot/uefi/boot_info_mirror.h,include/kernel/boot_info.h,src/kernel/fs/partition.c,src/kernel/fs/gpt.c,src/kernel/vpd.c,src/kernel/main/boot_status.c,src/kernel/main/compositor.c,src/kernel/main/boot_hw.c,tools/make-system-disk.c,src/kernel/test/test_ab_boot.c reviewed=2026-12-20 order=21 -->
 # A/B Dual-Slot Boot and Automatic Rollback
 
 ## What is it?
@@ -53,12 +52,12 @@ The `test_ab_boot.c` cases (record validation, CRC, generation selection, the se
 
 ## What is not implemented yet?
 
-- The kernel binary stays on the shared ESP, so a bad ESP update can still fail before slot selection runs; per-slot kernels need a bootloader IXFS reader: [Dual-Slot Disk Layout](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#2-dual-slot-disk-layout).
-- The bootloader does not yet honor a split boot entry's `payload.root`, so a seeded `slot-b` entry cannot resolve to its own partition: [Bootloader Slot Selection](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#3-bootloader-slot-selection).
-- Mark-good has no verified-slot-identity gate, so it cannot refuse to mark an unverified slot good: [Kernel mark_boot_successful()](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#5-kernel-mark_boot_successful).
-- `rollback_index` and `rollback_floor` exist on disk only; nothing refuses a slot below the floor, because the floor has no authenticated store yet (the CRC detects corruption, not an attacker): [Per-Slot Anti-Rollback Version Floor](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#8-per-slot-anti-rollback-version-floor).
-- No automated harness corrupts a slot, boots it repeatedly and asserts the rollback; the state machine is unit-tested but the multi-boot scenario is not: [Unit Tests](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#unit-tests).
-- Both-exhausted boots a least-bad slot rather than routing to a recovery environment, which does not exist yet: [Boot Failure Counting and Rollback](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#4-boot-failure-counting-and-rollback).
+- The kernel binary stays on the shared ESP, so a bad ESP update can still fail before slot selection runs; per-slot kernels need a bootloader IXFS reader: Dual-Slot Disk Layout.
+- The bootloader does not yet honor a split boot entry's `payload.root`, so a seeded `slot-b` entry cannot resolve to its own partition: Bootloader Slot Selection.
+- Mark-good has no verified-slot-identity gate, so it cannot refuse to mark an unverified slot good: Kernel mark_boot_successful().
+- `rollback_index` and `rollback_floor` exist on disk only; nothing refuses a slot below the floor, because the floor has no authenticated store yet (the CRC detects corruption, not an attacker): Per-Slot Anti-Rollback Version Floor.
+- No automated harness corrupts a slot, boots it repeatedly and asserts the rollback; the state machine is unit-tested but the multi-boot scenario is not: Unit Tests.
+- Both-exhausted boots a least-bad slot rather than routing to a recovery environment, which does not exist yet: Boot Failure Counting and Rollback.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -66,7 +65,7 @@ Windows 11 relies on Automatic Repair, which detects a failed boot and offers re
 
 ## See also
 
-- [A/B Dual-Slot Boot and Rollback roadmap](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md)
+- A/B Dual-Slot Boot and Rollback roadmap
 - [Boot Health Gate](boot-health.md)
 - [Boot Entries, Menu and Policy](boot-entries-menu-policy.md)
 - [Boot Entry Store Schema](boot-entry-schema.md)

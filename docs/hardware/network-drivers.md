@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-14-network-drivers.md sources=include/kernel/drivers/rtl8139.h,src/kernel/drivers/rtl8139.c,src/kernel/net/ethernet.c,src/kernel/net/nic.c,include/kernel/net/nic.h,src/kernel/net/intel_eth.c,src/kernel/net/realtek_eth.c,src/kernel/net/dhcp.c,include/kernel/net/net.h,src/kernel/main/boot_storage.c reviewed=2026-12-23 order=14 -->
 # Network Drivers
 
 ## What is it?
@@ -64,7 +63,7 @@ QEMU attaches an RTL8139 by default; `-device e1000e,netdev=net0` (or `e1000`, `
 ## What is not implemented yet?
 
 - **Wi-Fi** ([Wi-Fi Drivers](wifi-drivers.md)): each chip family needs its own driver, its firmware and WPA2.
-- **VirtIO-net** ([VirtIO-net Module](../../todo/04-drivers-hardware/TODO-14-network-drivers.md#3-virtio-net-module)) and USB network adapters.
+- **VirtIO-net** (VirtIO-net Module) and USB network adapters.
 - **Broadcom, Marvell, Atheros and Aquantia** wired chips.
 - **Loadable drivers**: everything is linked into the kernel ([Kernel Module System](kernel-modules.md)).
 - **Offloads, jumbo frames, IPv6, wake on LAN.**
@@ -75,7 +74,7 @@ Both put every card behind a common driver interface (NDIS, `struct net_device`)
 
 ## See also
 
-- [Network drivers roadmap](../../todo/04-drivers-hardware/TODO-14-network-drivers.md)
+- Network drivers roadmap
 - [Networking](../networking/index.md)
 - [Network Boot](../boot/network-boot.md)
 - [Kernel Module System](kernel-modules.md)

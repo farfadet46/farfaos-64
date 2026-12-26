@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-12-clock-time.md sources=src/desktop/desktop.c,include/kernel/time/wall_clock.h,include/kernel/time/timezone.h,src/kernel/time/timezone.c,user/cmd.c reviewed=2026-12-20T19:45 order=12 -->
 # Kernel Time and Taskbar Clock
 
 ## What is it?
@@ -48,10 +47,10 @@ The clock shows in the taskbar after boot (`bash scripts/build.sh run`), and `up
 
 ## What is not implemented yet?
 
-- [Kernel Time API](../../todo/08-graphics-ui/TODO-12-clock-time.md#1-kernel-time-api) and [Time Formatting](../../todo/08-graphics-ui/TODO-12-clock-time.md#2-time-formatting).
-- [Taskbar Clock](../../todo/08-graphics-ui/TODO-12-clock-time.md#3-taskbar-clock), which also owns a small defect: without a CMOS clock the fallback path formats a zero-filled date.
-- [Date/Time Control Panel](../../todo/08-graphics-ui/TODO-12-clock-time.md#4-datetime-control-panel) and [Timezone Database](../../todo/08-graphics-ui/TODO-12-clock-time.md#5-timezone-database).
-- [Monotonic Uptime Extension](../../todo/08-graphics-ui/TODO-12-clock-time.md#6-monotonic-uptime-extension).
+- Kernel Time API and Time Formatting.
+- Taskbar Clock, which also owns a small defect: without a CMOS clock the fallback path formats a zero-filled date.
+- Date/Time Control Panel and Timezone Database.
+- Monotonic Uptime Extension.
 - Network time sync is planned in [NTP, Network Status and Winsock](../networking/ntp-status-winsock.md).
 
 ## How does it compare with Windows 11 and Linux?
@@ -60,7 +59,7 @@ Windows 11 reads time with `GetSystemTime`, converts it with `SystemTimeToTzSpec
 
 ## See also
 
-- [Kernel Time and Taskbar Clock roadmap](../../todo/08-graphics-ui/TODO-12-clock-time.md)
+- Kernel Time and Taskbar Clock roadmap
 - [Time and FILETIME](../kernel/time-filetime.md)
 - [Shell design: taskbar](../design/shell.md#taskbar) and [notifications and calendar](../design/shell.md#notifications-and-calendar)
 - [Taskbar](taskbar.md)

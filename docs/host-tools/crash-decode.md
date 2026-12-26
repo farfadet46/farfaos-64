@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/14-host-tools/TODO-04-crash-decode.md sources=src/kernel/panic.c,src/kernel/wer.c,include/kernel/crashdump.h reviewed=2026-12-20 order=4 -->
 # Crash Decoder (crash-decode)
 
 ## What is it?
@@ -60,10 +59,10 @@ The repository's `diagnose-serial-log` skill is the current structured route: it
 
 ## What is not implemented yet?
 
-- [Serial Log Parser](../../todo/14-host-tools/TODO-04-crash-decode.md#1-serial-log-parser)
-- [Register Dump Decoder](../../todo/14-host-tools/TODO-04-crash-decode.md#2-register-dump-decoder), which depends on the [address resolver](addr2line.md)
-- [Timeline Extraction](../../todo/14-host-tools/TODO-04-crash-decode.md#3-timeline-extraction)
-- [Root Cause Hypothesis Engine](../../todo/14-host-tools/TODO-04-crash-decode.md#4-root-cause-hypothesis-engine)
+- Serial Log Parser
+- Register Dump Decoder, which depends on the [address resolver](addr2line.md)
+- Timeline Extraction
+- Root Cause Hypothesis Engine
 
 Section 1 now parses both formats: the serial log carries both blocks when the full one renders, and only the compact `[PANIC]` block when the crash is too early. The roadmap's timeline section expects `[PHASE0]`-style markers with timestamps; the serial log has `[PHASEn] STEP (0xNNNN)` progress lines without a time, and the per-step times appear only in the boot-step timing block printed late in boot (see [Boot Log Analyzer](serial-analyze.md)), so a crash before that block has step order but no step times.
 
@@ -73,7 +72,7 @@ Windows writes a minidump and WinDbg's `!analyze -v` names the faulting module, 
 
 ## See also
 
-- [Crash decoder roadmap](../../todo/14-host-tools/TODO-04-crash-decode.md)
+- Crash decoder roadmap
 - [Address Resolver](addr2line.md)
 - [Panic Screen and Crash Experience](../kernel/panic-screen-crash-experience.md)
 - [Crash Dump Generation](../kernel/crash-dump-generation.md)

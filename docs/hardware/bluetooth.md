@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-16-bluetooth.md sources=include/kernel/drivers/xhci_dev.h,src/kernel/drivers/xhci_dev.c,include/kernel/csprng.h reviewed=2026-09-28 order=16 -->
 # Bluetooth
 
 ## What is it?
@@ -7,7 +6,7 @@ The Bluetooth roadmap plans a complete Bluetooth stack in the kernel: the HCI tr
 
 ## How will it work?
 
-**HCI, the radio link.** Most laptop Bluetooth radios sit on an internal USB port. A USB transport (planned as `bt_hci_usb.c` in the [USB stack roadmap](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#13-bluetooth-hci-via-usb)) carries HCI packets: commands out, events and ACL data in. The HCI layer above it sends the start-up sequence (reset, read version, read the local address, enable scanning), keeps a table of 16 connections and dispatches events. Intel and Realtek radios first need a firmware patch from `C:\FarfaOS\System\Firmware\bt\`. The firmware section plans to open those files directly, and the firmware roadmap's [Driver Conversion Pass](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#9-driver-conversion-pass) later moves them to the shared [Firmware Loader](firmware-loader.md) and its integrity and provenance checks.
+**HCI, the radio link.** Most laptop Bluetooth radios sit on an internal USB port. A USB transport (planned as `bt_hci_usb.c` in the USB stack roadmap) carries HCI packets: commands out, events and ACL data in. The HCI layer above it sends the start-up sequence (reset, read version, read the local address, enable scanning), keeps a table of 16 connections and dispatches events. Intel and Realtek radios first need a firmware patch from `C:\FarfaOS\System\Firmware\bt\`. The firmware section plans to open those files directly, and the firmware roadmap's Driver Conversion Pass later moves them to the shared [Firmware Loader](firmware-loader.md) and its integrity and provenance checks.
 
 **Protocols on top.** L2CAP multiplexes channels over each connection. SDP discovers what a remote device offers. Profiles then turn channels into devices: HID feeds keyboard and mouse reports into the existing input path, RFCOMM exposes serial ports, A2DP streams SBC-encoded audio to headphones with AVRCP for play and volume keys, and BLE with GATT reads values such as battery level.
 
@@ -44,10 +43,10 @@ You cannot yet. Bluetooth keyboards, mice and headphones do not work; use USB or
 
 Everything:
 
-- **HCI and firmware** ([HCI Transport Layer](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#1-hci-transport-layer), [HCI Firmware Loading](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#2-hci-firmware-loading)).
-- **Core protocols** ([L2CAP](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#3-l2cap----logical-link-control-and-adaptation-protocol), [SDP](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#4-sdp----service-discovery-protocol)).
-- **Profiles** ([HID](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#5-hid-profile----bluetooth-hid), [BLE](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#6-ble----bluetooth-low-energy), [RFCOMM and SPP](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#7-rfcomm--serial-port-profile-spp), [A2DP, SBC and AVRCP](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#8-a2dp--sbc-encoder--avrcp)).
-- **Management and tools** ([Bluetooth Manager, Pairing UI and `bluetooth.cpl`](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#9-bluetooth-manager--pairing-ui--bluetoothcpl), [`btctl` Shell Command](../../todo/04-drivers-hardware/TODO-16-bluetooth.md#10-btctl-shell-command)).
+- **HCI and firmware** (HCI Transport Layer, HCI Firmware Loading).
+- **Core protocols** (L2CAP, SDP).
+- **Profiles** (HID, BLE, RFCOMM and SPP, A2DP, SBC and AVRCP).
+- **Management and tools** (Bluetooth Manager, Pairing UI and `bluetooth.cpl`, `btctl` Shell Command).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -55,7 +54,7 @@ Windows 11 splits Bluetooth between kernel drivers (`BTHUSB.sys`, `bthport.sys`,
 
 ## See also
 
-- [Bluetooth roadmap](../../todo/04-drivers-hardware/TODO-16-bluetooth.md)
+- Bluetooth roadmap
 - [USB Stack](usb-stack.md)
 - [Wi-Fi Drivers](wifi-drivers.md)
 - [Game Controllers and Haptics](game-controllers.md)

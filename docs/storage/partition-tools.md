@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md sources=src/kernel/fs/gpt.c,include/kernel/fs/gpt.h,src/kernel/fs/mbr.c,src/kernel/fs/partition.c,src/kernel/fs/fat32/fat32_format.c,src/kernel/fs/fat32/fat32_fsck.c,src/kernel/fs/ixfs/ixfs_format.c,src/kernel/fs/ixfs/ixfs_fsck.c,tools/mkfs-ixfs.c,user/cmd.c reviewed=2026-12-20 order=13 -->
 # Partition Management and Storage Tools
 
 ## What is it?
@@ -50,9 +49,9 @@ There is nothing to run inside FarfaOS 64 yet. On the build host, `bash scripts/
 
 ## What is not implemented yet?
 
-- **Writing partition tables** ([GPT Partition Write](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#1-gpt-partition-write), [MBR Partition Write](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#2-mbr-partition-write)).
-- **Command-line tools**: [`diskpart`](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#3-diskpart-cli), [`chkdsk`](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#4-chkdsk-cli--gui), [`defrag`](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#5-defrag-cli--gui), [`sfc`](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#6-sfc-cli--gui), [`recover`](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#7-recover-cli--gui) and [`diskuse`](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#9-diskuse-cli--gui), each with a window.
-- **Windows**: [Disk Management](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#8-disk-management-gui) and a [Snapshot Manager](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md#10-snapshot-manager-cli--gui).
+- **Writing partition tables** (GPT Partition Write, MBR Partition Write).
+- **Command-line tools**: `diskpart`, `chkdsk`, `defrag`, `sfc`, `recover` and `diskuse`, each with a window.
+- **Windows**: Disk Management and a Snapshot Manager.
 - **Repair for NTFS, exFAT and ext4**, which waits on those drivers ([NTFS](ntfs.md), [exFAT](exfat.md), [ext4](ext4.md)).
 
 ## How does it compare with Windows 11 and Linux?
@@ -61,7 +60,7 @@ Windows 11 ships `diskpart`, `format`, `chkdsk`, `defrag`, `sfc` and the Disk Ma
 
 ## See also
 
-- [Partition tools roadmap](../../todo/05-storage-filesystems/TODO-13-partition-tools-storage-suite.md)
+- Partition tools roadmap
 - [Volume Management and Auto-mount](volume-management.md)
 - [FAT32 and VFS Semantics](fat32-vfs.md)
 - [IXFS Advanced Storage](ixfs-advanced.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md sources=include/kernel/ipc/pipe.h,src/kernel/ipc/pipe.c,include/kernel/nt/nt_file.h,src/kernel/nt/nt_file.c,src/kernel/nt/nt_lpc.c,src/kernel/nt/nt_syscall.c,include/kernel/ipc/alpc_port.h,src/kernel/test/test_ipc.c,src/kernel/test/test_alpc.c reviewed=2026-09-28 order=9 -->
 # Win32 IPC Extensions
 
 ## What is it?
@@ -46,14 +45,14 @@ bash scripts/test.sh SUITE=abi
 
 ## What is not implemented yet?
 
-- **Named pipe servers, instances and overlapped I/O** ([Named Pipes (NPFS)](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#1-named-pipes-npfs----server-endpoint), [Named Pipe Instances + Overlapped I/O](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#2-named-pipe-instances--overlapped-io)).
-- **Mailslots** ([Mailslots (MSFS)](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#3-mailslots-msfs)).
-- **Object-backed completion ports** with file-handle association, a worker pool and a completion hook for device interrupts ([I/O Completion Ports](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#4-io-completion-ports-iocp), [IOCP Worker Thread Pool](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#5-iocp-worker-thread-pool--dma-completion-hook)).
-- **Waitable named sync objects** through the shared wait interface ([Win32 Ob-Backed Named Sync Objects](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#6-win32-ob-backed-named-sync-objects)).
-- **LPC and the ALPC extensions** ([LPC Basic](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#7-lpc-basic----local-procedure-call), [ALPC Extensions](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#8-alpc-extensions)).
-- **`ImpossibleRing`**, the asynchronous submission ring ([`ImpossibleRing`](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#9-impossiblering----async-submission-rings)).
-- **The remaining IPC system calls** ([IPC Syscalls Wired to SSDT](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#10-ipc-syscalls-wired-to-ssdt)).
-- **Anonymous pipe hardening.** Slot claims are not atomic across CPUs, and `pipe_create()` returns the same `-1` for a full pool and an allocation failure ([Anonymous-Pipe Hardening](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md#11-anonymous-pipe-hardening----smp-safe-slot-state-real-error-codes-honest-capacity)).
+- **Named pipe servers, instances and overlapped I/O** (Named Pipes (NPFS), Named Pipe Instances + Overlapped I/O).
+- **Mailslots** (Mailslots (MSFS)).
+- **Object-backed completion ports** with file-handle association, a worker pool and a completion hook for device interrupts (I/O Completion Ports, IOCP Worker Thread Pool).
+- **Waitable named sync objects** through the shared wait interface (Win32 Ob-Backed Named Sync Objects).
+- **LPC and the ALPC extensions** (LPC Basic, ALPC Extensions).
+- **`ImpossibleRing`**, the asynchronous submission ring (`ImpossibleRing`).
+- **The remaining IPC system calls** (IPC Syscalls Wired to SSDT).
+- **Anonymous pipe hardening.** Slot claims are not atomic across CPUs, and `pipe_create()` returns the same `-1` for a full pool and an allocation failure (Anonymous-Pipe Hardening).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -61,7 +60,7 @@ Windows 11 has named pipes, mailslots, completion ports, named sync objects, LPC
 
 ## See also
 
-- [Win32 IPC Extensions and Async I/O roadmap](../../todo/03-memory-concurrency/TODO-09-win32-ipc-extensions.md)
+- Win32 IPC Extensions and Async I/O roadmap
 - [ALPC and Message Ports](../kernel/alpc-message-ports.md)
 - [Synchronisation Primitives](advanced-sync.md)
 - [Native API and the SSDT](../kernel/native-api-ssdt.md)

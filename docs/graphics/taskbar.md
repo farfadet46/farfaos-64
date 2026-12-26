@@ -1,16 +1,15 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-10-taskbar.md sources=src/desktop/desktop.c,include/desktop/desktop.h,include/desktop/wm.h,src/kernel/main/compositor.c reviewed=2026-12-20T19:45 order=10 -->
 # Taskbar
 
 ## What is it?
 
-This roadmap plans the full Windows 11 taskbar: a live window list shown as centred 40 pixel icon buttons with an indicator pill, a right-click menu on each button, Aero Peek, progress badges that user programs can set, pinned apps saved in the Registry, jump lists, auto-hide and the alignment and visibility settings. The bar stays 48 pixels tall and docked at the bottom. It takes over the taskbar work from the older [desktop shell roadmap](../../todo/06-desktop-foundation/TODO-05-desktop-shell.md). None of its eight sections has shipped, but a basic taskbar already runs.
+This roadmap plans the full Windows 11 taskbar: a live window list shown as centred 40 pixel icon buttons with an indicator pill, a right-click menu on each button, Aero Peek, progress badges that user programs can set, pinned apps saved in the Registry, jump lists, auto-hide and the alignment and visibility settings. The bar stays 48 pixels tall and docked at the bottom. It takes over the taskbar work from the older desktop shell roadmap. None of its eight sections has shipped, but a basic taskbar already runs.
 
 ## How does it work?
 
 **Today.** [`desktop_draw_taskbar()`](../../src/desktop/desktop.c) draws a full-width 48 pixel acrylic bar, described in [Desktop Shell Today](../desktop/desktop-shell.md). What already exists toward this roadmap:
 
 - **Start button.** A 48 by 40 pixel button with the 32 pixel logo, anchored at the left edge rather than centred. It toggles the Start menu.
-- **Window list (partial, section 1).** One 100 by 42 pixel text button per open window, starting at x = 58 and stopping 120 pixels short of the right edge; the focused window's button is highlighted. There are no icons, no indicator pill, no flashing and no overflow. The draw, click and cursor code each compute this geometry on their own and disagree (100 against 120 pixel buttons, and only the cursor code skips hidden windows); the fix is filed in [Taskbar Window List](../../todo/08-graphics-ui/TODO-10-taskbar.md#1-taskbar-window-list).
+- **Window list (partial, section 1).** One 100 by 42 pixel text button per open window, starting at x = 58 and stopping 120 pixels short of the right edge; the focused window's button is highlighted. There are no icons, no indicator pill, no flashing and no overflow. The draw, click and cursor code each compute this geometry on their own and disagree (100 against 120 pixel buttons, and only the cursor code skips hidden windows); the fix is filed in Taskbar Window List.
 - **Clicks.** Clicking a window button raises and focuses that window. It never minimizes it, because minimize does not exist yet in the [window manager](window-manager.md). There is no right-click.
 - **Clock.** Drawn at the right end; see [Kernel Time and Taskbar Clock](clock-time.md).
 - **Work area.** `desktop_get_usable_height()` returns the screen height minus the bar, so maximized windows can stop above it once maximize exists.
@@ -53,11 +52,11 @@ Boot the desktop (`bash scripts/build.sh run`), open the terminal from the Start
 
 ## What is not implemented yet?
 
-- [Taskbar Window List](../../todo/08-graphics-ui/TODO-10-taskbar.md#1-taskbar-window-list), including the geometry defect above, and [Taskbar Button Context Menu](../../todo/08-graphics-ui/TODO-10-taskbar.md#2-taskbar-button-context-menu).
-- [Aero Peek](../../todo/08-graphics-ui/TODO-10-taskbar.md#3-aero-peek) and [Taskbar Progress Badges](../../todo/08-graphics-ui/TODO-10-taskbar.md#4-taskbar-progress-badges).
-- [Pinned Apps](../../todo/08-graphics-ui/TODO-10-taskbar.md#5-pinned-apps) and [Jump Lists](../../todo/08-graphics-ui/TODO-10-taskbar.md#6-jump-lists).
-- [Taskbar Auto-Hide](../../todo/08-graphics-ui/TODO-10-taskbar.md#7-taskbar-auto-hide) and [Taskbar Customization](../../todo/08-graphics-ui/TODO-10-taskbar.md#8-taskbar-customization).
-- Button minimize and restore wait on [Minimize / Maximize / Restore](../../todo/08-graphics-ui/TODO-08-window-manager.md#1-minimize--maximize--restore); the button menu uses the [context menu engine](desktop-shell-features.md).
+- Taskbar Window List, including the geometry defect above, and Taskbar Button Context Menu.
+- Aero Peek and Taskbar Progress Badges.
+- Pinned Apps and Jump Lists.
+- Taskbar Auto-Hide and Taskbar Customization.
+- Button minimize and restore wait on Minimize / Maximize / Restore; the button menu uses the [context menu engine](desktop-shell-features.md).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,7 +64,7 @@ Windows 11 centres its taskbar icons by default, lets programs set progress thro
 
 ## See also
 
-- [Taskbar roadmap](../../todo/08-graphics-ui/TODO-10-taskbar.md)
+- Taskbar roadmap
 - [Shell design: taskbar](../design/shell.md#taskbar) and [context menus](../design/shell.md#context-menus)
 - [Desktop Shell Today](../desktop/desktop-shell.md)
 - [Start Menu, Tray and Notifications](start-menu-tray-notifications.md)

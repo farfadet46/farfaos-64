@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-05-screensaver-widgets-display.md sources=include/kernel/boot_info.h,src/kernel/main/boot_interrupts.c,src/boot/uefi/bootx64.c,include/gfx.h,include/kernel/drivers/framebuffer.h,include/kernel/timer.h,include/kernel/mm/pmm.h,include/desktop/wm.h reviewed=2026-12-20 order=5 -->
 # Screensaver, Widgets and Display
 
 ## What is it?
@@ -41,11 +40,11 @@ Boot and look for the `GOP` line in the serial log, in the form `<width>x<height
 
 ## What is not implemented yet?
 
-- [Screensaver System](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#1-screensaver-system) and the [lock screen bridge](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#2-screensaver--lock-screen)
-- [Screen Saver Selector](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#8-screen-saver-selector), the one place to choose a saver, preview it and open its settings; the savers themselves are imported from the Screensavers program
-- [Desktop Widget Framework](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#3-desktop-widget-framework) and [Built-in Widgets](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#4-built-in-widgets); the CPU meter needs the per-task list from the [utilities roadmap](../../todo/09-desktop-shell/TODO-12-utilities.md)
-- [Display Management](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#5-display-management), whose Display applet is in the [Control Panel roadmap](../../todo/09-desktop-shell/TODO-11-control-panel.md)
-- [Multi-Monitor Stubs](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md#6-multi-monitor-stubs); real multi-head support belongs to the display driver roadmap
+- Screensaver System and the lock screen bridge
+- Screen Saver Selector, the one place to choose a saver, preview it and open its settings; the savers themselves are imported from the Screensavers program
+- Desktop Widget Framework and Built-in Widgets; the CPU meter needs the per-task list from the utilities roadmap
+- Display Management, whose Display applet is in the Control Panel roadmap
+- Multi-Monitor Stubs; real multi-head support belongs to the display driver roadmap
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -53,7 +52,7 @@ Windows 11 still ships classic screensavers, has a web-based Widgets panel rathe
 
 ## See also
 
-- [Screensaver, Widgets and Display roadmap](../../todo/10-platform-services/TODO-05-screensaver-widgets-display.md)
+- Screensaver, Widgets and Display roadmap
 - [Desktop Shell Features](../graphics/desktop-shell-features.md)
 - [GPU and Display Drivers](../hardware/gpu-display-drivers.md)
 - [Security and User Accounts](../desktop/security-accounts.md)

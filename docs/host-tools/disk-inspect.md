@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/14-host-tools/TODO-06-disk-inspect.md sources=tools/bootimg/bootimg.py,tools/make-system-disk.c,tools/ixfs-mount reviewed=2026-11-23 order=6 -->
 # Disk Image Inspector (disk-inspect)
 
 ## What is it?
@@ -58,13 +57,13 @@ Type GUIDs are elided here. The build makes the A/B layout, so IXFS is partition
 
 ## What is not implemented yet?
 
-- [GPT Partition Table Parser](../../todo/14-host-tools/TODO-06-disk-inspect.md#1-gpt-partition-table-parser), largely covered by `bootimg.py inspect`; the section should reuse it rather than write a second GPT reader
-- [IXFS Superblock + Inode Inspector](../../todo/14-host-tools/TODO-06-disk-inspect.md#2-ixfs-superblock--inode-inspector)
-- [Directory Listing](../../todo/14-host-tools/TODO-06-disk-inspect.md#3-directory-listing)
-- [Hex Dump and Raw Sector Read](../../todo/14-host-tools/TODO-06-disk-inspect.md#4-hex-dump-and-raw-sector-read)
-- [Interactive Shell](../../todo/14-host-tools/TODO-06-disk-inspect.md#5-interactive-shell)
+- GPT Partition Table Parser, largely covered by `bootimg.py inspect`; the section should reuse it rather than write a second GPT reader
+- IXFS Superblock + Inode Inspector
+- Directory Listing
+- Hex Dump and Raw Sector Read
+- Interactive Shell
 
-Sections 2 and 3 depend on the shared IXFS parser being resynchronised with the kernel's on-disk format, filed in [the IXFS mount roadmap](../../todo/14-host-tools/TODO-02-ixfs-mount.md#6-resync-the-host-parser-with-the-ixfs-v2-on-disk-format). The roadmap's example shows an inline file (`hello.txt ... inline`): the kernel stores up to 48 bytes of a small file in the inode itself (`IXFS_INLINE_MAX` in [`include/kernel/fs/ixfs.h`](../../include/kernel/fs/ixfs.h)), and the inspector's `inode` and `hexdump` views need to show that case rather than an empty extent list.
+Sections 2 and 3 depend on the shared IXFS parser being resynchronised with the kernel's on-disk format, filed in the IXFS mount roadmap. The roadmap's example shows an inline file (`hello.txt ... inline`): the kernel stores up to 48 bytes of a small file in the inode itself (`IXFS_INLINE_MAX` in [`include/kernel/fs/ixfs.h`](../../include/kernel/fs/ixfs.h)), and the inspector's `inode` and `hexdump` views need to show that case rather than an empty extent list.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -72,7 +71,7 @@ On Linux, `fdisk -l` or `sgdisk -p` show the partition table and `debugfs` brows
 
 ## See also
 
-- [Disk inspector roadmap](../../todo/14-host-tools/TODO-06-disk-inspect.md)
+- Disk inspector roadmap
 - [Boot Artifacts: Build, Verify, Write](../release/boot-artifacts.md) for `bootimg.py`
 - [IXFS Mount](ixfs-mount.md) and [IXFS Consistency Checker](ixfs-fsck.md)
 - [IXFS Core Filesystem](../storage/ixfs-core.md)

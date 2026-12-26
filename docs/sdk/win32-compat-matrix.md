@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md sources=src/kernel/pe.c,include/kernel/sched/syscall.h,user/test/test_win32.c reviewed=2026-12-20 order=7 -->
 # Win32 Compatibility Matrix and Bring-Up Ladder
 
 ## What is it?
@@ -64,11 +63,11 @@ The functions each tier needs come from other roadmaps: the PE loader and ring-3
 
 ## What is not implemented yet?
 
-- [API Coverage Tracker](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#1-api-coverage-tracker)
-- [Bring-Up Ladder Framework](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#2-bring-up-ladder-framework)
-- Tiers [1](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#3-tier-1----process-exit-only), [2](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#4-tier-2----console-io), [3](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#5-tier-3----file-io), [4](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#6-tier-4----process--registry), [5](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#7-tier-5----memory--sync), [6](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#8-tier-6----messagebox--basic-gui), [7](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#9-tier-7----full-win32-window--controls), [8](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#10-tier-8----extended-win32-surface) and [9](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#13-tier-9----winrt--directx--winui-3--windows-app-sdk-apps)
-- [Stub Call Log Analysis](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#11-stub-call-log-analysis)
-- [CI Compatibility Gate](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md#12-ci-compatibility-gate)
+- API Coverage Tracker
+- Bring-Up Ladder Framework
+- Tiers 1, 2, 3, 4, 5, 6, 7, 8 and 9
+- Stub Call Log Analysis
+- CI Compatibility Gate
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -76,7 +75,7 @@ Windows needs no ladder of its own; Microsoft tracks application compatibility p
 
 ## See also
 
-- [Win32 Compatibility Matrix roadmap](../../todo/12-user-platform-sdk/TODO-07-win32-compat-matrix.md)
+- Win32 Compatibility Matrix roadmap
 - [Win32 API Surface](../services/win32-api-surface.md)
 - [Win32 PE Loader](../services/win32-pe-loader.md)
 - [user32 Export Master Table](../services/user32-exports.md)

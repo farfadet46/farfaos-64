@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-18-audio-drivers.md sources=include/kernel/drivers/virtio/virtio.h,include/kernel/drivers/xhci_dev.h reviewed=2026-09-28 order=18 -->
 # Audio Drivers
 
 ## What is it?
@@ -39,10 +38,10 @@ You cannot yet. No sound device is driven, so the system is silent on every mach
 
 Everything:
 
-- **The interface** ([Audio HAL](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#1-audio-hal----audio_device_t-vtable)).
-- **Drivers**: [AC97](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#2-ac97-sound-driver), [Intel HDA](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#3-intel-hda-driver), [VirtIO Sound](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#4-virtio-sound-module) and [USB Audio Class 1.0](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#5-usb-audio-class-10-uac1-playback), which also needs [isochronous USB transfers](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#3-isochronous-endpoint-support).
-- **Device switching** ([Audio Device Hot-Plug](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#6-audio-device-hot-plug)).
-- **Loadable modules** ([Convert All Audio Drivers to `.kmod`](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md#7-convert-all-audio-drivers-to-kmod)), which needs the [Kernel Module System](kernel-modules.md).
+- **The interface** (Audio HAL).
+- **Drivers**: AC97, Intel HDA, VirtIO Sound and USB Audio Class 1.0, which also needs isochronous USB transfers.
+- **Device switching** (Audio Device Hot-Plug).
+- **Loadable modules** (Convert All Audio Drivers to `.kmod`), which needs the [Kernel Module System](kernel-modules.md).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -50,7 +49,7 @@ Windows 11 drives HD Audio with `HDAudBus.sys` and `hdaudio.sys` under the WaveR
 
 ## See also
 
-- [Audio drivers roadmap](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md)
+- Audio drivers roadmap
 - [USB Stack](usb-stack.md)
 - [Bluetooth](bluetooth.md) (A2DP headphones)
 - [Hardware Monitoring and Sensors](hardware-monitoring-sensors.md) (jack detection)

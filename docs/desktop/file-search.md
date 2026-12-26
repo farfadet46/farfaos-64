@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-05-file-search.md sources=include/kernel/fs/vfs.h,src/kernel/nt/nt_syscall.c,src/kernel/nt/nt_file.c,src/desktop/desktop.c,user/cmd.c reviewed=2026-12-20T19:45 order=11 -->
 # File Search and Indexing
 
 ## What is it?
@@ -50,12 +49,12 @@ It cannot be used yet. To find a file today, list directories one by one.
 
 ## What is not implemented yet?
 
-- [Search Index Core](../../todo/09-desktop-shell/TODO-05-file-search.md#1-search-index-core)
-- [Search Query API](../../todo/09-desktop-shell/TODO-05-file-search.md#2-search-query-api)
-- [`find` Shell Command](../../todo/09-desktop-shell/TODO-05-file-search.md#3-find-shell-command)
-- [Start Menu Integration](../../todo/09-desktop-shell/TODO-05-file-search.md#4-start-menu-integration), whose search box is owned by [Start Menu Search](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#3-start-menu-search)
-- [File Manager Integration](../../todo/09-desktop-shell/TODO-05-file-search.md#5-file-manager-integration), consumed by the [File Manager](file-manager.md)
-- [Index Change Notifications](../../todo/09-desktop-shell/TODO-05-file-search.md#6-index-change-notifications)
+- Search Index Core
+- Search Query API
+- `find` Shell Command
+- Start Menu Integration, whose search box is owned by Start Menu Search
+- File Manager Integration, consumed by the [File Manager](file-manager.md)
+- Index Change Notifications
 
 The scheduled rebuild depends on the task scheduler in [Recycle Bin, ZIP and Task Scheduler](recycle-bin-zip-scheduler.md), which has not shipped either.
 
@@ -65,7 +64,7 @@ Windows 11 runs Windows Search, an indexing service fed by the NTFS change journ
 
 ## See also
 
-- [File Search and Indexing roadmap](../../todo/09-desktop-shell/TODO-05-file-search.md)
+- File Search and Indexing roadmap
 - [FAT32 and the VFS](../storage/fat32-vfs.md)
 - [Win32 File I/O](../storage/win32-file-io.md)
 - [Start Menu, System Tray and Notifications](../graphics/start-menu-tray-notifications.md)

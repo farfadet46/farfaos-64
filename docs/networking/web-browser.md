@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/07-networking/TODO-07-web-browser.md sources=include/kernel/image.h,src/kernel/image.c,include/font_mgr.h,include/desktop/wm.h,include/desktop/controls.h reviewed=2026-09-29 order=7 -->
 # Web Browser
 
 ## What is it?
 
-This roadmap is the engine half of the FarfaOS 64 web browser: the page loader, HTML parser and DOM tree, layout, images, CSS, a JavaScript placeholder, tabs as data, bookmarks, downloads, and security features such as the TLS padlock, mixed-content blocking and a cookie jar. The window, toolbar and tab strip the user sees belong to a separate apps roadmap, [Web Browser app](../../todo/11-apps/TODO-01-web-browser.md). No browser code exists yet, and nothing can be fetched until the HTTP and TLS stack exists. All ten sections are unstarted.
+This roadmap is the engine half of the FarfaOS 64 web browser: the page loader, HTML parser and DOM tree, layout, images, CSS, a JavaScript placeholder, tabs as data, bookmarks, downloads, and security features such as the TLS padlock, mixed-content blocking and a cookie jar. The window, toolbar and tab strip the user sees belong to a separate apps roadmap, Web Browser app. No browser code exists yet, and nothing can be fetched until the HTTP and TLS stack exists. All ten sections are unstarted.
 
 ## How does it work?
 
@@ -51,10 +50,10 @@ It cannot be used yet.
 
 Everything in the roadmap:
 
-- **Loading and parsing**: [Text-Only Browser](../../todo/07-networking/TODO-07-web-browser.md#1-text-only-browser), [HTML Parser + DOM Tree](../../todo/07-networking/TODO-07-web-browser.md#2-html-parser--dom-tree) and [Tab Management](../../todo/07-networking/TODO-07-web-browser.md#3-tab-management).
-- **Rendering**: [Block / Inline Layout Engine](../../todo/07-networking/TODO-07-web-browser.md#4-block--inline-layout-engine), [Image Loading in Browser](../../todo/07-networking/TODO-07-web-browser.md#5-image-loading-in-browser), [CSS Parser + Style Engine](../../todo/07-networking/TODO-07-web-browser.md#6-css-parser--style-engine) and [JavaScript Stub](../../todo/07-networking/TODO-07-web-browser.md#7-javascript-stub).
-- **Everyday features**: [Bookmarks Manager](../../todo/07-networking/TODO-07-web-browser.md#8-bookmarks-manager), [Download Manager](../../todo/07-networking/TODO-07-web-browser.md#9-download-manager) and [Privacy + Security](../../todo/07-networking/TODO-07-web-browser.md#10-privacy--security).
-- **Image decoder safety**: the decoder's buffer-growth shim reads past the old buffer when a PNG split into small compressed chunks outgrows its first 4 KiB allocation. That must be fixed before the browser decodes untrusted images; it is filed under [Thumbnail, Preview, and Multi-Size Asset Cache](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#5-thumbnail-preview-and-multi-size-asset-cache).
+- **Loading and parsing**: Text-Only Browser, HTML Parser + DOM Tree and Tab Management.
+- **Rendering**: Block / Inline Layout Engine, Image Loading in Browser, CSS Parser + Style Engine and JavaScript Stub.
+- **Everyday features**: Bookmarks Manager, Download Manager and Privacy + Security.
+- **Image decoder safety**: the decoder's buffer-growth shim reads past the old buffer when a PNG split into small compressed chunks outgrows its first 4 KiB allocation. That must be fixed before the browser decodes untrusted images; it is filed under Thumbnail, Preview, and Multi-Size Asset Cache.
 - **Not planned here**: JavaScript execution, HTTP/2 and HTTP/3, and web standards beyond the essentials above. The app roadmap asks for an existing open-source engine to be evaluated before the HTML parser is written; any candidate must pass this project's licence check first, and GPL-2.0-only code cannot be used.
 
 ## How does it compare with Windows 11 and Linux?
@@ -63,8 +62,8 @@ Windows 11 ships Microsoft Edge on the Chromium engine (Blink and V8). Linux dis
 
 ## See also
 
-- [Web browser engine roadmap](../../todo/07-networking/TODO-07-web-browser.md)
-- [Web browser app roadmap](../../todo/11-apps/TODO-01-web-browser.md)
+- Web browser engine roadmap
+- Web browser app roadmap
 - [HTTP, HTTPS and TLS](http-tls.md)
 - [Controls design spec](../design/controls.md)
 - [Networking](index.md)

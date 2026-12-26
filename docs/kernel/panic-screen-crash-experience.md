@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md sources=src/kernel/panic.c,include/kernel/panic.h,src/kernel/bsod_icon.h,src/kernel/symtab.c,src/kernel/exec.c reviewed=2026-12-20 order=28 -->
 # Panic Screen and Crash Experience
 
 ## What is it?
@@ -35,15 +34,15 @@ bash scripts/test.sh SUITE=boot   # bugcheck names and crash capture suites
 
 ## What is not implemented yet?
 
-- **TrueType text.** The screen renders in the console bitmap font through `printk()`; `panic.c` never calls the TrueType renderer ([TTF Font Rendering in Panic Screen](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#1-ttf-font-rendering-in-panic-screen)).
-- **The redesigned layout.** No margin, section or HiDPI scaling constants exist ([Improved Layout and Visual Hierarchy](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#2-improved-layout-and-visual-hierarchy)).
-- **Inline klog context.** There is no `klog_get_recent()`, so the last log lines are not shown ([Crash Context: Last 10 klog Entries Inline](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#3-crash-context-last-10-klog-entries-inline)).
-- **A data-bearing QR code.** No QR encoder exists ([Smart QR Code with Compressed Crash Data](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#4-smart-qr-code-with-compressed-crash-data)).
-- **A cancellable countdown.** The countdown has no keyboard-cancel check ([Auto-Restart Countdown Improvements](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#5-auto-restart-countdown-improvements)).
-- **Per-exception hints, crash statistics and loop protection.** No hints table, NVRAM statistics or consecutive-crash tracking exist ([Crash Analysis Hints On-Screen](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#6-crash-analysis-hints-on-screen), [Crash Statistics & Loop Protection](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#7-crash-statistics--loop-protection), [Safe Mode Suggestion After Repeated Crashes](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#8-safe-mode-suggestion-after-repeated-crashes)).
-- **A "What failed" module line.** `exec_find_module_by_pc()` exists in [`exec.c`](../../src/kernel/exec.c) but the panic path does not call it ([What Failed Faulting Module Identification](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#9-what-failed-faulting-module-identification)).
-- **Panic modes, beep codes and keyboard recovery actions.** None of the user, developer or QR modes, PC speaker codes or F-key actions exist ([Panic Screen Modes (User / Developer / QR)](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#10-panic-screen-modes-user--developer--qr), [Audio Crash Notification (PC Speaker Beep Codes)](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#11-audio-crash-notification-pc-speaker-beep-codes), [Keyboard-Driven Recovery Actions at Crash Screen](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#12-keyboard-driven-recovery-actions-at-crash-screen)).
-- **Dump progress.** There is no progress callback, and the minidump writer it would report on is not built ([Dump Collection Progress Percentage](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#13-dump-collection-progress-percentage)).
+- **TrueType text.** The screen renders in the console bitmap font through `printk()`; `panic.c` never calls the TrueType renderer (TTF Font Rendering in Panic Screen).
+- **The redesigned layout.** No margin, section or HiDPI scaling constants exist (Improved Layout and Visual Hierarchy).
+- **Inline klog context.** There is no `klog_get_recent()`, so the last log lines are not shown (Crash Context: Last 10 klog Entries Inline).
+- **A data-bearing QR code.** No QR encoder exists (Smart QR Code with Compressed Crash Data).
+- **A cancellable countdown.** The countdown has no keyboard-cancel check (Auto-Restart Countdown Improvements).
+- **Per-exception hints, crash statistics and loop protection.** No hints table, NVRAM statistics or consecutive-crash tracking exist (Crash Analysis Hints On-Screen, Crash Statistics & Loop Protection, Safe Mode Suggestion After Repeated Crashes).
+- **A "What failed" module line.** `exec_find_module_by_pc()` exists in [`exec.c`](../../src/kernel/exec.c) but the panic path does not call it (What Failed Faulting Module Identification).
+- **Panic modes, beep codes and keyboard recovery actions.** None of the user, developer or QR modes, PC speaker codes or F-key actions exist (Panic Screen Modes (User / Developer / QR), Audio Crash Notification (PC Speaker Beep Codes), Keyboard-Driven Recovery Actions at Crash Screen).
+- **Dump progress.** There is no progress callback, and the minidump writer it would report on is not built (Dump Collection Progress Percentage).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -51,7 +50,7 @@ Today's screen matches the basics both operating systems ship: a full-screen sto
 
 ## See also
 
-- [BSOD / Panic Screen & Crash Experience roadmap](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md)
+- BSOD / Panic Screen & Crash Experience roadmap
 - [Crash Dump Generation](crash-dump-generation.md)
 - [Kernel Init Sequencing](kernel-init-sequencing.md)
 - [System Logging (klog)](system-logging.md)

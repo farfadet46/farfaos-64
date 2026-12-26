@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md sources=include/kernel/fs/ixfs.h,src/kernel/fs/ixfs/ixfs_core.c,src/kernel/fs/ixfs/ixfs_journal.c,src/kernel/fs/ixfs/ixfs_cow.c,src/kernel/fs/ixfs/ixfs_extent.c,src/kernel/fs/ixfs/ixfs_format.c,src/kernel/fs/ixfs/ixfs_fsck.c,src/kernel/fs/ixfs/ixfs_ops.c,src/kernel/test/test_ixfs_fsck.c reviewed=2026-12-20 order=7 -->
 # IXFS Advanced Storage
 
 ## What is it?
@@ -7,9 +6,9 @@ This roadmap adds the features meant to put IXFS ahead of NTFS: sparse files, TR
 
 ## How does it work?
 
-**Journal.** [`ixfs_journal.c`](../../src/kernel/fs/ixfs/ixfs_journal.c) keeps a 16-block (64 KiB) circular journal. A transaction writes no data records: the bitmap, the superblock and the inode reach their home through the block cache, flushed before `ixfs_txn_commit()` writes a commit record and an empty header (a failed write of either is reported, and a failed step before it commits nothing). The journal is a sequence log, not yet a redo journal: nothing is crash-consistent. `ixfs_journal_recover()` never replays. A clean header (head equal to tail) mounts normally; any other interval is left exactly as found and the volume mounts read-only. Whole-block redo records and crash-safe ordering are filed under [Subsystem Verification](../../todo/05-storage-filesystems/TODO-06-ixfs-core-win32-compat.md#1-subsystem-verification).
+**Journal.** [`ixfs_journal.c`](../../src/kernel/fs/ixfs/ixfs_journal.c) keeps a 16-block (64 KiB) circular journal. A transaction writes no data records: the bitmap, the superblock and the inode reach their home through the block cache, flushed before `ixfs_txn_commit()` writes a commit record and an empty header (a failed write of either is reported, and a failed step before it commits nothing). The journal is a sequence log, not yet a redo journal: nothing is crash-consistent. `ixfs_journal_recover()` never replays. A clean header (head equal to tail) mounts normally; any other interval is left exactly as found and the volume mounts read-only. Whole-block redo records and crash-safe ordering are filed under Subsystem Verification.
 
-**Snapshots.** [`ixfs_cow.c`](../../src/kernel/fs/ixfs/ixfs_cow.c) keeps a per-block reference count and a table of up to eight snapshots (`IXFS_MAX_SNAPSHOTS` in [`ixfs.h`](../../include/kernel/fs/ixfs.h)), but snapshots are switched off: `ixfs_snapshot_create()`, `_restore()` and `_delete()` refuse, and a volume that already carries a snapshot mounts read-only. A block's reference count does not yet follow it from allocation, so a truncate or delete could free a block a snapshot still holds; the ownership model that would make snapshots safe is filed under [Subsystem Verification](../../todo/05-storage-filesystems/TODO-06-ixfs-core-win32-compat.md#1-subsystem-verification) (decision Q94 in `todo/answers.md`). `ixfs_cow_block()` still copies a block whose count is above one before writing it.
+**Snapshots.** [`ixfs_cow.c`](../../src/kernel/fs/ixfs/ixfs_cow.c) keeps a per-block reference count and a table of up to eight snapshots (`IXFS_MAX_SNAPSHOTS` in [`ixfs.h`](../../include/kernel/fs/ixfs.h)), but snapshots are switched off: `ixfs_snapshot_create()`, `_restore()` and `_delete()` refuse, and a volume that already carries a snapshot mounts read-only. A block's reference count does not yet follow it from allocation, so a truncate or delete could free a block a snapshot still holds; the ownership model that would make snapshots safe is filed under Subsystem Verification (decision Q94 in `todo/answers.md`). `ixfs_cow_block()` still copies a block whose count is above one before writing it.
 
 **Checksums and scrub.** The checksum table holds a CRC32C per block, but only data blocks are covered: `ixfs_checksum_verify()` in [`ixfs_core.c`](../../src/kernel/fs/ixfs/ixfs_core.c) skips every block before the data region (superblock, bitmap, checksum table, inode table, journal, refcount and snapshot tables) and any block whose entry is zero. A mismatch on read logs a warning and the data is returned anyway. `ixfs_scrub()` in [`ixfs_format.c`](../../src/kernel/fs/ixfs/ixfs_format.c) walks the allocated data blocks with the same exclusions and reports mismatches; it does not repair them.
 
@@ -49,11 +48,11 @@ IXFS fsck done: <n> errors (orphans=<a> bad-dirents=<b> cross=<c> bitmap=<d> jou
 
 ## What is not implemented yet?
 
-- **Storage efficiency**: [sparse files](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#1-sparse-file-support), [TRIM](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#2-real-time-trim), [compression](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#3-transparent-lz4zstd-compression), [deduplication](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#4-inline-block-deduplication) and [reflink copies](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#5-reflink-instant-copy).
-- **Maintenance while mounted**: [defragmentation](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#6-online-defragmentation), [resize](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#7-online-volume-resize) and [self-healing metadata](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#8-self-healing-metadata).
-- **Protection and accounting**: [scheduled snapshots](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#9-automatic-scheduled-snapshots), [per-file encryption](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#10-per-file-aes-256-xts-encryption), [a change journal](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#11-usn-change-journal), [quotas](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#12-volume-quotas) and [tiering](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#13-filesystem-native-storage-tiering).
-- **Visibility and tests**: [a health dashboard](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#14-volume-health-dashboard) and [a test suite](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#15-comprehensive-test-suite).
-- **Mount-time validation of the inode table and layout**, plus the ignored write results in unlink and snapshot restore ([Inode-Table + On-Disk-Layout Hardening](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md#16-inode-table--on-disk-layout-hardening)).
+- **Storage efficiency**: sparse files, TRIM, compression, deduplication and reflink copies.
+- **Maintenance while mounted**: defragmentation, resize and self-healing metadata.
+- **Protection and accounting**: scheduled snapshots, per-file encryption, a change journal, quotas and tiering.
+- **Visibility and tests**: a health dashboard and a test suite.
+- **Mount-time validation of the inode table and layout**, plus the ignored write results in unlink and snapshot restore (Inode-Table + On-Disk-Layout Hardening).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -61,7 +60,7 @@ NTFS on Windows 11 has sparse files, compression, EFS encryption, the USN change
 
 ## See also
 
-- [IXFS advanced storage roadmap](../../todo/05-storage-filesystems/TODO-07-ixfs-advanced-enterprise.md)
+- IXFS advanced storage roadmap
 - [IXFS Core](ixfs-core.md)
 - [Partition Management and Storage Tools](partition-tools.md)
 - [Storage](index.md)

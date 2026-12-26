@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-03-bootloader-error-recovery.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/boot_history.c,src/boot/uefi/boot_entries_parser.c,src/kernel/main/boot_history.c,include/kernel/boot_info.h reviewed=2026-12-20 order=3 -->
 # Bootloader Error Recovery
 
 ## What is it?
@@ -7,7 +6,7 @@ Bootloader error recovery is the set of `src/boot/uefi/bootx64.c` failure paths 
 
 ## How does it work?
 
-`boot_fatal(err_code, title, detail)` is the terminal entry point the hardening checks in `bootx64.c` funnel into. Two pre-jump refusals owned by the [boot protocol ABI roadmap](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md) use their own paths instead: an ABI mismatch between the bootloader and the kernel renders its own screen, records `ImpossibleBootProtoFault` in NVRAM and resets (`bpp_render_and_reset()`), and an anti-rollback refusal (a kernel below the persisted security floor) renders its screen and then halts with no reset, because rebooting into the same refusal would erase the only diagnostic; the operator must power-cycle and install a kernel at or above the floor (`bpp_render_rollback_and_halt()`). It logs a `[CRIT]` line to serial before anything else, so a wedged NVRAM write or GOP negotiation can never suppress the one diagnostic that always gets out. NVRAM records (`BootError`, `ImpossibleBootProtoFault`) are written only before `ExitBootServices` and only while the firmware watchdog is armed, because a `SetVariable` that never returns would otherwise keep the machine from its screen and reset. The anti-rollback check runs after `ExitBootServices`, so its refusal is shown on screen and serial but not stored; it recurs on every boot until a kernel at or above the floor is installed.
+`boot_fatal(err_code, title, detail)` is the terminal entry point the hardening checks in `bootx64.c` funnel into. Two pre-jump refusals owned by the boot protocol ABI roadmap use their own paths instead: an ABI mismatch between the bootloader and the kernel renders its own screen, records `ImpossibleBootProtoFault` in NVRAM and resets (`bpp_render_and_reset()`), and an anti-rollback refusal (a kernel below the persisted security floor) renders its screen and then halts with no reset, because rebooting into the same refusal would erase the only diagnostic; the operator must power-cycle and install a kernel at or above the floor (`bpp_render_rollback_and_halt()`). It logs a `[CRIT]` line to serial before anything else, so a wedged NVRAM write or GOP negotiation can never suppress the one diagnostic that always gets out. NVRAM records (`BootError`, `ImpossibleBootProtoFault`) are written only before `ExitBootServices` and only while the firmware watchdog is armed, because a `SetVariable` that never returns would otherwise keep the machine from its screen and reset. The anti-rollback check runs after `ExitBootServices`, so its refusal is shown on screen and serial but not stored; it recurs on every boot until a kernel at or above the floor is installed.
 
 ```mermaid
 flowchart TD
@@ -43,7 +42,6 @@ The fatal screen holds for a fixed dwell before reset, timed by the TSC against 
 | `claim_kernel_memory()` | Claims every PT_LOAD page by address before the loader allocates anything else, all or none ([`bootx64.c`](../../src/boot/uefi/bootx64.c)) |
 | `pt_load_destination_allowed()` | When that claim is refused, names the firmware or loader memory a destination falls in ([`bootx64.c`](../../src/boot/uefi/bootx64.c)) |
 | `BOOT_ERR_*` registry, `BOOT_ERR_REGISTRY_MAX` | Structured error code namespace in `efi.h`, currently up to `BOOT_ERR_AB_METADATA` (`0x001C`) |
-| `boot_info.h` header (`magic`/`version`/`size`) | Handoff struct this file's hardening protects; canonical owner is now the [boot protocol ABI roadmap](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md) |
 | `error_screen_test=1`, `firmware_quirk_disable=` in `boot.conf` | Trigger a fatal screen for visual testing without a real failure |
 
 ## How do I use it?
@@ -65,9 +63,9 @@ A normal boot's serial log shows no `[FAIL]` or `BOOT HALT` lines; a deliberatel
 
 ## What is not implemented yet?
 
-- The rejected-store advisory notice (section 22) is visible on screen for 8 seconds and then gone: it bypasses `nvram_write_boot_error()` and the history ring, so a headless or absent user never learns their configured boot entry was rejected, and the failure has no position (byte offset or line) to make repair mechanical: [A Rejected Store Leaves No Trace the User Can Act On Afterwards](../../todo/01-boot-platform/TODO-03-bootloader-error-recovery.md#24-a-rejected-store-leaves-no-trace-the-user-can-act-on-afterwards).
-- The error-screen smoke assertions read the bootloader's own reports of what it drew (tier, QR fit, truncation), not the rendered pixels; three degraded paths (post-EBS fatal, the compact anti-rollback refusal, the pool-exhaustion notice) have no fixture at all. A pixel-content oracle over captured `.ppm` frames is parked and owned by [Error-Screen Pixel Oracle in the boot validation certification matrix](../../todo/01-boot-platform/TODO-28-boot-validation-certification-matrix.md#12-error-screen-pixel-oracle----assert-what-was-drawn-not-what-the-loader-says-it-drew), not this file.
-- Full offline recovery (a WinRE-style repair environment reachable after an unrecoverable boot failure) is out of scope here by design; it is tracked in [recovery partition roadmap](../../todo/01-boot-platform/TODO-22-recovery-partition.md).
+- The rejected-store advisory notice (section 22) is visible on screen for 8 seconds and then gone: it bypasses `nvram_write_boot_error()` and the history ring, so a headless or absent user never learns their configured boot entry was rejected, and the failure has no position (byte offset or line) to make repair mechanical: A Rejected Store Leaves No Trace the User Can Act On Afterwards.
+- The error-screen smoke assertions read the bootloader's own reports of what it drew (tier, QR fit, truncation), not the rendered pixels; three degraded paths (post-EBS fatal, the compact anti-rollback refusal, the pool-exhaustion notice) have no fixture at all. A pixel-content oracle over captured `.ppm` frames is parked and owned by Error-Screen Pixel Oracle in the boot validation certification matrix, not this file.
+- Full offline recovery (a WinRE-style repair environment reachable after an unrecoverable boot failure) is out of scope here by design; it is tracked in recovery partition roadmap.
 
 Every other section of the roadmap file has shipped and been quality-reviewed.
 
@@ -77,6 +75,6 @@ The parity rows (ELF bounds checking, bounded `ExitBootServices` retries, kernel
 
 ## See also
 
-- [Bootloader Error Recovery & ELF Hardening roadmap](../../todo/01-boot-platform/TODO-03-bootloader-error-recovery.md)
+- Bootloader Error Recovery & ELF Hardening roadmap
 - [Boot Error History Ring: Schema and Operator Guide](boot-error-history.md)
 - [struct boot_info: Canonical Field Ownership Matrix](boot-info-fields.md)

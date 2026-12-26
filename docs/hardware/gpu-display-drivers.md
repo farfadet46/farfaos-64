@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md sources=include/kernel/drivers/framebuffer.h,src/kernel/drivers/framebuffer.c,src/kernel/main/compositor.c,include/kernel/boot_info.h reviewed=2026-12-10 order=17 -->
 # GPU and Display Drivers
 
 ## What is it?
@@ -44,10 +43,10 @@ bash scripts/test.sh SUITE=desktop
 
 ## What is not implemented yet?
 
-- **A driver interface** that the compositor presents through, with the GOP framebuffer as the lowest-priority fallback ([`display_device_t` Vtable + Compositor Hook](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#1-display_device_t-vtable--compositor-hook), [VBE/GOP Fallback Display Device](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#2-vbegop-fallback-display-device)).
-- **Mode setting and a hardware cursor** on virtual GPUs: [Bochs/BGA](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#3-bochsbga-display-module), [VirtIO-GPU](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#4-virtio-gpu-display-module) and [VMSVGA](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#5-vmsvga-2d-display-module). These are planned as loadable modules, which need the [Kernel Module System](kernel-modules.md).
-- **More than one screen** ([Multi-Head Support](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#6-multi-head-support)).
-- **Native modesetting on real GPUs** ([Intel HD/UHD](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#7-intel-hduhd-igpu-modesetting-stub-p3), [AMD APU](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#8-amd-apu-vegardna-display-stub-p4)).
+- **A driver interface** that the compositor presents through, with the GOP framebuffer as the lowest-priority fallback (`display_device_t` Vtable + Compositor Hook, VBE/GOP Fallback Display Device).
+- **Mode setting and a hardware cursor** on virtual GPUs: Bochs/BGA, VirtIO-GPU and VMSVGA. These are planned as loadable modules, which need the [Kernel Module System](kernel-modules.md).
+- **More than one screen** (Multi-Head Support).
+- **Native modesetting on real GPUs** (Intel HD/UHD, AMD APU).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -55,7 +54,7 @@ Windows 11 drives displays through WDDM miniport drivers under DWM, and falls ba
 
 ## See also
 
-- [GPU and display drivers roadmap](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md)
+- GPU and display drivers roadmap
 - [Graphics](../graphics/index.md)
 - [Boot Info Fields](../boot/boot-info-fields.md)
 - [Hypervisor Abstraction and Guest Support](hypervisor-abstraction.md)

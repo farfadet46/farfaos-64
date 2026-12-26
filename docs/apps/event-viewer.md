@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/13-tools-accessories/TODO-02-event-viewer.md sources=src/kernel/klog_disk.c,include/kernel/klog.h reviewed=2026-09-29 order=15 -->
 # Event Viewer
 
 ## What is it?
@@ -50,9 +49,9 @@ The viewer does not exist yet. To read the log today, open `events.jsonl` from t
 
 Nothing in this roadmap has started:
 
-- [Console-Mode Log Viewer](../../todo/13-tools-accessories/TODO-02-event-viewer.md#1-console-mode-log-viewer)
-- [GUI Event Viewer](../../todo/13-tools-accessories/TODO-02-event-viewer.md#2-gui-event-viewer), whose Security filter needs security events that are not logged yet
-- [Live Tail and Auto-Refresh](../../todo/13-tools-accessories/TODO-02-event-viewer.md#3-live-tail-and-auto-refresh), which has to follow the file across rotation by identity rather than size, and mark any events it could not read
+- Console-Mode Log Viewer
+- GUI Event Viewer, whose Security filter needs security events that are not logged yet
+- Live Tail and Auto-Refresh, which has to follow the file across rotation by identity rather than size, and mark any events it could not read
 
 Two limits come from the log itself. Times are milliseconds since boot, so a date-range filter needs a wall-clock reference the file does not carry. And the log is not signed: the HMAC chain planned in the [System Logging](../kernel/system-logging.md) roadmap is deferred, so the viewer cannot promise the events were not edited.
 
@@ -62,7 +61,7 @@ Windows 11 has Event Viewer, a management console snap-in over the Windows event
 
 ## See also
 
-- [Event Viewer roadmap](../../todo/13-tools-accessories/TODO-02-event-viewer.md)
+- Event Viewer roadmap
 - [System Logging (klog)](../kernel/system-logging.md)
 - [System Restore, Recovery and Observability](../services/restore-recovery.md)
 - [BlackBox Diagnostic Artifacts](../boot/black-box-artifacts.md)

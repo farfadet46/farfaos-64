@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/18-future-research/TODO-01-multi-arch-port.md sources=Makefile,include/kernel/eif.h,include/kernel/cpu_security.h,src/kernel/mm/memops_sse.c,src/kernel/gfx/gfx_simd.c reviewed=2026-12-20 order=1 -->
 # ARM64 and RISC-V Architecture Port
 
 ## What is it?
@@ -47,13 +46,13 @@ rg -l 'rdmsr|wrmsr|invlpg|iretq|__asm__' src/kernel include/kernel
 
 No section has started, and the planned `docs/architecture/multi-arch-port-plan.md` does not exist.
 
-- [x86-64 Gap Analysis](../../todo/18-future-research/TODO-01-multi-arch-port.md#1-x86-64-gap-analysis)
-- [Build System Multi-Arch](../../todo/18-future-research/TODO-01-multi-arch-port.md#2-build-system-multi-arch)
-- [AArch64 Boot Path (Minimal Kernel Prototype)](../../todo/18-future-research/TODO-01-multi-arch-port.md#3-aarch64-boot-path-minimal-kernel-prototype)
-- [RISC-V (RV64GC) Gap Analysis](../../todo/18-future-research/TODO-01-multi-arch-port.md#4-risc-v-rv64gc-gap-analysis)
-- [ABI Considerations](../../todo/18-future-research/TODO-01-multi-arch-port.md#5-abi-considerations)
-- [AArch64 Port Plan](../../todo/18-future-research/TODO-01-multi-arch-port.md#6-aarch64-port-plan-srcarcharm64-layer-design)
-- [Research Deliverables](../../todo/18-future-research/TODO-01-multi-arch-port.md#7-research-deliverables)
+- x86-64 Gap Analysis
+- Build System Multi-Arch
+- AArch64 Boot Path (Minimal Kernel Prototype)
+- RISC-V (RV64GC) Gap Analysis
+- ABI Considerations
+- AArch64 Port Plan
+- Research Deliverables
 
 The spike and the active ports roadmaps disagree on layout. This file proposes `src/arch/arm64/` and `ARCH=arm64`; the [abstraction layer](../ports/arch-abstraction-layer.md) plans `src/kernel/arch/aarch64/` and `ARCH=aarch64`. The active roadmap is the one to follow, and the spike's section 7 should adopt its names rather than a second scheme.
 
@@ -63,7 +62,7 @@ Windows 11 ships natively on ARM64 and has announced RISC-V work; Linux supports
 
 ## See also
 
-- [ARM64 and RISC-V port research roadmap](../../todo/18-future-research/TODO-01-multi-arch-port.md)
+- ARM64 and RISC-V port research roadmap
 - [Architecture Abstraction Layer](../ports/arch-abstraction-layer.md) and [AArch64 Kernel Port](../ports/aarch64-kernel-port.md)
 - [x86-64 Architecture Features](../kernel/x86-64-architecture.md)
 - [Android App Compatibility](android-app-compatibility.md), which depends on an ARM64 decision

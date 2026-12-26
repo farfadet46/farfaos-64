@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-25-network-pxe-http-boot.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/efi.h,include/kernel/boot_info.h,src/kernel/main/boot_decision.c reviewed=2026-12-20 order=25 -->
 # Network Boot (PXE and HTTP)
 
 ## What is it?
@@ -48,13 +47,13 @@ None of these lines change what boots.
 
 ## What is not implemented yet?
 
-- DHCP capture misses one case: a child boot handle without its own PXE protocol, on firmware without `DevicePathUtilities`, leaves the launch unclassified: [DHCP/PXE Provenance Capture](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#2-dhcppxe-provenance-capture).
-- There is no trust model for fetched assets (signed manifest, digests, anti-rollback, key revocation, TPM measurement); this is a reserved security-architecture decision that blocks everything below: [Network Boot Asset Integrity](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#5-network-boot-asset-integrity).
-- `boot_info` carries no network provenance (MAC, addresses, server URI, protocol): [boot_info Network Provenance](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#6-boot_info-network-provenance).
-- The network is not a fallback target after local media: [Fallback Ordering with Local Media](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#7-fallback-ordering-with-local-media).
-- Recovery and installer images cannot boot over the network: [Recovery and Installer over Network](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#8-recovery-and-installer-over-network).
-- There is no `X:\Diag\network-boot.json` report or boot-timeline entry: [Network Boot Diagnostics and BlackBox Report](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#9-network-boot-diagnostics-and-blackbox-report).
-- There is no QEMU PXE or HTTP Boot test fixture, and the parsers have no kernel-testable pure helpers: [PXE/HTTP Boot Tests](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md#10-pxehttp-boot-tests).
+- DHCP capture misses one case: a child boot handle without its own PXE protocol, on firmware without `DevicePathUtilities`, leaves the launch unclassified: DHCP/PXE Provenance Capture.
+- There is no trust model for fetched assets (signed manifest, digests, anti-rollback, key revocation, TPM measurement); this is a reserved security-architecture decision that blocks everything below: Network Boot Asset Integrity.
+- `boot_info` carries no network provenance (MAC, addresses, server URI, protocol): boot_info Network Provenance.
+- The network is not a fallback target after local media: Fallback Ordering with Local Media.
+- Recovery and installer images cannot boot over the network: Recovery and Installer over Network.
+- There is no `X:\Diag\network-boot.json` report or boot-timeline entry: Network Boot Diagnostics and BlackBox Report.
+- There is no QEMU PXE or HTTP Boot test fixture, and the parsers have no kernel-testable pure helpers: PXE/HTTP Boot Tests.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -62,6 +61,6 @@ Windows 11 (through Windows Deployment Services) and Linux (through PXELINUX, iP
 
 ## See also
 
-- [Network / PXE / HTTP Boot roadmap](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md)
+- Network / PXE / HTTP Boot roadmap
 - [Boot Device Discovery](boot-device-discovery.md)
 - [Alternate Boot Protocols](alternate-boot-protocols.md)

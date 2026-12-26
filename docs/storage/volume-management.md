@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-03-volume-management-automount.md sources=src/kernel/fs/partition.c,include/kernel/fs/partition.h,src/kernel/fs/vfs.c,include/kernel/fs/vfs.h,src/kernel/main/boot_storage.c,src/kernel/nt/nt_file.c,src/kernel/drivers/ahci/ahci_hotplug.c,src/kernel/test/test_vfs.c reviewed=2026-12-17 order=3 -->
 # Volume Management and Auto-mount
 
 ## What is it?
@@ -60,11 +59,11 @@ There is no command to list, mount or unmount volumes yet. The VFS suites in [`t
 
 ## What is not implemented yet?
 
-- **A probe chain and letter allocator** recorded in the Registry ([Filesystem Probe Chain + Drive-Letter Assignment](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#1-filesystem-probe-chain--drive-letter-assignment)), and the **boot mount rewrite** onto it ([Boot Mount Sequence Rewrite](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#2-boot-mount-sequence-rewrite)).
-- **USB hot-plug mounting** ([USB Hot-Plug Volume Arrival](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#3-usb-hot-plug-volume-arrival)) and **safe removal** ([USB Safe Removal](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#4-usb-safe-removal)).
-- **`mount` and `umount` commands** ([Manual `mount` / `umount` Shell Commands](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#5-manual-mount--umount-shell-commands)).
-- **Win32 volume answers** such as `GetLogicalDrives`, and `GetVolumeInformationW` taking the native replies ([Win32 Volume Query APIs](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#6-win32-volume-query-apis)).
-- **Optical discs** ([Optical Drive Handling](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#7-optical-drive-handling)) and **volume control codes** such as dismount and lock ([Volume Control Ioctls](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#8-volume-control-ioctls)).
+- **A probe chain and letter allocator** recorded in the Registry (Filesystem Probe Chain + Drive-Letter Assignment), and the **boot mount rewrite** onto it (Boot Mount Sequence Rewrite).
+- **USB hot-plug mounting** (USB Hot-Plug Volume Arrival) and **safe removal** (USB Safe Removal).
+- **`mount` and `umount` commands** (Manual `mount` / `umount` Shell Commands).
+- **Win32 volume answers** such as `GetLogicalDrives`, and `GetVolumeInformationW` taking the native replies (Win32 Volume Query APIs).
+- **Optical discs** (Optical Drive Handling) and **volume control codes** such as dismount and lock (Volume Control Ioctls).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -72,7 +71,7 @@ Windows 11's mount manager (`mountmgr.sys`) assigns and remembers letters, mount
 
 ## See also
 
-- [Volume management roadmap](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md)
+- Volume management roadmap
 - [A/B Boot and Rollback](../boot/ab-boot-rollback.md)
 - [BlackBox Service Partition](../boot/blackbox-service-partition.md)
 - [Storage Controllers and Removable Media](../hardware/storage-controllers.md)

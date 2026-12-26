@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/14-host-tools/TODO-05-serial-analyze.md sources=src/kernel/boot_timing.c,tools/boot-timeline/boot_timeline.py,scripts/test-smoke.sh reviewed=2026-12-20 order=5 -->
 # Boot Log Analyzer (serial-analyze)
 
 ## What is it?
@@ -66,11 +65,11 @@ In the smoke run of 2026-09-30 the stripped log had 421 `[ OK ]`, 130 `[INFO]`, 
 
 ## What is not implemented yet?
 
-- [Log Parser](../../todo/14-host-tools/TODO-05-serial-analyze.md#1-log-parser)
-- [Timing Analysis](../../todo/14-host-tools/TODO-05-serial-analyze.md#2-timing-analysis)
-- [Warning/Error Highlighter](../../todo/14-host-tools/TODO-05-serial-analyze.md#3-warningerror-highlighter)
-- [Boot Comparison](../../todo/14-host-tools/TODO-05-serial-analyze.md#4-boot-comparison)
-- [HTML Report](../../todo/14-host-tools/TODO-05-serial-analyze.md#5-html-report)
+- Log Parser
+- Timing Analysis
+- Warning/Error Highlighter
+- Boot Comparison
+- HTML Report
 
 The parser has to treat `[CRIT]` as the most severe tag: a fatal error prints it just before the machine halts, and the smoke test fails on sight of it. The roadmap's per-subsystem timings and boot comparison overlap the shipped timeline renderer; section 4 plans one comparison engine for serial logs and for two captured `boot-timeline.json` files.
 
@@ -80,7 +79,7 @@ Windows records boot performance with the Windows Performance Recorder and shows
 
 ## See also
 
-- [Boot log analyzer roadmap](../../todo/14-host-tools/TODO-05-serial-analyze.md)
+- Boot log analyzer roadmap
 - [Boot Timeline Schema](../boot/boot-timeline-schema.md)
 - [Boot Performance and Health Observability](../boot/boot-performance-health.md)
 - [Serial Log Cleanliness](../kernel/serial-log-cleanliness.md)

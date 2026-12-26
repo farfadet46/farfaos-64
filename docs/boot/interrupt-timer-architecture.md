@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-11-interrupt-timer-arch.md sources=src/kernel/main/boot_interrupts.c,src/kernel/acpi.c,include/kernel/acpi.h,src/kernel/drivers/lapic.c,include/kernel/drivers/lapic.h,src/kernel/drivers/ioapic.c,include/kernel/drivers/ioapic.h,src/kernel/drivers/pic.c,include/kernel/drivers/pic.h,src/kernel/idt.c,include/kernel/idt.h,src/kernel/irq.c,include/kernel/irq.h,src/kernel/timer.c,include/kernel/timer.h,src/kernel/drivers/pit.c,include/kernel/drivers/pit.h,src/kernel/drivers/hpet.c,include/kernel/drivers/hpet.h,src/kernel/main/boot_progress.c,include/kernel/boot_progress.h reviewed=2026-09-28 order=11 -->
 # Interrupt Architecture and the Unified Timer Subsystem
 
 ## What is it?
@@ -7,7 +6,7 @@ This is the Phase 1 contract that brings interrupts and timekeeping online: ACPI
 
 It exists because getting this order wrong is a known bug class: a PIT enabled before IOAPIC routing lets IRQ 0 arrive through both the 8259 and the IOAPIC on a PCAT-compatible machine, which is exactly the hazard the current `boot_phase1()` ordering avoids.
 
-It does not own MSI/MSI-X vector allocation or x2APIC (that is the [APIC interrupt routing roadmap](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md)), and it does not own AP CPU state replication (that is [CPU boot sequencing](cpu-boot-sequencing.md)). This page is the sequencing and timekeeping contract those subsystems sit on top of.
+It does not own MSI/MSI-X vector allocation or x2APIC (that is the APIC interrupt routing roadmap), and it does not own AP CPU state replication (that is [CPU boot sequencing](cpu-boot-sequencing.md)). This page is the sequencing and timekeeping contract those subsystems sit on top of.
 
 ## How does it work?
 
@@ -57,13 +56,13 @@ After a desktop boot, `X:\Perf\boot-timeline.json` (BlackBox mounted) or `C:\Far
 
 ## What is not implemented yet?
 
-- Application Processors do not run their own LAPIC timer tick; the 100 Hz scheduler heartbeat is BSP-only today, blocked on per-CPU run queues: [LAPIC Timer Calibration](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md#7-lapic-timer-calibration).
-- LAPIC recalibration on a CPU frequency change is not wired; it is blocked on the CPU frequency scaling governor: [LAPIC Timer Calibration](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md#7-lapic-timer-calibration).
-- The Hyper-V reference TSC page is not consumed as a clocksource; it is blocked on Hyper-V SynIC/reference-TSC MSR init owned by the x86-64 architecture roadmap: [Unified Timer Subsystem (UTS)](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md#6-unified-timer-subsystem-uts).
-- No `irq list` shell command renders the live GSI/vector table yet; it is deferred to the desktop shell utilities roadmap: [Dynamic IRQ Registration API](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md#5-dynamic-irq-registration-api).
-- No `boot-timeline` shell command renders `boot-timeline.json` interactively yet; the JSON file itself ships: [Boot Time Visualization](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md#9-boot-time-visualization).
-- An arch-neutral `irq_send_ipi(cpu, vector)` wrapper does not exist; `lapic_send_ipi()` is called directly today: [Remove Hyper-V Debug Workarounds](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md#10-remove-hyper-v-debug-workarounds).
-- MSI/MSI-X vector allocation and x2APIC are owned by [APIC Interrupt Routing](../../todo/04-drivers-hardware/TODO-02-apic-interrupt-routing.md), not by this roadmap.
+- Application Processors do not run their own LAPIC timer tick; the 100 Hz scheduler heartbeat is BSP-only today, blocked on per-CPU run queues: LAPIC Timer Calibration.
+- LAPIC recalibration on a CPU frequency change is not wired; it is blocked on the CPU frequency scaling governor: LAPIC Timer Calibration.
+- The Hyper-V reference TSC page is not consumed as a clocksource; it is blocked on Hyper-V SynIC/reference-TSC MSR init owned by the x86-64 architecture roadmap: Unified Timer Subsystem (UTS).
+- No `irq list` shell command renders the live GSI/vector table yet; it is deferred to the desktop shell utilities roadmap: Dynamic IRQ Registration API.
+- No `boot-timeline` shell command renders `boot-timeline.json` interactively yet; the JSON file itself ships: Boot Time Visualization.
+- An arch-neutral `irq_send_ipi(cpu, vector)` wrapper does not exist; `lapic_send_ipi()` is called directly today: Remove Hyper-V Debug Workarounds.
+- MSI/MSI-X vector allocation and x2APIC are owned by APIC Interrupt Routing, not by this roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -71,7 +70,7 @@ MADT-first topology discovery, LAPIC/IOAPIC-before-PIT ordering, conditional PIC
 
 ## See also
 
-- [Interrupt Architecture and Unified Timer Subsystem roadmap](../../todo/01-boot-platform/TODO-11-interrupt-timer-arch.md)
+- Interrupt Architecture and Unified Timer Subsystem roadmap
 - [CPU Boot Sequencing and AP Bringup](cpu-boot-sequencing.md)
 - [`boot-timeline.json` Wire Format](boot-timeline-schema.md)
 - [Bare Metal Boot Hardening](bare-metal-hardening.md)

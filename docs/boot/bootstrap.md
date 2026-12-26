@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=scripts/release/build-image.sh,scripts/release/build-iso.sh,tools/bootcfg/bootcfg.py,scripts/build.sh reviewed=2026-12-20 -->
 # Bootstrap & First-Install Entry Seeding
 
-> **Owner:** [Boot Entry Store, Menu & Policy / Bootstrap and First-Install Entry Seeding](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#16-bootstrap-and-first-install-entry-seeding).
+> **Owner:** Boot Entry Store, Menu & Policy / Bootstrap and First-Install Entry Seeding.
 >
 > **Scope:** Idempotent host-side / installer-side seeding of `\EFI\FarfaOS\bootentries.json`. The boot-entry store schema is owned by [boot-entry-schema.md](boot-entry-schema.md); this doc owns the *who-writes-it-when* contract that ships entries onto a freshly-installed ESP.
 
@@ -40,24 +39,24 @@ The seed must produce a byte-identical store on every run. Two implications:
 
 ### Why slot-b ships inactive
 
-The dual-slot layout and `root="A"` vs `root="B"` partition-selection semantics belong to the [A/B-rollback feature](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md), currently UNSHIPPED. Today the bootloader's `load_kernel()` reads only the `kernel` path from a SPLIT envelope; `root` is informational. If `slot-b` shipped active, the policy ladder would select it on a slot-a failure but `load_kernel()` would load the same `\boot\kernel.exe` -- falsifying any rollback claim audit reports.
+The dual-slot layout and `root="A"` vs `root="B"` partition-selection semantics belong to the A/B-rollback feature, currently UNSHIPPED. Today the bootloader's `load_kernel()` reads only the `kernel` path from a SPLIT envelope; `root` is informational. If `slot-b` shipped active, the policy ladder would select it on a slot-a failure but `load_kernel()` would load the same `\boot\kernel.exe` -- falsifying any rollback claim audit reports.
 
-`flags=[]` means the policy ladder's `entry_passes_filter()` rejects slot-b with `BOOT_REJECT_REASON_NOT_ACTIVE` before considering its sort_key. The entry is visible in `bootcfg list` and exists as the committed contract for when [bootloader slot selection logic](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#3-bootloader-slot-selection) ships dual-slot semantics; until then it is dormant.
+`flags=[]` means the policy ladder's `entry_passes_filter()` rejects slot-b with `BOOT_REJECT_REASON_NOT_ACTIVE` before considering its sort_key. The entry is visible in `bootcfg list` and exists as the committed contract for when bootloader slot selection logic ships dual-slot semantics; until then it is dormant.
 
 When the bootloader-slot-selection logic ships:
 - It gains a `root`-aware partition lookup in `load_kernel()`.
 - The seed flips slot-b's `flags` to `["active"]` (single one-line edit in `_seed_store()` plus a re-seed of every staged ESP via the next release-image rebuild).
-- The mark-good machinery ([kernel `mark_boot_successful()` syscall](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#5-kernel-mark_boot_successful)) starts decrementing the slot-b BLS counter independently of slot-a.
+- The mark-good machinery (kernel `mark_boot_successful()` syscall) starts decrementing the slot-b BLS counter independently of slot-a.
 
 ### Why recovery ships active but kind-filtered
 
-The recovery partition + recovery loader belong to the [recovery-partition feature](../../todo/01-boot-platform/TODO-22-recovery-partition.md), currently UNSHIPPED. The seed ships the entry with `kind=recovery` and a canonical placeholder GUID (`49504F53-7265-636F-7665-727900000001`, hex prefix `"IPOS"`) so the store is shape-correct against the schema validator, but `boot_policy_invoke()` initializes `supported_kinds_mask` to admit only SPLIT/SAFE (or UKI in UKI mode) -- the recovery entry is filtered as `KIND_UNAVAILABLE` before the ladder considers it.
+The recovery partition + recovery loader belong to the recovery-partition feature, currently UNSHIPPED. The seed ships the entry with `kind=recovery` and a canonical placeholder GUID (`49504F53-7265-636F-7665-727900000001`, hex prefix `"IPOS"`) so the store is shape-correct against the schema validator, but `boot_policy_invoke()` initializes `supported_kinds_mask` to admit only SPLIT/SAFE (or UKI in UKI mode) -- the recovery entry is filtered as `KIND_UNAVAILABLE` before the ladder considers it.
 
-This means a recovery entry can never be selected today even though it is present and active. When the [recovery partition disk layout](../../todo/01-boot-platform/TODO-22-recovery-partition.md#1-recovery-partition-in-disk-layout) ships, the disk builder either adopts this placeholder GUID as the canonical recovery-partition GUID or hands the seed a real GUID (one-line update in `SEED_RECOVERY_PARTITION_GUID`). When the [recovery bootloader](../../todo/01-boot-platform/TODO-22-recovery-partition.md#2-recovery-bootloader) ships, `supported_kinds_mask` widens to include `(1u << BOOT_ENTRY_KIND_RECOVERY)` and the entry becomes selectable.
+This means a recovery entry can never be selected today even though it is present and active. When the recovery partition disk layout ships, the disk builder either adopts this placeholder GUID as the canonical recovery-partition GUID or hands the seed a real GUID (one-line update in `SEED_RECOVERY_PARTITION_GUID`). When the recovery bootloader ships, `supported_kinds_mask` widens to include `(1u << BOOT_ENTRY_KIND_RECOVERY)` and the entry becomes selectable.
 
 ## Staged-vs-seeded path contract
 
-`load_kernel()` treats a validated SPLIT policy decision as the *sole* candidate -- if the seeded kernel path does not open, the loader fails closed rather than falling back to ambient `kernel_paths[]`. This was a deliberate design choice (see the [per-entry-kind validators feature](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#13-entry-kinds-split-uki-chainload-network-resume) quality review): if the policy ladder says "selected=slot-a kernel=\X", audit must reflect what the loader *actually* loaded, never what the ambient fallback chain found.
+`load_kernel()` treats a validated SPLIT policy decision as the *sole* candidate -- if the seeded kernel path does not open, the loader fails closed rather than falling back to ambient `kernel_paths[]`. This was a deliberate design choice (see the per-entry-kind validators feature quality review): if the policy ladder says "selected=slot-a kernel=\X", audit must reflect what the loader *actually* loaded, never what the ambient fallback chain found.
 
 The seed therefore MUST encode the path that the disk builder *actually* stages:
 
@@ -76,7 +75,7 @@ If a future builder stages the kernel elsewhere, it MUST either (a) re-seed with
 
 The original §16 plan included a first-boot self-seed branch: if the bootloader sees missing `bootentries.json` + present recovery partition + a known-good slot id, synthesize the 3-entry default atomically. This handles wiped-ESP recovery (operator destroys ESP, kernel is still on slot-A, recovery partition still has `recovery.exe`).
 
-This branch is DEFERRED until the [recovery-partition disk layout](../../todo/01-boot-platform/TODO-22-recovery-partition.md#1-recovery-partition-in-disk-layout) and [A/B dual-slot disk layout](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#2-dual-slot-disk-layout) both ship. Without those producers:
+This branch is DEFERRED until the recovery-partition disk layout and A/B dual-slot disk layout both ship. Without those producers:
 
 - The "recovery partition present" check has no GPT layout to inspect.
 - The "known-good slot id" check has no per-slot health metadata to read.
@@ -132,7 +131,7 @@ The existing 1-entry fallback in `boot_entries_synthesize_fallback` covers "miss
 - bootcfg CLI: [bootcfg.md](bootcfg.md)
 - Loader vars: [loader-vars.md](loader-vars.md)
 - TODO files:
-  - [Boot Entry Store, Menu & Policy](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md) (owner)
-  - [A/B Boot Rollback](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md) (slot-b activation gate)
-  - [Recovery Partition](../../todo/01-boot-platform/TODO-22-recovery-partition.md) (recovery GUID adoption + load path gate)
-  - [Release Artifacts](../../todo/15-installer-release/TODO-01-release-artifacts.md) (future installer)
+  - Boot Entry Store, Menu & Policy (owner)
+  - A/B Boot Rollback (slot-b activation gate)
+  - Recovery Partition (recovery GUID adoption + load path gate)
+  - Release Artifacts (future installer)

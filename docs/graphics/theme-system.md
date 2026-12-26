@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-03-theme-system.md sources=include/desktop/theme.h,src/desktop/desktop.c,include/desktop/theme_tokens.h,docs/design/tokens.json,scripts/site/gen_theme_header.py,src/kernel/registry.c,include/desktop/wm.h,src/desktop/wm.c reviewed=2026-12-20T19:45 order=3 -->
 # Theme System
 
 ## What is it?
@@ -38,11 +37,11 @@ To change a design value, edit [`tokens.json`](../design/tokens.json), run `pyth
 
 ## What is not implemented yet?
 
-- **Engine**: [`theme_get()` Singleton](../../todo/08-graphics-ui/TODO-03-theme-system.md#2-theme_get-singleton) and [Built-in Presets](../../todo/08-graphics-ui/TODO-03-theme-system.md#3-built-in-presets).
-- **Settings**: [Registry Load](../../todo/08-graphics-ui/TODO-03-theme-system.md#4-registry-load) and [Custom Accent Color](../../todo/08-graphics-ui/TODO-03-theme-system.md#5-custom-accent-color).
-- **Adoption**: [Migration Pass](../../todo/08-graphics-ui/TODO-03-theme-system.md#6-migration-pass) and [Theme-Aware Shadow Rendering](../../todo/08-graphics-ui/TODO-03-theme-system.md#7-theme-aware-shadow-rendering).
-- **Live change**: [Hot-Reload](../../todo/08-graphics-ui/TODO-03-theme-system.md#8-hot-reload). The window manager has no message system yet, so the broadcast this section describes needs one first.
-- **Windows compatibility**: [Fluent Token Corpus and Win11 Personalization Contract](../../todo/08-graphics-ui/TODO-03-theme-system.md#9-fluent-token-corpus-and-win11-personalization-contract), which adds Microsoft's personalisation Registry keys.
+- **Engine**: `theme_get()` Singleton and Built-in Presets.
+- **Settings**: Registry Load and Custom Accent Color.
+- **Adoption**: Migration Pass and Theme-Aware Shadow Rendering.
+- **Live change**: Hot-Reload. The window manager has no message system yet, so the broadcast this section describes needs one first.
+- **Windows compatibility**: Fluent Token Corpus and Win11 Personalization Contract, which adds Microsoft's personalisation Registry keys.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -50,7 +49,7 @@ Windows 11 stores light or dark mode and the accent colour under `HKCU\Software\
 
 ## See also
 
-- [Theme System roadmap](../../todo/08-graphics-ui/TODO-03-theme-system.md)
+- Theme System roadmap
 - [Design system and the theme system](../design/index.md#how-does-this-relate-to-the-theme-system)
 - [Shell design: materials](../design/shell.md#materials)
 - [Animation Engine](animation-engine.md)

@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-01-developer-tooling-stack.md sources=scripts/build.sh,scripts/hooks/heavy.sh,scripts/setup.sh,scripts/ci/check-compile-cache.py,scripts/ci/check-pinned-image.py,scripts/ci/toolchain.sh,scripts/ci/toolchain-packages.txt,scripts/ci/image/Dockerfile,scripts/ci-container.sh,tools/fuzz/run.sh,ruff.toml,scripts/release-flavor-check.py,scripts/static-analysis.sh,scripts/gen-compile-db.py,scripts/hooks/static-analysis-gate.sh,scripts/test.sh,scripts/lint.sh,scripts/debug.sh,scripts/run-qemu.sh reviewed=2026-12-20 -->
 # Development Tooling & Automation
 
 > Complete build system, test framework, asset pipeline, and development utilities for FarfaOS 64.
 
-This page is the canonical reference for the repo-local developer tooling contract. `README.md` and `CLAUDE.md` link here instead of restating setup commands. Roadmap ownership for this contract lives in the [Developer Tooling Stack TODO](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md) (file-path link; section anchors inside that TODO may renumber as the plan evolves).
+This page is the canonical reference for the repo-local developer tooling contract. `README.md` and `CLAUDE.md` link here instead of restating setup commands. Roadmap ownership for this contract lives in the Developer Tooling Stack TODO (file-path link; section anchors inside that TODO may renumber as the plan evolves).
 
 ## Host Bootstrap Contract
 
@@ -92,14 +91,8 @@ Owned elsewhere. Each row links to the owning TODO *file*; section anchors insid
 
 | Capability                                    | Owner                                                                                                                           |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Application cross-compiler (`impossible-cc`)   | [Win32 API Surface TODO](../../todo/10-platform-services/TODO-08-win32-api-surface.md) -- "Developer SDK" section |
-| Host tools build                              | [Host Tools Build TODO](../../todo/14-host-tools/TODO-01-host-tools-build.md)                                                   |
 | Host profile matrix + reproducible container  | [Supported Host Profiles and Reproducible Environments](#supported-host-profiles-and-reproducible-environments) (below)         |
-| Build/test/lint/run wrapper contract          | [Developer Tooling Stack TODO](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md) -- "wrapper contract" section   |
-| VM/bare-metal launcher matrix                 | [`machine-matrix.md`](machine-matrix.md) -- canonical table (owned by the [Machine Launcher and Debug Profile Matrix section](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md#4-machine-launcher-and-debug-profile-matrix)) |
-| Git hook lifecycle                            | [Developer Tooling Stack TODO](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md) -- "git hooks" section          |
-| CI workflow alignment                         | [GitHub Actions Workflows](#github-actions-workflows) -- canonical section (owned by the [GitHub Actions roadmap section](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md#6-github-actions-and-artifact-policy-alignment)) |
-| One-command `scripts/tooling-doctor.sh`       | [Developer Tooling Stack TODO](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md) -- "tooling doctor" section     |
+| CI workflow alignment                         | [GitHub Actions Workflows](#github-actions-workflows) -- canonical section (owned by the GitHub Actions roadmap section) |
 
 The Host Tools Build TODO ships the host tools build (host utilities in `tools/` that have a Makefile). It explicitly does *not* own the kernel-side `scripts/build.sh` entry point or the host package install flow.
 
@@ -156,7 +149,7 @@ Running the recipe on every invocation is not the same as paying for the 0.835s 
 
 #### `make check-abi` requires a compiler
 
-`make check-abi` needed no compiler before 2026-07-29. It now does, and the requirement is deliberate. `scripts/gen-user-abi.py` reads the kernel's `SYS_*` / `SSDT_*` / `STATUS_*` / `TASK_EXIT_*` constants **through clang**, in the kernel's own preprocessing context (the `print-abi-cppflags` Makefile target is the single source for that flag vector), and then has clang **certify** every value it is about to publish with a generated `_Static_assert` compiled against the real headers -- across all 12 build-flavor combinations of `KERNEL_TESTS` x `EXCEPT_TELEMETRY` x `BUILD_ALT_BOOT`. That certification step is what removed the silent-wrong-value class: neither `-dM` nor `-E` hands back an *evaluated* number, so a generator that stopped at the preprocessor would still be doing C arithmetic in Python. Full rationale: [Preprocessor-faithful constant extraction](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md#26-generator-hardening-preprocessor-faithful-constant-extraction).
+`make check-abi` needed no compiler before 2026-07-29. It now does, and the requirement is deliberate. `scripts/gen-user-abi.py` reads the kernel's `SYS_*` / `SSDT_*` / `STATUS_*` / `TASK_EXIT_*` constants **through clang**, in the kernel's own preprocessing context (the `print-abi-cppflags` Makefile target is the single source for that flag vector), and then has clang **certify** every value it is about to publish with a generated `_Static_assert` compiled against the real headers -- across all 12 build-flavor combinations of `KERNEL_TESTS` x `EXCEPT_TELEMETRY` x `BUILD_ALT_BOOT`. That certification step is what removed the silent-wrong-value class: neither `-dM` nor `-E` hands back an *evaluated* number, so a generator that stopped at the preprocessor would still be doing C arithmetic in Python. Full rationale: Preprocessor-faithful constant extraction.
 
 If `clang-19` is missing, the generator **refuses with a named error** and `check-abi` fails. It does not skip, and it does not fall back to the old hand-written scanner:
 
@@ -204,7 +197,7 @@ Containers reproduce *host-side* work exactly:
 | `scripts/test.sh` on TCG (slow path)       | Hardware-accelerated QEMU test runs                     |
 | Asset pipeline + docs generation           | Secure-boot shim validation                             |
 
-Containers cover host bootstrap and static checks. Runtime validation on hardware accelerators and bare metal stays with the named machine profiles owned by the [Developer Tooling Stack TODO](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md) (see the [Scope Boundary](#scope-boundary) row for the "VM/bare-metal launcher matrix").
+Containers cover host bootstrap and static checks. Runtime validation on hardware accelerators and bare metal stays with the named machine profiles owned by the Developer Tooling Stack TODO (see the [Scope Boundary](#scope-boundary) row for the "VM/bare-metal launcher matrix").
 
 ### Unsupported-Host Policy
 
@@ -276,7 +269,7 @@ Every wrapper reads from and writes to a small set of well-known paths. Treat th
 
 ### Machine-Specific Launchers
 
-`scripts/run-qemu.sh` is the generic-use launcher. Specialist launchers under `scripts/machines/` provide pinned configurations for WHPX/KVM/TCG/VirtualBox/secure-boot/NVMe/USB; the full matrix with artifact paths, debugger entry points, and bare-metal bring-up lives in [`machine-matrix.md`](machine-matrix.md). Prefer those over ad hoc `qemu-system-x86_64 ...` invocations:
+`scripts/run-qemu.sh` is the generic-use launcher. Specialist launchers under `scripts/machines/` provide pinned configurations for WHPX/KVM/TCG/VirtualBox/secure-boot/NVMe/USB; the full matrix with artifact paths, debugger entry points, and bare-metal bring-up lives in `machine-matrix.md`. Prefer those over ad hoc `qemu-system-x86_64 ...` invocations:
 
 ```text
 scripts/machines/
@@ -396,7 +389,7 @@ Three properties the mechanism guarantees:
   test-surface exclusion: test-only translation units that live outside
   `src/kernel/test/` under ordinary filenames and carry no guard (`ntfs_test.c`,
   `ixfs_test.c`, `test_threads.c`) still compile into the release flavor. Tracked by
-  [Test-Only Translation Units Outside src/kernel/test/](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#28-test-only-translation-units-outside-srckerneltest).
+  Test-Only Translation Units Outside src/kernel/test/.
 
 `scripts/test-tooling.sh` asserts this contract. Proving that a *shipped* image was built
 with the release flavor is `scripts/check-release-symbols.sh`: it (A) compiles every kernel
@@ -410,17 +403,17 @@ only at `KERNEL_TESTS=off`). Both packaging paths -- `.github/workflows/release.
 rebinds both kernel copies in `system-disk.img` to the gated hash at offsets read from the GPT and
 cross-checked against the image's `.info` sidecar) and refuse an unstamped kernel. Design + the flavor-diff's
 known limitation are in
-[Release-Flavor Proof: Seam-Inventory Gate and CI Attestation](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#27-release-flavor-proof-seam-inventory-gate-and-ci-attestation).
+Release-Flavor Proof: Seam-Inventory Gate and CI Attestation.
 A former residual class -- test-only helper functions defined unconditionally in production TUs,
 invisible to the flavor-diff -- was closed by
-[Guard Unguarded Test-Only Helper Functions in Production TUs](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#29-guard-unguarded-test-only-helper-functions-in-production-tus):
+Guard Unguarded Test-Only Helper Functions in Production TUs:
 the known helpers are now `#ifdef KERNEL_TESTS`-guarded (so PART A covers them), and an
 advisory PART A2 (`scripts/lib/test-only-ref-audit.py`) surfaces a future unguarded one from a
 compiler-derived "referenced only by pruned test objects" inventory -- advisory because that set
 over-reports, so it never blocks a release. The remaining gate-robustness work (a signed CI
 attestation replacing the forgeable in-tree link-trace sha, plus a per-flag compile-DB
 fingerprint and a validate-not-recompute receipt) is tracked by
-[Signed CI Attestation for the Release-Flavor Proof Gate](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#30-signed-ci-attestation-for-the-release-flavor-proof-gate).
+Signed CI Attestation for the Release-Flavor Proof Gate.
 
 ### Build Script
 
@@ -518,7 +511,7 @@ A new target is a `fuzz_<name>.c` with `LLVMFuzzerTestOneInput`, a `build_target
 
 The test-flavor kernel (`KERNEL_TESTS=on`, the default) is compiled with `-fsanitize=shift,integer-divide-by-zero,unreachable,vla-bound,builtin,bool,enum -fsanitize-trap=all` (the list is `KERNEL_UBSAN_CHECKS` in the root `Makefile`). Undefined behaviour of those classes executes `ud2`; the #UD report gives the RIP and `llvm-addr2line-19 -e build/kernel.exe -f <RIP>` names the line. Trap mode needs no runtime. The release flavor is built without it, and `KERNEL_UBSAN=off` turns it off to rule it out of a problem.
 
-The set is what fits below the user base. Measured 2026-11-10 with clean builds: the first five checks add about 6 KiB of `.text`, `bool` and `enum` add no code today (the kernel loads no `_Bool` from memory, and C enums have no checked range), `null` adds 36 KiB of the 80 KiB the image has left, and `bounds` adds about 122 KiB and ends the image past the user base. `null`, `bounds` and `alignment` wait for the [higher-half kernel relocation](../../todo/02-kernel-core/TODO-33-higher-half-kernel-relocation.md). The flavor stamp `build/.kernel-tests.stamp` records the check list, so changing it rebuilds every object.
+The set is what fits below the user base. Measured 2026-11-10 with clean builds: the first five checks add about 6 KiB of `.text`, `bool` and `enum` add no code today (the kernel loads no `_Bool` from memory, and C enums have no checked range), `null` adds 36 KiB of the 80 KiB the image has left, and `bounds` adds about 122 KiB and ends the image past the user base. `null`, `bounds` and `alignment` wait for the higher-half kernel relocation. The flavor stamp `build/.kernel-tests.stamp` records the check list, so changing it rebuilds every object.
 
 ### Static Analysis
 
@@ -630,7 +623,7 @@ bash scripts/build.sh run
 
 ## Emulator Testing Scripts
 
-The full machine-launcher matrix (WHPX, KVM, TCG, VirtualBox, secure-boot, NVMe, USB, bare-metal) lives in [`machine-matrix.md`](machine-matrix.md); this section only lists the entry points.
+The full machine-launcher matrix (WHPX, KVM, TCG, VirtualBox, secure-boot, NVMe, USB, bare-metal) lives in `machine-matrix.md`; this section only lists the entry points.
 
 ### QEMU via the canonical wrapper
 
@@ -638,7 +631,7 @@ The full machine-launcher matrix (WHPX, KVM, TCG, VirtualBox, secure-boot, NVMe,
 
 ### Specialist launchers
 
-The full launcher matrix -- with accelerator semantics, artifact paths, debugger entry points, known limitations per profile, and a bare-metal bring-up row -- lives in [`machine-matrix.md`](machine-matrix.md). That is the canonical reference when picking between QEMU/KVM, QEMU/TCG, WHPX, VirtualBox, secure-boot, single-CPU, storage, and filesystem scenarios. The quick summary below points at the main entries:
+The full launcher matrix -- with accelerator semantics, artifact paths, debugger entry points, known limitations per profile, and a bare-metal bring-up row -- lives in `machine-matrix.md`. That is the canonical reference when picking between QEMU/KVM, QEMU/TCG, WHPX, VirtualBox, secure-boot, single-CPU, storage, and filesystem scenarios. The quick summary below points at the main entries:
 
 | Launcher                                  | Purpose                                                    |
 | ----------------------------------------- | ---------------------------------------------------------- |
@@ -652,7 +645,7 @@ The full launcher matrix -- with accelerator semantics, artifact paths, debugger
 | `scripts/machines/storage/`               | AHCI / VirtIO / NVMe / USB storage scenarios               |
 | `scripts/machines/fs/`                    | Filesystem-specific harnesses                              |
 
-Hyper-V certification is owned by release validation (see [Release QA roadmap -- Hyper-V Certification section](../../todo/15-installer-release/TODO-04-release-qa.md#3-hyper-v-certification)), not the developer matrix.
+Hyper-V certification is owned by release validation (see Release QA roadmap -- Hyper-V Certification section), not the developer matrix.
 
 ---
 
@@ -723,7 +716,7 @@ Test categories (`TEST_CAT_*`): `mm`, `fs`, `sched`, `ob`, `security`, `ipc`, `b
 ```
 
 > [!IMPORTANT]
-> The default `on` flavor puts `-DKERNEL_TESTS` in CFLAGS and compiles the guarded seams plus the `src/kernel/test/` suite, which then run only when `test=1` or `debug=1` is set in `boot.conf`. The release flavor (`KERNEL_TESTS=off`) undefines the macro and prunes that directory; see [Build Flavors](#build-flavors). Not all test code is guarded yet: translation units outside `src/kernel/test/` that carry no `#ifdef` still compile into the release flavor, tracked by [Test-Only Translation Units Outside src/kernel/test/](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#28-test-only-translation-units-outside-srckerneltest).
+> The default `on` flavor puts `-DKERNEL_TESTS` in CFLAGS and compiles the guarded seams plus the `src/kernel/test/` suite, which then run only when `test=1` or `debug=1` is set in `boot.conf`. The release flavor (`KERNEL_TESTS=off`) undefines the macro and prunes that directory; see [Build Flavors](#build-flavors). Not all test code is guarded yet: translation units outside `src/kernel/test/` that carry no `#ifdef` still compile into the release flavor, tracked by Test-Only Translation Units Outside src/kernel/test/.
 
 ### Core Subsystem Tests
 
@@ -882,19 +875,14 @@ Provides deep C code intelligence for editors.
 
 ### LSP MCP Bridge
 
-A FastMCP stdio server that proxies up to five language servers (clangd, asm-lsp, bash-language-server, pyright, PowerShellEditorServices) through 17 read-only MCP tools (6 core + 8 extended + 2 type-hierarchy + 1 `_health` meta tool), giving both interchangeable writers (Claude Code via [`.mcp.json`](../../.mcp.json) and Antigravity CLI via `.agents/plugins/impossible-os-mcp/mcp_config.json`) compiler-grade code intelligence across every language the repo uses. Resolves the LSP/MCP protocol incompatibility called out above. Other MCP-aware clients (Cursor, Aider) can also consume the surface technically -- the bridge is read-only by design -- but the repo's [autonomous-agent boundary](ai-system.md#autonomous-agent-boundary-policy) applies regardless of client: no MCP server in this repo, including the bridge, enables autonomous commit / push / PR workflows.
+A FastMCP stdio server that proxies up to five language servers (clangd, asm-lsp, bash-language-server, pyright, PowerShellEditorServices) through 17 read-only MCP tools (6 core + 8 extended + 2 type-hierarchy + 1 `_health` meta tool), giving both interchangeable writers (Claude Code via `.mcp.json` and Antigravity CLI via `.agents/plugins/impossible-os-mcp/mcp_config.json`) compiler-grade code intelligence across every language the repo uses. Resolves the LSP/MCP protocol incompatibility called out above. Other MCP-aware clients (Cursor, Aider) can also consume the surface technically -- the bridge is read-only by design -- but the repo's autonomous-agent boundary applies regardless of client: no MCP server in this repo, including the bridge, enables autonomous commit / push / PR workflows.
 
-Owner: [TODO-07 in 00-infrastructure](../../todo/00-infrastructure/TODO-07-lsp-mcp-bridge.md). Repo-tracked under [`scripts/lsp-mcp/`](../../scripts/lsp-mcp/) (~3500 LOC + 118-test harness).
+Owner: TODO-07 in 00-infrastructure. Repo-tracked under `scripts/lsp-mcp/` (~3500 LOC + 118-test harness).
 
 #### Architecture
 
 | Component                                | File                                                          | Role                                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| FastMCP bridge                           | [`scripts/lsp-mcp/bridge.py`](../../scripts/lsp-mcp/bridge.py)| 17 typed MCP tools (6 core + 8 extended + 2 type-hierarchy + `_health` meta) + extension router + per-LSP serialization + crash/respawn watchdog |
-| LSP JSON-RPC client                      | [`scripts/lsp-mcp/lsp_client.py`](../../scripts/lsp-mcp/lsp_client.py) | Subprocess lifecycle + request/response demux + read-only deny gate + three ownership stamps -- `LSP_BRIDGE_RUN_ID` (the whole harness tree), `LSP_BRIDGE_OWNER` (this bridge process), `LSP_BRIDGE_GEN` (this one spawn) -- plus an optional PID ledger |
-| Per-language spawn recipes               | [`scripts/lsp-mcp/servers/`](../../scripts/lsp-mcp/servers/)  | One module per LSP: `clangd_server`, `asm_server`, `bash_server`, `python_server`, `powershell_server` |
-| MCP manifest                             | [`scripts/lsp-mcp/mcp.json`](../../scripts/lsp-mcp/mcp.json) + [`.mcp.json`](../../.mcp.json) | stdio transport, registered alongside `todo-graph`              |
-| Self-test + boundary harness             | [`scripts/lsp-mcp/tests/test_bridge.sh`](../../scripts/lsp-mcp/tests/test_bridge.sh) + [`test_boundary.sh`](../../scripts/lsp-mcp/tests/test_boundary.sh) | 118 sub-tests + write-capable-method audit            |
 
 #### Seventeen MCP tools (all read-only)
 
@@ -912,13 +900,13 @@ Six core tools (`hover`, `definition`, `references`, `diagnostics`, `workspace_s
 
 #### Read-only boundary
 
-Per the [autonomous-agent-boundary policy](ai-system.md#autonomous-agent-boundary-policy), the bridge MUST NOT issue write-capable LSP methods. Defense in depth:
+Per the autonomous-agent-boundary policy, the bridge MUST NOT issue write-capable LSP methods. Defense in depth:
 
 1. **Runtime gate** -- `_FORBIDDEN_LSP_METHODS` frozenset in `lsp_client.py` rejects `textDocument/rename`, `workspace/applyEdit`, `workspace/executeCommand` at `LspSubprocess.request()` entry, before any wire I/O. A future contributor's tool handler cannot bypass it even by constructing the method name dynamically. (`textDocument/codeAction` is NOT in the deny set: per LSP 3.17 it is read-only and returns the available-action list; execution still flows through `applyEdit` / `executeCommand`, which stay forbidden. The `code_action` MCP tool returns the metadata list as-is and never invokes either execution method.)
 2. **Source audit** -- `bash scripts/lsp-mcp/tests/test_boundary.sh` greps the bridge + spawner sources for those literal method names and FAILS if any appear in `lsp.request()` / `.notify()` call sites. Imports the deny set from `lsp_client.py` to stay in sync with the runtime gate.
 3. **Sub-test 7e/7f in `test_bridge.sh`** -- 7e exercises the runtime gate (asserts `lsp-method-forbidden` is raised); 7f wraps the source audit so the standard harness catches violations.
 
-The MCP manifest at [`.mcp.json`](../../.mcp.json) is repo-tracked precisely because the bridge has zero credentials and proxies only public LSPs -- the carve-out documented in [ai-system.md MCP server boundary](ai-system.md#mcp-server-boundary).
+The MCP manifest at `.mcp.json` is repo-tracked precisely because the bridge has zero credentials and proxies only public LSPs -- the carve-out documented in ai-system.md MCP server boundary.
 
 #### Path sandboxing
 
@@ -986,7 +974,7 @@ Locks are PER-INSTANCE, not global -- requests against different LSPs run in par
 | `bash scripts/lsp-mcp/tests/test_bridge.sh`                      | Full 118-sub-test harness                                             |
 | `bash scripts/lsp-mcp/tests/test_boundary.sh`                    | Standalone read-only boundary audit                                   |
 
-In normal operation Claude Code launches the bridge as a subprocess via the `lsp-bridge` entry in [`.mcp.json`](../../.mcp.json); users do not invoke it directly. `make lsp-mcp` is the foreground variant for ad-hoc testing or reproducing a bug.
+In normal operation Claude Code launches the bridge as a subprocess via the `lsp-bridge` entry in `.mcp.json`; users do not invoke it directly. `make lsp-mcp` is the foreground variant for ad-hoc testing or reproducing a bug.
 
 #### Troubleshooting
 
@@ -994,7 +982,7 @@ In normal operation Claude Code launches the bridge as a subprocess via the `lsp
 - **PSES fails with "Connection input stream is not set"** -- you invoked `pwsh-langserver` instead of the supported `pwsh -File Start-EditorServices.ps1 -Stdio`. The bridge handles the right invocation; if you see this message in `make lsp-mcp` output, the PSES module install is corrupt -- reinstall via `Install-Module PowerShellEditorServices -Force`.
 - **bash-language-server hangs on initialize** -- the npm shim's Node runtime is broken. Reinstall via `npm install -g bash-language-server` and verify with `bash-language-server --version`.
 - **pyright `--self-test --lang=py` SKIPs even though pyright is on PATH** -- the bridge probes the sibling `pyright` CLI (which supports `--version`) because `pyright-langserver --version` errors out with a connection-required message. If `pyright` (the CLI checker) is missing while `pyright-langserver` is present, the install is incomplete -- reinstall the npm `pyright` package.
-- **asm-lsp diagnostics flood with false errors** -- asm-lsp upstream tries gcc/clang fallback for diagnostics on `.asm` files, which is meaningless for our NASM-only workspace. Disabled in [`.asm-lsp.toml`](../../.asm-lsp.toml) `[default_config.opts]` via `diagnostics = false` + `default_diagnostics = false`. Hover / definition / references stay functional; build correctness is asserted by `nasm` itself during `scripts/build.sh`.
+- **asm-lsp diagnostics flood with false errors** -- asm-lsp upstream tries gcc/clang fallback for diagnostics on `.asm` files, which is meaningless for our NASM-only workspace. Disabled in `.asm-lsp.toml` `[default_config.opts]` via `diagnostics = false` + `default_diagnostics = false`. Hover / definition / references stay functional; build correctness is asserted by `nasm` itself during `scripts/build.sh`.
 
 ---
 
@@ -1061,11 +1049,11 @@ bash scripts/install-hooks.sh --remove       # unset core.hooksPath + drop pre-p
 
 | Hook | Path | Default | Blocks | Re-run manually |
 | ---- | ---- | ------- | ------ | --------------- |
-| `pre-commit` | [`.githooks/pre-commit`](../../.githooks/pre-commit) | **always on** once `core.hooksPath` is set | commit, on a lint failure or a staged file that gains a Unicode dash | `bash scripts/lint.sh`; `python3 scripts/staged_dash_check.py` |
-| `commit-msg` | [`.githooks/commit-msg`](../../.githooks/commit-msg) | **always on** | a merge, committed by `git merge` itself or by `git commit` after a conflict, whose files gain a Unicode dash over every parent (`pre-merge-commit` runs before `MERGE_HEAD` is written, so it cannot judge the merge) | `python3 scripts/staged_dash_check.py --merge-head "$(git rev-parse --git-path MERGE_HEAD)"` |
-| `prepare-commit-msg` | [`.githooks/prepare-commit-msg`](../../.githooks/prepare-commit-msg) | **always on** | a `git commit` that skipped `pre-commit` (`--no-verify`, `-n`, in any spelling) | runs on every commit |
-| `post-commit` | [`.githooks/post-commit`](../../.githooks/post-commit) | **always on** | nothing (amends commit with `COUNT.md`) | `bash .githooks/post-commit` (refreshes the files; only git's own run amends) |
-| `pre-push` | [`.githooks/pre-push`](../../.githooks/pre-push) -> [`scripts/hooks/pre-push`](../../scripts/hooks/pre-push) | **always on** for the dash check; the build/test gate is **opt-in** via `.git/.impossible-os-prepush` sentinel | push, on an outgoing commit whose files gain a Unicode dash, or (opt-in) build or test failure | `python3 scripts/staged_dash_check.py --push "$(git remote get-url --push origin)" < records` with the push's ref records on stdin, one `<local ref> <local oid> <remote ref> <remote oid>` a line, as the hook judges them against what that URL advertises (a single update is a one-line record on the same `--push` call; `--range OLD NEW` judges exactly that range by hand) |
+| `pre-commit` | `.githooks/pre-commit` | **always on** once `core.hooksPath` is set | commit, on a lint failure or a staged file that gains a Unicode dash | `bash scripts/lint.sh`; `python3 scripts/staged_dash_check.py` |
+| `commit-msg` | `.githooks/commit-msg` | **always on** | a merge, committed by `git merge` itself or by `git commit` after a conflict, whose files gain a Unicode dash over every parent (`pre-merge-commit` runs before `MERGE_HEAD` is written, so it cannot judge the merge) | `python3 scripts/staged_dash_check.py --merge-head "$(git rev-parse --git-path MERGE_HEAD)"` |
+| `prepare-commit-msg` | `.githooks/prepare-commit-msg` | **always on** | a `git commit` that skipped `pre-commit` (`--no-verify`, `-n`, in any spelling) | runs on every commit |
+| `post-commit` | `.githooks/post-commit` | **always on** | nothing (amends commit with `COUNT.md`) | `bash .githooks/post-commit` (refreshes the files; only git's own run amends) |
+| `pre-push` | `.githooks/pre-push` -> `scripts/hooks/pre-push` | **always on** for the dash check; the build/test gate is **opt-in** via `.git/.impossible-os-prepush` sentinel | push, on an outgoing commit whose files gain a Unicode dash, or (opt-in) build or test failure | `python3 scripts/staged_dash_check.py --push "$(git remote get-url --push origin)" < records` with the push's ref records on stdin, one `<local ref> <local oid> <remote ref> <remote oid>` a line, as the hook judges them against what that URL advertises (a single update is a one-line record on the same `--push` call; `--range OLD NEW` judges exactly that range by hand) |
 
 Mandatory (`always on`) vs opt-in matters because wall-clock cost differs:
 - `pre-commit` does nothing for an empty staged change. For any other it runs `scripts/lint.sh` (the repository checks CI runs, with the TODO checks scoped to the staged change; its C checks read only staged `.c`/`.h` files) and the dash check (one diff and one `cat-file` stream, tens of milliseconds).
@@ -1088,7 +1076,7 @@ There is no bypass for the lint: `prepare-commit-msg` refuses a `git commit --no
 
 ### Pre-commit hook-manifest gate (always on, conditional)
 
-Fires only when a commit stages `.claude/hooks/**` or `.claude/settings.json`, then runs [`scripts/audit-hooks.sh`](../../scripts/audit-hooks.sh) (0.5s). Blocks the commit when a hook file has no `MANIFEST.md` row, a row points at a missing file, `settings.json` references an unlisted hook, or an installed plugin's events are not enumerated in its manifest subsection.
+Fires only when a commit stages `.claude/hooks/**` or `.claude/settings.json`, then runs `scripts/audit-hooks.sh` (0.5s). Blocks the commit when a hook file has no `MANIFEST.md` row, a row points at a missing file, `settings.json` references an unlisted hook, or an installed plugin's events are not enumerated in its manifest subsection.
 
 | Behavior  | Detail                                                            |
 | --------- | ----------------------------------------------------------------- |
@@ -1097,11 +1085,11 @@ Fires only when a commit stages `.claude/hooks/**` or `.claude/settings.json`, t
 | Errors    | Block commit (exit 1), printing each `DRIFT` line                  |
 | Opt-out   | `SKIP_HOOK_AUDIT=1 git commit ...` (last resort)                   |
 
-**Why it is a commit gate and not only a CI check.** `audit-hooks.sh` already ran inside [`scripts/test-tooling.sh`](../../scripts/test-tooling.sh), but that suite's only trigger is the `Build` workflow, which fires on pushes to `main` and pull requests against it. Work on a long-lived feature branch reaches neither, so the audit did not run for 291 commits and two cost-control hooks (`codex_wait_discipline.py`, `websearch_offload_gate.py`) shipped undocumented. The detection was never missing; its only caller was unreachable from where the work happens. This gate makes the check reachable at the point of introduction, independent of CI topology.
+**Why it is a commit gate and not only a CI check.** `audit-hooks.sh` already ran inside `scripts/test-tooling.sh`, but that suite's only trigger is the `Build` workflow, which fires on pushes to `main` and pull requests against it. Work on a long-lived feature branch reaches neither, so the audit did not run for 291 commits and two cost-control hooks (`codex_wait_discipline.py`, `websearch_offload_gate.py`) shipped undocumented. The detection was never missing; its only caller was unreachable from where the work happens. This gate makes the check reachable at the point of introduction, independent of CI topology.
 
 ### Post-commit COUNT.md refresh (always on)
 
-Regenerates [`COUNT.md`](../../COUNT.md) and re-syncs [`README.md`](../../README.md) (`stat_*` project regions and the `COUNT-BADGE` lines-of-code shields.io badge) after every commit made from any writer (`claude`, `agy`, or human) and amends the commit to include the refresh. It also records commit-landed receipts for both `CLAUDE_CODE_SESSION_ID` and `ANTIGRAVITY_CONVERSATION_ID`. The report tracks core code/tooling plus human-readable supporting text formats such as markdown, JSON, YAML, HTML, CSS, and config files, while leaving binary assets out of the line totals. The amend carries those two files and nothing else, is built from the commit just made and moves `HEAD` only if it is still that commit. Silent on success. Disable for one commit with `SKIP_COUNT=1 git commit ...`. For a manual refresh without amending `HEAD`, run `COUNT_ONLY=1 bash .githooks/post-commit`. Run by hand it never amends, with or without `COUNT_ONLY`: only git's own run follows a commit the other hooks judged. A staged README edit stays staged and an unstaged one stays in the working file.
+Regenerates `COUNT.md` and re-syncs [`README.md`](../../README.md) (`stat_*` project regions and the `COUNT-BADGE` lines-of-code shields.io badge) after every commit made from any writer (`claude`, `agy`, or human) and amends the commit to include the refresh. It also records commit-landed receipts for both `CLAUDE_CODE_SESSION_ID` and `ANTIGRAVITY_CONVERSATION_ID`. The report tracks core code/tooling plus human-readable supporting text formats such as markdown, JSON, YAML, HTML, CSS, and config files, while leaving binary assets out of the line totals. The amend carries those two files and nothing else, is built from the commit just made and moves `HEAD` only if it is still that commit. Silent on success. Disable for one commit with `SKIP_COUNT=1 git commit ...`. For a manual refresh without amending `HEAD`, run `COUNT_ONLY=1 bash .githooks/post-commit`. Run by hand it never amends, with or without `COUNT_ONLY`: only git's own run follows a commit the other hooks judged. A staged README edit stays staged and an unstaged one stays in the working file.
 
 ### Pre-push build + test gate (opt-in)
 
@@ -1118,14 +1106,13 @@ Bypass for one push: `git push --no-verify ...` (CI remains the mandatory gate).
 
 ### The identity gate
 
-`CLAUDE.md` points here for the identity gate's lifecycle, so this is that section. The gate is [`scripts/todo-graph/identity-gate.sh`](../../scripts/todo-graph/identity-gate.sh), shipped by [the TODO metadata layer's gate-wiring section](../../todo/00-infrastructure/TODO-06-todo-metadata-layer.md#16-wire-the-identity-gate-so-something-actually-runs-it) and hardened across a dozen sections after it. It runs `corpus_resolution_snapshot.py` as a gate instead of as a thing a human remembers to invoke.
+`CLAUDE.md` points here for the identity gate's lifecycle, so this is that section. The gate is `scripts/todo-graph/identity-gate.sh`, shipped by the TODO metadata layer's gate-wiring section and hardened across a dozen sections after it. It runs `corpus_resolution_snapshot.py` as a gate instead of as a thing a human remembers to invoke.
 
 **Where it runs.** Two callers, and neither is opt-in for the surface it protects:
 
 | Caller | Trigger | Range |
 | --- | --- | --- |
 | `.github/workflows/todo-graph.yml` (line 112) | every push | last successfully gated SHA `..` HEAD |
-| [`.githooks/pre-push`](../../.githooks/pre-push) (always on, conditional) | a push touching the resolver closure (`scripts/todo-graph/*.py`, the gate itself, `snapshot_protocol.json`, `check_bucket_emission.py`) | pushed ref's remote OID `..` HEAD |
 
 The pre-push half was added 2026-08-10 because the gate was the last CI-only gate of its class: it turned `main` red twice (`todo-graph.yml` runs 31381391940, 31388159279) having passed every local gate, since nothing local ran it. It is conditional, so a push that does not touch the closure pays nothing. Override with `SKIP_IDENTITY_GATE=1`.
 
@@ -1146,18 +1133,18 @@ The pre-push half was added 2026-08-10 because the gate was the last CI-only gat
 
 **rc 3 carries a stable leading token** so a caller branches on WHICH failure it is without parsing prose (§50). They are not interchangeable: some say nothing is wrong with the tree under test, others say the REPOSITORY could not answer. The base side is adjudicated first, so a base token wins when both endpoints fail. The authoritative list is the header comment of `identity-gate.sh` itself -- it is generated from the same block the code branches on, which is why this document points at it rather than duplicating it. The families are `BASE_*` / `HEAD_*` (endpoint history, protocol, tree or transport unreadable; objects substituted; form unmapped), `ENDPOINT_UNRESOLVABLE`, `CLOSURE_UNVERIFIABLE`, `MATERIALIZATION_UNFAITHFUL`, `GATE_SCRIPT_NOT_EXECUTABLE`, `GATE_DRIVER_NOT_AT_HEAD`, `HEAD_WORKTREE_DIVERGES`, and the two under-gate movement tokens `CLOSURE_MOVED_UNDER_GATE` / `ENDPOINT_MOVED_UNDER_GATE`.
 
-**Closed 2026-08-29 (was a known gap).** `.githooks/pre-push` now passes the pushed ref's local OID as `--head` (taken from the same ref-update row as the `--base` remote OID), invokes the gate through `bash` regardless of the working-tree executable bit, and REFUSES the push when the gate script is missing instead of skipping silently; contract pinned by `scripts/overnight/tests/test_prepush_identity_caller.py`. Before that, it passed the remote OID as `--base` but no `--head`, so the gate defaulted to repository `HEAD` rather than the OID actually being pushed, and the gate block was predicated on the executable bit, so an uncommitted `chmod -x` skipped it silently. Both are recorded, with evidence, in [the TODO metadata layer's "hook certifies repository HEAD" section](../../todo/00-infrastructure/TODO-06-todo-metadata-layer.md#57-the-hook-certifies-repository-head-not-the-commit-being-pushed) and are operator-reserved: `.githooks/**` is control-plane code the unattended runner may not edit.
+**Closed 2026-08-29 (was a known gap).** `.githooks/pre-push` now passes the pushed ref's local OID as `--head` (taken from the same ref-update row as the `--base` remote OID), invokes the gate through `bash` regardless of the working-tree executable bit, and REFUSES the push when the gate script is missing instead of skipping silently; contract pinned by `scripts/overnight/tests/test_prepush_identity_caller.py`. Before that, it passed the remote OID as `--base` but no `--head`, so the gate defaulted to repository `HEAD` rather than the OID actually being pushed, and the gate block was predicated on the executable bit, so an uncommitted `chmod -x` skipped it silently. Both are recorded, with evidence, in the TODO metadata layer's "hook certifies repository HEAD" section and are operator-reserved: `.githooks/**` is control-plane code the unattended runner may not edit.
 
 ### Claude Code harness hooks (separate system)
 
-Both agent harnesses -- Claude Code via [`.claude/settings.json`](../../.claude/settings.json) and Antigravity CLI via `.agents/hooks.json` and `scripts/agy-hook-bridge.py` -- execute the exact same PostToolUse hooks after a successful `git commit` inside an agent session:
+Both agent harnesses -- Claude Code via `.claude/settings.json` and Antigravity CLI via `.agents/hooks.json` and `scripts/agy-hook-bridge.py` -- execute the exact same PostToolUse hooks after a successful `git commit` inside an agent session:
 - Unit-test advisory: `bash scripts/test.sh QUIET=1` when any `.c/.h/.asm/.ld` is touched.
 - Boot-path smoke advisory: `bash scripts/test-smoke.sh` when the commit (against its first parent) touches any product- or boot-tier path, as `scripts/overnight/verify_tier.py` classifies it: kernel, loader, user and app sources, headers, build and linker files, shipped resources, the packers and the smoke scripts, and any path no rule names. `verify_tier.py` holds the one list.
 These are harness-side advisories, not git hooks. They surface test results to the agent (not the human terminal) and are independent of the git-hook system above. Documented here so nobody wastes time grepping `.git/hooks/` for them.
 
 ### Hook-manager decision
 
-The repo stays on **shell-managed** hooks (bash scripts under `.githooks/` routed via `core.hooksPath`) rather than adopting a declarative hook manager (lefthook, husky, pre-commit). Rationale: contributors already need `bash`, `clang-19`, `nasm`, and `qemu-system-x86_64` to build; adding a node/python hook-manager layer for two tiny scripts is net cost. If the hook count grows past ~5 or cross-language (YAML/markdown/Rust) gates land, this decision is revisited -- file that migration in the [Git Hooks and Local Automation Lifecycle section](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md#5-git-hooks-and-local-automation-lifecycle), not a silent swap.
+The repo stays on **shell-managed** hooks (bash scripts under `.githooks/` routed via `core.hooksPath`) rather than adopting a declarative hook manager (lefthook, husky, pre-commit). Rationale: contributors already need `bash`, `clang-19`, `nasm`, and `qemu-system-x86_64` to build; adding a node/python hook-manager layer for two tiny scripts is net cost. If the hook count grows past ~5 or cross-language (YAML/markdown/Rust) gates land, this decision is revisited -- file that migration in the Git Hooks and Local Automation Lifecycle section, not a silent swap.
 
 ---
 
@@ -1200,13 +1187,13 @@ Retention rules: normal push/PR CI stays artifact-light to avoid exhausting GitH
 
 GitHub-hosted `ubuntu-26.04` is sufficient for everything in this matrix today: the wrappers build and run unit tests against QEMU TCG in CI (KVM is not reliably available on GHA hosts). Expected wall-clock: build ~2-3 min, full unit test run ~30-60 s on TCG.
 
-The developer machine matrix ([machine-matrix.md](machine-matrix.md)) defines the accelerator/scenario matrix for WHPX, KVM, VirtualBox, secure-boot, and bare metal. **None of that is CI's job today** -- release validation of those paths is owned by the [release QA roadmap](../../todo/15-installer-release/TODO-04-release-qa.md) (QEMU, Hyper-V, VirtualBox, and real-hardware certification sections). A self-hosted runner would only be needed if we wanted CI to cover bare-metal or KVM-specific behavior, and there is no tracked owner for that runner today. Do not add a self-hosted runner without filing the operational plan (maintenance, secrets scope, kill switch) under the [developer tooling roadmap GitHub Actions section](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md#6-github-actions-and-artifact-policy-alignment) first.
+The developer machine matrix (machine-matrix.md) defines the accelerator/scenario matrix for WHPX, KVM, VirtualBox, secure-boot, and bare metal. **None of that is CI's job today** -- release validation of those paths is owned by the release QA roadmap (QEMU, Hyper-V, VirtualBox, and real-hardware certification sections). A self-hosted runner would only be needed if we wanted CI to cover bare-metal or KVM-specific behavior, and there is no tracked owner for that runner today. Do not add a self-hosted runner without filing the operational plan (maintenance, secrets scope, kill switch) under the developer tooling roadmap GitHub Actions section first.
 
 ### Manual dispatch and matrix expansion
 
 - `pages.yml` supports `workflow_dispatch` -- use from the GitHub Actions tab if a docs change did not re-deploy automatically.
 - None of the other workflows expose a `workflow_dispatch` trigger today. If you need a one-off run of `build.yml` against a branch, either push a throwaway commit or wait for a PR.
-- **Matrix expansion rules:** before adding an OS / toolchain / runner matrix, write the reason into the [developer tooling roadmap GitHub Actions section](../../todo/00-infrastructure/TODO-01-developer-tooling-stack.md#6-github-actions-and-artifact-policy-alignment) (or a follow-up section) with the specific drift or parity gap the matrix is meant to catch. Undocumented matrix expansion is the exact anti-pattern this TODO exists to prevent -- "we might want to also run on 22.04" is not sufficient.
+- **Matrix expansion rules:** before adding an OS / toolchain / runner matrix, write the reason into the developer tooling roadmap GitHub Actions section (or a follow-up section) with the specific drift or parity gap the matrix is meant to catch. Undocumented matrix expansion is the exact anti-pattern this TODO exists to prevent -- "we might want to also run on 22.04" is not sufficient.
 
 ### Troubleshooting a red build
 
@@ -1221,7 +1208,7 @@ The developer machine matrix ([machine-matrix.md](machine-matrix.md)) defines th
 
 Two repo-local scripts self-diagnose the developer tooling contract so a contributor never has to reverse-engineer why the wrappers stopped working:
 
-### [`scripts/tooling-doctor.sh`](../../scripts/tooling-doctor.sh)
+### `scripts/tooling-doctor.sh`
 
 Read-only health check. Does not build the OS, does not mutate the repo. Runs ~30 checks across six groups:
 
@@ -1244,7 +1231,7 @@ bash scripts/tooling-doctor.sh --quiet      # one-line summary
 
 Exit codes: `0` = all hard checks passed (warn-only may fire), `1` = one or more hard checks failed. Every non-pass line prints an actionable remediation command under `fix:`.
 
-### [`scripts/test-tooling.sh`](../../scripts/test-tooling.sh)
+### `scripts/test-tooling.sh`
 
 Host-side regression pack. Exercises the stable surface of the wrappers in ways the doctor cannot -- argument parsing, hook lifecycle round-trips against a throwaway git repo, workflow-YAML references to canonical wrappers, doc-mention contracts. Does not build the OS or run the kernel suite.
 
@@ -1335,7 +1322,7 @@ scripts/
 
 ## Claude Code MCP Servers
 
-The repo ships two Model Context Protocol (MCP) servers -- `todo-graph` ([`scripts/todo-graph/mcp_server.py`](../../scripts/todo-graph/mcp_server.py)) and `lsp-bridge` ([`scripts/lsp-mcp/bridge.py`](../../scripts/lsp-mcp/bridge.py)) -- registered identically for Claude Code via [`.mcp.json`](../../.mcp.json) (verify with `claude mcp list`) and for Antigravity CLI via `.agents/plugins/impossible-os-mcp/mcp_config.json` (plus `docs/infrastructure/codex-mcp.config.toml` for Codex CLI; three-way drift checked by `scripts/test-tooling.sh` and `scripts/audit-ai-system.sh`). `todo-graph` exposes the read-only [`query.py`](../../scripts/todo-graph/query.py) surface (15 tools: the section-level readiness trio `section-ready`, `section-blocked`, `section-blocking`, plus the file-level `ready`, `blocked`, `blocking`, `by-domain`, `backlinks`, `deferred`, `deferred-by`, `orphans`, `stale`, `stats`, `code`, `code-by`) as MCP tools so agents can answer "what can I work on?" and "what references this?" without shelling out.
+The repo ships two Model Context Protocol (MCP) servers -- `todo-graph` (`scripts/todo-graph/mcp_server.py`) and `lsp-bridge` (`scripts/lsp-mcp/bridge.py`) -- registered identically for Claude Code via `.mcp.json` (verify with `claude mcp list`) and for Antigravity CLI via `.agents/plugins/impossible-os-mcp/mcp_config.json` (plus `docs/infrastructure/codex-mcp.config.toml` for Codex CLI; three-way drift checked by `scripts/test-tooling.sh` and `scripts/audit-ai-system.sh`). `todo-graph` exposes the read-only `query.py` surface (15 tools: the section-level readiness trio `section-ready`, `section-blocked`, `section-blocking`, plus the file-level `ready`, `blocked`, `blocking`, `by-domain`, `backlinks`, `deferred`, `deferred-by`, `orphans`, `stale`, `stats`, `code`, `code-by`) as MCP tools so agents can answer "what can I work on?" and "what references this?" without shelling out.
 
 **Install:**
 

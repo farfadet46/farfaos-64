@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-14-boot-diagnostics.md sources=include/kernel/boot_progress.h,src/kernel/main/boot_progress.c,include/kernel/panic.h,src/kernel/panic.c,include/kernel/boot_load_status.h,src/kernel/main/boot_load_status.c,src/kernel/main.c,src/kernel/main/boot_desktop.c,src/kernel/main/boot_version.c,src/kernel/test/test_boot_diag.c,include/kernel/boot_probe.h,src/kernel/main/boot_storage.c reviewed=2026-12-20T19:45 order=14 -->
 # Boot Diagnostics
 
 ## What is it?
@@ -57,15 +56,15 @@ On every boot the top-right corner of the screen shows the current POST code unt
 
 ## What is not implemented yet?
 
-- The alive-blink heartbeat is permanently deferred, because drawing from an interrupt handler caused recursive interrupts on bare metal: [Alive Blink / Visual Heartbeat Indicator](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#4-alive-blink--visual-heartbeat-indicator-permanently-deferred----isr-fb_swap_rect-caused-recursive-interrupts-on-bare-metal).
-- The panic-screen QR code has no code yet; it needs a larger QR encoder and phone-scan validation: [Panic QR Code](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#6-panic-qr-code-deferred----multi-version-qr-encoder-needs-segno-module-diff--phone-scan-validation-unavailable-in-the-autonomous-env-bootloader-v3-encoder-is-the-reuse-seed).
-- The multi-instance spinner pool is not in the tree: [System-Wide Multi-Instance Spinner](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#7-system-wide-multi-instance-spinner-deferred----desktop-polish-single-spinner-works).
-- The always-on vital-signs strip has no code yet: [Runtime Vital Signs Strip](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#8-runtime-vital-signs-strip-deferred----developer-tool-needs-scheduler-stats-first).
-- `boot_stage_report()` and `boot_progress_poll()` have no boot-path callers yet, so no `[+NNNms]` stage lines are printed and `boot_get_elapsed_ms()` stays 0, which leaves every `start=` and `dur=` value in `boot-load-status.txt` at 0: [Boot Progress Named-Stage API](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#2-boot-progress-named-stage-api).
-- `klog` reads every numeric format argument as 64-bit regardless of its width: [klog Format-Width Contract](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#13-klog-format-width-contract-compiler-checked).
-- The anti-rollback terminal give-up leaves no durable cross-boot record: [Anti-Rollback Terminal Give-Up](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#15-anti-rollback-terminal-give-up-durable-record).
-- A panic during `boot_phase0()`, before the restore runs, still overwrites the previous boot's unread record: [Restore Panic Evidence Before Phase 0 Can Overwrite It](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#17-restore-panic-evidence-before-phase-0-can-overwrite-it).
-- Whether the bootloader managed to reserve the `0x80000` page is not passed to the kernel: [Record the Panic-Page Pin Outcome](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md#19-record-the-panic-page-pin-outcome-in-the-boot_info-handoff).
+- The alive-blink heartbeat is permanently deferred, because drawing from an interrupt handler caused recursive interrupts on bare metal: Alive Blink / Visual Heartbeat Indicator.
+- The panic-screen QR code has no code yet; it needs a larger QR encoder and phone-scan validation: Panic QR Code.
+- The multi-instance spinner pool is not in the tree: System-Wide Multi-Instance Spinner.
+- The always-on vital-signs strip has no code yet: Runtime Vital Signs Strip.
+- `boot_stage_report()` and `boot_progress_poll()` have no boot-path callers yet, so no `[+NNNms]` stage lines are printed and `boot_get_elapsed_ms()` stays 0, which leaves every `start=` and `dur=` value in `boot-load-status.txt` at 0: Boot Progress Named-Stage API.
+- `klog` reads every numeric format argument as 64-bit regardless of its width: klog Format-Width Contract.
+- The anti-rollback terminal give-up leaves no durable cross-boot record: Anti-Rollback Terminal Give-Up.
+- A panic during `boot_phase0()`, before the restore runs, still overwrites the previous boot's unread record: Restore Panic Evidence Before Phase 0 Can Overwrite It.
+- Whether the bootloader managed to reserve the `0x80000` page is not passed to the kernel: Record the Panic-Page Pin Outcome.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -73,7 +72,7 @@ POST codes, named boot progress, a per-driver load log and cross-boot panic fore
 
 ## See also
 
-- [Boot Diagnostics, Heartbeat and Spinner roadmap](../../todo/01-boot-platform/TODO-14-boot-diagnostics.md)
+- Boot Diagnostics, Heartbeat and Spinner roadmap
 - [Visual POST Display](visual-post-display.md)
 - [`boot-timeline.json` Wire Format](boot-timeline-schema.md)
 - [BlackBox Diagnostic Artifacts](black-box-artifacts.md)

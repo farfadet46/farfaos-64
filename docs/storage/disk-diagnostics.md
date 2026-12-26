@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md sources=include/kernel/drivers/virtio/blk_internal.h,src/kernel/drivers/virtio/blk_telemetry.c,include/kernel/drivers/blkdev.h,src/kernel/boot_timing.c reviewed=2026-12-20 order=14 -->
 # Disk Benchmark and I/O Diagnostics
 
 ## What is it?
@@ -46,10 +45,10 @@ There is nothing to run yet. For block-device error counts on AHCI disks, see th
 
 ## What is not implemented yet?
 
-- **Statistics on every disk** ([Generic `blkdev_stats_t` + Histogram API](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#4-generic-blkdev_stats_t--histogram-api)) and their **view** ([Per-Device Latency Histogram + `/sys/ioqueue`](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#5-per-device-latency-histogram--sysioqueue)). The roadmap describes a 64-bucket histogram; the VirtIO one has 7.
-- **Benchmarking** ([`diskbench` CLI](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#1-diskbench-cli), [Disk Benchmark GUI](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#2-disk-benchmark-gui)).
-- **Health** ([SMART Extended Diagnostics](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#3-smart-extended-diagnostics), [Storage Health Monitor Daemon](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#7-storage-health-monitor-daemon)), which builds on the SMART read in [AHCI SMART Read](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#5-ahci-smart-read).
-- **Filesystem profiling** ([VFS Hot-Path Profiler](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md#6-vfs-hot-path-profiler)).
+- **Statistics on every disk** (Generic `blkdev_stats_t` + Histogram API) and their **view** (Per-Device Latency Histogram + `/sys/ioqueue`). The roadmap describes a 64-bucket histogram; the VirtIO one has 7.
+- **Benchmarking** (`diskbench` CLI, Disk Benchmark GUI).
+- **Health** (SMART Extended Diagnostics, Storage Health Monitor Daemon), which builds on the SMART read in AHCI SMART Read.
+- **Filesystem profiling** (VFS Hot-Path Profiler).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 exposes per-disk performance counters and a drive health view in Sett
 
 ## See also
 
-- [Disk diagnostics roadmap](../../todo/05-storage-filesystems/TODO-14-disk-benchmark-diagnostics.md)
+- Disk diagnostics roadmap
 - [Block Storage Hardening](block-storage-hardening.md)
 - [Storage Controllers and Removable Media](../hardware/storage-controllers.md)
 - [Partition Management and Storage Tools](partition-tools.md)

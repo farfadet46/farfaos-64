@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md sources=src/desktop/desktop.c,include/desktop/desktop.h,include/icon_store.h,src/kernel/drivers/keyboard.c reviewed=2026-12-20T19:45 order=11 -->
 # Start Menu, System Tray and Notifications
 
 ## What is it?
 
-This roadmap plans the Windows 11 Start menu, the system tray and the notification system. The Start menu gets a search box on top, a six by three grid of pinned apps with an All apps view, a Recommended list and a user and power footer, all loaded from real data. The tray gets an overflow chevron and a network, volume and battery cluster that opens Quick Settings. Notifications get toasts, a notification centre with a 100-entry history and per-app settings. It takes over the Start menu and tray work from the older [desktop shell roadmap](../../todo/06-desktop-foundation/TODO-05-desktop-shell.md). None of its seven sections has shipped; a static Start menu runs today.
+This roadmap plans the Windows 11 Start menu, the system tray and the notification system. The Start menu gets a search box on top, a six by three grid of pinned apps with an All apps view, a Recommended list and a user and power footer, all loaded from real data. The tray gets an overflow chevron and a network, volume and battery cluster that opens Quick Settings. Notifications get toasts, a notification centre with a 100-entry history and per-app settings. It takes over the Start menu and tray work from the older desktop shell roadmap. None of its seven sections has shipped; a static Start menu runs today.
 
 ## How does it work?
 
@@ -54,9 +53,9 @@ Boot the desktop (`bash scripts/build.sh run`), click the Start button and choos
 
 ## What is not implemented yet?
 
-- [Start Menu Data Loading](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#1-start-menu-data-loading), [Start Menu Interaction](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#2-start-menu-interaction) and [Start Menu Search](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#3-start-menu-search).
-- [System Tray Icons](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#4-system-tray-icons).
-- [Toast Notifications](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#5-toast-notifications), [Notification Center](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#6-notification-center) and [Notification Settings](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md#7-notification-settings).
+- Start Menu Data Loading, Start Menu Interaction and Start Menu Search.
+- System Tray Icons.
+- Toast Notifications, Notification Center and Notification Settings.
 - A confirmed shutdown and restart choice belongs to section 2; the Power button today powers off immediately.
 
 ## How does it compare with Windows 11 and Linux?
@@ -65,7 +64,7 @@ Windows 11 shows a centred Start menu with pinned apps and Recommended, searches
 
 ## See also
 
-- [Start Menu, Tray and Notifications roadmap](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md)
+- Start Menu, Tray and Notifications roadmap
 - [Shell design: Start menu](../design/shell.md#start-menu), [toast notifications](../design/shell.md#toast-notifications) and [notifications and calendar](../design/shell.md#notifications-and-calendar)
 - [Taskbar](taskbar.md)
 - [Desktop Shell Today](../desktop/desktop-shell.md)

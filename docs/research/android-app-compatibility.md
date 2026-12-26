@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/18-future-research/TODO-06-android-app-compatibility.md sources=src/kernel/elf.c,include/kernel/elf.h,src/kernel/cpuid_platform.c,src/kernel/drivers/virtio reviewed=2026-09-30 order=6 -->
 # Android App Compatibility (Research)
 
 ## What is it?
@@ -48,14 +47,14 @@ There is nothing to run.
 
 Every section is open.
 
-- [Research Charter and Success Criteria](../../todo/18-future-research/TODO-06-android-app-compatibility.md#1-research-charter-and-success-criteria)
-- [Architecture Options Record](../../todo/18-future-research/TODO-06-android-app-compatibility.md#2-architecture-options-record)
-- [Host Kernel Prerequisites](../../todo/18-future-research/TODO-06-android-app-compatibility.md#3-host-kernel-prerequisites)
-- [Guest Android Runtime Plan](../../todo/18-future-research/TODO-06-android-app-compatibility.md#4-guest-android-runtime-plan)
-- [Display and Input Bridging](../../todo/18-future-research/TODO-06-android-app-compatibility.md#5-display-and-input-bridging)
-- [ABI and ISA Strategy](../../todo/18-future-research/TODO-06-android-app-compatibility.md#6-abi-and-isa-strategy)
-- [Distribution and Ecosystem Stance](../../todo/18-future-research/TODO-06-android-app-compatibility.md#7-distribution-and-ecosystem-stance)
-- [Milestones, Exit Gates, and Deliverables](../../todo/18-future-research/TODO-06-android-app-compatibility.md#8-milestones-exit-gates-and-deliverables)
+- Research Charter and Success Criteria
+- Architecture Options Record
+- Host Kernel Prerequisites
+- Guest Android Runtime Plan
+- Display and Input Bridging
+- ABI and ISA Strategy
+- Distribution and Ecosystem Stance
+- Milestones, Exit Gates, and Deliverables
 
 Its prerequisites are themselves research: [the hypervisor](hypervisor.md) for Option A, [the GPU compositor](gpu-compositor.md) for a composited Android display, and [the ARM64 port study](multi-arch-port.md) for an ARM64 guest.
 
@@ -65,7 +64,7 @@ Windows 11 ran Android apps through Windows Subsystem for Android, a Hyper-V gue
 
 ## See also
 
-- [Android app compatibility research roadmap](../../todo/18-future-research/TODO-06-android-app-compatibility.md)
+- Android app compatibility research roadmap
 - [Linux Compatibility Layer](../services/linux-compat.md)
 - [Hypervisor Abstraction and Guest Support](../hardware/hypervisor-abstraction.md)
 - [Type-1 Hypervisor (ImpossibleHV)](hypervisor.md)

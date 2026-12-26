@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-16-nvme-storage.md sources=src/kernel/drivers/nvme.c,include/kernel/drivers/nvme.h,src/kernel/main/blkdev_adapters.c,src/kernel/main/boot_storage.c,src/kernel/drivers/blkdev.c,src/kernel/acpi.c,src/kernel/test/test_nvme.c reviewed=2026-09-28 order=16 -->
 # NVMe Storage Driver
 
 ## What is it?
@@ -47,7 +46,7 @@ On a boot with an NVMe controller, serial (subsystem `nvme`) shows the controlle
 
 ## What is not implemented yet?
 
-Everything below is owned by one backlog section, [Advanced NVMe parity backlog](../../todo/01-boot-platform/TODO-16-nvme-storage.md#5-advanced-nvme-parity-backlog-d04-t08-owned), which hands the work to the [core driver enhancements roadmap](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md).
+Everything below is owned by one backlog section, Advanced NVMe parity backlog, which hands the work to the core driver enhancements roadmap.
 
 - Interrupt-driven (MSI-X or MSI) completion: every command is polled.
 - More than one I/O queue pair per controller (a per-CPU queue model like Linux `blk-mq`).
@@ -64,7 +63,7 @@ Discovery, boot-time mount, write-cache durability through Flush and the clean-s
 
 ## See also
 
-- [NVMe Storage Driver roadmap](../../todo/01-boot-platform/TODO-16-nvme-storage.md)
-- [Core driver enhancements roadmap](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md)
+- NVMe Storage Driver roadmap
+- Core driver enhancements roadmap
 - [Boot Device Discovery](boot-device-discovery.md)
 - [Bare Metal Gotchas](../infrastructure/bare-metal-gotchas.md)

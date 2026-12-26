@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md sources=src/libs/miniz/miniz.h,src/libs/PROVENANCE.md,Makefile,include/kernel/fs/vfs.h,include/kernel/sched/workqueue.h,src/desktop/desktop.c,include/icon_store.h reviewed=2026-12-20T19:45 order=10 -->
 # Recycle Bin, ZIP and Task Scheduler
 
 ## What is it?
@@ -10,7 +9,7 @@ This roadmap groups three shell services. The Recycle Bin keeps deleted files so
 **Today.**
 
 - **Recycle Bin.** Deleting a file removes it at once: `vfs_unlink()` is the only delete ([`vfs.h`](../../include/kernel/fs/vfs.h)). The Recycle Bin exists only as a desktop picture that always shows its empty state ([`desktop.c`](../../src/desktop/desktop.c)); the full-bin icon exists but nothing selects it ([`icon_store.h`](../../include/icon_store.h)).
-- **ZIP.** miniz 11.0.2 is vendored at [`src/libs/miniz/`](../../src/libs/miniz/miniz.h) and recorded in [`PROVENANCE.md`](../../src/libs/PROVENANCE.md), but the [`Makefile`](../../Makefile) excludes it from the build until its freestanding port lands. The port is owned by [miniz Deflate / Inflate + ZIP](../../todo/02-kernel-core/TODO-03-kernel-libraries.md#4-miniz-deflate--inflate--zip) in the kernel libraries roadmap, and is blocked on a caller-owned work area because miniz's compressor state is larger than the 4 KB `kmalloc()` limit. There is no `zip` or `unzip` command.
+- **ZIP.** miniz 11.0.2 is vendored at [`src/libs/miniz/`](../../src/libs/miniz/miniz.h) and recorded in [`PROVENANCE.md`](../../src/libs/PROVENANCE.md), but the [`Makefile`](../../Makefile) excludes it from the build until its freestanding port lands. The port is owned by miniz Deflate / Inflate + ZIP in the kernel libraries roadmap, and is blocked on a caller-owned work area because miniz's compressor state is larger than the 4 KB `kmalloc()` limit. There is no `zip` or `unzip` command.
 - **Scheduler.** There is no wall-clock job scheduler. Periodic work runs from fixed places instead: the compositor loop flushes the Registry on every pass, and the kernel log rotates its own LZ4-compressed buffer ([System Logging](../kernel/system-logging.md)). Kernel work queues ([`workqueue.h`](../../include/kernel/sched/workqueue.h)) and the 100 Hz timer are the building blocks a scheduler would use.
 
 **Planned design.**
@@ -48,10 +47,10 @@ It cannot be used yet. A deleted file cannot be recovered, and archives cannot b
 
 ## What is not implemented yet?
 
-- [Recycle Bin Core](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#1-recycle-bin-core) and [Recycle Bin Window App](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#2-recycle-bin-window-app), which is hosted by the [File Manager](file-manager.md)
-- [miniz ZIP Library Integration](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#3-miniz-zip-library-integration), which depends on the kernel libraries port above
-- [ZIP Kernel API](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#4-zip-kernel-api) and [ZIP Shell Commands](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#5-zip-shell-commands)
-- [Task Scheduler Core](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#6-task-scheduler-core), [Built-In Scheduled Tasks](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#7-built-in-scheduled-tasks) and the [`at` Shell Command](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md#8-at-shell-command)
+- Recycle Bin Core and Recycle Bin Window App, which is hosted by the [File Manager](file-manager.md)
+- miniz ZIP Library Integration, which depends on the kernel libraries port above
+- ZIP Kernel API and ZIP Shell Commands
+- Task Scheduler Core, Built-In Scheduled Tasks and the `at` Shell Command
 
 Two built-in jobs overlap work that already runs elsewhere: the Registry is already flushed from the compositor loop, and the kernel log already rotates. Moving them onto the scheduler replaces those callers rather than adding a second one.
 
@@ -61,7 +60,7 @@ Windows 11 keeps deleted files in `$Recycle.Bin` as `$I` and `$R` file pairs, op
 
 ## See also
 
-- [Recycle Bin, ZIP and Task Scheduler roadmap](../../todo/09-desktop-shell/TODO-04-recycle-zip-scheduler.md)
+- Recycle Bin, ZIP and Task Scheduler roadmap
 - [Kernel Libraries](../kernel/kernel-libraries.md)
 - [System Logging](../kernel/system-logging.md)
 - [Service Manager and Core Daemons](service-manager.md)

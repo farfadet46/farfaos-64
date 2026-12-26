@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-B-comctl32-export-master-table.md sources=src/kernel/pe.c,include/desktop/controls.h reviewed=2026-09-29 order=14 -->
 # comctl32 Export Master Table
 
 ## What is it?
@@ -15,7 +14,7 @@ The comctl32 master table is the checklist of `comctl32.dll` exports: the Window
 
 **What the columns mean.** Done is `[x]` only when a PE program can call the export and it behaves as documented, `[/]` when partial and `[ ]` when missing. Owner names the roadmap that will implement it, or `NO_OWNING_TODO` when none has claimed it.
 
-**The native side.** A comctl32 export will usually be a thin wrapper over a native control. Today [`controls.h`](../../include/desktop/controls.h) defines buttons, labels, text boxes and scroll bars only; the list view, tree view and tab controls the Tier 2 families map to are planned in the [widget dialogs roadmap](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md). The PE loader's built-in import tables cover only `kernel32.dll` and `ntdll.dll` ([`pe.c`](../../src/kernel/pe.c)), so a `comctl32` import resolves to 0.
+**The native side.** A comctl32 export will usually be a thin wrapper over a native control. Today [`controls.h`](../../include/desktop/controls.h) defines buttons, labels, text boxes and scroll bars only; the list view, tree view and tab controls the Tier 2 families map to are planned in the widget dialogs roadmap. The PE loader's built-in import tables cover only `kernel32.dll` and `ntdll.dll` ([`pe.c`](../../src/kernel/pe.c)), so a `comctl32` import resolves to 0.
 
 ## What are its interfaces?
 
@@ -32,9 +31,9 @@ Before adding a comctl32 export, find its row, confirm the native control it wra
 
 ## What is not implemented yet?
 
-- [Tier 1](../../todo/10-platform-services/TODO-B-comctl32-export-master-table.md#tier-1----init-and-version), owned by the [Win32 API Surface](../../todo/10-platform-services/TODO-08-win32-api-surface.md) roadmap and the PE loader's built-in tables
-- [Tier 2](../../todo/10-platform-services/TODO-B-comctl32-export-master-table.md#tier-2----control-class-roadmap-ixui-mapping-not-pe-names), which waits on the [ListView](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#1-listview) and [TreeView](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#2-treeview) controls
-- [Tier 3](../../todo/10-platform-services/TODO-B-comctl32-export-master-table.md#tier-3----full-named-export-roster-alphabetical-wine-scaffold)
+- Tier 1, owned by the Win32 API Surface roadmap and the PE loader's built-in tables
+- Tier 2, which waits on the ListView and TreeView controls
+- Tier 3
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -42,7 +41,7 @@ Windows 11 ships comctl32 version 6 with visual styles, activated through an app
 
 ## See also
 
-- [comctl32.dll Export Master Table](../../todo/10-platform-services/TODO-B-comctl32-export-master-table.md)
+- comctl32.dll Export Master Table
 - [Complex Controls and Dialogs](../graphics/complex-controls-dialogs.md)
 - [Control Library](../desktop/control-library.md)
 - [Win32 API Surface](win32-api-surface.md)

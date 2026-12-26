@@ -1,11 +1,10 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-17-xhci-usb-boot.md sources=src/kernel/drivers/xhci.c,src/kernel/drivers/xhci_dev.c,src/kernel/drivers/xhci_ring.c,src/kernel/drivers/usb_msc.c,include/kernel/drivers/usb_msc.h,include/kernel/drivers/xhci_dev.h,src/kernel/main/blkdev_adapters.c,src/kernel/main/boot_storage.c,src/kernel/test/test_usb_boot.c reviewed=2026-09-28 order=17 -->
 # USB Boot Storage (xHCI)
 
 ## What is it?
 
 This is the boot-critical path that lets FarfaOS 64 boot from a USB flash drive and read files from it, and it is the base every other USB boot roadmap builds on. It owns three things: the xHCI host controller driver that brings a USB controller online after UEFI hands over, the device enumeration sequence for whatever is plugged into a port, and the USB Mass Storage Class (MSC) Bulk-Only Transport driver that turns a USB drive into a block device the VFS can mount.
 
-It does not own USB keyboard and mouse input ([USB HID Boot-Protocol Keyboard and Mouse](usb-hid-boot-protocol.md)), the bootloader-to-kernel controller handover ([USB Zero-Delay Handover](usb-zero-delay-handover.md)), or the wider USB stack of hubs, EHCI and UHCI, Bluetooth and USB networking (the [USB stack roadmap](../../todo/04-drivers-hardware/TODO-10-usb-stack.md)).
+It does not own USB keyboard and mouse input ([USB HID Boot-Protocol Keyboard and Mouse](usb-hid-boot-protocol.md)), the bootloader-to-kernel controller handover ([USB Zero-Delay Handover](usb-zero-delay-handover.md)), or the wider USB stack of hubs, EHCI and UHCI, Bluetooth and USB networking (the USB stack roadmap).
 
 ## How does it work?
 
@@ -60,11 +59,11 @@ With a USB drive attached, serial shows `Found xHCI at PCI ...` with the vendor 
 
 ## What is not implemented yet?
 
-- Hot-plug is interim: the port-change handler shares the event ring the foreground command and transfer loops use, enumerates a new device from interrupt context, and a disconnect is logged but never removed from the block layer: [Hot-Plug Interrupt Handling](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#8-hot-plug-interrupt-handling).
-- Devices behind a USB hub do not enumerate, because there is no hub class driver yet: [USB Hub Class Driver](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#9-usb-hub-class-driver).
-- A machine without xHCI has no USB at all: EHCI, UHCI and OHCI controllers are detected and named for the boot report but not driven: [EHCI Fallback (USB 2.0)](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#10-ehci-fallback-usb-20).
-- Non-Intel xHCI controllers (AMD, ASMedia, Renesas, VIA) have run only through the generic path in emulation; the physical hardware matrix waits on operator access: [Hardware Compatibility, Non-Intel xHCI Vendors](../../todo/01-boot-platform/TODO-17-xhci-usb-boot.md#6-hardware-compatibility----non-intel-xhci-vendors).
-- Bare-metal USB boot (`C:\` on the USB drive with the kernel log written to it) is a manual verification step not yet checked off: [Verification](../../todo/01-boot-platform/TODO-17-xhci-usb-boot.md#verification).
+- Hot-plug is interim: the port-change handler shares the event ring the foreground command and transfer loops use, enumerates a new device from interrupt context, and a disconnect is logged but never removed from the block layer: Hot-Plug Interrupt Handling.
+- Devices behind a USB hub do not enumerate, because there is no hub class driver yet: USB Hub Class Driver.
+- A machine without xHCI has no USB at all: EHCI, UHCI and OHCI controllers are detected and named for the boot report but not driven: EHCI Fallback (USB 2.0).
+- Non-Intel xHCI controllers (AMD, ASMedia, Renesas, VIA) have run only through the generic path in emulation; the physical hardware matrix waits on operator access: Hardware Compatibility, Non-Intel xHCI Vendors.
+- Bare-metal USB boot (`C:\` on the USB drive with the kernel log written to it) is a manual verification step not yet checked off: Verification.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -72,7 +71,7 @@ The controller driver, enumeration and mass-storage transport are table stakes: 
 
 ## See also
 
-- [xHCI, USB Storage and USB HID roadmap](../../todo/01-boot-platform/TODO-17-xhci-usb-boot.md)
+- xHCI, USB Storage and USB HID roadmap
 - [USB HID Boot-Protocol Keyboard and Mouse](usb-hid-boot-protocol.md)
 - [USB Boot Hardening](usb-boot-hardening.md)
 - [USB Zero-Delay Handover](usb-zero-delay-handover.md)

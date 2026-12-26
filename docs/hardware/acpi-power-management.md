@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-03-acpi-power-management.md sources=src/kernel/acpi.c,include/kernel/acpi.h,src/kernel/acpi_osl.c,src/kernel/drivers/acpi_ec.c,src/kernel/pm_idle.c,include/kernel/pm.h,src/kernel/main/boot_storage.c,src/kernel/test/test_acpi_power.c reviewed=2026-09-28 order=3 -->
 # ACPI and Power Management
 
 ## What is it?
@@ -51,14 +50,14 @@ bash scripts/test.sh SUITE=x86
 
 ## What is not implemented yet?
 
-- **Running ACPICA.** The interpreter is linked but not initialised, and there is no namespace evaluation ([ACPICA AML Interpreter Integration](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#1-acpica-aml-interpreter-integration)).
-- **A shutdown orchestrator** that stops writers, flushes every volume, handles flush failures and records a reason ([Clean Shutdown Sequence](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#2-clean-shutdown-sequence)).
-- **Control-method buttons and the roadmap's button design.** A fixed-event button path ships under the kernel power roadmap ([ACPI Power Button SCI](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#3-acpi-power-button-sci)).
-- **Thermal monitoring** ([Thermal Monitoring](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#4-thermal-monitoring)) and **battery status** ([Battery Status](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#5-battery-status-_bst--_bif)).
-- **CPU frequency scaling** ([CPU Frequency Scaling](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#6-cpu-frequency-scaling----dvfs)).
-- **Power profiles**, parked here and owned by the kernel power roadmap ([Power Profiles](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#7-power-profiles)).
-- **Deeper C-states** from `_CST` ([ACPI C-States Idle](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#8-acpi-c-states-idle)).
-- **Sleep and hibernate** ([ACPI S3 Suspend / Resume](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#9-acpi-s3-suspend--resume), [Hibernate (S4)](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md#10-hibernate-s4)).
+- **Running ACPICA.** The interpreter is linked but not initialised, and there is no namespace evaluation (ACPICA AML Interpreter Integration).
+- **A shutdown orchestrator** that stops writers, flushes every volume, handles flush failures and records a reason (Clean Shutdown Sequence).
+- **Control-method buttons and the roadmap's button design.** A fixed-event button path ships under the kernel power roadmap (ACPI Power Button SCI).
+- **Thermal monitoring** (Thermal Monitoring) and **battery status** (Battery Status).
+- **CPU frequency scaling** (CPU Frequency Scaling).
+- **Power profiles**, parked here and owned by the kernel power roadmap (Power Profiles).
+- **Deeper C-states** from `_CST` (ACPI C-States Idle).
+- **Sleep and hibernate** (ACPI S3 Suspend / Resume, Hibernate (S4)).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -66,7 +65,7 @@ Windows 11 runs AML in `ACPI.sys` and manages sleep, hibernate, batteries and pr
 
 ## See also
 
-- [ACPI and power roadmap](../../todo/04-drivers-hardware/TODO-03-acpi-power-management.md)
+- ACPI and power roadmap
 - [Power Management](../kernel/power-management.md)
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [Firmware Platform Inventory](../boot/firmware-platform-inventory.md)

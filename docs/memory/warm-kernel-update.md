@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md sources=include/kernel/boot_info.h,src/kernel/main/boot_warm_update.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_payload.c,src/kernel/mm/boot_reserved.c,src/kernel/mm/pmm.c,src/kernel/test/test_boot_warm_update.c,src/kernel/test/test_boot_reserved.c reviewed=2026-09-28 order=11 -->
 # Warm Kernel Update
 
 ## What is it?
@@ -45,11 +44,11 @@ bash scripts/test.sh SUITE=boot
 
 ## What is not implemented yet?
 
-- **Staging the outgoing kernel** and preserving its pages ([Outgoing-Kernel Staging Area](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#1-outgoing-kernel-staging-area--folio-preservation)).
-- **Subsystem quiesce callbacks** ([Per-Subsystem Quiesce Callback Registry](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#2-per-subsystem-quiesce-callback-registry)).
-- **Serialising open files and draining the scheduler** ([VFS Writeback + FD Table Serialize](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#3-vfs-writeback--fd-table-serialize), [Scheduler Drain + Thread Freeze](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#4-scheduler-drain--thread-freeze)).
-- **The jump into the new image and the restore on the other side** ([Kexec-Equivalent Jump](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#5-kexec-equivalent-jump-into-new-kernel-image), [Incoming-Kernel Reattach Path](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#6-incoming-kernel-reattach-path-splice-memory-restore)).
-- **The `nt_live_update` system call** ([Live-Update Syscall](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md#7-live-update-syscall--nt_live_update-ssdt-entry)).
+- **Staging the outgoing kernel** and preserving its pages (Outgoing-Kernel Staging Area).
+- **Subsystem quiesce callbacks** (Per-Subsystem Quiesce Callback Registry).
+- **Serialising open files and draining the scheduler** (VFS Writeback + FD Table Serialize, Scheduler Drain + Thread Freeze).
+- **The jump into the new image and the restore on the other side** (Kexec-Equivalent Jump, Incoming-Kernel Reattach Path).
+- **The `nt_live_update` system call** (Live-Update Syscall).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 Hotpatch applies closed, limited patches to a running kernel without 
 
 ## See also
 
-- [Warm-Kernel-Update Runtime roadmap](../../todo/03-memory-concurrency/TODO-11-warm-kernel-update-runtime.md)
+- Warm-Kernel-Update Runtime roadmap
 - [Boot Protocol ABI Overview](../boot/boot-protocol-abi-overview.md)
 - [boot_info Fields](../boot/boot-info-fields.md)
 - [Alternate Boot Protocols](../boot/alternate-boot-protocols.md)

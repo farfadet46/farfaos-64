@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-06-widget-dialogs.md sources=src/desktop/controls.c,include/desktop/controls.h,include/icon_store.h,include/kernel/sched/syscall.h reviewed=2026-12-20 order=6 -->
 # Complex Controls and Dialogs
 
 ## What is it?
@@ -53,11 +52,11 @@ It cannot be used yet.
 
 ## What is not implemented yet?
 
-- **Lists**: [ListView](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#1-listview) and [TreeView](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#2-treeview).
-- **Bars**: [Toolbar](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#3-toolbar), [MenuBar](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#4-menubar), [StatusBar](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#5-statusbar) and [GroupBox + Separator](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#6-groupbox--separator).
-- **Tooltips**: [Tooltip Integration](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#7-tooltip-integration). Its plan to add tooltips to the caption buttons needs another route, because those buttons are drawn by the window manager and are not controls.
-- **Dialogs**: [Dialog System](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#8-dialog-system) and [Info Bar Control](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md#9-info-bar-control).
-- Right-click menus are not here; they use the single engine in [Context Menu Engine](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#1-context-menu-engine).
+- **Lists**: ListView and TreeView.
+- **Bars**: Toolbar, MenuBar, StatusBar and GroupBox + Separator.
+- **Tooltips**: Tooltip Integration. Its plan to add tooltips to the caption buttons needs another route, because those buttons are drawn by the window manager and are not controls.
+- **Dialogs**: Dialog System and Info Bar Control.
+- Right-click menus are not here; they use the single engine in Context Menu Engine.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,7 +64,7 @@ Windows 11 has all of these as Win32 common controls (`SysListView32`, `SysTreeV
 
 ## See also
 
-- [Complex Controls and Dialogs roadmap](../../todo/08-graphics-ui/TODO-06-widget-dialogs.md)
+- Complex Controls and Dialogs roadmap
 - [Controls design: dialog](../design/controls.md#dialog), [list, tree and grid views](../design/controls.md#list-tree-and-grid-views) and [info bar](../design/controls.md#info-bar)
 - [Core Widgets](widget-library.md)
 - [Control Library](../desktop/control-library.md)

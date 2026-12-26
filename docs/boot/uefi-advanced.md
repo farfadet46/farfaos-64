@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-27-uefi-advanced.md sources=src/boot/uefi/bootx64.c,include/kernel/boot_info.h,src/kernel/firmware_advisor.c,include/kernel/firmware_advisor.h,src/kernel/firmware_capsule_refused.c,user/sysinfo/sysinfo.c,src/kernel/uefi_runtime.c,src/kernel/mm/vmm.c,src/kernel/smbios.c,include/kernel/smbios.h,include/kernel/uefi_config.h reviewed=2026-12-20 order=27 -->
 # Advanced UEFI Features
 
 ## What is it?
@@ -52,10 +51,10 @@ On QEMU with OVMF, which reports no ESRT entries, this prints `No firmware compo
 
 ## What is not implemented yet?
 
-- Secure Boot enforcement policy (the enforcement switch, audit mode, deployed-mode protection) moved to the kernel lockdown work, which is not built: [Secure Boot Enforcement Policy](../../todo/01-boot-platform/TODO-27-uefi-advanced.md#5-secure-boot-enforcement-policy).
-- DBX revocation freshness is not built; it needs an official revocation list bound to a compiled-in digest or signed release manifest: [DBX Revocation List Sync](../../todo/01-boot-platform/TODO-27-uefi-advanced.md#7-dbx-revocation-list-sync).
-- W^X covers only the static table at boot; keeping firmware page permissions in step at runtime through `EFI_MEMORY_ATTRIBUTE_PROTOCOL` is deferred: [UEFI Memory Attributes (W^X)](../../todo/01-boot-platform/TODO-27-uefi-advanced.md#3-uefi-memory-attributes-wx).
-- The advisor only reads the offline cache; a signed, fetched refresh waits on the kernel HTTPS client, and fixture tests with real ESRT rows are open: [Firmware Advisor Live Metadata Refresh and Fixture Coverage](../../todo/01-boot-platform/TODO-27-uefi-advanced.md#8-firmware-advisor-live-metadata-refresh-and-fixture-coverage).
+- Secure Boot enforcement policy (the enforcement switch, audit mode, deployed-mode protection) moved to the kernel lockdown work, which is not built: Secure Boot Enforcement Policy.
+- DBX revocation freshness is not built; it needs an official revocation list bound to a compiled-in digest or signed release manifest: DBX Revocation List Sync.
+- W^X covers only the static table at boot; keeping firmware page permissions in step at runtime through `EFI_MEMORY_ATTRIBUTE_PROTOCOL` is deferred: UEFI Memory Attributes (W^X).
+- The advisor only reads the offline cache; a signed, fetched refresh waits on the kernel HTTPS client, and fixture tests with real ESRT rows are open: Firmware Advisor Live Metadata Refresh and Fixture Coverage.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -63,7 +62,7 @@ The roadmap rates chainload discovery ahead: Windows Boot Manager and GRUB list 
 
 ## See also
 
-- [UEFI Advanced Features roadmap](../../todo/01-boot-platform/TODO-27-uefi-advanced.md)
+- UEFI Advanced Features roadmap
 - [UEFI Bootloader Hardening and Secure Boot](uefi-hardening-overview.md)
 - [OS-Visible Loader Variables](loader-vars.md)
 - [Boot Entries, Menu and Policy](boot-entries-menu-policy.md)

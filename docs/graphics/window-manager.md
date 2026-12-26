@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-08-window-manager.md sources=src/desktop/wm.c,include/desktop/wm.h,src/desktop/desktop.c,src/kernel/main/compositor.c,src/kernel/drivers/keyboard.c reviewed=2026-12-20T19:45 order=8 -->
 # Window Manager Enhancements
 
 ## What is it?
@@ -53,11 +52,11 @@ Drag windows by the title bar and close them with the close button or Alt+F4 (`b
 
 ## What is not implemented yet?
 
-- [Minimize / Maximize / Restore](../../todo/08-graphics-ui/TODO-08-window-manager.md#1-minimize--maximize--restore), which also owns a teardown defect found while writing these pages: destroying a window mid-drag leaves the drag flag set, and the slot's controls are not released.
-- [Window Decorations](../../todo/08-graphics-ui/TODO-08-window-manager.md#2-window-decorations), including the edge resize drag that is still missing.
-- [Snap Layouts](../../todo/08-graphics-ui/TODO-08-window-manager.md#3-snap-layouts) and [Desktop Icons](../../todo/08-graphics-ui/TODO-08-window-manager.md#4-desktop-icons).
-- [Keyboard Shortcuts and Task Switching](../../todo/08-graphics-ui/TODO-08-window-manager.md#5-keyboard-shortcuts--task-switching), whose hotkey table overlaps the one planned in [Global Hotkey Dispatch Table](../../todo/06-desktop-foundation/TODO-03-input-system.md#4-global-hotkey-dispatch-table) (reconciliation filed there), and [Alt+Tab Task Switcher](../../todo/08-graphics-ui/TODO-08-window-manager.md#6-alttab-task-switcher).
-- [Drag and Drop](../../todo/08-graphics-ui/TODO-08-window-manager.md#7-drag-and-drop) and [Compositor Performance](../../todo/08-graphics-ui/TODO-08-window-manager.md#8-compositor-performance).
+- Minimize / Maximize / Restore, which also owns a teardown defect found while writing these pages: destroying a window mid-drag leaves the drag flag set, and the slot's controls are not released.
+- Window Decorations, including the edge resize drag that is still missing.
+- Snap Layouts and Desktop Icons.
+- Keyboard Shortcuts and Task Switching, whose hotkey table overlaps the one planned in Global Hotkey Dispatch Table (reconciliation filed there), and Alt+Tab Task Switcher.
+- Drag and Drop and Compositor Performance.
 - Window motion comes from the [Animation Engine](animation-engine.md) and colours from the [Theme System](theme-system.md).
 
 ## How does it compare with Windows 11 and Linux?
@@ -66,7 +65,7 @@ Windows 11 has Mica title bars, remembered window state, the six-zone Snap Layou
 
 ## See also
 
-- [Window Manager Enhancements roadmap](../../todo/08-graphics-ui/TODO-08-window-manager.md)
+- Window Manager Enhancements roadmap
 - [Shell design: window chrome](../design/shell.md#window-chrome), [snap layouts](../design/shell.md#snap-layouts) and [Alt+Tab](../design/shell.md#alttab)
 - [Window Management Basics](../desktop/window-management.md)
 - [Desktop Compositor](../desktop/compositor.md)

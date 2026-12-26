@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md sources=include/kernel/fs/ntfs.h,src/kernel/fs/ntfs/ntfs_vfs.c,src/kernel/fs/ntfs/ntfs_io.c,src/kernel/fs/ntfs/ntfs_efs.c,src/kernel/fs/ntfs/ntfs_compress.c,src/kernel/fs/ntfs/ntfs_metadata.c,src/kernel/fs/ntfs/ntfs_data_write.c,src/kernel/fs/ntfs/ntfs_file_ops.c,src/kernel/fs/ntfs/ntfs_journal.c,src/kernel/fs/ntfs/ntfs_recovery.c,src/kernel/fs/ntfs/ntfs_sysfiles.c,src/kernel/fs/ntfs/ntfs_test.c,src/kernel/fs/partition.c reviewed=2026-09-28 order=2 -->
 # NTFS
 
 ## What is it?
@@ -48,11 +47,11 @@ Files can be listed and read from that letter. A volume Windows left dirty adds 
 
 ## What is not implemented yet?
 
-- **An audited, journaled B+ tree** and an armed journal ([B+ Tree Mutation Audit + Journaling](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md#1-b-tree-mutation-audit--journaling)).
-- **Writes through the drive letter** ([Write Data Path Wiring](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md#2-write-data-path-wiring)).
-- **Formatting a volume**: no `ntfs_format()` exists ([NTFS Volume Initialiser](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md#3-ntfs-volume-initialiser)).
-- **`$Secure`**: security IDs are found but not looked up ([`$Secure` Security Stream](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md#4-secure-security-stream)).
-- **Replay at mount** ([Dirty Volume Recovery Wiring](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md#5-dirty-volume-recovery-wiring)) and a **format, crash and replay test** ([NTFS Format + Crash + Replay Test](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md#6-ntfs-format--crash--replay-test)).
+- **An audited, journaled B+ tree** and an armed journal (B+ Tree Mutation Audit + Journaling).
+- **Writes through the drive letter** (Write Data Path Wiring).
+- **Formatting a volume**: no `ntfs_format()` exists (NTFS Volume Initialiser).
+- **`$Secure`**: security IDs are found but not looked up (`$Secure` Security Stream).
+- **Replay at mount** (Dirty Volume Recovery Wiring) and a **format, crash and replay test** (NTFS Format + Crash + Replay Test).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -60,7 +59,7 @@ Windows 11's `NTFS.sys` reads, writes, formats and replays `$LogFile` at mount; 
 
 ## See also
 
-- [NTFS read/write roadmap](../../todo/05-storage-filesystems/TODO-02-ntfs-readwrite.md)
+- NTFS read/write roadmap
 - [Volume Management and Auto-mount](volume-management.md)
 - [FAT32 and VFS Semantics](fat32-vfs.md)
 - [Partition Management and Storage Tools](partition-tools.md)

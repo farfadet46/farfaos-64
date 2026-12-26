@@ -30,4 +30,4 @@ FarfaOS 64 boots **UEFI/GPT/ESP only**. Multiboot2 / GRUB / Limine / legacy BIOS
 - [Boot Artifacts: Build, Verify, Write](../release/boot-artifacts.md) -- per-format build, write, verify, troubleshoot
 - [Alternate Boot Protocol Policy](../boot/alt-boot.md) -- UEFI-only stance + non-goals + `BUILD_ALT_BOOT` policy
 - [Infrastructure → Development Tooling](../infrastructure/development-tooling.md) -- build system and `build.sh run`
-- [CI Boot Matrix for Every Artifact](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#9-ci-boot-matrix-for-every-artifact) -- owns the Hyper-V/WHPX VHDX boot-test runner blocker
+- CI Boot Matrix for Every Artifact -- owns the Hyper-V/WHPX VHDX boot-test runner blocker

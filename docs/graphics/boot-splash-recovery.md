@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-13-boot-splash-recovery.md sources=src/kernel/boot_splash.c,include/kernel/boot_splash.h,include/kernel/spinner.h,src/boot/uefi/bootx64.c,include/kernel/config.h reviewed=2026-12-20 order=13 -->
 # Boot Splash and F8 Recovery
 
 ## What is it?
 
-This roadmap finishes the graphical boot path: a progress bar under the boot logo, a smoother fade to the desktop, named boot milestones that drive the bar, and an early-boot F8 menu offering Normal, Safe Mode, a Recovery Shell and Last Known Good. Crash-loop protection and the crash screen restart moved to the [crash experience roadmap](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md). None of its five open sections has shipped, but the splash, spinner, logo pipeline and a bootloader F8 hotkey already work.
+This roadmap finishes the graphical boot path: a progress bar under the boot logo, a smoother fade to the desktop, named boot milestones that drive the bar, and an early-boot F8 menu offering Normal, Safe Mode, a Recovery Shell and Last Known Good. Crash-loop protection and the crash screen restart moved to the crash experience roadmap. None of its five open sections has shipped, but the splash, spinner, logo pipeline and a bootloader F8 hotkey already work.
 
 ## How does it work?
 
@@ -49,10 +48,10 @@ Boot normally to see the splash (`bash scripts/build.sh run`), or hold F8 in the
 
 ## What is not implemented yet?
 
-- [Boot Splash Renderer](../../todo/08-graphics-ui/TODO-13-boot-splash-recovery.md#1-boot-splash-renderer) (the progress bar) and [Loading Spinner](../../todo/08-graphics-ui/TODO-13-boot-splash-recovery.md#2-loading-spinner) (the design size).
-- [Build Pipeline](../../todo/08-graphics-ui/TODO-13-boot-splash-recovery.md#3-build-pipeline) (the design layout) and [Boot Progress Milestones](../../todo/08-graphics-ui/TODO-13-boot-splash-recovery.md#4-boot-progress-milestones).
-- [F8 Boot Menu](../../todo/08-graphics-ui/TODO-13-boot-splash-recovery.md#5-f8-boot-menu), which now also owns making safe mode actually skip the desktop and the network.
-- Crash-loop protection and the crash-screen restart: [Crash Statistics and Loop Protection](../../todo/02-kernel-core/TODO-28-bsod-ux-enhancements.md#7-crash-statistics--loop-protection).
+- Boot Splash Renderer (the progress bar) and Loading Spinner (the design size).
+- Build Pipeline (the design layout) and Boot Progress Milestones.
+- F8 Boot Menu, which now also owns making safe mode actually skip the desktop and the network.
+- Crash-loop protection and the crash-screen restart: Crash Statistics and Loop Protection.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -60,7 +59,7 @@ Windows 11 shows the boot logo with a spinning dots animation and reaches Safe M
 
 ## See also
 
-- [Boot Splash and F8 Recovery roadmap](../../todo/08-graphics-ui/TODO-13-boot-splash-recovery.md)
+- Boot Splash and F8 Recovery roadmap
 - [Shell design: boot splash](../design/shell.md#boot-splash)
 - [Boot Menu](../boot/boot-menu.md) and [Boot Diagnostics](../boot/boot-diagnostics.md)
 - [Kernel Configuration and Policy Plane](../kernel/kernel-configuration-policy.md)

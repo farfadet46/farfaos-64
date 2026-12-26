@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-29-boot-perf-health-observability.md sources=src/kernel/main/boot_trend.c reviewed=2026-12-20 -->
 # `boot-trend.json` Wire Format (schema_version 1)
 
 > Canonical wire format for `X:\Perf\boot-trend.json`. Single source of

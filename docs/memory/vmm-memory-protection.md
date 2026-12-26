@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md sources=include/kernel/mm/vmm.h,src/kernel/mm/vmm.c,include/kernel/mm/heap.h,include/kernel/mm/pmm.h,src/kernel/nt/nt_memory.c,include/kernel/nt/nt_memory.h,src/kernel/test/test_vmm.c,src/kernel/main/boot_hw.c,src/kernel/security/wx.c,src/kernel/sched/task.c reviewed=2026-09-28 order=1 -->
 # Virtual Memory Protection
 
 ## What is it?
@@ -48,14 +47,14 @@ bash scripts/test.sh SUITE=mm
 
 ## What is not implemented yet?
 
-- **Win32 protection semantics.** `NtProtectVirtualMemory` reports the old protection as `PAGE_READWRITE` for any mapped first page (and `PAGE_NOACCESS` for an unmapped one) instead of the real PTE flags, there is no `mprotect` syscall, and a guard page on a user thread stack does not raise `EXCEPTION_STACK_OVERFLOW` ([`mprotect` / `NtProtectVirtualMemory`](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#1-mprotect--ntprotectvirtualmemory)).
-- **W^X refusal.** `PAGE_EXECUTE_READWRITE` is accepted and mapped writable and executable ([W^X Enforcement](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#2-wx-enforcement)).
-- **Reserve and commit.** Allocation commits immediately with no reserved-region tracking ([Demand Paging](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#3-demand-paging----mem_reserve--mem_commit)).
-- **Region queries.** `NtQueryVirtualMemory` answers for one page: `MEM_COMMIT` and `PAGE_READWRITE` if it is mapped, `MEM_FREE` and `PAGE_NOACCESS` if not, never a real region or its protection ([`NtQueryVirtualMemory`](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#4-ntqueryvirtualmemory)).
-- **Memory statistics and leak detection.** There is no `meminfo` or `memleak` command ([PMM Statistics](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#8-pmm-statistics), [Kernel Memory Leak Detector](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#10-kernel-memory-leak-detector)).
-- **Page locking.** `NtLockVirtualMemory` and `NtUnlockVirtualMemory` return success without doing anything ([NtLockVirtualMemory / mlock](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#14-ntlockvirtualmemory--mlock----pin-pages-in-ram)).
-- **Growing stacks, commit charge and per-process counters** ([Auto-Growing User Stacks](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#13-auto-growing-user-stacks), [Commit Charge](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#15-commit-charge-tracking--enforcement), [Process Memory Counters](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#16-process-memory-counters-getprocessmemoryinfo)).
-- **User page mapping follow-ups.** The mapping functions ship; four hardening items remain open, including out-of-memory atomicity on exec remap ([Per-Process User Page Mapping](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md#12-per-process-user-page-mapping-vmm_map_user_page)).
+- **Win32 protection semantics.** `NtProtectVirtualMemory` reports the old protection as `PAGE_READWRITE` for any mapped first page (and `PAGE_NOACCESS` for an unmapped one) instead of the real PTE flags, there is no `mprotect` syscall, and a guard page on a user thread stack does not raise `EXCEPTION_STACK_OVERFLOW` (`mprotect` / `NtProtectVirtualMemory`).
+- **W^X refusal.** `PAGE_EXECUTE_READWRITE` is accepted and mapped writable and executable (W^X Enforcement).
+- **Reserve and commit.** Allocation commits immediately with no reserved-region tracking (Demand Paging).
+- **Region queries.** `NtQueryVirtualMemory` answers for one page: `MEM_COMMIT` and `PAGE_READWRITE` if it is mapped, `MEM_FREE` and `PAGE_NOACCESS` if not, never a real region or its protection (`NtQueryVirtualMemory`).
+- **Memory statistics and leak detection.** There is no `meminfo` or `memleak` command (PMM Statistics, Kernel Memory Leak Detector).
+- **Page locking.** `NtLockVirtualMemory` and `NtUnlockVirtualMemory` return success without doing anything (NtLockVirtualMemory / mlock).
+- **Growing stacks, commit charge and per-process counters** (Auto-Growing User Stacks, Commit Charge, Process Memory Counters).
+- **User page mapping follow-ups.** The mapping functions ship; four hardening items remain open, including out-of-memory atomicity on exec remap (Per-Process User Page Mapping).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -63,7 +62,7 @@ Both Windows 11 and Linux have page protection, reserve and commit (Linux throug
 
 ## See also
 
-- [VMM Memory Protection and Diagnostics roadmap](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md)
+- VMM Memory Protection and Diagnostics roadmap
 - [Kernel Security Hardening](../kernel/kernel-security-hardening.md)
 - [Kernel Address Space](../infrastructure/kernel-address-space.md)
 - [Kernel Heap and Allocators](advanced-allocator.md)

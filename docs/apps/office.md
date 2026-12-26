@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-16-office.md reviewed=2026-11-27 order=16 -->
 # Rizonesoft Office
 
 ## What is it?
@@ -27,7 +26,7 @@ Not yet available. Once shipped, start it from the Start menu.
 
 ## What is not implemented yet?
 
-Nothing is implemented yet. Every step is planned in [the Rizonesoft Office roadmap file](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-16-office.md). It builds on the SDK import and the `cxx` part in [the imported programs roadmap](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-15-imported-programs.md), on per-thread vector state in the scheduler roadmap.
+Nothing is implemented yet. Every step is planned in the Rizonesoft Office roadmap file. It builds on the SDK import and the `cxx` part in the imported programs roadmap, on per-thread vector state in the scheduler roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -35,7 +34,7 @@ Windows 11 and most Linux distributions ship neither. FarfaOS 64 will ship Rizon
 
 ## See also
 
-- [Rizonesoft Office roadmap file](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-16-office.md)
+- Rizonesoft Office roadmap file
 - [Imported Programs and Parts](imported-programs.md)
 - [PDF App (Recto)](pdf-viewer.md) and [Inkeys](inkeys.md), the other bundled apps imported from source
 - Office upstream

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-05-kernel-module-system.md sources=include/kernel/kimage.h,include/kernel/nt/service_numbers.h,src/kernel/drivers/rtl8139.c,src/kernel/main/boot_storage.c reviewed=2026-09-28 order=5 -->
 # Kernel Module System
 
 ## What is it?
@@ -45,13 +44,13 @@ bash scripts/test.sh SUITE=exec
 
 ## What is not implemented yet?
 
-- **An exported kernel symbol table** built from `EXPORT_SYMBOL` ([Kernel Symbol Table](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#1-kernel-symbol-table--export_symbol)).
-- **A module build** under `src/modules/` that produces and installs `.kmod` files ([Module Build System](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#2-module-build-system)).
-- **A driver model** with PCI match tables and operation vtables ([Driver Model + HAL Vtables + PCI Match Tables](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#3-driver-model--hal-vtables--pci-match-tables)).
-- **The ELF relocatable loader** ([ELF Relocatable Module Loader](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#4-elf-relocatable-module-loader)).
-- **Automatic loading at boot** ([Auto-Load Modules at Boot](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#5-auto-load-modules-at-boot)).
-- **RTL8139 moved out of the kernel image** as the first module ([RTL8139 as First Loadable Module](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#6-rtl8139-as-first-loadable-module)).
-- **Plug and Play system calls** behind the reserved service numbers ([Plug and Play syscalls wired to SSDT](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md#7-plug-and-play-syscalls-wired-to-ssdt)).
+- **An exported kernel symbol table** built from `EXPORT_SYMBOL` (Kernel Symbol Table).
+- **A module build** under `src/modules/` that produces and installs `.kmod` files (Module Build System).
+- **A driver model** with PCI match tables and operation vtables (Driver Model + HAL Vtables + PCI Match Tables).
+- **The ELF relocatable loader** (ELF Relocatable Module Loader).
+- **Automatic loading at boot** (Auto-Load Modules at Boot).
+- **RTL8139 moved out of the kernel image** as the first module (RTL8139 as First Loadable Module).
+- **Plug and Play system calls** behind the reserved service numbers (Plug and Play syscalls wired to SSDT).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -59,7 +58,7 @@ Windows 11 loads PE `.sys` drivers against `ntoskrnl` and `HAL.dll` exports, bin
 
 ## See also
 
-- [Kernel module system roadmap](../../todo/04-drivers-hardware/TODO-05-kernel-module-system.md)
+- Kernel module system roadmap
 - [Kernel Image and Module Registry](../kernel/kernel-image-module-registry.md)
 - [Code Integrity and Trust Policy](../kernel/code-integrity-trust-policy.md)
 - [Native API and the SSDT](../kernel/native-api-ssdt.md)

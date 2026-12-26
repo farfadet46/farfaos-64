@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md sources=include/kernel/ob/teb.h,include/kernel/ob/peb.h,src/kernel/pe.c,include/kernel/sched/task.h,src/kernel/sched/task.c,user/lib/crt0.asm,src/kernel/test/test_peb_teb.c reviewed=2026-09-29 order=4 -->
 # NTDLL and the User-Mode Runtime
 
 ## What is it?
@@ -9,7 +8,7 @@ This roadmap plans `ntdll.dll`, the user-mode library every Windows program load
 
 **Today: the kernel side.** Several pieces ntdll needs are already in place:
 
-- **TEB and PEB.** The thread and process environment blocks are defined in [`teb.h`](../../include/kernel/ob/teb.h) and [`peb.h`](../../include/kernel/ob/peb.h) with their offsets pinned by static asserts. The TEB matches Windows x64 (`ProcessEnvironmentBlock` at `gs:[0x60]`, `LastErrorValue` at `gs:[0x68]`, 64 `TlsSlots` at `0x1480`), as do the PEB's `Ldr` at `0x18` and `ProcessParameters` at `0x20`. The PEB's version fields and TLS bitmap do not: they sit at the 32-bit offsets (`OSMajorVersion` at `0xA4` rather than `0x118`, `TlsBitmap` at `0x230`), a known defect deferred in the PEB roadmap's [section 17](../../todo/02-kernel-core/TODO-11-peb-teb-user-abi.md#17-peb-x64-version-field-offsets). The loader list types (`PEB_LDR_DATA`, `LDR_DATA_TABLE_ENTRY`) exist, but the loader data is still a placeholder.
+- **TEB and PEB.** The thread and process environment blocks are defined in [`teb.h`](../../include/kernel/ob/teb.h) and [`peb.h`](../../include/kernel/ob/peb.h) with their offsets pinned by static asserts. The TEB matches Windows x64 (`ProcessEnvironmentBlock` at `gs:[0x60]`, `LastErrorValue` at `gs:[0x68]`, 64 `TlsSlots` at `0x1480`), as do the PEB's `Ldr` at `0x18` and `ProcessParameters` at `0x20`. The PEB's version fields and TLS bitmap do not: they sit at the 32-bit offsets (`OSMajorVersion` at `0xA4` rather than `0x118`, `TlsBitmap` at `0x230`), a known defect deferred in the PEB roadmap's section 17. The loader list types (`PEB_LDR_DATA`, `LDR_DATA_TABLE_ENTRY`) exist, but the loader data is still a placeholder.
 - **TLS slots.** The kernel allocates slots per process with `tls_alloc(pid)` and `tls_free(pid, index)` ([`task.h`](../../include/kernel/sched/task.h)).
 - **Start-up hand-off.** A new process's first thread starts with the PEB address in `RCX`, the Win64 first argument, where a future `LdrpInitialize` will read it ([`task.c`](../../src/kernel/sched/task.c)). Today's ELF [`crt0.asm`](../../user/lib/crt0.asm) ignores it. Threads created later with `uthread_create()` start with `RCX` zero and their argument in `RDI`.
 - **Import binding.** The PE loader knows 96 `ntdll` export names and binds each import to its native service number through `pe_ntdll_export_ssdt()` ([`pe.c`](../../src/kernel/pe.c)). That is a lookup table, not a loaded DLL.
@@ -55,16 +54,16 @@ The TEB and PEB layouts belong to the [PEB, TEB and the User-Mode ABI](../kernel
 
 ## What is not implemented yet?
 
-- [ntdll.dll Structure and TEB and PEB Extensions](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#1-ntdlldll-structure--teb--peb-extensions)
-- [RtlHeap Process Heap Allocator](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#2-rtlheap-process-heap-allocator)
-- [LdrLoadDll (PE DLL Loader)](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#3-ldrloaddll-pe-dll-loader)
-- [Thread-Local Storage](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#4-thread-local-storage-tls): kernel slots exist; PE TLS callbacks do not
-- [Vectored Exception Handling](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#5-vectored-exception-handling-veh)
-- [Process Startup (CRT0)](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#6-process-startup-crt0)
-- [User-Mode libc Shims](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#7-user-mode-libc-shims)
-- [Fiber API](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#8-fiber-api)
-- [Local Atom Tables](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#9-local-atom-tables-rtlatomtable)
-- [WNF User Runtime](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md#10-wnf-user-runtime-rtlpublish--rtlsubscribe)
+- ntdll.dll Structure and TEB and PEB Extensions
+- RtlHeap Process Heap Allocator
+- LdrLoadDll (PE DLL Loader)
+- Thread-Local Storage: kernel slots exist; PE TLS callbacks do not
+- Vectored Exception Handling
+- Process Startup (CRT0)
+- User-Mode libc Shims
+- Fiber API
+- Local Atom Tables
+- WNF User Runtime
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -72,7 +71,7 @@ On Windows, `ntdll.dll` provides the low-fragmentation heap, the loader and its 
 
 ## See also
 
-- [NTDLL and User-Mode Runtime roadmap](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md)
+- NTDLL and User-Mode Runtime roadmap
 - [PEB, TEB and the User-Mode ABI](../kernel/peb-teb-user-abi.md)
 - [Win32 PE Loader](../services/win32-pe-loader.md)
 - [Exception Dispatch and SEH](../kernel/exception-dispatch-seh.md)

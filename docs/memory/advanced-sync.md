@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-08-advanced-sync.md sources=include/kernel/sched/spinlock.h,include/kernel/sched/mutex.h,src/kernel/sched/mutex.c,include/kernel/sched/event.h,src/kernel/sched/event.c,src/kernel/nt/nt_sync.c,src/kernel/test/test_nt_sync.c,src/kernel/test/test_ipc.c,src/kernel/sched/task.c reviewed=2026-09-28 order=8 -->
 # Synchronisation Primitives
 
 ## What is it?
@@ -37,13 +36,13 @@ bash scripts/test.sh SUITE=ipc
 
 ## What is not implemented yet?
 
-- **Ticket locks** for FIFO-fair spinning ([Ticket Locks](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#1-ticket-locks----fifo-fair-spinlocks)).
-- **A preemption count API.** The per-CPU field exists; `preempt_disable()` and `preempt_enable()` do not ([Preemption Count](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#2-preemption-count)).
-- **Thread-local storage and futexes** ([Thread-Local Storage](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#3-thread-local-storage-tls), [Futexes](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#4-futexes)).
-- **Once-initialisation, barriers and cancellation** ([`pthread_once`](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#5-pthread_once--call_once), [`pthread_barrier_t`](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#6-pthread_barrier_t----kernel-level-barrier), [Thread Cancellation](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#7-thread-cancellation)).
-- **One wait vtable across every primitive, and timeouts everywhere** ([`WaitForMultipleObjects` (`waitable_t` vtable)](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#8-waitformultipleobjects-waitable_t-vtable), [Unified `_timeout(ms)` API](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#9-unified-_timeoutms-api)).
-- **Keyed events and thread alerts** ([Sync Syscalls Wired to SSDT](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#10-sync-syscalls-wired-to-ssdt-keyed-events-alerts)).
-- **A locked, unbounded mutex wait queue** ([Mutex Wait-Queue SMP-Safety Backfill](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md#11-mutex-wait-queue-smp-safety-backfill)).
+- **Ticket locks** for FIFO-fair spinning (Ticket Locks).
+- **A preemption count API.** The per-CPU field exists; `preempt_disable()` and `preempt_enable()` do not (Preemption Count).
+- **Thread-local storage and futexes** (Thread-Local Storage, Futexes).
+- **Once-initialisation, barriers and cancellation** (`pthread_once`, `pthread_barrier_t`, Thread Cancellation).
+- **One wait vtable across every primitive, and timeouts everywhere** (`WaitForMultipleObjects` (`waitable_t` vtable), Unified `_timeout(ms)` API).
+- **Keyed events and thread alerts** (Sync Syscalls Wired to SSDT).
+- **A locked, unbounded mutex wait queue** (Mutex Wait-Queue SMP-Safety Backfill).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -51,7 +50,7 @@ Windows 11 has queued spinlocks, keyed events, `WaitOnAddress`, TLS and `WaitFor
 
 ## See also
 
-- [Advanced Synchronisation Primitives roadmap](../../todo/03-memory-concurrency/TODO-08-advanced-sync.md)
+- Advanced Synchronisation Primitives roadmap
 - [Object Manager](../kernel/object-manager.md)
 - [IRQL, DPCs and APCs](../kernel/irql-dpc.md)
 - [Scheduler](scheduler.md)

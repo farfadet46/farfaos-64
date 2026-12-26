@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md sources=Makefile,src/boot/uefi/bootx64.c,scripts/machines/run-qemu.ps1 reviewed=2026-12-20 order=2 -->
 # AArch64 Kernel Port
 
 ## What is it?
@@ -7,7 +6,7 @@ The AArch64 port is the plan to build and boot the same kernel source on 64-bit 
 
 ## How does it work?
 
-**Today.** FarfaOS 64 runs on x86-64 only. The loader [`src/boot/uefi/bootx64.c`](../../src/boot/uefi/bootx64.c) builds as `BOOTX64.EFI`, the kernel compiles with `--target=x86_64-elf` in the [`Makefile`](../../Makefile), and the QEMU launcher [`scripts/machines/run-qemu.ps1`](../../scripts/machines/run-qemu.ps1) starts an x86-64 machine. The kernel's image format, ELF, is already architecture-neutral, so the port does not need a new kernel format.
+**Today.** FarfaOS 64 runs on x86-64 only. The loader [`src/boot/uefi/bootx64.c`](../../src/boot/uefi/bootx64.c) builds as `BOOTX64.EFI`, the kernel compiles with `--target=x86_64-elf` in the [`Makefile`](../../Makefile), and the QEMU launcher `scripts/machines/run-qemu.ps1` starts an x86-64 machine. The kernel's image format, ELF, is already architecture-neutral, so the port does not need a new kernel format.
 
 **Planned.** Each x86-64 mechanism gets an ARM counterpart behind the HAL:
 
@@ -46,16 +45,16 @@ There is nothing to run. Section 10 plans `scripts/machines/run-aarch64.ps1`, be
 
 Nothing in this roadmap is implemented, and section 1 depends on all five sections of the abstraction layer.
 
-- [UEFI AA64 Bootloader](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#1-uefi-aa64-bootloader)
-- [Exception Vectors + EL1 Entry](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#2-exception-vectors--el1-entry)
-- [GICv3 Interrupt Controller](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#3-gicv3-interrupt-controller)
-- [ARM Generic Timer](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#4-arm-generic-timer)
-- [TTBR Page Tables](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#5-ttbr-page-tables)
-- [PSCI SMP Bringup](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#6-psci-smp-bringup)
-- [SVC Syscall Entry](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#7-svc-syscall-entry)
-- [NEON/SVE Context Switch](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#8-neonsve-context-switch)
-- [ARM Security Features](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#9-arm-security-features)
-- [QEMU AArch64 Test Suite](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md#10-qemu-aarch64-test-suite)
+- UEFI AA64 Bootloader
+- Exception Vectors + EL1 Entry
+- GICv3 Interrupt Controller
+- ARM Generic Timer
+- TTBR Page Tables
+- PSCI SMP Bringup
+- SVC Syscall Entry
+- NEON/SVE Context Switch
+- ARM Security Features
+- QEMU AArch64 Test Suite
 
 The roadmap assumes an ARM system describes itself the way this kernel's x86 path expects, through ACPI. The QEMU `virt` machine can also hand over a Devicetree, and the roadmap does not yet say which one the port reads. The broader two-architecture study, including RISC-V, is [ARM64 and RISC-V Architecture Port](../research/multi-arch-port.md).
 
@@ -65,7 +64,7 @@ Windows on ARM and Linux's `arch/arm64/` both ship GICv3 and PSCI support today;
 
 ## See also
 
-- [AArch64 kernel port roadmap](../../todo/16-architecture-ports/TODO-02-aarch64-kernel-port.md)
+- AArch64 kernel port roadmap
 - [Architecture Abstraction Layer](arch-abstraction-layer.md)
 - [ARM64 and RISC-V Architecture Port](../research/multi-arch-port.md)
 - [Interrupt and Timer Architecture](../boot/interrupt-timer-architecture.md), the x86-64 side the GICv3 and generic-timer code replaces

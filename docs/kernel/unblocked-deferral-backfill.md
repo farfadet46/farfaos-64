@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md sources=src/kernel/registry.c,src/kernel/main/boot_storage.c,src/kernel/cpu_security.c,src/kernel/quota/quota_owner.c,src/kernel/eif.c,scripts/overnight/stranded_deferrals.py reviewed=2026-12-19 order=35 -->
 # Unblocked-Deferral Backfill
 
 ## What is it?
 
-This roadmap file is not a subsystem. It is a one-time cohort of work gathered from other kernel roadmaps: items that were parked waiting on another section, whose blocker later shipped, and which nothing was watching to reopen. A 2026-07-27 run of [`stranded_deferrals.py`](../../scripts/overnight/stranded_deferrals.py) found 48 such parked items across 15 files; triage reopened 39 (38 distinct), kept 8 parked on a second verified blocker, and found 1 already done. The reopened work is grouped into six sections by subsystem, and all six are still open.
+This roadmap file is not a subsystem. It is a one-time cohort of work gathered from other kernel roadmaps: items that were parked waiting on another section, whose blocker later shipped, and which nothing was watching to reopen. A 2026-07-27 run of `stranded_deferrals.py` found 48 such parked items across 15 files; triage reopened 39 (38 distinct), kept 8 parked on a second verified blocker, and found 1 already done. The reopened work is grouped into six sections by subsystem, and all six are still open.
 
 ## How does it work?
 
@@ -34,12 +33,12 @@ python3 scripts/overnight/stranded_deferrals.py --gate
 
 ## What is not implemented yet?
 
-- **Registry SMP safety and hive durability.** Changes to the tree take one lock but lookups take none, and `registry_load_hives()` is not called. Saving already writes a checked `.log` journal and a `.bak` copy before it writes the hive in place (`hive_save()`); a replay is proven whole before it touches the hive. What is missing is the dual-log scheme, and a worker thread that saves on its own cadence ([Registry Tree SMP Synchronization and Hive Durability](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#1-registry-tree-smp-synchronization-and-hive-durability)).
-- **Hive save and restore.** The privilege checks shipped; the I/O behind them does not succeed yet ([Registry Save/Restore Hive Bodies and Transactional Load](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#2-registry-saverestore-hive-bodies-and-transactional-load)).
-- **Quota enforcement.** Working-set and pagefile limits are stored and returned but not enforced ([Quota Enforcement and Job Memory Accounting](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#3-quota-enforcement-and-job-memory-accounting)).
-- **ELF unwind and module identity.** ELF modules register no unwind data (PE modules have `.pdata`), and module identity is a bare name ([Module Identity and ELF Unwind Registration](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#4-module-identity-and-elf-unwind-registration)).
-- **User-buffer hardening.** Several call sites still refuse a legitimate non-NULL user buffer even though `copy_from_user()` can now recover the fault ([User-Buffer Hardening on Fault-Recoverable Usercopy](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#5-user-buffer-hardening-on-fault-recoverable-usercopy)).
-- **The smaller leftovers** ([Boot, Entropy, Config and SRM Leftovers](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#6-boot-entropy-config-and-srm-leftovers)).
+- **Registry SMP safety and hive durability.** Changes to the tree take one lock but lookups take none, and `registry_load_hives()` is not called. Saving already writes a checked `.log` journal and a `.bak` copy before it writes the hive in place (`hive_save()`); a replay is proven whole before it touches the hive. What is missing is the dual-log scheme, and a worker thread that saves on its own cadence (Registry Tree SMP Synchronization and Hive Durability).
+- **Hive save and restore.** The privilege checks shipped; the I/O behind them does not succeed yet (Registry Save/Restore Hive Bodies and Transactional Load).
+- **Quota enforcement.** Working-set and pagefile limits are stored and returned but not enforced (Quota Enforcement and Job Memory Accounting).
+- **ELF unwind and module identity.** ELF modules register no unwind data (PE modules have `.pdata`), and module identity is a bare name (Module Identity and ELF Unwind Registration).
+- **User-buffer hardening.** Several call sites still refuse a legitimate non-NULL user buffer even though `copy_from_user()` can now recover the fault (User-Buffer Hardening on Fault-Recoverable Usercopy).
+- **The smaller leftovers** (Boot, Entropy, Config and SRM Leftovers).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -47,7 +46,7 @@ Per the roadmap's comparison table, this cohort backfills parity both operating 
 
 ## See also
 
-- [Unblocked-Deferral Backfill roadmap](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md)
+- Unblocked-Deferral Backfill roadmap
 - [Registry](registry.md)
 - [Kernel Resource Accounting and Quotas](kernel-resource-accounting-quotas.md)
 - [Binary Format System](binary-format-system.md)

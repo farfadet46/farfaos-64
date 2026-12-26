@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-22-recovery-partition.md sources=tools/make-system-disk.c,src/kernel/fs/gpt.c,include/kernel/fs/gpt.h,src/kernel/fs/partition.c,include/kernel/fs/partition.h,src/kernel/fs/ixfs/ixfs_fsck.c,include/kernel/fs/ixfs.h,src/kernel/test/test_ixfs_fsck.c,Makefile reviewed=2026-12-20 order=22 -->
 # Recovery Partition
 
 ## What is it?
@@ -49,14 +48,14 @@ On Windows, `scripts\debug\kernel\run-fs-tests.bat` runs the same suite.
 
 ## What is not implemented yet?
 
-- No boot path enters recovery: nothing dispatches a `BOOT_PATH_RECOVERY` boot into a recovery flow instead of the desktop, and recovery is now planned to boot through the normal bootloader and entry store: [Recovery Bootloader](../../todo/01-boot-platform/TODO-22-recovery-partition.md#2-recovery-bootloader).
-- No operation restores `kernel.bak` onto a damaged slot: [Backup Kernel Restore](../../todo/01-boot-platform/TODO-22-recovery-partition.md#4-backup-kernel-restore).
-- No operation resets the A/B metadata (tries and successful flags) from recovery: [Boot Metadata Reset](../../todo/01-boot-platform/TODO-22-recovery-partition.md#5-boot-metadata-reset).
-- No NVRAM boot-entry reconstruction, including the `PlatformRecovery####` variables firmware consults once `BootOrder` is exhausted: [NVRAM Boot Entry Reconstruction](../../todo/01-boot-platform/TODO-22-recovery-partition.md#6-nvram-boot-entry-reconstruction).
-- No recovery UI (status, repair menu, progress): [Recovery UI](../../todo/01-boot-platform/TODO-22-recovery-partition.md#7-recovery-ui).
-- The full repair run (orphan freeing, directory repair, journal replay) has no caller and no test that drives it end to end; it arrives with the recovery flow: [Recovery Bootloader](../../todo/01-boot-platform/TODO-22-recovery-partition.md#2-recovery-bootloader).
-- Repair mode is not yet safe against read failures: after an unreadable inode the bitmap reconcile can mark live blocks free, an entry whose target inode cannot be read is cleared as dangling, and an unreadable snapshot block is skipped. All three must block repair before recovery calls it: [Gate IXFS fsck Repairs on Complete, Readable Scans](../../todo/01-boot-platform/TODO-22-recovery-partition.md#8-gate-ixfs-fsck-repairs-on-complete-readable-scans).
-- Seeding the boot-entry store's recovery entry on first boot belongs to the entry store, not this file: [Bootstrap and First-Install Entry Seeding](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#16-bootstrap-and-first-install-entry-seeding).
+- No boot path enters recovery: nothing dispatches a `BOOT_PATH_RECOVERY` boot into a recovery flow instead of the desktop, and recovery is now planned to boot through the normal bootloader and entry store: Recovery Bootloader.
+- No operation restores `kernel.bak` onto a damaged slot: Backup Kernel Restore.
+- No operation resets the A/B metadata (tries and successful flags) from recovery: Boot Metadata Reset.
+- No NVRAM boot-entry reconstruction, including the `PlatformRecovery####` variables firmware consults once `BootOrder` is exhausted: NVRAM Boot Entry Reconstruction.
+- No recovery UI (status, repair menu, progress): Recovery UI.
+- The full repair run (orphan freeing, directory repair, journal replay) has no caller and no test that drives it end to end; it arrives with the recovery flow: Recovery Bootloader.
+- Repair mode is not yet safe against read failures: after an unreadable inode the bitmap reconcile can mark live blocks free, an entry whose target inode cannot be read is cleared as dangling, and an unreadable snapshot block is skipped. All three must block repair before recovery calls it: Gate IXFS fsck Repairs on Complete, Readable Scans.
+- Seeding the boot-entry store's recovery entry on first boot belongs to the entry store, not this file: Bootstrap and First-Install Entry Seeding.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -64,7 +63,7 @@ Windows 11 ships a full recovery environment (WinRE) with `chkdsk`, System Resto
 
 ## See also
 
-- [Recovery Partition and Self-Repair roadmap](../../todo/01-boot-platform/TODO-22-recovery-partition.md)
+- Recovery Partition and Self-Repair roadmap
 - [A/B Dual-Slot Boot and Automatic Rollback](ab-boot-rollback.md)
 - [Bootloader Error Recovery](bootloader-error-recovery.md)
 - [Boot Entries, Menu and Policy](boot-entries-menu-policy.md)

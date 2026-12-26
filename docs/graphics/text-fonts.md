@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-02-text-font-internationalization.md sources=src/kernel/gfx/gfx_text.c,include/font_mgr.h,src/desktop/font.c,resources/fonts reviewed=2026-09-29 order=2 -->
 # Text and Fonts
 
 ## What is it?
@@ -50,11 +49,11 @@ Every label on the desktop, taskbar and window titles goes through `ttf_draw_str
 
 ## What is not implemented yet?
 
-- [Font Catalog, Enumeration, Install/Remove, and Default Stacks](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#1-font-catalog-enumeration-installremove-and-default-stacks). It also owns a defect found while writing this page: when a font file fails to parse, the loader releases its physical-memory buffer with the heap's `kfree()`, which does not own that memory.
-- [Fallback Chains, Emoji, and Color-Font Support](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#2-fallback-chains-emoji-and-color-font-support).
-- [Shaping, Bidi, Line-Break, and Paragraph Layout](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#3-shaping-bidi-line-break-and-paragraph-layout-engine) and [Caret, Hit-Test, Selection](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#4-caret-hit-test-selection-and-composition-aware-text-editing-services).
-- [Desktop and Win32 Wiring](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#5-desktop-and-win32-wiring-drawtext-choosefont-wm_fontchange) and [Persistent Text-Run Cache](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#6-persistent-text-run-cache-and-no-fpu-steady-state-draw-path).
-- [Vendor FreeType and HarfBuzz](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md#7-vendor-freetype-and-harfbuzz-as-the-rasterizer-and-shaper).
+- Font Catalog, Enumeration, Install/Remove, and Default Stacks. It also owns a defect found while writing this page: when a font file fails to parse, the loader releases its physical-memory buffer with the heap's `kfree()`, which does not own that memory.
+- Fallback Chains, Emoji, and Color-Font Support.
+- Shaping, Bidi, Line-Break, and Paragraph Layout and Caret, Hit-Test, Selection.
+- Desktop and Win32 Wiring and Persistent Text-Run Cache.
+- Vendor FreeType and HarfBuzz.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -62,7 +61,7 @@ Windows 11 uses DirectWrite for its font catalog, fallback, shaping and layout, 
 
 ## See also
 
-- [Text, Font, and Internationalization roadmap](../../todo/08-graphics-ui/TODO-02-text-font-internationalization.md)
+- Text, Font, and Internationalization roadmap
 - [Controls design: typography rules](../design/controls.md#which-rules-apply-to-every-control)
 - [UI Accessibility, Automation and IME](accessibility-ime.md)
 - [2D Graphics and Visual Assets](graphics-assets.md)

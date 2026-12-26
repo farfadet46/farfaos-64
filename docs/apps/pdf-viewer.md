@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-05-pdf-viewer.md sources=include/gfx.h,include/font_mgr.h,include/desktop/controls.h reviewed=2026-11-27 order=5 -->
 # PDF App (Recto)
 
 ## What is it?
@@ -53,10 +52,10 @@ To update the bundled Recto once it exists: change the pinned commit, re-run the
 
 Nothing in this roadmap has started. Its open sections, in build order:
 
-- [Recto Source Import and Provenance](../../todo/11-apps/TODO-05-pdf-viewer.md#10-recto-source-import-and-provenance) and [C++23 User-Mode Runtime](../../todo/11-apps/TODO-05-pdf-viewer.md#11-c23-user-mode-runtime)
-- [Recto Platform Seam](../../todo/11-apps/TODO-05-pdf-viewer.md#12-recto-platform-seam), [Recto PDF Engine on FarfaOS 64](../../todo/11-apps/TODO-05-pdf-viewer.md#13-recto-pdf-engine-on-farfaos-64) and [Recto UI Backend on FarfaOS 64 Engines](../../todo/11-apps/TODO-05-pdf-viewer.md#14-recto-ui-backend-on-farfaos-64-engines)
-- [Recto App on FarfaOS 64](../../todo/11-apps/TODO-05-pdf-viewer.md#15-recto-app-on-farfaos-64), [OCR Provider](../../todo/11-apps/TODO-05-pdf-viewer.md#16-ocr-provider) and [Convert and Organize Features](../../todo/11-apps/TODO-05-pdf-viewer.md#17-convert-and-organize-features)
-- [System Integration](../../todo/11-apps/TODO-05-pdf-viewer.md#18-system-integration), [Packaging and Updates](../../todo/11-apps/TODO-05-pdf-viewer.md#19-packaging-and-updates), [Recto Conformance on FarfaOS 64](../../todo/11-apps/TODO-05-pdf-viewer.md#20-recto-conformance-on-farfaos-64) and [File Association](../../todo/11-apps/TODO-05-pdf-viewer.md#9-file-association)
+- Recto Source Import and Provenance and C++23 User-Mode Runtime
+- Recto Platform Seam, Recto PDF Engine on FarfaOS 64 and Recto UI Backend on FarfaOS 64 Engines
+- Recto App on FarfaOS 64, OCR Provider and Convert and Organize Features
+- System Integration, Packaging and Updates, Recto Conformance on FarfaOS 64 and File Association
 
 The in-house parser, renderer and viewer window this roadmap used to plan are superseded by Recto and are kept only as pointers. Six sections wait on Recto's own milestones, because the code they build does not exist upstream yet.
 
@@ -66,7 +65,7 @@ Windows 11 opens PDFs in Microsoft Edge's built-in reader, and Linux desktops sh
 
 ## See also
 
-- [PDF app roadmap](../../todo/11-apps/TODO-05-pdf-viewer.md)
+- PDF app roadmap
 - [PDF Viewer Engine](../networking/pdf-viewer.md), the earlier in-house engine plan, now superseded
 - [UI Framework Engines](../graphics/ui-framework-engines.md)
 - [File Associations, Shortcuts and System Resources](../desktop/file-associations.md)

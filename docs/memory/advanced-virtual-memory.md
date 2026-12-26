@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md sources=include/kernel/mm/vmm.h,src/kernel/mm/vmm.c,include/kernel/ob/ob_section.h,src/kernel/ob/ob_section.c,src/kernel/nt/nt_section.c,include/kernel/ob/ob_job.h,src/kernel/nt/nt_memory.c,src/kernel/test/test_vmm.c,src/kernel/sched/task.c,src/kernel/main/boot_hw.c,include/kernel/sched/syscall.h reviewed=2026-09-28 order=5 -->
 # Advanced Virtual Memory
 
 ## What is it?
@@ -39,14 +38,14 @@ bash scripts/test.sh SUITE=ob
 
 ## What is not implemented yet?
 
-- **Copy-on-write `fork`** with frame reference counts ([COW `fork()`](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#1-cow-fork)).
-- **User 2 MiB pages** and `MAP_HUGE` ([Huge Pages (2 MiB)](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#2-huge-pages-2-mib)).
-- **1 GiB pages for device MMIO.** The kernel promotion exists; its use for PCI BARs and the boot report line do not ([1 GiB Pages (Kernel MMIO)](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#3-1-gib-pages-kernel-mmio)).
-- **`madvise` and `MEM_RESET` hints** ([`madvise` / `MEM_RESET` Hints](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#4-madvise--mem_reset-hints)).
-- **Cross-process section views and sparse `SEC_RESERVE` sections** ([Section Object Multi-View Mappings](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#5-section-object-multi-view-mappings)).
-- **Job Object memory limits** ([Per-Process Memory Limits (Job Objects)](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#6-per-process-memory-limits-job-objects)).
-- **DMA buffer pool, compressed memory, NUMA-aware allocation and transparent huge pages** ([Zero-Copy DMA Buffer Pool](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#7-zero-copy-dma-buffer-pool), [Compressed Memory](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#8-compressed-memory-zram-style), [NUMA-Aware PMM](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#9-numa-aware-pmm), [Transparent Huge Pages Collapser](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#10-transparent-huge-pages-collapser)).
-- **Address Windowing Extensions** ([AWE](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md#11-address-windowing-extensions-awe)).
+- **Copy-on-write `fork`** with frame reference counts (COW `fork()`).
+- **User 2 MiB pages** and `MAP_HUGE` (Huge Pages (2 MiB)).
+- **1 GiB pages for device MMIO.** The kernel promotion exists; its use for PCI BARs and the boot report line do not (1 GiB Pages (Kernel MMIO)).
+- **`madvise` and `MEM_RESET` hints** (`madvise` / `MEM_RESET` Hints).
+- **Cross-process section views and sparse `SEC_RESERVE` sections** (Section Object Multi-View Mappings).
+- **Job Object memory limits** (Per-Process Memory Limits (Job Objects)).
+- **DMA buffer pool, compressed memory, NUMA-aware allocation and transparent huge pages** (Zero-Copy DMA Buffer Pool, Compressed Memory, NUMA-Aware PMM, Transparent Huge Pages Collapser).
+- **Address Windowing Extensions** (AWE).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -54,7 +53,7 @@ Windows 11 has large pages, section objects with views in any process, Job Objec
 
 ## See also
 
-- [Advanced Virtual Memory roadmap](../../todo/03-memory-concurrency/TODO-05-advanced-virtual-memory.md)
+- Advanced Virtual Memory roadmap
 - [Virtual Memory Protection](vmm-memory-protection.md)
 - [Pager, Reclaim and Working Sets](pager-reclaim-working-set.md)
 - [Process Model Extensions](../kernel/process-model-extensions.md)

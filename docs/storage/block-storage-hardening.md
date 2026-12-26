@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-01-block-storage-hardening.md sources=include/kernel/drivers/blkdev.h,src/kernel/drivers/blkdev.c,src/kernel/drivers/virtio/blk_api.c,src/kernel/drivers/virtio/blk_init.c,src/kernel/drivers/ahci/ahci_ncq.c,src/kernel/drivers/ahci/ahci_rw.c,src/kernel/drivers/ahci/ahci_core.c,src/kernel/drivers/ahci/ahci_error.c,src/kernel/test/test_storage.c reviewed=2026-12-09 order=1 -->
 # Block Storage Hardening
 
 ## What is it?
@@ -47,11 +46,11 @@ An AHCI transfer takes a buffer anywhere in the kernel half: an even address goe
 
 ## What is not implemented yet?
 
-- **A write-back queue and `fsync()`** for VirtIO-blk ([VirtIO-blk Flush & Write-back](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#1-virtio-blk-flush--write-back)); the retry tests in [VirtIO-blk Error Recovery](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#2-virtio-blk-error-recovery).
-- **The NCQ race guard and tests** ([AHCI Native Command Queuing](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#3-ahci-native-command-queuing-ncq)) and **recovery on every task-file error** with an offline state ([AHCI Error Recovery](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#4-ahci-error-recovery)).
-- **SMART data**: nothing sends ATA SMART READ DATA ([AHCI SMART Read](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#5-ahci-smart-read)).
-- **Per-device I/O counters** and an `iostat` command ([Block Device I/O Metrics](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#6-block-device-io-metrics)).
-- **A block cache** ([Block-Level Disk Cache](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#7-block-level-disk-cache)) and **I/O rate limits** per owner ([Block-I/O QoS](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md#8-block-io-qos-iops--bandwidth-caps)).
+- **A write-back queue and `fsync()`** for VirtIO-blk (VirtIO-blk Flush & Write-back); the retry tests in VirtIO-blk Error Recovery.
+- **The NCQ race guard and tests** (AHCI Native Command Queuing) and **recovery on every task-file error** with an offline state (AHCI Error Recovery).
+- **SMART data**: nothing sends ATA SMART READ DATA (AHCI SMART Read).
+- **Per-device I/O counters** and an `iostat` command (Block Device I/O Metrics).
+- **A block cache** (Block-Level Disk Cache) and **I/O rate limits** per owner (Block-I/O QoS).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -59,7 +58,7 @@ Windows 11 flushes through `storport.sys` and `StorAHCI.sys` retries and resets 
 
 ## See also
 
-- [Block storage hardening roadmap](../../todo/05-storage-filesystems/TODO-01-block-storage-hardening.md)
+- Block storage hardening roadmap
 - [Storage Controllers and Removable Media](../hardware/storage-controllers.md)
 - [Disk Benchmark and I/O Diagnostics](disk-diagnostics.md)
 - [Storage](index.md)

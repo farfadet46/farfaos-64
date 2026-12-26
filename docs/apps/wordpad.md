@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-10-wordpad.md sources=include/font_mgr.h,include/desktop/wm.h,include/desktop/controls.h,include/registry.h reviewed=2026-09-29 order=10 -->
 # WordPad
 
 ## What is it?
@@ -52,13 +51,13 @@ WordPad cannot be launched yet. Nothing in this roadmap is runnable today.
 
 Nothing in this roadmap has started:
 
-- [Rich Text Document Model](../../todo/11-apps/TODO-10-wordpad.md#1-rich-text-document-model)
-- [RTF File Format](../../todo/11-apps/TODO-10-wordpad.md#2-rtf-file-format)
-- [Rich Text Rendering and Layout Engine](../../todo/11-apps/TODO-10-wordpad.md#3-rich-text-rendering--layout-engine), which needs the font catalog's lookup by family name
-- [Toolbar and Menus](../../todo/11-apps/TODO-10-wordpad.md#4-toolbar--menus), which needs the combo box and menu bar
-- [Formatting Interactions](../../todo/11-apps/TODO-10-wordpad.md#5-formatting-interactions)
-- [File Operations and File Associations](../../todo/11-apps/TODO-10-wordpad.md#6-file-operations--file-associations)
-- [Print](../../todo/11-apps/TODO-10-wordpad.md#7-print-stretch), a stretch goal that needs the PDF writer
+- Rich Text Document Model
+- RTF File Format
+- Rich Text Rendering and Layout Engine, which needs the font catalog's lookup by family name
+- Toolbar and Menus, which needs the combo box and menu bar
+- Formatting Interactions
+- File Operations and File Associations
+- Print, a stretch goal that needs the PDF writer
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -66,7 +65,7 @@ Windows WordPad was built on the RichEdit control with RTF as its native format;
 
 ## See also
 
-- [WordPad roadmap](../../todo/11-apps/TODO-10-wordpad.md)
+- WordPad roadmap
 - [Notepad](../desktop/notepad.md)
 - [Notepad App](notepad.md)
 - [Text and Fonts](../graphics/text-fonts.md)

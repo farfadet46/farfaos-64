@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-03-updates-packages.md sources=src/libs/miniz/miniz.h,src/libs/PROVENANCE.md,include/kernel/crypto/sha256.h,src/libs/monocypher/monocypher.h,include/registry.h,include/boot/ab_boot_metadata.h,src/kernel/net reviewed=2026-12-20T19:45 order=3 -->
 # System Updates and IPKG Packages
 
 ## What is it?
@@ -48,18 +47,18 @@ flowchart LR
 
 ## How do I use it?
 
-There is nothing to run yet. The server side of updates (feeds, channels and signing) is planned separately in the [update server roadmap](../../todo/15-installer-release/TODO-03-update-server.md).
+There is nothing to run yet. The server side of updates (feeds, channels and signing) is planned separately in the update server roadmap.
 
 ## What is not implemented yet?
 
-- [Update Check API](../../todo/10-platform-services/TODO-03-updates-packages.md#1-update-check-api), which needs the HTTP client from the [HTTP and TLS roadmap](../../todo/07-networking/TODO-03-http-tls.md)
-- [Update Download and Verification](../../todo/10-platform-services/TODO-03-updates-packages.md#2-update-download--verification) and [Update Application](../../todo/10-platform-services/TODO-03-updates-packages.md#3-update-application), which needs restore points from [System Restore and Recovery](restore-recovery.md)
-- [`wuapp.cpl`](../../todo/10-platform-services/TODO-03-updates-packages.md#4-wuappcpl----windows-update-applet)
-- [IPKG Package Format](../../todo/10-platform-services/TODO-03-updates-packages.md#5-ipkg-package-format), [App Installer Wizard](../../todo/10-platform-services/TODO-03-updates-packages.md#6-app-installer-wizard) and [App Uninstaller](../../todo/10-platform-services/TODO-03-updates-packages.md#7-app-uninstaller)
-- [`appwiz.cpl`](../../todo/10-platform-services/TODO-03-updates-packages.md#8-appwizcpl----programs--features-applet)
-- [IPKG Build Tool](../../todo/10-platform-services/TODO-03-updates-packages.md#9-ipkg-build-tool-host)
+- Update Check API, which needs the HTTP client from the HTTP and TLS roadmap
+- Update Download and Verification and Update Application, which needs restore points from [System Restore and Recovery](restore-recovery.md)
+- `wuapp.cpl`
+- IPKG Package Format, App Installer Wizard and App Uninstaller
+- `appwiz.cpl`
+- IPKG Build Tool
 
-The Registry layout for installed apps is not settled: this roadmap writes `HKLM\SOFTWARE\{name}`, the [Control Panel roadmap](../../todo/09-desktop-shell/TODO-11-control-panel.md) reads the Windows `Uninstall` key, and the update server roadmap assumes a third layout.
+The Registry layout for installed apps is not settled: this roadmap writes `HKLM\SOFTWARE\{name}`, the Control Panel roadmap reads the Windows `Uninstall` key, and the update server roadmap assumes a third layout.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,7 +66,7 @@ Windows Update downloads signed cabinet and WIM packages and services them with 
 
 ## See also
 
-- [System Updates and IPKG Package Manager roadmap](../../todo/10-platform-services/TODO-03-updates-packages.md)
+- System Updates and IPKG Package Manager roadmap
 - [System Restore, Recovery and Observability](restore-recovery.md)
 - [Recycle Bin, ZIP and Task Scheduler](../desktop/recycle-bin-zip-scheduler.md)
 - [CNG Crypto and Certificate Store](../desktop/cng-crypto.md)

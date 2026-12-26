@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/15-installer-release/TODO-02-unattended-install.md sources=src/installer/.gitkeep,scripts/release/build-iso.sh,scripts/machines/run-qemu-kvm.sh,include/kernel/boot_info.h reviewed=2026-12-20 order=4 -->
 # Unattended Installation and Deployment
 
 ## What is it?
@@ -7,7 +6,7 @@ This roadmap plans hands-off installation for fleets and virtual machines: an `a
 
 ## How does it work?
 
-**Today.** There is no installer to automate. `src/installer/` holds only a placeholder, and the release ISO built by [`build-iso.sh`](../../scripts/release/build-iso.sh) carries the boot partition only, so it boots the kernel but installs nothing (see [Installer and ISO Build](../services/installer-iso.md)). Developers start virtual machines with the launchers in `scripts/machines/`, such as [`run-qemu-kvm.sh`](../../scripts/machines/run-qemu-kvm.sh), which boot a prebuilt disk image rather than provisioning a fresh install. The boot handoff already has a `cmdline` field in [`boot_info.h`](../../include/kernel/boot_info.h), which section 1 plans to use for an `answer=<path>` token.
+**Today.** There is no installer to automate. `src/installer/` holds only a placeholder, and the release ISO built by `build-iso.sh` carries the boot partition only, so it boots the kernel but installs nothing (see [Installer and ISO Build](../services/installer-iso.md)). Developers start virtual machines with the launchers in `scripts/machines/`, such as `run-qemu-kvm.sh`, which boot a prebuilt disk image rather than provisioning a fresh install. The boot handoff already has a `cmdline` field in [`boot_info.h`](../../include/kernel/boot_info.h), which section 1 plans to use for an `answer=<path>` token.
 
 **Planned design.**
 
@@ -42,7 +41,7 @@ flowchart LR
 
 ## How do I use it?
 
-Nothing in this roadmap can be used yet. To boot the current image in a virtual machine, follow [Boot Artifacts: Build, Verify, Write](boot-artifacts.md) or the launcher table in the [Machine Launcher and Debug Profile Matrix](../infrastructure/machine-matrix.md).
+Nothing in this roadmap can be used yet. To boot the current image in a virtual machine, follow [Boot Artifacts: Build, Verify, Write](boot-artifacts.md) or the launcher table in the Machine Launcher and Debug Profile Matrix.
 
 ## Who owns what?
 
@@ -50,14 +49,14 @@ The installer pipeline itself (disk selection, partitioning, formatting, file co
 
 ## What is not implemented yet?
 
-- [Answer File Format and INI Parser](../../todo/15-installer-release/TODO-02-unattended-install.md#1-answer-file-format--ini-parser)
-- [Unattended Install Mode](../../todo/15-installer-release/TODO-02-unattended-install.md#2-unattended-install-mode), which needs the installer first
-- [`sysprep.exe`](../../todo/15-installer-release/TODO-02-unattended-install.md#3-sysprepexe-generalize--oobe-seal)
-- [OEM Customization](../../todo/15-installer-release/TODO-02-unattended-install.md#4-oem-customization)
-- [WIM and Image Capture](../../todo/15-installer-release/TODO-02-unattended-install.md#5-wim--image-capture-imagexexe)
-- [Network Boot (PXE and TFTP Server)](../../todo/15-installer-release/TODO-02-unattended-install.md#6-network-boot-pxe--tftp-server)
-- [VM Provisioning Templates](../../todo/15-installer-release/TODO-02-unattended-install.md#7-vm-provisioning-templates)
-- [Enterprise Deployment Guide](../../todo/15-installer-release/TODO-02-unattended-install.md#8-enterprise-deployment-guide)
+- Answer File Format and INI Parser
+- Unattended Install Mode, which needs the installer first
+- `sysprep.exe`
+- OEM Customization
+- WIM and Image Capture
+- Network Boot (PXE and TFTP Server)
+- VM Provisioning Templates
+- Enterprise Deployment Guide
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,7 +64,7 @@ Windows uses `unattend.xml`, `sysprep`, `$OEM$` folders, WIM images managed with
 
 ## See also
 
-- [Unattended Installation and Deployment roadmap](../../todo/15-installer-release/TODO-02-unattended-install.md)
+- Unattended Installation and Deployment roadmap
 - [Installer and ISO Build](../services/installer-iso.md)
 - [Boot Artifacts: Build, Verify, Write](boot-artifacts.md)
-- [Machine Launcher and Debug Profile Matrix](../infrastructure/machine-matrix.md)
+- Machine Launcher and Debug Profile Matrix

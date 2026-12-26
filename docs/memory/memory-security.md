@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-02-memory-security.md sources=include/kernel/cpu_security.h,src/kernel/cpu_security.c,include/kernel/kpti.h,src/kernel/kpti.c,src/kernel/security/wx.c,include/kernel/nt/mitigation_policy.h,src/kernel/test/test_cpu_security.c,src/kernel/mm/vmm.c,src/kernel/main/boot_hw.c reviewed=2026-12-20T17:20 order=2 -->
 # Memory Security Hardening
 
 ## What is it?
@@ -37,13 +36,13 @@ bash scripts/test.sh SUITE=x86
 
 ## What is not implemented yet?
 
-- **User-space ASLR.** Every process loads at fixed bases ([User-Space ASLR](../../todo/03-memory-concurrency/TODO-02-memory-security.md#1-user-space-aslr)).
-- **KASLR.** The kernel loads at a fixed address; the owner is the hardening roadmap's KASLR section ([KASLR](../../todo/03-memory-concurrency/TODO-02-memory-security.md#2-kaslr----kernel-address-space-randomization)).
-- **SMEP and SMAP enforcement.** Not enabled on any platform yet ([SMEP](../../todo/03-memory-concurrency/TODO-02-memory-security.md#3-smep), [SMAP](../../todo/03-memory-concurrency/TODO-02-memory-security.md#4-smap--copy_from_user--copy_to_user)).
-- **An audit of every mapping for NX** and the boot log line that reports it ([NX / DEP Mapping Audit](../../todo/03-memory-concurrency/TODO-02-memory-security.md#5-nx--dep-mapping-audit)).
-- **KPTI switching.** No entry path changes CR3 yet ([KPTI Basic](../../todo/03-memory-concurrency/TODO-02-memory-security.md#6-kpti-basic)).
-- **CET shadow stacks** ([CET Shadow Stack Stub](../../todo/03-memory-concurrency/TODO-02-memory-security.md#7-cet-shadow-stack-stub)).
-- **The `secinfo` boot security report** ([Security Layout Report](../../todo/03-memory-concurrency/TODO-02-memory-security.md#8-security-layout-report)).
+- **User-space ASLR.** Every process loads at fixed bases (User-Space ASLR).
+- **KASLR.** The kernel loads at a fixed address; the owner is the hardening roadmap's KASLR section (KASLR).
+- **SMEP and SMAP enforcement.** Not enabled on any platform yet (SMEP, SMAP).
+- **An audit of every mapping for NX** and the boot log line that reports it (NX / DEP Mapping Audit).
+- **KPTI switching.** No entry path changes CR3 yet (KPTI Basic).
+- **CET shadow stacks** (CET Shadow Stack Stub).
+- **The `secinfo` boot security report** (Security Layout Report).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -51,7 +50,7 @@ Windows 11 and Linux both ship KASLR, SMEP, SMAP, NX on all data, KPTI (KVA Shad
 
 ## See also
 
-- [Memory Security Hardening roadmap](../../todo/03-memory-concurrency/TODO-02-memory-security.md)
+- Memory Security Hardening roadmap
 - [Kernel Security Hardening](../kernel/kernel-security-hardening.md)
 - [Virtual Memory Protection](vmm-memory-protection.md)
 - [Higher-Half Kernel](../kernel/higher-half-kernel.md)

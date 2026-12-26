@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/18-future-research/TODO-04-secureboot-tpm.md sources=src/boot/uefi/bootx64.c,src/kernel/entropy.c,src/kernel/tpm_transport.c,src/kernel/tpm_replay.c,src/kernel/tpm_pcr_alloc.c,include/kernel/tpm_pcr_alloc.h,src/kernel/tpm_seal.c,include/kernel/tpm_seal.h,src/kernel/tpm_attest.c,scripts/sign-efi.sh,scripts/test-swtpm.sh reviewed=2026-12-20 order=4 -->
 # Secure Boot, TPM 2.0 and Measured Boot (Research)
 
 ## What is it?
 
-This research spike scoped an enterprise security chain for FarfaOS 64: a self-owned UEFI Secure Boot key hierarchy, TPM 2.0 measured boot, full-disk encryption sealed to the TPM, a virtual TPM for hypervisor guests, and a remote-attestation story. It was written before the TPM work started. Much of what it asked for has since shipped under [TPM Measured Boot and Attestation](../boot/tpm-measured-boot.md) and the [Secure Boot hardening roadmap](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md), so this page separates what is done elsewhere from what is still only research.
+This research spike scoped an enterprise security chain for FarfaOS 64: a self-owned UEFI Secure Boot key hierarchy, TPM 2.0 measured boot, full-disk encryption sealed to the TPM, a virtual TPM for hypervisor guests, and a remote-attestation story. It was written before the TPM work started. Much of what it asked for has since shipped under [TPM Measured Boot and Attestation](../boot/tpm-measured-boot.md) and the Secure Boot hardening roadmap, so this page separates what is done elsewhere from what is still only research.
 
 ## How does it work?
 
@@ -42,12 +41,12 @@ It needs `swtpm` installed on the host. The research sections have nothing to ru
 
 ## What is not implemented yet?
 
-- [TPM 2.0 CSPRNG Integration + swtpm Dev Setup](../../todo/18-future-research/TODO-04-secureboot-tpm.md#1-tpm-20-csprng-integration--swtpm-dev-setup): the boot-time feed and swtpm testing ship; the periodic reseed and a separate `start-swtpm.sh` do not.
-- [Measured Boot Chain (PCR 8 to 10 Extensions)](../../todo/18-future-research/TODO-04-secureboot-tpm.md#2-measured-boot-chain-pcr-810-extensions): quotes ship under [section 13 of the TPM roadmap](../../todo/01-boot-platform/TODO-13-tpm-measured-boot-attestation.md#13-attestation-key-provisioning-and-tpm2-quote), but the image measurements are open. The loader's hash of the kernel image stays owned by this section, as the TPM roadmap's section 16 records; the kernel's own runtime measurement belongs to [Boot-Time Kernel Integrity Check in the security hardware roadmap](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#7-boot-time-kernel-integrity-check).
-- [UEFI Secure Boot PK/KEK/db Key Hierarchy](../../todo/18-future-research/TODO-04-secureboot-tpm.md#3-uefi-secure-boot-pkkekdb-key-hierarchy): not started; the shim path is [Secure Boot Shim Chain-Loading](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#6-secure-boot-shim-chain-loading).
-- [AES-256-XTS Full Disk Encryption (FDE)](../../todo/18-future-research/TODO-04-secureboot-tpm.md#4-aes-256-xts-full-disk-encryption-fde): not started beyond the sealing hook; per-file encryption is a separate plan in the IXFS roadmap.
-- [vTPM for ImpossibleHV Guests](../../todo/18-future-research/TODO-04-secureboot-tpm.md#5-vtpm-for-impossiblehv-guests): not started; it waits on [the hypervisor](hypervisor.md).
-- [Research Deliverables](../../todo/18-future-research/TODO-04-secureboot-tpm.md#6-research-deliverables): not started.
+- TPM 2.0 CSPRNG Integration + swtpm Dev Setup: the boot-time feed and swtpm testing ship; the periodic reseed and a separate `start-swtpm.sh` do not.
+- Measured Boot Chain (PCR 8 to 10 Extensions): quotes ship under section 13 of the TPM roadmap, but the image measurements are open. The loader's hash of the kernel image stays owned by this section, as the TPM roadmap's section 16 records; the kernel's own runtime measurement belongs to Boot-Time Kernel Integrity Check in the security hardware roadmap.
+- UEFI Secure Boot PK/KEK/db Key Hierarchy: not started; the shim path is Secure Boot Shim Chain-Loading.
+- AES-256-XTS Full Disk Encryption (FDE): not started beyond the sealing hook; per-file encryption is a separate plan in the IXFS roadmap.
+- vTPM for ImpossibleHV Guests: not started; it waits on [the hypervisor](hypervisor.md).
+- Research Deliverables: not started.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -55,7 +54,7 @@ Windows 11 requires Secure Boot and a TPM, seals BitLocker keys to PCRs, uses th
 
 ## See also
 
-- [Secure Boot, TPM and measured boot research roadmap](../../todo/18-future-research/TODO-04-secureboot-tpm.md)
+- Secure Boot, TPM and measured boot research roadmap
 - [TPM Measured Boot and Attestation](../boot/tpm-measured-boot.md) and [PCR Allocation](../boot/pcr-allocation.md)
 - [Secure Boot Keys](../guides/secure-boot-keys.md)
 - [Early Entropy and Random Seed](../boot/early-entropy-random-seed.md)

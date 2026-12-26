@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/18-future-research/TODO-03-gpu-compositor.md sources=src/desktop/wm.c,include/desktop/wm.h,src/kernel/main/compositor.c,include/kernel/drivers/framebuffer.h,src/kernel/drivers/framebuffer.c,src/kernel/gfx reviewed=2026-09-30 order=3 -->
 # GPU-Accelerated Compositor
 
 ## What is it?
@@ -42,14 +41,14 @@ There is no GPU path to switch on. The CPU compositor runs on every boot; its fr
 
 Every section is open.
 
-- [GPU Access Strategy Options](../../todo/18-future-research/TODO-03-gpu-compositor.md#1-gpu-access-strategy-options)
-- [TinyGL to Mesa lavapipe Upgrade Research](../../todo/18-future-research/TODO-03-gpu-compositor.md#2-tinygl--mesa-lavapipe-upgrade-research)
-- [Display Engine Research (AMD DCN + Intel Arc)](../../todo/18-future-research/TODO-03-gpu-compositor.md#3-display-engine-research-amd-dcn--intel-arc)
-- [Vulkan Kernel Driver Architecture](../../todo/18-future-research/TODO-03-gpu-compositor.md#4-vulkan-kernel-driver-architecture)
-- [Compositor GPU Path Design](../../todo/18-future-research/TODO-03-gpu-compositor.md#5-compositor-gpu-path-design)
-- [Research Deliverables](../../todo/18-future-research/TODO-03-gpu-compositor.md#6-research-deliverables)
+- GPU Access Strategy Options
+- TinyGL to Mesa lavapipe Upgrade Research
+- Display Engine Research (AMD DCN + Intel Arc)
+- Vulkan Kernel Driver Architecture
+- Compositor GPU Path Design
+- Research Deliverables
 
-The VirtIO-GPU driver itself is also planned as a loadable module in [section 4 of the GPU and display drivers roadmap](../../todo/04-drivers-hardware/TODO-17-gpu-display-drivers.md#4-virtio-gpu-display-module), behind a `display_device_t` table. This spike's `display_plane_ops_t` would be a second display abstraction for the same hardware; reconciling the two is filed in section 5 here, so the research builds on the driver plan rather than beside it. Native-GPU work also waits on an IOMMU driver, which [the hypervisor research](hypervisor.md) records as a prerequisite.
+The VirtIO-GPU driver itself is also planned as a loadable module in section 4 of the GPU and display drivers roadmap, behind a `display_device_t` table. This spike's `display_plane_ops_t` would be a second display abstraction for the same hardware; reconciling the two is filed in section 5 here, so the research builds on the driver plan rather than beside it. Native-GPU work also waits on an IOMMU driver, which [the hypervisor research](hypervisor.md) records as a prerequisite.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11's Desktop Window Manager composites on the GPU through Direct3D and f
 
 ## See also
 
-- [GPU compositor research roadmap](../../todo/18-future-research/TODO-03-gpu-compositor.md)
+- GPU compositor research roadmap
 - [Compositor](../desktop/compositor.md), the CPU compositor that ships today
 - [GPU and Display Drivers](../hardware/gpu-display-drivers.md)
 - [Type-1 Hypervisor (ImpossibleHV)](hypervisor.md), which owns the IOMMU analysis

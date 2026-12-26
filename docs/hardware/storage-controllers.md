@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md sources=include/kernel/drivers/blkdev.h,src/kernel/drivers/blkdev.c,src/kernel/main/blkdev_adapters.c,src/kernel/main/boot_storage.c,src/kernel/drivers/ahci/ahci_rw.c,src/kernel/drivers/ahci/ahci_atapi.c,src/kernel/drivers/ahci/ahci_hotplug.c,src/kernel/drivers/ata.c,src/kernel/drivers/virtio/blk_init.c,src/kernel/drivers/virtio/blk_api.c,src/kernel/drivers/virtio/blk_discard.c,src/kernel/drivers/usb_msc.c,src/kernel/test/test_storage.c reviewed=2026-12-03T22:00 order=13 -->
 # Storage Controllers and Removable Media
 
 ## What is it?
@@ -58,15 +57,15 @@ If a disk is missing after boot, look for the `Skipping registration for degrade
 
 ## What is not implemented yet?
 
-- **A capability model.** There is no `blkdev_driver_caps_t` and no matrix of which driver owns which controller ([Storage Driver Capability Matrix](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#1-storage-driver-capability-matrix)).
-- **An AHCI parity audit and link power management.** Queuing, hot-plug, error counters and MSI exist; the audit and suspend callbacks do not ([AHCI/SATA Parity Completion](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#2-ahcisata-parity-completion)).
-- **Optical media change events**, and DMA or ATAPI on the legacy ATA path ([ATA/ATAPI and Optical Media](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#3-ataatapi-and-optical-media)).
-- **VirtIO-blk through Plug and Play**, with its extra features exposed through the common contract ([VirtIO-blk Production Integration](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#4-virtio-blk-production-integration)).
-- **SD, SDHCI and eMMC.** There is no driver ([SDHCI/eMMC/SD Card Driver](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#5-sdhciemmcsd-card-driver)).
-- **One disk per card-reader slot** ([USB Card Readers and Multi-LUN](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#6-usb-card-readers-and-multi-lun)).
-- **Identity and health.** No SMART or NVMe health log bridge ([Storage Identity and Health](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#7-storage-identity-and-health)).
-- **Surprise removal** that marks a disk gone before failing its I/O and tells the filesystem and Device Manager ([Surprise Removal and Media Change](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#8-surprise-removal-and-media-change)).
-- **A single storage diagnostics report** ([Diagnostics Report](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#9-diagnostics-report)) and the VM and bare-metal test matrix ([Tests](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md#10-tests)).
+- **A capability model.** There is no `blkdev_driver_caps_t` and no matrix of which driver owns which controller (Storage Driver Capability Matrix).
+- **An AHCI parity audit and link power management.** Queuing, hot-plug, error counters and MSI exist; the audit and suspend callbacks do not (AHCI/SATA Parity Completion).
+- **Optical media change events**, and DMA or ATAPI on the legacy ATA path (ATA/ATAPI and Optical Media).
+- **VirtIO-blk through Plug and Play**, with its extra features exposed through the common contract (VirtIO-blk Production Integration).
+- **SD, SDHCI and eMMC.** There is no driver (SDHCI/eMMC/SD Card Driver).
+- **One disk per card-reader slot** (USB Card Readers and Multi-LUN).
+- **Identity and health.** No SMART or NVMe health log bridge (Storage Identity and Health).
+- **Surprise removal** that marks a disk gone before failing its I/O and tells the filesystem and Device Manager (Surprise Removal and Media Change).
+- **A single storage diagnostics report** (Diagnostics Report) and the VM and bare-metal test matrix (Tests).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -74,7 +73,7 @@ Windows 11 uses `storahci` and `sdstor` with SMART data surfaced through Storage
 
 ## See also
 
-- [Storage controller roadmap](../../todo/04-drivers-hardware/TODO-13-storage-controller-device-drivers.md)
+- Storage controller roadmap
 - [NVMe Boot Storage](../boot/nvme-boot-storage.md)
 - [xHCI and USB Boot](../boot/xhci-usb-boot.md)
 - [Storage](../storage/index.md)

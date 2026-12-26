@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=include/boot/boot_entries.h,src/boot/uefi/boot_entries_parser.c,src/boot/uefi/boot_policy.c,src/kernel/main/boot_decision.c,src/kernel/main/boot_audit.c,tools/bootcfg/bootcfg.py,include/kernel/boot_info.h reviewed=2026-11-09T12:00 order=7 -->
 # Boot Entries, Menu and Policy
 
 ## What is it?
@@ -70,12 +69,12 @@ At boot, press F11 to force the menu open; inside the menu, F8 requests safe mod
 
 ## What is not implemented yet?
 
-- A/B and recovery entries are not wired into the live menu yet, and neither is the greyed demoted-entry style, its `last_failure_reason` label, or the rollback reason on the menu line: the slot storage exists, but root-aware kernel loading for a slot entry (a follow-up in the [A/B boot rollback roadmap](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md)) and the recovery load path and entry registration (in the [recovery partition roadmap](../../todo/01-boot-platform/TODO-22-recovery-partition.md)) are still open. [A/B and Recovery Entry Integration](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#9-ab-and-recovery-entry-integration).
-- The health gate that marks an entry good cannot yet check network reachability or service stability (both checks report skipped and do not block mark-good), and the slot-level `mark_boot_successful` hook it should call is not wired, so an entry marked good does not confirm its A/B slot: [Per-Entry Health-Gated Mark-Good](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#14-per-entry-health-gated-mark-good).
-- Previous-kernel and known-good rollback entries are not implemented: blocked on the update-delta producer and an as-yet-ownerless panic-counter persistence path. [Previous-Kernel and Known-Good Entries](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#10-previous-kernel-and-known-good-entries).
-- `bootcfg` has no live-boot binary yet; entry edits are offline-only from the host tool. [Boot Entry Editor Tooling](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#11-boot-entry-editor-tooling).
-- `kind: test` and `kind: diagnostics` entry admission is deferred to the entry-kinds section, and the chainload, network and resume kinds still need their loaders wired. [Entry Kinds: Split, UKI, Chainload, Network, Resume](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#13-entry-kinds-split-uki-chainload-network-resume).
-- systemd Boot Loader Interface parity: the menu and `LoaderEntries` use the full BLS display order (bad entries last, `sort_key`, `machine_id`, `version` by UAPI.10, then id), `LoaderFeatures` advertises bits 0-4, 8 and 13 (0x211F, see [loader-vars](loader-vars.md)), and `LoaderTime` is measured against the calibrated TSC. [Boot Loader Interface (systemd BLI) Parity Fixes](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#18-boot-loader-interface-systemd-bli-parity-fixes).
+- A/B and recovery entries are not wired into the live menu yet, and neither is the greyed demoted-entry style, its `last_failure_reason` label, or the rollback reason on the menu line: the slot storage exists, but root-aware kernel loading for a slot entry (a follow-up in the A/B boot rollback roadmap) and the recovery load path and entry registration (in the recovery partition roadmap) are still open. A/B and Recovery Entry Integration.
+- The health gate that marks an entry good cannot yet check network reachability or service stability (both checks report skipped and do not block mark-good), and the slot-level `mark_boot_successful` hook it should call is not wired, so an entry marked good does not confirm its A/B slot: Per-Entry Health-Gated Mark-Good.
+- Previous-kernel and known-good rollback entries are not implemented: blocked on the update-delta producer and an as-yet-ownerless panic-counter persistence path. Previous-Kernel and Known-Good Entries.
+- `bootcfg` has no live-boot binary yet; entry edits are offline-only from the host tool. Boot Entry Editor Tooling.
+- `kind: test` and `kind: diagnostics` entry admission is deferred to the entry-kinds section, and the chainload, network and resume kinds still need their loaders wired. Entry Kinds: Split, UKI, Chainload, Network, Resume.
+- systemd Boot Loader Interface parity: the menu and `LoaderEntries` use the full BLS display order (bad entries last, `sort_key`, `machine_id`, `version` by UAPI.10, then id), `LoaderFeatures` advertises bits 0-4, 8 and 13 (0x211F, see [loader-vars](loader-vars.md)), and `LoaderTime` is measured against the calibrated TSC. Boot Loader Interface (systemd BLI) Parity Fixes.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -83,7 +82,7 @@ On shipped ground, FarfaOS 64 already matches Windows 11's BCD store and Linux's
 
 ## See also
 
-- [Boot Entry Store, Menu & Policy roadmap](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md)
+- Boot Entry Store, Menu & Policy roadmap
 - [Boot Entry Store Schema](boot-entry-schema.md)
 - [Boot Policy Merge Order](boot-policy.md)
 - [Boot Menu Renderer + Hotkeys + Indicators](boot-menu.md)

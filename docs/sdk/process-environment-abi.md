@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md sources=include/kernel/env.h,src/kernel/env.c,include/kernel/env_searchpath.h,src/kernel/nt/nt_env.c,include/kernel/nt/service_numbers.h,user/include/stdlib.h,user/lib/stdlib.c,user/cmd.c reviewed=2026-12-20 order=2 -->
 # Environment Variables and Process ABI for Developers
 
 ## What is it?
@@ -49,18 +48,18 @@ In the shell, `echo` works today; it does not expand `%VAR%` yet, and `set`, `en
 
 ## Who owns what?
 
-`02-kernel-core/TODO-22` owns and shipped storage, defaults, expansion, the native calls, the search path and `CommandLineToArgvW()`. This file restates much of that with names the kernel did not adopt (`env_get()`, `SYS_GETENV`, `src/desktop/terminal.c`). A rescope item in [section 1](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#1-per-process-environ-storage-sdk-contract) keeps only the parts no other roadmap covers. The initial user stack that carries `argc`, `argv` and `envp` belongs to the [PEB, TEB and the User-Mode ABI](../kernel/peb-teb-user-abi.md) roadmap.
+`02-kernel-core/TODO-22` owns and shipped storage, defaults, expansion, the native calls, the search path and `CommandLineToArgvW()`. This file restates much of that with names the kernel did not adopt (`env_get()`, `SYS_GETENV`, `src/desktop/terminal.c`). A rescope item in section 1 keeps only the parts no other roadmap covers. The initial user stack that carries `argc`, `argv` and `envp` belongs to the [PEB, TEB and the User-Mode ABI](../kernel/peb-teb-user-abi.md) roadmap.
 
 ## What is not implemented yet?
 
-- [Per-Process Environ Storage (SDK Contract)](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#1-per-process-environ-storage-sdk-contract): shipped in the kernel under different names
-- [System Default Variables](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#2-system-default-variables): shipped as `env_init_defaults()`
-- [`%VAR%` Expansion and `env_expand_path`](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#3-var-expansion--env_expand_path): `env_expand_path()` does not exist
-- [SYS_GETENV, SYS_SETENV, SYS_UNSETENV](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#4-sys_getenv--sys_setenv--sys_unsetenv): shipped as `Nt` calls
-- [PATH-Based Command Lookup and Session Cache](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#5-path-based-command-lookup--session-cache): the cache and shell lookup are missing
-- [argv and argc Process ABI and `cmd_tokenize`](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#6-argv--argc-process-abi--cmd_tokenize)
-- [Shell `.profile` Startup Script](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#7-shell-profile-startup-script)
-- [`set`, `echo`, `env` and `where` Shell Commands](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md#8-set--echo--env--where-shell-commands)
+- Per-Process Environ Storage (SDK Contract): shipped in the kernel under different names
+- System Default Variables: shipped as `env_init_defaults()`
+- `%VAR%` Expansion and `env_expand_path`: `env_expand_path()` does not exist
+- SYS_GETENV, SYS_SETENV, SYS_UNSETENV: shipped as `Nt` calls
+- PATH-Based Command Lookup and Session Cache: the cache and shell lookup are missing
+- argv and argc Process ABI and `cmd_tokenize`
+- Shell `.profile` Startup Script
+- `set`, `echo`, `env` and `where` Shell Commands
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -68,7 +67,7 @@ Windows keeps the environment as a UTF-16 block behind `PEB->ProcessParameters`,
 
 ## See also
 
-- [Environment Variables and Process ABI roadmap](../../todo/12-user-platform-sdk/TODO-02-env-vars-process-abi.md)
+- Environment Variables and Process ABI roadmap
 - [Environment Variables](../kernel/environment-variables.md)
 - [PEB, TEB and the User-Mode ABI](../kernel/peb-teb-user-abi.md)
 - [Native API and the SSDT](../kernel/native-api-ssdt.md)

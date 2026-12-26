@@ -36,4 +36,3 @@ Welcome to the FarfaOS 64 documentation -- a 64-bit operating system built from 
 | Read a hardware spec            | [Specs](../specs/index.md)                                                       |
 | Contribute to the project       | [CONTRIBUTING.md](https://github.com/farfadet46/farfaos-64/blob/main/CONTRIBUTING.md) |
 | Write a docs page               | [Documentation Page Contract](contributing/docs-page-contract.md)              |
-| Find work items                 | [TODO Index](https://github.com/farfadet46/farfaos-64/blob/main/todo/TODO-00-INDEX.md) |

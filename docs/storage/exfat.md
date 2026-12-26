@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-08-exfat-readwrite.md sources=src/kernel/fs/partition.c,include/kernel/fs/partition.h,include/kernel/fs/mbr.h,include/kernel/fs/vfs.h reviewed=2026-09-28 order=8 -->
 # exFAT
 
 ## What is it?
@@ -44,12 +43,12 @@ It cannot be used yet. A USB drive or SD card formatted exFAT is detected as a d
 
 Everything in the roadmap:
 
-- **The on-disk foundation**: [VBR Parser + Boot Checksum](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#1-vbr-parser--boot-checksum), [Allocation Bitmap](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#2-allocation-bitmap), [Up-Case Table](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#3-up-case-table) and [Directory Entry Sets](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#4-directory-entry-sets).
-- **The read path**: [Directory Read](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#5-directory-read) and [File Read](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#6-file-read).
-- **The write path**: [File Write](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#7-file-write), [Create / Delete / Rename](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#8-file-create--delete--rename) and [Timestamp Encoding](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#9-timestamp-encoding).
-- **Integration and edges**: [VFS Registration + Probe + fsck](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#10-vfs-registration--probe--fsck), [Unicode Edge Cases](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#11-unicode-edge-cases) and [Large File Support](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md#12-large-file-support--4-gib).
+- **The on-disk foundation**: VBR Parser + Boot Checksum, Allocation Bitmap, Up-Case Table and Directory Entry Sets.
+- **The read path**: Directory Read and File Read.
+- **The write path**: File Write, Create / Delete / Rename and Timestamp Encoding.
+- **Integration and edges**: VFS Registration + Probe + fsck, Unicode Edge Cases and Large File Support.
 
-The probe chain the driver plugs into is itself unbuilt ([Filesystem Probe Chain](../../todo/05-storage-filesystems/TODO-03-volume-management-automount.md#1-filesystem-probe-chain--drive-letter-assignment)).
+The probe chain the driver plugs into is itself unbuilt (Filesystem Probe Chain).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 has read-write exFAT in `exfat.sys` and formats with `format /fs:exfa
 
 ## See also
 
-- [exFAT roadmap](../../todo/05-storage-filesystems/TODO-08-exfat-readwrite.md)
+- exFAT roadmap
 - [FAT32 and VFS Semantics](fat32-vfs.md)
 - [Volume Management and Auto-mount](volume-management.md)
 - [exFAT specification notes](../../specs/storage/filesystems/exfat-1.0.md)

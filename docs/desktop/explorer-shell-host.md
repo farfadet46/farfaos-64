@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-13-explorer-shell-host.md sources=src/kernel/main/boot_desktop.c,src/kernel/main/shell_loader.c,src/desktop/desktop.c,src/desktop/wm.c,src/kernel/main/compositor.c,user/cmd.c reviewed=2026-12-20T19:45 order=19 -->
 # Explorer Shell Host
 
 ## What is it?
@@ -41,7 +40,6 @@ The first milestones avoid COM, `IShellWindows` and web views, using `shell32` s
 | `shell_loader_func()` starting `C:\cmd.exe` | Shipped |
 | `HKU\Default` `Shell` value (`C:\cmd.exe`) | Shipped Registry default, informational |
 | `explorer.exe`, shell host window class | Planned |
-| `ShellExecute`, `SHGetFolderPath` and other `shell32` exports | Planned in the [Win32 API surface roadmap](../../todo/10-platform-services/TODO-08-win32-api-surface.md) |
 | `WinLogon` `Shell` value | Planned |
 
 ## How do I use it?
@@ -50,11 +48,11 @@ It cannot be used yet. The system boots straight to the kernel desktop with the 
 
 ## What is not implemented yet?
 
-- [Binary layout and boot](../../todo/09-desktop-shell/TODO-13-explorer-shell-host.md#1-binary-layout-and-boot)
-- [Shell32 dependency gate](../../todo/09-desktop-shell/TODO-13-explorer-shell-host.md#2-shell32-dependency-gate)
-- [Taskbar and desktop integration](../../todo/09-desktop-shell/TODO-13-explorer-shell-host.md#3-taskbar-and-desktop-integration), whose window list comes from the [Taskbar](../graphics/taskbar.md) roadmap
-- [ShellExecute open-verb wiring](../../todo/09-desktop-shell/TODO-13-explorer-shell-host.md#4-shellexecute-open-verb-wiring), on [File Associations](file-associations.md)
-- [Boot-time explorer default](../../todo/09-desktop-shell/TODO-13-explorer-shell-host.md#5-boot-time-explorer-default)
+- Binary layout and boot
+- Shell32 dependency gate
+- Taskbar and desktop integration, whose window list comes from the [Taskbar](../graphics/taskbar.md) roadmap
+- ShellExecute open-verb wiring, on [File Associations](file-associations.md)
+- Boot-time explorer default
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -62,7 +60,7 @@ On Windows 11, `explorer.exe` is the shell host and the Desktop Window Manager c
 
 ## See also
 
-- [Explorer Shell Host roadmap](../../todo/09-desktop-shell/TODO-13-explorer-shell-host.md)
+- Explorer Shell Host roadmap
 - [Desktop Shell Today](desktop-shell.md)
 - [Desktop Compositor](compositor.md)
 - [Kernel Initialization Sequencing](../kernel/kernel-init-sequencing.md)

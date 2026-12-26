@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-02-paint-app.md sources=src/desktop/desktop.c,include/gfx.h,include/kernel/image.h,src/kernel/image.c,src/kernel/image_scale.c,src/kernel/image_save.c,include/font_mgr.h,include/desktop/wm.h,include/desktop/controls.h reviewed=2026-12-20T19:45 order=2 -->
 # Paint
 
 ## What is it?
@@ -40,11 +39,11 @@ Paint cannot be launched yet. Of the image calls it will use, `image_load()` and
 
 ## What is not implemented yet?
 
-- [Canvas and Viewport](../../todo/10-platform-services/TODO-02-paint-app.md#1-canvas--viewport), which also needs the menu bar and status bar controls
-- [Drawing Tools](../../todo/10-platform-services/TODO-02-paint-app.md#2-drawing-tools) and the [Color System](../../todo/10-platform-services/TODO-02-paint-app.md#3-color-system)
-- [Undo and Redo](../../todo/10-platform-services/TODO-02-paint-app.md#4-undoredo)
-- [File Operations](../../todo/10-platform-services/TODO-02-paint-app.md#5-file-operations), which needs the file dialogs
-- [Selection Tool](../../todo/10-platform-services/TODO-02-paint-app.md#6-selection-tool-stretch) and [Zoom and Resize](../../todo/10-platform-services/TODO-02-paint-app.md#7-zoom--resize-stretch), both stretch goals
+- Canvas and Viewport, which also needs the menu bar and status bar controls
+- Drawing Tools and the Color System
+- Undo and Redo
+- File Operations, which needs the file dialogs
+- Selection Tool and Zoom and Resize, both stretch goals
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -52,8 +51,8 @@ Windows 11 Paint is a GDI-backed editor with 20 swatches, layers, limited undo a
 
 ## See also
 
-- [Paint App and Image Tools roadmap](../../todo/10-platform-services/TODO-02-paint-app.md)
-- [Photos and Image Viewer roadmap](../../todo/11-apps/TODO-11-photos-image-viewer.md)
+- Paint App and Image Tools roadmap
+- Photos and Image Viewer roadmap
 - [Graphics Assets](../graphics/graphics-assets.md)
 - [Core Widgets](../graphics/widget-library.md)
 - [Control Library](../desktop/control-library.md)

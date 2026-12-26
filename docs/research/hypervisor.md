@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/18-future-research/TODO-02-hypervisor.md sources=src/kernel/cpuid.c,include/kernel/cpuid.h,src/kernel/cpuid_platform.c,include/kernel/msr.h,src/kernel/drivers/virtio reviewed=2026-12-20T19:45 order=2 -->
 # Type-1 Hypervisor (ImpossibleHV)
 
 ## What is it?
@@ -46,13 +45,13 @@ There is nothing to run. To see what the CPU offers, boot the image and read the
 
 Every section is open, and `src/kernel/hypervisor/` does not exist.
 
-- [Intel VT-x / AMD-V Gap Analysis](../../todo/18-future-research/TODO-02-hypervisor.md#1-intel-vt-x--amd-v-gap-analysis)
-- [Minimal Hypervisor Design](../../todo/18-future-research/TODO-02-hypervisor.md#2-minimal-hypervisor-design-type-15-vmm)
-- [Minimal Linux Guest Proof-of-Concept](../../todo/18-future-research/TODO-02-hypervisor.md#3-minimal-linux-guest-proof-of-concept)
-- [virtio Device Emulation Design](../../todo/18-future-research/TODO-02-hypervisor.md#4-virtio-device-emulation-design-host-side)
-- [Snapshot and Live Migration Research](../../todo/18-future-research/TODO-02-hypervisor.md#5-snapshot--live-migration-research)
-- [GPU Passthrough Research](../../todo/18-future-research/TODO-02-hypervisor.md#6-gpu-passthrough-research-vt-d--amd-vi)
-- [Research Deliverables](../../todo/18-future-research/TODO-02-hypervisor.md#7-research-deliverables)
+- Intel VT-x / AMD-V Gap Analysis
+- Minimal Hypervisor Design
+- Minimal Linux Guest Proof-of-Concept
+- virtio Device Emulation Design
+- Snapshot and Live Migration Research
+- GPU Passthrough Research
+- Research Deliverables
 
 The IOMMU driver that GPU passthrough needs has no owner yet; section 6 records it as a prerequisite, not a plan.
 
@@ -62,7 +61,7 @@ Windows 11 ships Hyper-V, a Type-1 hypervisor that also underpins its virtualiza
 
 ## See also
 
-- [Type-1 hypervisor research roadmap](../../todo/18-future-research/TODO-02-hypervisor.md)
+- Type-1 hypervisor research roadmap
 - [Hypervisor Abstraction and Guest Support](../hardware/hypervisor-abstraction.md), the guest side that ships today
 - [x86-64 Architecture Features](../kernel/x86-64-architecture.md)
 - [Secure Boot, TPM 2.0 and Measured Boot research](secure-boot-tpm.md), whose virtual TPM is a companion to this work

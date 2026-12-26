@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-C-shell32-export-master-table.md sources=src/kernel/pe.c,include/kernel/env.h,src/kernel/env.c reviewed=2026-09-29 order=15 -->
 # shell32 Export Master Table
 
 ## What is it?
@@ -19,8 +18,8 @@ The shell32 master table is the checklist of `shell32.dll` exports that Windows 
 **Where the code stands.**
 
 - The PE loader's built-in import tables cover only `kernel32.dll` and `ntdll.dll` ([`pe.c`](../../src/kernel/pe.c)), so a `shell32` import resolves to 0.
-- The `CommandLineToArgvW` quoting rules are already implemented in the kernel as `cmdline_to_argv()` in [`env.c`](../../src/kernel/env.c) (declared in [`env.h`](../../include/kernel/env.h)), owned by the [environment variables roadmap](../../todo/02-kernel-core/TODO-22-environment-variables.md). It is a kernel primitive, not a callable shell32 export, so its row stays open.
-- The shell icon index maps (the fixed `shell32.dll` and `imageres.dll` icon numbers) are owned by section 1 of the [Win32 GDI and USER32 roadmap](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md).
+- The `CommandLineToArgvW` quoting rules are already implemented in the kernel as `cmdline_to_argv()` in [`env.c`](../../src/kernel/env.c) (declared in [`env.h`](../../include/kernel/env.h)), owned by the environment variables roadmap. It is a kernel primitive, not a callable shell32 export, so its row stays open.
+- The shell icon index maps (the fixed `shell32.dll` and `imageres.dll` icon numbers) are owned by section 1 of the Win32 GDI and USER32 roadmap.
 
 ## What are its interfaces?
 
@@ -37,9 +36,9 @@ Before adding a shell32 export, find its row and give it a real owner. Two rows 
 
 ## What is not implemented yet?
 
-- [Tier 1](../../todo/10-platform-services/TODO-C-shell32-export-master-table.md#tier-1----paths-icons-folder-resolution-from-todo-08-section-12), owned by [Shell and Icon API (`shell32.dll`)](../../todo/10-platform-services/TODO-08-win32-api-surface.md#12-shell--icon-api-shell32dll)
-- [Tier 1b](../../todo/10-platform-services/TODO-C-shell32-export-master-table.md#tier-1b----shell-execute-from-todo-08-section-14), owned by [Win32 Shell Integration](../../todo/10-platform-services/TODO-08-win32-api-surface.md#14-win32-shell-integration)
-- [Tier 2](../../todo/10-platform-services/TODO-C-shell32-export-master-table.md#tier-2----shell-roadmap-not-pe-names) and [Tier 3](../../todo/10-platform-services/TODO-C-shell32-export-master-table.md#tier-3----full-named-export-roster-alphabetical-wine-scaffold)
+- Tier 1, owned by Shell and Icon API (`shell32.dll`)
+- Tier 1b, owned by Win32 Shell Integration
+- Tier 2 and Tier 3
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -47,7 +46,7 @@ On Windows 11, `shell32` provides the `SH*` path and folder APIs, `ShellExecute`
 
 ## See also
 
-- [shell32.dll Export Master Table](../../todo/10-platform-services/TODO-C-shell32-export-master-table.md)
+- shell32.dll Export Master Table
 - [Explorer Shell Host](../desktop/explorer-shell-host.md)
 - [File Associations, Shortcuts and System Resources](../desktop/file-associations.md)
 - [Environment Variables](../kernel/environment-variables.md)

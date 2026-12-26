@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md sources=include/kernel/pm/hibernate.h,src/kernel/pm/hibernate_image.c,src/kernel/test/test_hibernate_image.c,include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,include/boot/boot_payload_limits.h,src/kernel/main/boot_payload.c reviewed=2026-09-28 order=26 -->
 # Hibernation Resume and Fast Startup Handoff
 
 ## What is it?
@@ -37,16 +36,16 @@ The `boot` suite includes the hibernation cases in `test_hibernate_image.c`, wit
 
 ## What is not implemented yet?
 
-- The bootloader has no copy of the image header, the anti-replay generation or the encryption metadata: [Hibernation Image Metadata Format](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#1-hibernation-image-metadata-format).
-- The bootloader does not look for an image on any partition and has no `resume=` override in `boot.conf`: [Bootloader Image Discovery](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#2-bootloader-image-discovery).
-- There is no policy for refusing a resume after a kernel update, ABI change, slot switch, Secure Boot change or hardware change: [Resume Eligibility Policy](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#3-resume-eligibility-policy).
-- Nothing authenticates an image or checks its memory ranges against the current memory map: [Integrity and Version Validation](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#4-integrity-and-version-validation).
-- `BOOT_PAYLOAD_HIBERNATION_META` is a placeholder only, so there is no handoff for the kernel to consume: [boot_info Resume Handoff](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#5-boot_info-resume-handoff).
-- There is no fallback after a failed resume and no A/B rollback integration: [Resume Failure Fallback](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#6-resume-failure-fallback).
-- There is no fast-startup mode: [Fast Startup Mode](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#7-fast-startup-mode).
-- There is no `X:\Diag\resume.json` report or resume progress display: [Diagnostics and BlackBox Resume Report](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#8-diagnostics-and-blackbox-resume-report).
-- No end-to-end resume test exists: [Resume Tests](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md#9-resume-tests).
-- The kernel image writer that would produce a real image is itself unbuilt: [S4 Orchestration: Hibernation Image Write and Resume Path](../../todo/02-kernel-core/TODO-26-power-management.md#28-s4-orchestration-hibernation-image-write-and-resume-path).
+- The bootloader has no copy of the image header, the anti-replay generation or the encryption metadata: Hibernation Image Metadata Format.
+- The bootloader does not look for an image on any partition and has no `resume=` override in `boot.conf`: Bootloader Image Discovery.
+- There is no policy for refusing a resume after a kernel update, ABI change, slot switch, Secure Boot change or hardware change: Resume Eligibility Policy.
+- Nothing authenticates an image or checks its memory ranges against the current memory map: Integrity and Version Validation.
+- `BOOT_PAYLOAD_HIBERNATION_META` is a placeholder only, so there is no handoff for the kernel to consume: boot_info Resume Handoff.
+- There is no fallback after a failed resume and no A/B rollback integration: Resume Failure Fallback.
+- There is no fast-startup mode: Fast Startup Mode.
+- There is no `X:\Diag\resume.json` report or resume progress display: Diagnostics and BlackBox Resume Report.
+- No end-to-end resume test exists: Resume Tests.
+- The kernel image writer that would produce a real image is itself unbuilt: S4 Orchestration: Hibernation Image Write and Resume Path.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -54,7 +53,7 @@ Windows 11 resumes from `hiberfil.sys` through `winload.efi` and ships fast star
 
 ## See also
 
-- [Hibernation Resume and Fast Startup roadmap](../../todo/01-boot-platform/TODO-26-hibernation-resume-fast-startup-handoff.md)
-- [Power Management roadmap](../../todo/02-kernel-core/TODO-26-power-management.md)
+- Hibernation Resume and Fast Startup roadmap
+- Power Management roadmap
 - [Boot Protocol ABI Handoff](boot-protocol-abi-overview.md)
 - [boot_info Field Ownership](boot-info-fields.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md sources=include/kernel/drivers/acpi_ec.h,src/kernel/drivers/acpi_ec.c,src/kernel/drivers/lapic.c,src/kernel/test/test_acpi_ec.c reviewed=2026-09-28 order=19 -->
 # Hardware Monitoring and Sensors
 
 ## What is it?
@@ -47,10 +46,10 @@ bash scripts/test.sh SUITE=boot
 
 ## What is not implemented yet?
 
-- **The sensor class** ([Sensor Class API](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#1-sensor-class-api)).
-- **Backends**: [ACPI Sensors](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#2-acpi-sensors), [SMBus/I2C hwmon Transport](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#3-smbusi2c-hwmon-transport) (needs the I2C bus from [I2C and Precision Touchpad](i2c-touchpad.md)).
-- **Sensor types**: [Fan, Voltage, and Chassis Sensors](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#4-fan-voltage-and-chassis-sensors), [Accelerometer and Orientation Sensors](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#5-accelerometer-and-orientation-sensors), [Audio Jack and Presence Sensors](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#6-audio-jack-and-presence-sensors) (needs [Audio Drivers](audio-drivers.md)).
-- **Delivery and diagnostics**: [Event Notifications](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#7-event-notifications), [Diagnostics](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#8-diagnostics), [BlackBox Timeline](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#9-blackbox-timeline) and [Tests](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md#10-tests).
+- **The sensor class** (Sensor Class API).
+- **Backends**: ACPI Sensors, SMBus/I2C hwmon Transport (needs the I2C bus from [I2C and Precision Touchpad](i2c-touchpad.md)).
+- **Sensor types**: Fan, Voltage, and Chassis Sensors, Accelerometer and Orientation Sensors, Audio Jack and Presence Sensors (needs [Audio Drivers](audio-drivers.md)).
+- **Delivery and diagnostics**: Event Notifications, Diagnostics, BlackBox Timeline and Tests.
 - **Enabling the EC** itself, which is owned by the ACPI roadmap.
 
 ## How does it compare with Windows 11 and Linux?
@@ -59,7 +58,7 @@ Windows 11 exposes sensors through the Sensor Class Extension and thermal data t
 
 ## See also
 
-- [Hardware monitoring and sensors roadmap](../../todo/04-drivers-hardware/TODO-19-hardware-monitoring-sensors.md)
+- Hardware monitoring and sensors roadmap
 - [ACPI and Power Management](acpi-power-management.md)
 - [Device Manager and Driver Diagnostics](device-manager.md)
 - [Kernel Notification Facility](../kernel/kernel-notification-facility.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-10-notepad.md sources=include/font_mgr.h,include/kernel/fs/vfs.h,include/kernel/mm/pmm.h,include/desktop/controls.h,src/desktop/desktop.c reviewed=2026-12-20T19:45 order=16 -->
 # Notepad
 
 ## What is it?
@@ -42,15 +41,15 @@ It cannot be used yet. Read a text file with `type <file>` in the terminal.
 
 ## What is not implemented yet?
 
-- [Gap Buffer](../../todo/09-desktop-shell/TODO-10-notepad.md#1-gap-buffer)
-- [Text Rendering and Cursor](../../todo/09-desktop-shell/TODO-10-notepad.md#2-text-rendering--cursor)
-- [Undo/Redo](../../todo/09-desktop-shell/TODO-10-notepad.md#3-undoredo)
-- [File Menu](../../todo/09-desktop-shell/TODO-10-notepad.md#4-file-menu), which needs the menu bar and file dialogs
-- [Editing Features](../../todo/09-desktop-shell/TODO-10-notepad.md#5-editing-features), which needs the [Clipboard](clipboard.md)
-- [Find and Replace](../../todo/09-desktop-shell/TODO-10-notepad.md#6-find--replace)
-- [Stretch Features](../../todo/09-desktop-shell/TODO-10-notepad.md#7-stretch-features)
+- Gap Buffer
+- Text Rendering and Cursor
+- Undo/Redo
+- File Menu, which needs the menu bar and file dialogs
+- Editing Features, which needs the [Clipboard](clipboard.md)
+- Find and Replace
+- Stretch Features
 
-A second roadmap, [Notepad in the applications domain](../../todo/11-apps/TODO-08-notepad.md), covers the same program and refers back to this one for the editor core.
+A second roadmap, Notepad in the applications domain, covers the same program and refers back to this one for the editor core.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,7 +57,7 @@ Windows 11 Notepad has unlimited undo, a full File menu, an inline find bar and 
 
 ## See also
 
-- [Notepad Text Editor roadmap](../../todo/09-desktop-shell/TODO-10-notepad.md)
+- Notepad Text Editor roadmap
 - [Text and Fonts](../graphics/text-fonts.md)
 - [Complex Controls and Dialogs](../graphics/complex-controls-dialogs.md)
 - [File Associations, Shortcuts and System Resources](file-associations.md)

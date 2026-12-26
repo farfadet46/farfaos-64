@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-06-security-accounts.md sources=include/kernel/csprng.h,src/kernel/csprng.c,include/kernel/security/token.h,src/kernel/security/token.c,src/kernel/security/privileges.c,include/kernel/fs/ixfs.h,src/kernel/fs/ixfs/ixfs_format.c,src/libs/monocypher/monocypher.h,src/kernel/registry.c,src/desktop/desktop.c reviewed=2026-12-20T19:45 order=12 -->
 # Security and User Accounts
 
 ## What is it?
@@ -45,12 +44,12 @@ It cannot be used yet. The system starts straight to the desktop as the default 
 
 ## What is not implemented yet?
 
-- [CSPRNG](../../todo/09-desktop-shell/TODO-06-security-accounts.md#1-csprng) (in progress) and [Password Hashing](../../todo/09-desktop-shell/TODO-06-security-accounts.md#2-password-hashing)
-- [User Account System](../../todo/09-desktop-shell/TODO-06-security-accounts.md#3-user-account-system), [Authentication API](../../todo/09-desktop-shell/TODO-06-security-accounts.md#4-authentication-api) and [User Home Directories](../../todo/09-desktop-shell/TODO-06-security-accounts.md#5-user-home-directories)
-- [Login Screen UI](../../todo/09-desktop-shell/TODO-06-security-accounts.md#6-login-screen-ui) and [Login Flow](../../todo/09-desktop-shell/TODO-06-security-accounts.md#7-login-flow)
-- [Lock Screen](../../todo/09-desktop-shell/TODO-06-security-accounts.md#8-lock-screen) and [User Switching](../../todo/09-desktop-shell/TODO-06-security-accounts.md#9-user-switching)
-- [File Permissions](../../todo/09-desktop-shell/TODO-06-security-accounts.md#10-file-permissions)
-- [UAC-Equivalent Elevation](../../todo/09-desktop-shell/TODO-06-security-accounts.md#11-uac-equivalent-elevation), which may use the kernel's filtered-token elevation once [UAC and token filtering](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md) ships
+- CSPRNG (in progress) and Password Hashing
+- User Account System, Authentication API and User Home Directories
+- Login Screen UI and Login Flow
+- Lock Screen and User Switching
+- File Permissions
+- UAC-Equivalent Elevation, which may use the kernel's filtered-token elevation once UAC and token filtering ships
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,7 +57,7 @@ Windows 11 has SAM and domain accounts with SIDs and full access control lists, 
 
 ## See also
 
-- [Security and User Accounts roadmap](../../todo/09-desktop-shell/TODO-06-security-accounts.md)
+- Security and User Accounts roadmap
 - [Security Reference Monitor](../kernel/security-reference-monitor.md)
 - [Early Entropy and Random Seed](../boot/early-entropy-random-seed.md)
 - [Kernel Libraries](../kernel/kernel-libraries.md)

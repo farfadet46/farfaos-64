@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md sources=include/kernel/drivers/hpet.h,src/kernel/drivers/hpet.c,include/kernel/drivers/nvme.h,src/kernel/drivers/nvme.c,src/kernel/drivers/pci.c,src/kernel/drivers/xhci.c,include/kernel/drivers/virtio/virtio.h,src/kernel/main/boot_storage.c,src/kernel/test/test_irq_timer.c reviewed=2026-09-28 order=8 -->
 # Core Built-in Drivers
 
 ## What is it?
@@ -42,12 +41,12 @@ bash scripts/test.sh SUITE=storage
 
 ## What is not implemented yet?
 
-- **PCIe ECAM** through the ACPI MCFG table ([PCI Enhanced Config Space (ECAM)](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md#1-pci-enhanced-config-space-ecam)).
-- **A capability chain scanner** with link speed and width ([PCIe Capability Chain Scanner](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md#2-pcie-capability-chain-scanner)).
-- **A common MSI and MSI-X layer** replacing the per-driver code ([MSI / MSI-X Interrupt Support](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md#3-msi--msi-x-interrupt-support)).
-- **The HPET section's remaining items.** The clock ships as described above; the section's bookkeeping has not been reconciled with it ([HPET Timer Driver](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md#4-hpet-timer-driver)).
-- **Multi-queue, interrupt-driven NVMe** on top of the shipped polled driver ([NVMe Storage Driver (Built-in)](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md#5-nvme-storage-driver-built-in)).
-- **PCIe hot-plug** ([PCIe Hot-Plug](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md#6-pcie-hot-plug)).
+- **PCIe ECAM** through the ACPI MCFG table (PCI Enhanced Config Space (ECAM)).
+- **A capability chain scanner** with link speed and width (PCIe Capability Chain Scanner).
+- **A common MSI and MSI-X layer** replacing the per-driver code (MSI / MSI-X Interrupt Support).
+- **The HPET section's remaining items.** The clock ships as described above; the section's bookkeeping has not been reconciled with it (HPET Timer Driver).
+- **Multi-queue, interrupt-driven NVMe** on top of the shipped polled driver (NVMe Storage Driver (Built-in)).
+- **PCIe hot-plug** (PCIe Hot-Plug).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -55,7 +54,7 @@ Windows 11 reaches PCIe configuration through ECAM, uses the HPET in its HAL, ru
 
 ## See also
 
-- [Core driver roadmap](../../todo/04-drivers-hardware/TODO-08-core-driver-enhancements.md)
+- Core driver roadmap
 - [NVMe Boot Storage](../boot/nvme-boot-storage.md)
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [Time and FILETIME](../kernel/time-filetime.md)

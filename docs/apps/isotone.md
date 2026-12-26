@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-17-isotone.md reviewed=2026-11-27 order=17 -->
 # Isotone
 
 ## What is it?
@@ -28,7 +27,7 @@ Not yet available. Once shipped, start it from the Start menu.
 
 ## What is not implemented yet?
 
-Nothing is implemented yet. Every step is planned in [the Isotone roadmap file](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-17-isotone.md). It builds on the SDK import and the `cxx` part in [the imported programs roadmap](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-15-imported-programs.md), on per-thread vector state in the scheduler roadmap, and on the GPU tier of the Win32 compatibility matrix.
+Nothing is implemented yet. Every step is planned in the Isotone roadmap file. It builds on the SDK import and the `cxx` part in the imported programs roadmap, on per-thread vector state in the scheduler roadmap, and on the GPU tier of the Win32 compatibility matrix.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -36,7 +35,7 @@ Windows 11 and most Linux distributions ship neither. FarfaOS 64 will ship Isoto
 
 ## See also
 
-- [Isotone roadmap file](https://github.com/farfadet46/farfaos-64/blob/main/todo/11-apps/TODO-17-isotone.md)
+- Isotone roadmap file
 - [Imported Programs and Parts](imported-programs.md)
 - [PDF App (Recto)](pdf-viewer.md) and [Inkeys](inkeys.md), the other bundled apps imported from source
 - Isotone upstream

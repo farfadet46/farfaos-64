@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-01-kernel-init-sequencing.md sources=src/kernel/main.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_storage.c,src/kernel/main/boot_desktop.c,src/kernel/main/boot_init.c,include/kernel/boot_init.h,src/kernel/main/boot_recovery.c,include/kernel/boot_recovery.h,src/kernel/main/boot_halt.c,src/kernel/boot_timing.c,src/kernel/test/test_boot_init.c reviewed=2026-12-20T19:45 order=1 -->
 # Kernel Init Sequencing
 
 ## What is it?
@@ -56,13 +55,13 @@ On a normal boot, serial shows `[PHASE0]` through `[PHASE3]` progress lines in d
 
 ## What is not implemented yet?
 
-- Several Phase 2 inits (`vfs_init()`, the storage, network and mouse chain) still return `void`, so `SUBSYS_VFS` and `SUBSYS_REGISTRY` are marked ready without a typed result ([Phase 2 System Services](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#4-phase-2----system-services)). The memory-manager signature change belongs to [03-memory-concurrency TODO-01](../../todo/03-memory-concurrency/TODO-01-vmm-memory-protection.md) and `vfs_init()`'s to [05-storage-filesystems TODO-06](../../todo/05-storage-filesystems/TODO-06-ixfs-core-win32-compat.md).
-- The recovery screen's interactive serial console option only halts with a banner today, and the screen never fires on a real Phase 2 mount or Registry failure, because the `void` inits above give it nothing typed to observe ([Degraded-Boot Recovery Screen](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#9-degraded-boot-recovery-screen)).
-- The ACPI-before-LAPIC dependency is not enforced at runtime, and some fatal paths skip `kernel_subsystem_dump()` before halting ([Dependency Gates](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#6-dependency-gates)).
-- There is no single panic-safe fatal primitive yet: some fatal paths bypass the failure-policy matrix, the panic path can still block on firmware `SetVariable` or live VFS writes, and the `restart_on_halt` key documented in `boot_halt.c` is not a real `boot.conf` field ([Failure Policy](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#7-failure-policy)).
-- Deferred init still runs before the compositor's first frame, so the PS/2 mouse handshake delays that frame ([Deferred Init for Non-Critical Subsystems](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#11-deferred-init-for-non-critical-subsystems)).
-- The `bootperf` shell command and a wear budget for the `ImpossibleBootPerf` NVRAM write are not built ([Boot Performance Regression Detection](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#12-boot-performance-regression-detection)).
-- Parallel Phase 2 init stays experimental: the sequential fallback already skips a step whose AP never released it and marks that driver unsafe, but a hung controller is not contained against DMA or interrupts, and the async storage work runs inside an interrupts-disabled IPI handler ([Async Subsystem Init](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md#13-async-subsystem-init-smp-parallel)).
+- Several Phase 2 inits (`vfs_init()`, the storage, network and mouse chain) still return `void`, so `SUBSYS_VFS` and `SUBSYS_REGISTRY` are marked ready without a typed result (Phase 2 System Services). The memory-manager signature change belongs to 03-memory-concurrency TODO-01 and `vfs_init()`'s to 05-storage-filesystems TODO-06.
+- The recovery screen's interactive serial console option only halts with a banner today, and the screen never fires on a real Phase 2 mount or Registry failure, because the `void` inits above give it nothing typed to observe (Degraded-Boot Recovery Screen).
+- The ACPI-before-LAPIC dependency is not enforced at runtime, and some fatal paths skip `kernel_subsystem_dump()` before halting (Dependency Gates).
+- There is no single panic-safe fatal primitive yet: some fatal paths bypass the failure-policy matrix, the panic path can still block on firmware `SetVariable` or live VFS writes, and the `restart_on_halt` key documented in `boot_halt.c` is not a real `boot.conf` field (Failure Policy).
+- Deferred init still runs before the compositor's first frame, so the PS/2 mouse handshake delays that frame (Deferred Init for Non-Critical Subsystems).
+- The `bootperf` shell command and a wear budget for the `ImpossibleBootPerf` NVRAM write are not built (Boot Performance Regression Detection).
+- Parallel Phase 2 init stays experimental: the sequential fallback already skips a step whose AP never released it and marks that driver unsafe, but a hung controller is not contained against DMA or interrupts, and the async storage work runs inside an interrupts-disabled IPI handler (Async Subsystem Init).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -72,7 +71,7 @@ Four things are FarfaOS 64 only: a graphical in-kernel recovery screen (Windows 
 
 ## See also
 
-- [Kernel Init Sequencing roadmap](../../todo/02-kernel-core/TODO-01-kernel-init-sequencing.md)
+- Kernel Init Sequencing roadmap
 - [Kernel Configuration and Policy Plane](kernel-configuration-policy.md)
 - [Boot Diagnostics](../boot/boot-diagnostics.md)
 - [Boot Performance and Health](../boot/boot-performance-health.md)

@@ -211,8 +211,7 @@ else
     INSTALLED=$((INSTALLED + 1))
 fi
 
-# PyYAML (required by scripts/tooling-doctor.sh + scripts/test-tooling.sh
-# for .github/workflows/*.yml parse).
+# PyYAML (the CI reads .github/workflows/*.yml parse).
 if python3 -c "import yaml" 2>/dev/null; then
     skip "PyYAML (python3-yaml)"
 else
@@ -226,7 +225,7 @@ else
         ok "PyYAML installed"
         INSTALLED=$((INSTALLED + 1))
     else
-        echo -e "  ${YELLOW}warn:${NC} PyYAML still missing after install; tooling-doctor.sh --json and workflow YAML checks will fall back to warn-only."
+        echo -e "  ${YELLOW}warn:${NC} PyYAML still missing after install; the workflow YAML check is skipped."
     fi
 fi
 
@@ -245,140 +244,9 @@ else
         ok "ruff installed"
         INSTALLED=$((INSTALLED + 1))
     else
-        echo -e "  ${YELLOW}warn:${NC} ruff not installed (need pipx or uv); scripts/lint.sh Check 35 will fail until it is."
+        echo -e "  ${YELLOW}warn:${NC} ruff not installed (need pipx or uv); scripts/lint.sh skips the Python check."
     fi
 fi
-
-# pytest (required by scripts/overnight/tests/run-all.sh, which the pre-commit and
-# pre-push gates run: it runs the fixture tests plain python3 would only define).
-if python3 -c "import pytest" 2>/dev/null; then
-    skip "pytest (python3-pytest)"
-else
-    case "$DISTRO" in
-        debian) echo -e "  ${YELLOW}Installing python3-pytest...${NC}"; sudo apt-get install -y python3-pytest ;;
-        fedora) echo -e "  ${YELLOW}Installing python3-pytest...${NC}"; sudo dnf install -y python3-pytest ;;
-        arch)   echo -e "  ${YELLOW}Installing python-pytest...${NC}"; sudo pacman -S --noconfirm python-pytest ;;
-        *) echo -e "  ${YELLOW}Install pytest for python3 manually for your distro${NC}" ;;
-    esac
-    if python3 -c "import pytest" 2>/dev/null; then
-        ok "pytest installed"
-        INSTALLED=$((INSTALLED + 1))
-    else
-        echo -e "  ${YELLOW}warn:${NC} pytest still missing after install; scripts/overnight/tests/run-all.sh (the commit and push gate) will FAIL until it is."
-    fi
-fi
-
-# python3-jsonschema (required by scripts/todo-graph/tests/test_build.sh
-# sub-test 6d to validate docs/infrastructure/todo-metadata.schema.json
-# as a Draft 2020-12 schema and to validate the authoritative example
-# from docs/infrastructure/todo-metadata.md against it).
-if python3 -c "import jsonschema" 2>/dev/null; then
-    skip "jsonschema (python3-jsonschema)"
-else
-    case "$DISTRO" in
-        debian) echo -e "  ${YELLOW}Installing python3-jsonschema...${NC}"; sudo apt-get install -y python3-jsonschema ;;
-        fedora) echo -e "  ${YELLOW}Installing python3-jsonschema...${NC}"; sudo dnf install -y python3-jsonschema ;;
-        arch)   echo -e "  ${YELLOW}Installing python-jsonschema...${NC}"; sudo pacman -S --noconfirm python-jsonschema ;;
-        *) echo -e "  ${YELLOW}Install python3-jsonschema manually for your distro${NC}" ;;
-    esac
-    if python3 -c "import jsonschema" 2>/dev/null; then
-        ok "jsonschema installed"
-        INSTALLED=$((INSTALLED + 1))
-    else
-        echo -e "  ${YELLOW}warn:${NC} jsonschema still missing after install; the schema sidecar regression sub-test (test_build.sh 6d) will FAIL until installed."
-    fi
-fi
-
-# python3-mcp (OPTIONAL -- required only by scripts/todo-graph/mcp_server.py
-# which ships the TODO metadata layer's AI-agent integration over the
-# query surface). Skipped cleanly when unavailable so setup-deps never
-# blocks on it.
-if python3 -c "import mcp" 2>/dev/null; then
-    skip "mcp (python3-mcp)"
-else
-    echo -e "  ${YELLOW}note:${NC} mcp SDK not installed; AI-agent integration (todo-graph MCP server) unavailable."
-    echo -e "        Optional install: ${GREEN}pip install --user mcp${NC} (or use a venv)."
-fi
-
-# LSP-MCP bridge optional dependencies (TODO-07 in 00-infrastructure).
-# clangd-19 is already in REQUIRED via scripts/setup.sh. The four
-# language servers below are OPTIONAL: each is gated graceful-skip in
-# scripts/lsp-mcp/servers/<lang>_server.py via is_available(); a
-# missing dep produces a SKIP banner in --self-test, never blocks.
-# We DO NOT autoinstall any of these because they require system-wide
-# npm / cargo / pwsh writes that should be the user's explicit choice.
-
-# bash-language-server (OPTIONAL -- shell LSP for the LSP-MCP bridge)
-if command -v bash-language-server >/dev/null 2>&1; then
-    skip "bash-language-server"
-else
-    echo -e "  ${YELLOW}note:${NC} bash-language-server not installed; LSP-MCP bridge .sh integration unavailable."
-    echo -e "        Optional install: ${GREEN}npm install -g bash-language-server${NC} (also apt install shellcheck for full diagnostics)."
-fi
-
-# pyright (OPTIONAL -- Python LSP for the LSP-MCP bridge)
-if command -v pyright-langserver >/dev/null 2>&1; then
-    skip "pyright (pyright-langserver)"
-else
-    echo -e "  ${YELLOW}note:${NC} pyright-langserver not installed; LSP-MCP bridge .py integration unavailable."
-    echo -e "        Optional install: ${GREEN}npm install -g pyright${NC} (requires node >= 14)."
-fi
-
-# asm-lsp (OPTIONAL -- NASM LSP for the LSP-MCP bridge)
-if command -v asm-lsp >/dev/null 2>&1; then
-    skip "asm-lsp"
-else
-    echo -e "  ${YELLOW}note:${NC} asm-lsp not installed; LSP-MCP bridge .asm integration unavailable."
-    echo -e "        Optional install: ${GREEN}cargo install asm-lsp${NC} (requires Rust toolchain)."
-fi
-
-# pwsh + PowerShellEditorServices (OPTIONAL -- PowerShell LSP for the
-# bridge). PSES is a pwsh module, not a standalone binary, so we
-# delegate to the bridge's own powershell_server.is_available() probe
-# which validates pwsh on PATH AND pwsh >= 7.0 AND PSES discoverable
-# (both Get-Module -ListAvailable AND the VS Code extension glob
-# fallback). A host with pwsh installed but PSES missing reports here
-# as "PSES missing" and gets the Install-Module hint -- without this,
-# `command -v pwsh` would report it as installed and the user would
-# be surprised when --self-test --lang=ps1 SKIPs at runtime.
-PWSH_STATE=$(python3 - <<'PY' 2>/dev/null
-import sys
-sys.path.insert(0, 'scripts/lsp-mcp')
-try:
-    from servers import powershell_server
-    state = powershell_server._probe()
-    print(state.failure_reason or 'OK')
-except Exception as exc:
-    print(f'__error__:{exc}')
-PY
-)
-case "$PWSH_STATE" in
-    OK)
-        skip "pwsh + PowerShellEditorServices"
-        ;;
-    pwsh-missing)
-        echo -e "  ${YELLOW}note:${NC} pwsh not installed; LSP-MCP bridge .ps1 integration unavailable."
-        echo -e "        Optional install: ${GREEN}apt install powershell${NC} or download from https://aka.ms/powershell-release."
-        echo -e "        Then install PSES module: ${GREEN}pwsh -NoProfile -Command 'Install-Module PowerShellEditorServices -Scope CurrentUser -Force'${NC}."
-        ;;
-    pwsh-too-old|pwsh-broken|pwsh-version-unparseable)
-        echo -e "  ${YELLOW}note:${NC} pwsh present but not runnable as 7.x; LSP-MCP bridge .ps1 integration unavailable."
-        echo -e "        Reinstall pwsh 7.x from ${GREEN}https://aka.ms/powershell-release${NC}."
-        ;;
-    pses-missing|pses-entrypoint-missing)
-        echo -e "  ${YELLOW}note:${NC} pwsh present but PowerShellEditorServices module is missing; LSP-MCP bridge .ps1 integration unavailable."
-        echo -e "        Optional install: ${GREEN}pwsh -NoProfile -Command 'Install-Module PowerShellEditorServices -Scope CurrentUser -Force'${NC}."
-        ;;
-    *)
-        # Fallback for unrecognized state OR python3 import failure.
-        if command -v pwsh >/dev/null 2>&1; then
-            skip "pwsh (PSES probe failed; install via Install-Module PowerShellEditorServices)"
-        else
-            echo -e "  ${YELLOW}note:${NC} pwsh not installed; LSP-MCP bridge .ps1 integration unavailable."
-            echo -e "        Optional install: ${GREEN}apt install powershell${NC}."
-        fi
-        ;;
-esac
 
 # ---- Summary ----
 echo ""

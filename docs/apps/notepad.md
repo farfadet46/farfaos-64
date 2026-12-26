@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-08-notepad.md sources=include/font_mgr.h,include/kernel/fs/vfs.h,include/kernel/timer.h,include/desktop/controls.h reviewed=2026-09-29 order=8 -->
 # Notepad App
 
 ## What is it?
@@ -47,17 +46,17 @@ Notepad cannot be launched yet. To read a text file today, use `type` (or `cat`)
 
 ## Which roadmap is the specification?
 
-The desktop shell's [Notepad](../desktop/notepad.md) roadmap is the canonical specification; this file says so itself and asks to be read alongside it. The two plan different source file names and different default extensions (`.c`, `.h` and `.asm` there; `.log`, `.ini` and `.conf` here), and the default file associations themselves are owned by the file associations roadmap. Those differences are filed in [section 5](../../todo/11-apps/TODO-08-notepad.md#5-file-associations--app-registration) so one list and one file layout win.
+The desktop shell's [Notepad](../desktop/notepad.md) roadmap is the canonical specification; this file says so itself and asks to be read alongside it. The two plan different source file names and different default extensions (`.c`, `.h` and `.asm` there; `.log`, `.ini` and `.conf` here), and the default file associations themselves are owned by the file associations roadmap. Those differences are filed in section 5 so one list and one file layout win.
 
 ## What is not implemented yet?
 
 Nothing in this roadmap has started:
 
-- [Gap Buffer Text Engine](../../todo/11-apps/TODO-08-notepad.md#1-gap-buffer-text-engine)
-- [Text Rendering and Cursor](../../todo/11-apps/TODO-08-notepad.md#2-text-rendering--cursor)
-- [File Operations](../../todo/11-apps/TODO-08-notepad.md#3-file-operations), which needs the file dialogs
-- [Editing Features](../../todo/11-apps/TODO-08-notepad.md#4-editing-features), which needs the clipboard
-- [File Associations and App Registration](../../todo/11-apps/TODO-08-notepad.md#5-file-associations--app-registration)
+- Gap Buffer Text Engine
+- Text Rendering and Cursor
+- File Operations, which needs the file dialogs
+- Editing Features, which needs the clipboard
+- File Associations and App Registration
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,7 +64,7 @@ Windows 11 Notepad shows the line ending and encoding in its status bar, has fin
 
 ## See also
 
-- [Notepad App roadmap](../../todo/11-apps/TODO-08-notepad.md)
+- Notepad App roadmap
 - [Notepad](../desktop/notepad.md)
 - [Clipboard](../desktop/clipboard.md)
 - [File Associations, Shortcuts and System Resources](../desktop/file-associations.md)

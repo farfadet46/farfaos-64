@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-07-collaboration-apps.md sources=include/kernel/net/net.h,src/kernel/net/arp.c,src/kernel/net/ip.c,user/cmd.c,include/desktop/wm.h reviewed=2026-12-20 order=7 -->
 # Collaboration and Network Client Apps
 
 ## What is it?
@@ -49,11 +48,11 @@ It sends four ICMP echo requests; replies are logged by the kernel rather than p
 
 Nothing in this roadmap has started:
 
-- [VNC Client](../../todo/11-apps/TODO-07-collaboration-apps.md#1-vnc-client), which needs TCP sockets
-- [IRC Chat Client](../../todo/11-apps/TODO-07-collaboration-apps.md#2-irc--chat-client) and the [RSS and News Reader](../../todo/11-apps/TODO-07-collaboration-apps.md#3-rss--news-reader)
-- [`ping` and `traceroute` Commands](../../todo/11-apps/TODO-07-collaboration-apps.md#4-ping--traceroute-commands)
-- [`arp -a` and `route print`](../../todo/11-apps/TODO-07-collaboration-apps.md#5-network-diagnostic-tools-arp--a--route-print), which need a routing table
-- [VNC Server](../../todo/11-apps/TODO-07-collaboration-apps.md#6-vnc-server-stretch), a stretch goal that overlaps the remote-session idea in [Long-Term Features](../services/long-term-features.md)
+- VNC Client, which needs TCP sockets
+- IRC Chat Client and the RSS and News Reader
+- `ping` and `traceroute` Commands
+- `arp -a` and `route print`, which need a routing table
+- VNC Server, a stretch goal that overlaps the remote-session idea in [Long-Term Features](../services/long-term-features.md)
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -61,7 +60,7 @@ Windows 11 has no inbox VNC client, IRC client or feed reader; it ships Remote D
 
 ## See also
 
-- [Collaboration and Network Client Apps roadmap](../../todo/11-apps/TODO-07-collaboration-apps.md)
+- Collaboration and Network Client Apps roadmap
 - [TCP and Network Infrastructure](../networking/tcp-network-infrastructure.md)
 - [DNS and Sockets](../networking/dns-sockets.md)
 - [Time Sync, Network Status and Winsock](../networking/ntp-status-winsock.md)

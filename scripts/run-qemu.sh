@@ -17,7 +17,7 @@
 # retired; use `bash scripts/build.sh run` for the standard developer flow.
 #
 # Machine-specific launchers (VirtualBox, QEMU-KVM, QEMU-TCG, NVMe, USB,
-# secure-boot, 1cpu) live under scripts/machines/.
+# secure-boot, 1cpu) are left to the caller.
 # ============================================================================
 
 set -euo pipefail
@@ -56,8 +56,6 @@ Inputs:
 Related wrappers:
   bash scripts/build.sh run            Canonical build + launch.
   bash scripts/debug.sh                QEMU + GDB with kernel symbols.
-  scripts/machines/run-qemu-kvm.sh     KVM-forced launch.
-  scripts/machines/run-qemu-tcg.sh     TCG-forced launch.
 
 EOF
 }

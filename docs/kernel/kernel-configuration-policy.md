@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-02-kernel-configuration-policy.md sources=include/kernel/config.h,src/kernel/config.c,include/kernel/tunables.h,src/kernel/tunables.c,include/kernel/feature.h,src/kernel/feature.c,include/kernel/policy_lock.h,src/kernel/policy_lock.c,include/kernel/boot_status.h,src/kernel/main/boot_status.c,include/kernel/nt/sysconfig_info.h,src/kernel/nt/nt_syscall.c,src/kernel/test/test_kernel_config.c reviewed=2026-09-28 order=2 -->
 # Kernel Configuration and Policy Plane
 
 ## What is it?
@@ -64,12 +63,12 @@ Regression coverage lives in [`test_kernel_config.c`](../../src/kernel/test/test
 
 ## What is not implemented yet?
 
-- Merging Registry-backed policy (`HKLM\SYSTEM\CurrentControlSet\Control\Kernel`) into the effective configuration is parked: the `CurrentControlSet` link it reads does not exist yet, and the merge needs control-set selection first ([Registry-Backed Policy Merge](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#3-registry-backed-policy-merge)).
-- `kernel_select_control_set()` (Current, Default, Failed, LastKnownGood) and persisting the chosen control set are parked on the same missing `SYSTEM\Select` and `ControlSetNNN` Registry substrate ([ControlSet and LastKnownGood Selection](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#4-controlset-and-lastknowngood-selection)).
-- The native configuration set path (`NtSetSystemInformation`) and its `SeSystemProfilePrivilege` gate are designed but unimplemented; the current blocker is kernel image size ([Native Query/Set Config Syscalls](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#8-native-queryset-config-syscalls)).
-- The privileged production write path for tunables has no non-test caller, so no `quota.user.<type>` cap can be enforced yet ([Post-Ship Follow-Up Backfill](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#12-post-ship-follow-up-backfill-orphan-cohort-2026-07-31)).
-- Policy changes are already published as ETW events (`ETW_EVT_POLICY_TAMPER` for a blocked write, `ETW_EVT_POLICY_CHANGE` for an applied one) to running trace sessions; what is not built is fan-out through the kernel notification facility ([Policy Lock Phases and Tamper Audit](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#9-policy-lock-phases-and-tamper-audit)).
-- Updating LastKnownGood at the accepted boot transition, and the failed-boot rollback path, both wait on control-set selection ([Boot Status Policy and Boot Success Ledger](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#10-boot-status-policy-and-boot-success-ledger)).
+- Merging Registry-backed policy (`HKLM\SYSTEM\CurrentControlSet\Control\Kernel`) into the effective configuration is parked: the `CurrentControlSet` link it reads does not exist yet, and the merge needs control-set selection first (Registry-Backed Policy Merge).
+- `kernel_select_control_set()` (Current, Default, Failed, LastKnownGood) and persisting the chosen control set are parked on the same missing `SYSTEM\Select` and `ControlSetNNN` Registry substrate (ControlSet and LastKnownGood Selection).
+- The native configuration set path (`NtSetSystemInformation`) and its `SeSystemProfilePrivilege` gate are designed but unimplemented; the current blocker is kernel image size (Native Query/Set Config Syscalls).
+- The privileged production write path for tunables has no non-test caller, so no `quota.user.<type>` cap can be enforced yet (Post-Ship Follow-Up Backfill).
+- Policy changes are already published as ETW events (`ETW_EVT_POLICY_TAMPER` for a blocked write, `ETW_EVT_POLICY_CHANGE` for an applied one) to running trace sessions; what is not built is fan-out through the kernel notification facility (Policy Lock Phases and Tamper Audit).
+- Updating LastKnownGood at the accepted boot transition, and the failed-boot rollback path, both wait on control-set selection (Boot Status Policy and Boot Success Ledger).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -81,7 +80,7 @@ It is behind both on the boot entry policy store and control-set style rollback:
 
 ## See also
 
-- [Kernel Configuration and Policy Plane roadmap](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md)
+- Kernel Configuration and Policy Plane roadmap
 - [Kernel Init Sequencing](kernel-init-sequencing.md)
 - [Boot Entries, Menu and Policy](../boot/boot-entries-menu-policy.md)
 - [A/B Dual-Slot Boot and Rollback](../boot/ab-boot-rollback.md)

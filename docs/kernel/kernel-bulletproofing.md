@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-31-kernel-bulletproofing.md sources=include/kernel/smp.h,include/kernel/boot_info.h,include/kernel/mm/user_range.h,include/kernel/idt.h,src/kernel/smp/ap_trampoline.asm,include/kernel/nt/service_numbers.h,include/kernel/vectors.h,src/kernel/idt.c,src/kernel/sched/task.c,src/kernel/mm/vmm.c,include/kernel/mm/vmm.h,include/kernel/fs/ixfs.h,include/kernel/security/sid.h,include/kernel/security/acl.h,include/kernel/security/token.h,src/kernel/drivers/framebuffer.c,user/user.ld,src/kernel/test/test_bulletproof.c,include/kernel/config.h,src/kernel/test/test_kernel_config.c reviewed=2026-09-28 order=31 -->
 # Kernel Bulletproofing
 
 ## What is it?
@@ -35,7 +34,7 @@ On Windows, `scripts\debug\kernel\run-abi-tests.bat` runs the same suite under Q
 
 ## What is not implemented yet?
 
-Every implementation section of the roadmap has shipped. What remains open is the file's final verification pass: deliberately breaking each invariant one at a time to confirm it fails the build or halts the boot, and confirming the guard pages on VirtualBox and bare metal, not only QEMU ([Verification](../../todo/02-kernel-core/TODO-31-kernel-bulletproofing.md#verification)).
+Every implementation section of the roadmap has shipped. What remains open is the file's final verification pass: deliberately breaking each invariant one at a time to confirm it fails the build or halts the boot, and confirming the guard pages on VirtualBox and bare metal, not only QEMU (Verification).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -43,7 +42,7 @@ Neither operating system documents a repo-wide invariant discipline of this shap
 
 ## See also
 
-- [Kernel Bulletproofing roadmap](../../todo/02-kernel-core/TODO-31-kernel-bulletproofing.md)
+- Kernel Bulletproofing roadmap
 - [Kernel Address Space](../infrastructure/kernel-address-space.md)
 - [SSDT Master Table](ssdt-master-table.md)
 - [Kernel Security Hardening](kernel-security-hardening.md)

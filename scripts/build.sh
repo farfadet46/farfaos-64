@@ -361,7 +361,7 @@ BUILD_START=$(date +%s.%N)
 # the build ran, since the image would then hold other bytes than the tree the receipt names.
 # begin-build also withdraws the previous image's receipt, so a refused record leaves none standing. Nothing is
 # built until the receipt is confirmed gone, however begin-build ended, since it would name the new outputs.
-RECEIPT_KEY=$(python3 scripts/overnight/receipts.py begin-build . 2>/dev/null) || RECEIPT_KEY=""
+RECEIPT_KEY=$(python3 scripts/lib/receipts.py begin-build . 2>/dev/null) || RECEIPT_KEY=""
 if [ -e build/build-receipt.json ] || [ -L build/build-receipt.json ]; then
     { echo "build.sh: the previous build receipt could not be withdrawn (build/build-receipt.json)"
       echo "=== BUILD FAILED ==="; } | tee "$LOG" >&2
@@ -448,10 +448,10 @@ run_kernel_step $STEP $TOTAL || { print_errors; echo "=== BUILD FAILED ===" >> "
 # Every PT_LOAD must keep the fixed VMA-LMA offset the loader maps by, load at
 # MM_KERNEL_PHYS_BASE, and stay clear of the low 1 MiB, the user page-table
 # window and OVMF's MEMFD (the loader loads only into Conventional memory).
-# The rule lives in ONE place, scripts/overnight/bss-headroom.py --gate, which
+# The rule lives in ONE place, scripts/lib/bss-headroom.py --gate, which
 # the advisory also reads: two copies of it disagreed on 2026-12-01.
 # Unconditional: a missing map is a failure the gate reports, not a skip.
-python3 scripts/overnight/bss-headroom.py --gate 2>&1 | tee -a "$LOG"
+python3 scripts/lib/bss-headroom.py --gate 2>&1 | tee -a "$LOG"
 if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
     echo "=== BUILD FAILED ===" >> "$LOG"
     exit 1
@@ -588,7 +588,7 @@ echo "=== BUILD OK ===" >> "$LOG"
 # Content-addressed build receipt: binds this green build to the exact build
 # inputs + toolchain so evidence gates validate on content, not wall-clock age.
 if [ -n "$RECEIPT_KEY" ]; then
-    python3 scripts/overnight/receipts.py record-build . --expect "$RECEIPT_KEY" >/dev/null 2>&1 || true
+    python3 scripts/lib/receipts.py record-build . --expect "$RECEIPT_KEY" >/dev/null 2>&1 || true
 fi
 
 # Update test coverage report (static source scan, no QEMU needed)

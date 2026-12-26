@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-05-boot-device-discovery.md sources=src/boot/uefi/bootx64.c,src/boot/uefi/efi.h,include/kernel/boot_info.h,src/kernel/main/boot_hw.c,src/kernel/test/test_boot_device.c reviewed=2026-12-20 order=5 -->
 # Boot Device Discovery and Fallback Chain
 
 ## What is it?
@@ -80,7 +79,7 @@ To rehearse the fallback chain, boot without a selected entry-store kernel path 
 
 ## What is not implemented yet?
 
-Every section of the roadmap file has shipped (14/14, all `[x]`, no `[/]` or `**Deferred:**` items). Network/PXE/HTTP boot device discovery is explicitly out of scope here and owned by [Network PXE/HTTP Boot](../../todo/01-boot-platform/TODO-25-network-pxe-http-boot.md).
+Every section of the roadmap file has shipped (14/14, all `[x]`, no `[/]` or `**Deferred:**` items). Network/PXE/HTTP boot device discovery is explicitly out of scope here and owned by Network PXE/HTTP Boot.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -88,6 +87,6 @@ FarfaOS 64 matches both platforms on the fundamentals: Windows identifies its bo
 
 ## See also
 
-- [Boot Device Discovery & Fallback Chain roadmap](../../todo/01-boot-platform/TODO-05-boot-device-discovery.md)
+- Boot Device Discovery & Fallback Chain roadmap
 - [struct boot_info Field Ownership Matrix](boot-info-fields.md)
 - [Boot Media, Image Pipeline & Installer Handoff](boot-media-image-pipeline.md)

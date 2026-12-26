@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md sources=include/kernel/drivers/xhci_dev.h reviewed=2026-09-28 order=22 -->
 # Cameras and Imaging Devices
 
 ## What is it?
@@ -7,7 +6,7 @@ The camera roadmap plans the driver layer for webcams, built-in laptop cameras, 
 
 ## Why does a webcam not work today?
 
-Two missing foundations. First, the USB driver only claims mass storage and boot keyboards and mice ([`xhci_dev.h`](../../include/kernel/drivers/xhci_dev.h) defines no video class), so a UVC camera (class `0x0E`) is ignored. Second, video streams over USB isochronous transfers, which the USB stack does not support yet ([Isochronous Endpoint Support](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#3-isochronous-endpoint-support)). Many recent Intel laptops are harder still: their cameras sit behind an IPU image processor that needs vendor firmware and its own processing pipeline, not UVC.
+Two missing foundations. First, the USB driver only claims mass storage and boot keyboards and mice ([`xhci_dev.h`](../../include/kernel/drivers/xhci_dev.h) defines no video class), so a UVC camera (class `0x0E`) is ignored. Second, video streams over USB isochronous transfers, which the USB stack does not support yet (Isochronous Endpoint Support). Many recent Intel laptops are harder still: their cameras sit behind an IPU image processor that needs vendor firmware and its own processing pipeline, not UVC.
 
 ## How will it work?
 
@@ -44,11 +43,11 @@ You cannot yet. No camera, capture device or scanner is driven on any machine or
 
 Everything:
 
-- **The class** ([Camera Class API and Buffer Model](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#1-camera-class-api-and-buffer-model)).
-- **UVC** ([USB UVC Discovery and Controls](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#2-usb-uvc-discovery-and-controls), [UVC Streaming and Frame Formats](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#3-uvc-streaming-and-frame-formats)).
-- **Privacy and permissions** ([Privacy LED and Switch Enforcement](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#4-privacy-led-and-switch-enforcement), [Permissions and Audit](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#8-permissions-and-audit)).
-- **Other devices** ([MIPI/IPU Boundary](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#5-mipiipu-boundary), [Capture Devices](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#6-capture-devices), [Scanner Class](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#7-scanner-class)).
-- **Diagnostics and tests** ([Diagnostics](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#9-diagnostics), [Tests](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md#10-tests)).
+- **The class** (Camera Class API and Buffer Model).
+- **UVC** (USB UVC Discovery and Controls, UVC Streaming and Frame Formats).
+- **Privacy and permissions** (Privacy LED and Switch Enforcement, Permissions and Audit).
+- **Other devices** (MIPI/IPU Boundary, Capture Devices, Scanner Class).
+- **Diagnostics and tests** (Diagnostics, Tests).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -56,7 +55,7 @@ Windows 11 drives webcams with `usbvideo.sys` and shares them through the Camera
 
 ## See also
 
-- [Cameras and imaging devices roadmap](../../todo/04-drivers-hardware/TODO-22-camera-imaging-devices.md)
+- Cameras and imaging devices roadmap
 - [USB Stack](usb-stack.md)
 - [Firmware Loader and Device Blobs](firmware-loader.md)
 - [Printing and Scanning Device Path](printing-scanning.md)

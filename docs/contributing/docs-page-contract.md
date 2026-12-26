@@ -1,4 +1,3 @@
-<!-- docs: order=1 sources=scripts/site/build.py reviewed=2026-11-06 -->
 # Documentation Page Contract
 
 Every roadmap file under `todo/` gets at least one docs page, and every page follows this contract. A roadmap file is the plan; its docs page tells a user, contributor or operator what actually shipped, how to use it, and what is still missing. Start from the [page template](_template.md).
@@ -34,7 +33,7 @@ The directive is an HTML comment on line 1, above the H1. `scripts/site/build.py
 
 ## How is a page kept fresh?
 
-A page that documents code declares both `sources=` and `reviewed=`. The page is stale when its sources differ between the commit that last changed the page's content and the tree being checked, which includes staged and uncommitted edits. The comparison is on content, not history, so a change that was later reverted does not count. A stale page makes lint Check 30 warn, and the [coverage page](https://impossibleos.co/docs/coverage.html) flags it. When you change the code, update the page in the same commit. If the page is still accurate, bump `reviewed=` instead. `python3 scripts/site/build.py --freshness` lists every page's state. The full mechanism is described in [Documentation Site](../infrastructure/documentation-site.md).
+A page that documents code declares both `sources=` and `reviewed=`. The page is stale when its sources differ between the commit that last changed the page's content and the tree being checked, which includes staged and uncommitted edits. The comparison is on content, not history, so a change that was later reverted does not count. A stale page makes lint Check 30 warn, and the [coverage page](https://impossibleos.co/docs/coverage.html) flags it. When you change the code, update the page in the same commit. If the page is still accurate, bump `reviewed=` instead. `python3 scripts/site/build.py --freshness` lists every page's state. The full mechanism is described in Documentation Site.
 
 ## Which style rules apply?
 
@@ -91,5 +90,5 @@ A new roadmap file cannot be committed without a docs page: Check 30 refuses a r
 
 ## See also
 
-- [Documentation Site](../infrastructure/documentation-site.md): the generator, the coverage gate and the drift check.
-- [Documentation Site and Documentation Corpus](../../todo/00-infrastructure/TODO-10-documentation-site.md): the roadmap for the site and the corpus.
+- Documentation Site: the generator, the coverage gate and the drift check.
+- Documentation Site and Documentation Corpus: the roadmap for the site and the corpus.

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-12-utilities.md sources=user/cmd.c,user/sysinfo/sysinfo.c,src/kernel/sched/syscall.c,include/kernel/sched/task.h,include/kernel/drivers/pci.h,include/libc/math.h,include/kernel/image.h,src/desktop/desktop.c reviewed=2026-12-20T19:45 order=18 -->
 # Task Manager, Device Manager and Core Utilities
 
 ## What is it?
@@ -55,14 +54,14 @@ Open the terminal and type `help` to see the commands. `ps` lists running tasks;
 
 ## What is not implemented yet?
 
-- [Shell Command Expansion](../../todo/09-desktop-shell/TODO-12-utilities.md#1-shell-command-expansion)
-- [Calculator](../../todo/09-desktop-shell/TODO-12-utilities.md#2-calculator) and [Image Viewer](../../todo/09-desktop-shell/TODO-12-utilities.md#3-image-viewer)
-- [Screenshot Enhancements](../../todo/09-desktop-shell/TODO-12-utilities.md#4-screenshot-enhancements), on the capture owned by [Desktop Shell Features](../graphics/desktop-shell-features.md)
-- [Archive Manager](../../todo/09-desktop-shell/TODO-12-utilities.md#5-archive-manager), on the ZIP API in [Recycle Bin, ZIP and Task Scheduler](recycle-bin-zip-scheduler.md)
-- [Calendar App](../../todo/09-desktop-shell/TODO-12-utilities.md#6-calendar-app)
-- [Task Manager](../../todo/09-desktop-shell/TODO-12-utilities.md#7-task-manager)
-- [Device Manager](../../todo/09-desktop-shell/TODO-12-utilities.md#8-device-manager)
-- [System Info](../../todo/09-desktop-shell/TODO-12-utilities.md#9-system-info)
+- Shell Command Expansion
+- Calculator and Image Viewer
+- Screenshot Enhancements, on the capture owned by [Desktop Shell Features](../graphics/desktop-shell-features.md)
+- Archive Manager, on the ZIP API in [Recycle Bin, ZIP and Task Scheduler](recycle-bin-zip-scheduler.md)
+- Calendar App
+- Task Manager
+- Device Manager
+- System Info
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -70,7 +69,7 @@ Windows 11 ships Task Manager, Device Manager, a Calculator with scientific and 
 
 ## See also
 
-- [Task Manager, Device Manager and Core Utilities roadmap](../../todo/09-desktop-shell/TODO-12-utilities.md)
+- Task Manager, Device Manager and Core Utilities roadmap
 - [Terminal](terminal.md)
 - [Process Model Extensions](../kernel/process-model-extensions.md)
 - [Resource Accounting and Quotas](../kernel/kernel-resource-accounting-quotas.md)

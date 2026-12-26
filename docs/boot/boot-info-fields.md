@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=include/kernel/boot_info.h,src/boot/uefi/boot_info_mirror.h,src/boot/uefi/bootx64.c,tools/boot-info-manifest/dump-mirror.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_caps.c reviewed=2026-12-20 -->
 # struct boot_info -- Canonical Field Ownership Matrix
 
-> **Owner:** [Boot Protocol ABI & Handoff Contract roadmap -- Canonical boot_info Field Ownership Table section](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#1-canonical-boot_info-field-ownership-table).
+> **Owner:** Boot Protocol ABI & Handoff Contract roadmap -- Canonical boot_info Field Ownership Table section.
 > **Single source of truth.** [`include/kernel/boot_info.h`](../../include/kernel/boot_info.h) has a file-top comment that points here rather than duplicating policy inline. Every field of `struct boot_info` (and its nested structs) is listed below with producer, first valid phase, consumer(s), lifetime, owning roadmap, and validation rule. Add a field -> add a row.
 >
 > **Machine-readable complement.** Every build emits `build/boot-info-abi.kernel.json` and `build/boot-info-abi.mirror.json` (struct size + SHA-256 fingerprint + the per-field row set; current count printed by `make boot-info-doc-coverage`) via the `boot_info ABI` step of `bash scripts/build.sh`. The two JSONs are diffed by [`tools/boot-info-manifest/compare.sh`](../../tools/boot-info-manifest/compare.sh); any field / offset / size drift between `include/kernel/boot_info.h` and [`src/boot/uefi/boot_info_mirror.h`](../../src/boot/uefi/boot_info_mirror.h) fails the build with the first mismatching field named. The row set includes indexed leaves for every array-of-struct member (`mmap[0].*`, `gop_modes[0].*`, `config_table[0].*`, `rt_mmap[0].*`, `usb_devices[0].*` plus nested `endpoints[0].*`) and element-size sentinels for every scalar array (`usb_controller.dma_pages[0]`, `uefi_boot_order[0]`, `boot_device_path[0]`, `hv_vendor[0]`, ...), so the manifest also catches same-size element-type changes the six pinned `_Static_assert` offsets miss.
@@ -77,7 +76,7 @@ Every version bump goes in both [`include/kernel/boot_info.h`](../../include/ker
 
 ### Module (GRUB legacy)
 
-These fields predate the typed payload descriptor array in [boot-protocol roadmap -- Optional Payload Descriptor Array section](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#4-optional-payload-descriptor-array). §4 explicitly directs "Keep legacy single `module_start/module_end` as compatibility aliases until consumers migrate"; no kernel code outside the Multiboot2 parser reads these today.
+These fields predate the typed payload descriptor array in boot-protocol roadmap -- Optional Payload Descriptor Array section. §4 explicitly directs "Keep legacy single `module_start/module_end` as compatibility aliases until consumers migrate"; no kernel code outside the Multiboot2 parser reads these today.
 
 | Field | Producer | First valid | Consumer | Lifetime | Owning roadmap | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -308,7 +307,7 @@ Monotonic anti-rollback counter bound to UEFI NVRAM variable `IPOSRequiredSecVer
 
 | Field | Producer | First valid | Consumer | Lifetime | Owning roadmap | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| `flags` | bootx64 | P0 | validator (`boot_rollback_validate`), `boot_warm_update_consume`, UKI consumers, crash-recorder | handoff | [boot-protocol section 13 / 14](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#13-anti-rollback-and-security-version-binding) + [UKI signed boot](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#11-unified-signed-boot-artifact-uki-style) | Every set bit MUST be in `BOOT_FLAG_MASK_KNOWN` = `BOOT_FLAG_ROLLBACK_REFUSAL` (1u<<0, downgrade halt) + `BOOT_FLAG_ROLLBACK_READ_FAILED` (1u<<1, NVRAM read/validation halt) + `BOOT_FLAG_WARM_UPDATE` (1u<<2, warm-kernel-update handoff) + `BOOT_FLAG_INVOKED_VIA_UKI` (1u<<3, set by `bootx64.c` when the UKI fast path fires). Unknown bits halt. Closed mask -- no forward-compat tolerance. |
+| `flags` | bootx64 | P0 | validator (`boot_rollback_validate`), `boot_warm_update_consume`, UKI consumers, crash-recorder | handoff | boot-protocol section 13 / 14 + UKI signed boot | Every set bit MUST be in `BOOT_FLAG_MASK_KNOWN` = `BOOT_FLAG_ROLLBACK_REFUSAL` (1u<<0, downgrade halt) + `BOOT_FLAG_ROLLBACK_READ_FAILED` (1u<<1, NVRAM read/validation halt) + `BOOT_FLAG_WARM_UPDATE` (1u<<2, warm-kernel-update handoff) + `BOOT_FLAG_INVOKED_VIA_UKI` (1u<<3, set by `bootx64.c` when the UKI fast path fires). Unknown bits halt. Closed mask -- no forward-compat tolerance. |
 | `os_loader_security_version` | kernel build (Makefile-baked constant read by bootloader) | P0 | validator, Registry export, Phase 3 NVRAM raise | handoff | boot-protocol-abi-handoff section 13 | `<= BOOT_SECURITY_VERSION_MAX` (0x7FFFFFFF); out-of-range halts. Shipped value baked into `kernel.exe` at build. |
 | `required_security_version` | bootx64 (UEFI variable `IPOSRequiredSecVersion`) | P0 | validator, Registry export, Phase 3 raise-decision | handoff | boot-protocol-abi-handoff section 13 | `<= BOOT_SECURITY_VERSION_MAX`. Zero on first-ever boot (variable absent); raised by kernel Phase 3 opt-in. |
 | `_rollback_pad` | bootx64 | P0 | reserved | handoff | boot-protocol-abi-handoff section 13 | Must be zero; reserved for future anti-rollback policy word. |
@@ -477,7 +476,7 @@ Per-GOP-handle enumeration appended at the struct tail (TODO-27 sec4). `init_gop
 
 ## Legacy / Multiboot2-only fields (historical)
 
-The repo currently supports ONE boot path: UEFI (`src/boot/uefi/bootx64.c`). The Multiboot2 parser, header asm, 32-bit entry stub, and `grub.cfg` were deleted under the alt-boot `unsupported` policy ([TODO-08](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md) closed; see [`docs/boot/alt-boot.md`](alt-boot.md)).
+The repo currently supports ONE boot path: UEFI (`src/boot/uefi/bootx64.c`). The Multiboot2 parser, header asm, 32-bit entry stub, and `grub.cfg` were deleted under the alt-boot `unsupported` policy (TODO-08 closed; see [`docs/boot/alt-boot.md`](alt-boot.md)).
 
 The fields below remain in `struct boot_info` for ABI stability -- removing them would shift offsets and force a `BOOT_INFO_VERSION` bump. The UEFI bootloader fills them when applicable; no kernel consumer reads them today.
 
@@ -620,7 +619,7 @@ Mirror struct in [`src/boot/uefi/bootx64.c`](../../src/boot/uefi/bootx64.c). `cm
 | `config_version`    | bootx64 | P0 | parser metadata | runtime | boot-entry-store-menu-policy | `0` unversioned (legacy), `1+` versioned. |
 | `error_screen_test` | bootx64 | P0 | deliberate `boot_fatal` before kernel load | boot | bootloader-error-recovery | `0 | 1`. |
 | `compositor`          | bootx64 | P0 | desktop compositor init | runtime | desktop-ui-test-framework | `0` normal display + VSYNC; `1` headless (no `fb_swap`, no VSYNC, test-driven frames via `compositor_step_frames(N)`). Bare-metal boot rejects `1`. |
-| `test_monitors_count` | bootx64 | P0 | parsed/stored; no runtime consumer today | runtime | desktop-ui-test-framework | `0` = no assertion (default); `1..3` = expected output count for future multi-monitor matrix. Parser-only today; the display-stack hard-fail path lands with the virtio-gpu multi-output driver + [`desktop-ui-test-framework`](../../todo/00-infrastructure/TODO-05-desktop-ui-test-framework.md) matrix section. |
+| `test_monitors_count` | bootx64 | P0 | parsed/stored; no runtime consumer today | runtime | desktop-ui-test-framework | `0` = no assertion (default); `1..3` = expected output count for future multi-monitor matrix. Parser-only today; the display-stack hard-fail path lands with the virtio-gpu multi-output driver + `desktop-ui-test-framework` matrix section. |
 | `anti_rollback_raise` | bootx64 | P0 | NVRAM `IPOSRequiredSecVersion` advance after `POST16_BOOT_OK` | runtime | secure-boot-anti-rollback | `0 | 1`; default `0` (never advance). `1` allows kernel to raise the monotonic counter to `os_loader_security_version` for shipped release images. |
 | `firmware_quirk_disable` | bootx64 | P1 | suppress firmware quirk auto-detection | runtime | firmware-table-platform-inventory | Bitmask of `FW_QUIRK_*` values. Default `0`. Bootloader parses `firmware_quirk_disable=broken_fpdt,bogus_mat` (comma-separated quirk names) into the mask; `firmware_quirks_init()` then ANDs `~mask` against the auto-detected set. |
 | `firmware_rng`      | bootx64 | P0 | EFI_RNG_PROTOCOL collection gate | runtime | early-entropy-random-seed | `0 | 1`; default `1` (collect). `firmware_rng=off` in boot.conf skips the firmware RNG entirely -- escape hatch for firmware whose `GetRNG` hangs (no pre-EBS preemption exists to recover a non-returning call). |

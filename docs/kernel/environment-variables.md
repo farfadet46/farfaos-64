@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-22-environment-variables.md sources=include/kernel/env.h,src/kernel/env.c,src/kernel/env_searchpath.c,src/kernel/env_apppaths.c,src/kernel/nt/nt_env.c,include/kernel/nt/nt_env.h,src/kernel/nt/nt_rtlenv.c,include/kernel/nt/nt_rtlenv.h,src/kernel/test/test_env.c,src/kernel/main/boot_desktop.c,src/kernel/sched/task.c,src/kernel/sched/syscall.c,src/kernel/pe.c,user/cmd.c reviewed=2026-12-20T19:45 order=22 -->
 # Environment Variables
 
 ## What is it?
@@ -43,14 +42,14 @@ The suite lives in [`test_env.c`](../../src/kernel/test/test_env.c) under `TEST_
 
 ## What is not implemented yet?
 
-- **Win32 `GetEnvironmentVariable`/`SetEnvironmentVariable`/`ExpandEnvironmentStrings`/`GetCommandLine`.** These need `kernel32` user-mode runtime primitives (`LocalAlloc`, `SetLastError`, `MultiByteToWideChar`) that do not exist yet ([Win32 API Wrappers](../../todo/02-kernel-core/TODO-22-environment-variables.md#6-win32-api-wrappers)).
-- **`SET`, `%VAR%` expansion and `PATH` search in the shell.** `cmd.exe` ([`user/cmd.c`](../../user/cmd.c)) has a literal `ECHO` but no `SET`, no variable expansion and no `PATH` lookup ([Shell Integration: PATH Lookup & SET/ECHO](../../todo/02-kernel-core/TODO-22-environment-variables.md#7-shell-integration-path-lookup--setecho)).
-- **`.profile` startup and `source`.** `cmd.exe` runs no startup script ([`.profile` Startup Script](../../todo/02-kernel-core/TODO-22-environment-variables.md#8-profile-startup-script)).
-- **`WM_SETTINGCHANGE` broadcast, `setx`, and a `sysdm.cpl` Environment Variables tab.** Need the Win32 wrappers plus a running window manager ([Environment Change Notifications](../../todo/02-kernel-core/TODO-22-environment-variables.md#9-environment-change-notifications)).
-- **App Paths as a `PATH`-miss fallback.** `app_paths_lookup()` is implemented and tested, but nothing calls it yet; the shell's command lookup is the intended caller ([App Paths Registry-Based Executable Lookup](../../todo/02-kernel-core/TODO-22-environment-variables.md#17-app-paths-registry-based-executable-lookup)).
-- **ntdll `Rtl*Environment*` exports reaching a real PE binary.** The kernel-side implementations are shipped and tested but carry no `pe.c` export row, gated behind an unsynchronized-PMM-bitmap concern in `03-memory-concurrency/TODO-03` ([ntdll Rtl Environment Exports](../../todo/02-kernel-core/TODO-22-environment-variables.md#21-ntdll-rtl-environment-exports)).
-- **cmd.exe pseudo-variables (`%CD%`, `%ERRORLEVEL%`, `%RANDOM%`) and delayed `!VAR!` expansion.** These layer on the shell's missing `%VAR%` and `SET` support ([cmd.exe Dynamic Pseudo-Variables & Delayed Expansion](../../todo/02-kernel-core/TODO-22-environment-variables.md#18-cmdexe-dynamic-pseudo-variables--delayed-expansion)).
-- **Child processes inheriting their parent's environment.** `env_copy()` exists and is tested but has no live caller; `task_fork` and `task_create` leave a new task's `environ` empty, so a program `cmd.exe` launches does not see its `PATH` ([NtCreateProcess / NtCreateThread / Process-Thread Lifecycle](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#7-ntcreateprocess--ntcreatethread--process-thread-lifecycle)).
+- **Win32 `GetEnvironmentVariable`/`SetEnvironmentVariable`/`ExpandEnvironmentStrings`/`GetCommandLine`.** These need `kernel32` user-mode runtime primitives (`LocalAlloc`, `SetLastError`, `MultiByteToWideChar`) that do not exist yet (Win32 API Wrappers).
+- **`SET`, `%VAR%` expansion and `PATH` search in the shell.** `cmd.exe` ([`user/cmd.c`](../../user/cmd.c)) has a literal `ECHO` but no `SET`, no variable expansion and no `PATH` lookup (Shell Integration: PATH Lookup & SET/ECHO).
+- **`.profile` startup and `source`.** `cmd.exe` runs no startup script (`.profile` Startup Script).
+- **`WM_SETTINGCHANGE` broadcast, `setx`, and a `sysdm.cpl` Environment Variables tab.** Need the Win32 wrappers plus a running window manager (Environment Change Notifications).
+- **App Paths as a `PATH`-miss fallback.** `app_paths_lookup()` is implemented and tested, but nothing calls it yet; the shell's command lookup is the intended caller (App Paths Registry-Based Executable Lookup).
+- **ntdll `Rtl*Environment*` exports reaching a real PE binary.** The kernel-side implementations are shipped and tested but carry no `pe.c` export row, gated behind an unsynchronized-PMM-bitmap concern in `03-memory-concurrency/TODO-03` (ntdll Rtl Environment Exports).
+- **cmd.exe pseudo-variables (`%CD%`, `%ERRORLEVEL%`, `%RANDOM%`) and delayed `!VAR!` expansion.** These layer on the shell's missing `%VAR%` and `SET` support (cmd.exe Dynamic Pseudo-Variables & Delayed Expansion).
+- **Child processes inheriting their parent's environment.** `env_copy()` exists and is tested but has no live caller; `task_fork` and `task_create` leave a new task's `environ` empty, so a program `cmd.exe` launches does not see its `PATH` (NtCreateProcess / NtCreateThread / Process-Thread Lifecycle).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,6 +57,6 @@ The kernel-side storage model matches both operating systems in shape: a per-pro
 
 ## See also
 
-- [Environment Variables & Process Arguments roadmap](../../todo/02-kernel-core/TODO-22-environment-variables.md)
+- Environment Variables & Process Arguments roadmap
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)
 - [Native API and SSDT](native-api-ssdt.md)

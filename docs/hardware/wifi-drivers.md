@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-15-wifi-drivers.md sources=src/kernel/net/ethernet.c,include/kernel/net/net.h,include/kernel/csprng.h reviewed=2026-09-28 order=15 -->
 # Wi-Fi Drivers
 
 ## What is it?
@@ -13,7 +12,7 @@ The Wi-Fi roadmap plans wireless networking for FarfaOS 64: a common driver inte
 
 **Security.** The supplicant runs the EAPOL four-way handshake and CCMP encryption in the kernel. Random nonces come from the kernel CSPRNG (`csprng_fill()` in [`csprng.h`](../../include/kernel/csprng.h)). The roadmap names a `hwrng_read()` source that does not exist, and plans its own AES-CCM, PBKDF2 and HMAC-SHA1 code; the vendored mbedtls library already provides PBKDF2 and constant-time compare, which the project's vendor-first rule would prefer.
 
-**Firmware.** Every supported chip needs a vendor firmware blob at start-up. The chip sections plan their own interim loading (the RTL8188 section embeds its blob in the driver), and the firmware roadmap's [Driver Conversion Pass](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#9-driver-conversion-pass) later moves every Wi-Fi driver to the shared [Firmware Loader](firmware-loader.md) and its integrity and provenance checks. Both are unshipped.
+**Firmware.** Every supported chip needs a vendor firmware blob at start-up. The chip sections plan their own interim loading (the RTL8188 section embeds its blob in the driver), and the firmware roadmap's Driver Conversion Pass later moves every Wi-Fi driver to the shared [Firmware Loader](firmware-loader.md) and its integrity and provenance checks. Both are unshipped.
 
 ```mermaid
 flowchart LR
@@ -37,12 +36,12 @@ You cannot yet. A machine whose only network is Wi-Fi boots without networking. 
 
 Everything:
 
-- **The driver interface and frame layer** ([WiFi Driver Abstraction Layer](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#1-wifi-driver-abstraction-layer), [802.11 Frame Layer](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#2-80211-frame-layer)).
-- **Scanning and association** ([WiFi Scan & Association State Machine](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#3-wifi-scan--association-state-machine)).
-- **WPA2-PSK** ([WPA2-PSK Supplicant](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#5-wpa2-psk-supplicant----eapol-4-way-handshake--ccmp)).
-- **Chip drivers**: [RTL8188 / RTL8192 USB](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#4-rtl8188--rtl8192-usb-wifi-driver), [RTL8821CE / RTL8822BE](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#6-rtl8821ce--rtl8822be-pcie-wifi-driver), [Intel AX200 / AX210](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#7-intel-ax200--ax210-iwlwifi-pcie-driver) and [MediaTek MT7921 / MT7922](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#8-mediatek-mt7921--mt7922-pcie-wifi-driver). The USB driver also needs the unshipped USB core and hub support ([USB Stack](usb-stack.md)).
-- **Power management** ([WiFi Power Management](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#9-wifi-power-management)).
-- **User interface** ([`ncpa.cpl` WiFi Tab + `netsh wlan` Commands](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#10-ncpacpl-wifi-tab--netsh-wlan-commands)) and **Airplane mode** ([Airplane Mode Radio Coordinator](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md#11-airplane-mode-radio-coordinator)), shared with [Bluetooth](bluetooth.md).
+- **The driver interface and frame layer** (WiFi Driver Abstraction Layer, 802.11 Frame Layer).
+- **Scanning and association** (WiFi Scan & Association State Machine).
+- **WPA2-PSK** (WPA2-PSK Supplicant).
+- **Chip drivers**: RTL8188 / RTL8192 USB, RTL8821CE / RTL8822BE, Intel AX200 / AX210 and MediaTek MT7921 / MT7922. The USB driver also needs the unshipped USB core and hub support ([USB Stack](usb-stack.md)).
+- **Power management** (WiFi Power Management).
+- **User interface** (`ncpa.cpl` WiFi Tab + `netsh wlan` Commands) and **Airplane mode** (Airplane Mode Radio Coordinator), shared with [Bluetooth](bluetooth.md).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -50,7 +49,7 @@ Windows 11 uses NDIS Wi-Fi miniport drivers under the `wlansvc` service, with th
 
 ## See also
 
-- [Wi-Fi drivers roadmap](../../todo/04-drivers-hardware/TODO-15-wifi-drivers.md)
+- Wi-Fi drivers roadmap
 - [Network Drivers](network-drivers.md)
 - [Bluetooth](bluetooth.md)
 - [Firmware Loader and Device Blobs](firmware-loader.md)

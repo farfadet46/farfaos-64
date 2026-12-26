@@ -1,11 +1,10 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-12-early-entropy-random-seed.md sources=include/kernel/entropy.h,src/kernel/entropy.c,src/boot/uefi/bootx64.c,src/kernel/main/boot_seed.c,include/kernel/seed_file.h,src/kernel/seed_file.c,include/kernel/csprng.h,src/kernel/entropy_registry.c,src/kernel/main/boot_interrupts.c,src/kernel/security/stack_canary.c,src/kernel/main.c reviewed=2026-12-20 order=12 -->
 # Early Entropy and Random Seed Handoff
 
 ## What is it?
 
 This is the subsystem that gets trustworthy randomness into the kernel's CSPRNG before any CSPRNG consumer runs, so GUIDs and keys are never drawn from an unseeded generator. It collects from independent sources during boot (firmware RNG, CPU RDSEED/RDRAND, TPM RNG and boot timing jitter), carries a seed file across reboots, and hands everything to the kernel in one typed, checksummed payload that seeds the CSPRNG before any consumer can draw from it.
 
-Every source is graded rather than blindly trusted: a boot with no hardware entropy source is reported as degraded, not silently accepted as good. The model, the collectors, the handoff and the diagnostics are owned here; the CSPRNG itself (Monocypher-based mixing, runtime reseed) is owned by the [kernel libraries roadmap](../../todo/02-kernel-core/TODO-03-kernel-libraries.md).
+Every source is graded rather than blindly trusted: a boot with no hardware entropy source is reported as degraded, not silently accepted as good. The model, the collectors, the handoff and the diagnostics are owned here; the CSPRNG itself (Monocypher-based mixing, runtime reseed) is owned by the kernel libraries roadmap.
 
 ## How does it work?
 
@@ -70,9 +69,9 @@ To disable a source deliberately for testing, set `firmware_rng=off` or `seed_fi
 
 ## What is not implemented yet?
 
-- The admin external-entropy one-shot (Windows `ExternalEntropy` parity) absorbs only when no on-disk Registry persistence is active; cross-reboot use needs hive-load wiring and secure delete: [Advanced Hive Features](../../todo/02-kernel-core/TODO-14-registry-completion.md#8-advanced-hive-features).
-- The two seed classifiers take the "did the reservation pass actually pin this payload" fact at each call site rather than as a parameter, so a new seed consumer could forget to ask: [Per-Type Payload Length Contract Before Reserving](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#28-per-type-payload-length-contract-before-reserving).
-- Bare-metal sign-off for `cpu=ok` (RDRAND on real hardware) and `tpm=ok` (a physical fTPM or dTPM) is still open; KVM exercises both paths: [Verification](../../todo/01-boot-platform/TODO-12-early-entropy-random-seed.md#verification).
+- The admin external-entropy one-shot (Windows `ExternalEntropy` parity) absorbs only when no on-disk Registry persistence is active; cross-reboot use needs hive-load wiring and secure delete: Advanced Hive Features.
+- The two seed classifiers take the "did the reservation pass actually pin this payload" fact at each call site rather than as a parameter, so a new seed consumer could forget to ask: Per-Type Payload Length Contract Before Reserving.
+- Bare-metal sign-off for `cpu=ok` (RDRAND on real hardware) and `tpm=ok` (a physical fTPM or dTPM) is still open; KVM exercises both paths: Verification.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -80,7 +79,7 @@ The core model tracks Windows CNG boot entropy and Linux `random.c` feature for 
 
 ## See also
 
-- [Early Entropy and Random Seed Handoff roadmap](../../todo/01-boot-platform/TODO-12-early-entropy-random-seed.md)
+- Early Entropy and Random Seed Handoff roadmap
 - [Boot Protocol ABI Handoff](boot-protocol-abi-overview.md)
 - [boot_info Field Ownership](boot-info-fields.md)
 - [BlackBox Diagnostic Artifacts](black-box-artifacts.md)

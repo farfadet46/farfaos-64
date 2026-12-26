@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-09-compiler-sdk.md sources=Makefile,user/user.ld,user/lib/crt0.asm,user/include/stdio.h,include/kernel/eif.h,scripts/build-eif.py reviewed=2026-12-20 order=9 -->
 # Compiler and SDK
 
 ## What is it?
@@ -40,14 +39,14 @@ To build a program today, add it to the `userland` target in the `Makefile` besi
 
 ## What is not implemented yet?
 
-- [SDK C Headers](../../todo/10-platform-services/TODO-09-compiler-sdk.md#1-sdk-c-headers) and [SDK GUI Headers](../../todo/10-platform-services/TODO-09-compiler-sdk.md#2-sdk-gui-headers)
-- [SDK Import Libraries](../../todo/10-platform-services/TODO-09-compiler-sdk.md#3-sdk-import-libraries)
-- [Cross-Compile TCC](../../todo/10-platform-services/TODO-09-compiler-sdk.md#4-cross-compile-tcc-for-farfaos-64), [Install TCC](../../todo/10-platform-services/TODO-09-compiler-sdk.md#5-install-tcc-on-os-disk-image), [TCC Self-Hosting Tests](../../todo/10-platform-services/TODO-09-compiler-sdk.md#6-tcc-self-hosting-tests) and [TCC IxUI Integration](../../todo/10-platform-services/TODO-09-compiler-sdk.md#7-tcc-ixui-integration); all need programs that can call Win32, from [Win32 PE Loader](win32-pe-loader.md) and [Win32 API Surface](win32-api-surface.md)
-- [Shell Compiler Integration](../../todo/10-platform-services/TODO-09-compiler-sdk.md#8-shell-compiler-integration)
-- [SDK Installer](../../todo/10-platform-services/TODO-09-compiler-sdk.md#9-sdk-installer--on-os-pre-install) and [SDK Documentation](../../todo/10-platform-services/TODO-09-compiler-sdk.md#10-sdk-documentation)
-- [GCC and Clang](../../todo/10-platform-services/TODO-09-compiler-sdk.md#11-gccclang-long-term-c-support)
+- SDK C Headers and SDK GUI Headers
+- SDK Import Libraries
+- Cross-Compile TCC, Install TCC, TCC Self-Hosting Tests and TCC IxUI Integration; all need programs that can call Win32, from [Win32 PE Loader](win32-pe-loader.md) and [Win32 API Surface](win32-api-surface.md)
+- Shell Compiler Integration
+- SDK Installer and SDK Documentation
+- GCC and Clang
 
-The host-side SDK packaging (the cross-compile wrapper and release bundle) is planned separately in the [SDK distribution roadmap](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md).
+The host-side SDK packaging (the cross-compile wrapper and release bundle) is planned separately in the SDK distribution roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -55,7 +54,7 @@ Windows 11 has no compiler out of the box; developers install Visual Studio or M
 
 ## See also
 
-- [C/C++ Compiler and SDK roadmap](../../todo/10-platform-services/TODO-09-compiler-sdk.md)
+- C/C++ Compiler and SDK roadmap
 - [EIF Executable Format](../kernel/eif-executable-format.md)
 - [Binary Format System](../kernel/binary-format-system.md)
 - [User-Mode Test Framework](../infrastructure/usermode-test-framework.md)

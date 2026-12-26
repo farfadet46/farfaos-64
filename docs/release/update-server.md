@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/15-installer-release/TODO-03-update-server.md sources=scripts/generate-changelog.sh,.github/workflows/farfa-release.yml,project.json,scripts/site/verify_live.py reviewed=2026-12-20 order=5 -->
 # Update Server Infrastructure
 
 ## What is it?
@@ -9,8 +8,8 @@ This roadmap plans the server side of updates: a JSON version manifest per relea
 
 **Today.** Two pieces of release plumbing exist, neither of which is an update server:
 
-- **GitHub releases.** `release.yml` runs when a `v*` tag is pushed: it builds the images, regenerates the changelog with [`generate-changelog.sh`](../../scripts/generate-changelog.sh), publishes a GitHub release, and on a stable tag deletes every listed pre-release and its tag, whatever its version, keeping the tags from after the docs site whose docs are not frozen yet.
-- **The website.** `pages.yml` builds and deploys the site on every push to `main`, and [`verify_live.py`](../../scripts/site/verify_live.py) checks the live copy byte for byte. Each release tag also freezes that release's documentation and publishes it at `docs/<version>/` beside `main` ([Documentation Site](../infrastructure/documentation-site.md#how-do-release-docs-stay-published-after-later-deploys)). The site's address comes from [`project.json`](../../project.json) and `CNAME`: <!-- project:site_url -->https://github.com/farfadet46/farfaos-64<!-- /project -->.
+- **GitHub releases.** `release.yml` runs when a `v*` tag is pushed: it builds the images, regenerates the changelog with `generate-changelog.sh`, publishes a GitHub release, and on a stable tag deletes every listed pre-release and its tag, whatever its version, keeping the tags from after the docs site whose docs are not frozen yet.
+- **The website.** `pages.yml` builds and deploys the site on every push to `main`, and `verify_live.py` checks the live copy byte for byte. Each release tag also freezes that release's documentation and publishes it at `docs/<version>/` beside `main` (Documentation Site). The site's address comes from [`project.json`](../../project.json) and `CNAME`: <!-- project:site_url -->https://github.com/farfadet46/farfaos-64<!-- /project -->.
 
 There is no version manifest, CDN upload, promotion script, package index, telemetry endpoint or status page, and no update client in the OS polls for one.
 
@@ -57,18 +56,18 @@ It rewrites `CHANGELOG.md` at the repository root, grouping commits by their con
 
 ## Who owns what?
 
-The on-OS client (`update_check()`, download, apply and the IPKG installer) belongs to the [System Updates and IPKG Packages](../services/updates-packages.md) roadmap (`10-platform-services/TODO-03`). This file's sections 1, 4 and 6 change that client (a JSON manifest instead of INI, repository commands, delta apply); a reconcile item is filed in [section 1](../../todo/15-installer-release/TODO-03-update-server.md#1-version-manifest-api) here and in section 1 of the client roadmap. The on-OS telemetry sender is the [long-term features](../services/long-term-features.md) roadmap's section 10. Release artifacts and signing are the release artifacts roadmap (`15-installer-release/TODO-01`), documented in [Boot Artifacts](boot-artifacts.md).
+The on-OS client (`update_check()`, download, apply and the IPKG installer) belongs to the [System Updates and IPKG Packages](../services/updates-packages.md) roadmap (`10-platform-services/TODO-03`). This file's sections 1, 4 and 6 change that client (a JSON manifest instead of INI, repository commands, delta apply); a reconcile item is filed in section 1 here and in section 1 of the client roadmap. The on-OS telemetry sender is the [long-term features](../services/long-term-features.md) roadmap's section 10. Release artifacts and signing are the release artifacts roadmap (`15-installer-release/TODO-01`), documented in [Boot Artifacts](boot-artifacts.md).
 
 ## What is not implemented yet?
 
-- [Version Manifest API](../../todo/15-installer-release/TODO-03-update-server.md#1-version-manifest-api)
-- [CDN and Hosting](../../todo/15-installer-release/TODO-03-update-server.md#2-cdn--hosting)
-- [Release Promotion Pipeline](../../todo/15-installer-release/TODO-03-update-server.md#3-release-promotion-pipeline), which should extend the shipped changelog script
-- [IPKG Package Repository](../../todo/15-installer-release/TODO-03-update-server.md#4-ipkg-package-repository)
-- [Package Submission](../../todo/15-installer-release/TODO-03-update-server.md#5-package-submission)
-- [Update Delta Packages](../../todo/15-installer-release/TODO-03-update-server.md#6-update-delta-packages)
-- [Telemetry Pipeline](../../todo/15-installer-release/TODO-03-update-server.md#7-telemetry-pipeline)
-- [Status Page](../../todo/15-installer-release/TODO-03-update-server.md#8-status-page)
+- Version Manifest API
+- CDN and Hosting
+- Release Promotion Pipeline, which should extend the shipped changelog script
+- IPKG Package Repository
+- Package Submission
+- Update Delta Packages
+- Telemetry Pipeline
+- Status Page
 
 The roadmap still names `impossible-os.dev` subdomains, a separate `impossible-os-updates` repository's `gh-pages` branch and SemVer-style versions such as `1.0.22100`. The live site is the address above, deployed by workflow rather than from a branch, and releases use the CalVer `vYY.M.D` tags described in [GitHub Repository Setup](../infrastructure/github-setup.md); both need settling before section 1 is built.
 
@@ -78,7 +77,7 @@ Windows Update serves updates through rings and Windows Update for Business, wit
 
 ## See also
 
-- [Update Server Infrastructure roadmap](../../todo/15-installer-release/TODO-03-update-server.md)
+- Update Server Infrastructure roadmap
 - [System Updates and IPKG Packages](../services/updates-packages.md)
 - [GitHub Releases and Community Launch](github-release-community.md)
-- [Documentation Site](../infrastructure/documentation-site.md)
+- Documentation Site

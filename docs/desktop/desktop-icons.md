@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/06-desktop-foundation/TODO-06-desktop-icons.md sources=src/desktop/desktop.c,src/kernel/icon_store.c,include/icon_store.h,resources/icons/src reviewed=2026-12-21T17:00 order=6 -->
 # Desktop Icons
 
 ## What is it?
@@ -41,11 +40,11 @@ Save a file in the Explorer's « Bureau » and it appears on the desktop. Drag a
 
 ## What is not implemented yet?
 
-- [Icon Data Model and Grid Layout](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#1-icon-data-model-and-grid-layout), shared with [Desktop Icons](../../todo/08-graphics-ui/TODO-08-window-manager.md#4-desktop-icons) in the window manager roadmap.
-- [Special Folder Icons](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#2-special-folder-icons-always-present) and [Dynamic Icons from Desktop Directory](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#3-dynamic-icons-from-desktop-directory).
-- [Icon Interaction](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#4-icon-interaction-select-drag-rename) and [Shortcut (.lnk) File Support](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#5-shortcut-lnk-file-support).
-- [File Type Icon Association](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#6-file-type-icon-association), which also owns the missing leading-dot and case handling.
-- [Icon Right-Click Context Menu](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md#7-icon-right-click-context-menu), on the engine in [Context Menu Engine](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#1-context-menu-engine).
+- Icon Data Model and Grid Layout, shared with Desktop Icons in the window manager roadmap.
+- Special Folder Icons and Dynamic Icons from Desktop Directory.
+- Icon Interaction and Shortcut (.lnk) File Support.
+- File Type Icon Association, which also owns the missing leading-dot and case handling.
+- Icon Right-Click Context Menu, on the engine in Context Menu Engine.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -53,7 +52,7 @@ Windows 11 shows system icons chosen in Settings plus the contents of the Deskto
 
 ## See also
 
-- [Desktop Icon System roadmap](../../todo/06-desktop-foundation/TODO-06-desktop-icons.md)
+- Desktop Icon System roadmap
 - [Desktop Shell Today](desktop-shell.md)
 - [Shell design: desktop](../design/shell.md#desktop)
 - [System Icons design](../design/icons.md#the-set)

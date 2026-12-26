@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md,todo/15-installer-release/TODO-01-release-artifacts.md sources=scripts/release/build-manifest.sh,include/kernel/boot_info.h,tools/boot-info-manifest/dump-kernel.c,scripts/deploy/write-usb.sh,scripts/sign-efi.sh reviewed=2026-12-20 -->
 # Boot Artifact Manifest Schema
 
-> Schema owner: [Boot Artifact Matrix and Manifest Format](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#1-boot-artifact-matrix-and-manifest-format). Production pipeline owner: [Disk Image, USB & Release Artifacts](../../todo/15-installer-release/TODO-01-release-artifacts.md). Bootloader-side verification owner: [Artifact Signing and Manifest Verification](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#7-artifact-signing-and-manifest-verification). Offline inspector owner: [Offline Artifact Inspector](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#8-offline-artifact-inspector).
+> Schema owner: Boot Artifact Matrix and Manifest Format. Production pipeline owner: Disk Image, USB & Release Artifacts. Bootloader-side verification owner: Artifact Signing and Manifest Verification. Offline inspector owner: Offline Artifact Inspector.
 
 This document is the canonical schema for the **boot artifact manifest** -- a JSON file every FarfaOS 64 release artifact (raw / USB / VHD / VHDX / ISO / qcow2 / OVA / recovery / installer) ships alongside. The manifest pins the contents the bootloader must verify at load: file hashes, partition map, ABI version, Secure Boot status, media role, and an artifact UUID. The release-pipeline tooling produces it; the bootloader-side verifier consumes it; the offline inspector round-trips it.
 
@@ -73,7 +72,7 @@ Each `entries[i]` object describes one boot-platform-relevant file inside the ar
 
 - All formats: `bootloader`, `kernel` (each appears exactly once with `optional: false`).
 - ESP-bearing disk formats (`raw`, `usb`, `vhd`, `vhdx`, `qcow2`, `ova`, `installer`, `recovery`): also `boot_config` (the ESP `boot.conf`; both `verify-esp.sh --manifest` and `build-manifest.sh check` fail closed when this row is absent for these formats).
-- `iso`: `boot_config` is recommended but not required at the manifest level (the El Torito UEFI image inside the ISO carries its own boot.conf path; cross-check is owned by [`§4 Hybrid ISO / El Torito UEFI Boot`](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#4-hybrid-iso--el-torito-uefi-boot)).
+- `iso`: `boot_config` is recommended but not required at the manifest level (the El Torito UEFI image inside the ISO carries its own boot.conf path; cross-check is owned by `§4 Hybrid ISO / El Torito UEFI Boot`).
 
 Optional entries (included when the subsystem is shipped): `boot_entries`, `blackbox_skeleton`, `recovery_payloads`.
 
@@ -104,7 +103,7 @@ The kernel/bootloader-vs-`boot_info_version` semantic binding is enforced upstre
 
 ## Bootloader-side verification
 
-Owned by [Artifact Signing and Manifest Verification](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#7-artifact-signing-and-manifest-verification). When `boot.conf:require_manifest=1`, the bootloader:
+Owned by Artifact Signing and Manifest Verification. When `boot.conf:require_manifest=1`, the bootloader:
 
 1. Reads `\IPOS\manifest.json` from the ESP (or `/IPOS/manifest.json` from an ISO).
 2. Verifies the detached signature `manifest.json.sig` against the release public key.

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-34-serial-log-signal-to-noise.md sources=src/kernel/test/test_runner.c,include/kernel/test/test.h,src/kernel/klog.c,scripts/test-smoke.sh,scripts/test.sh,src/kernel/boot_perf_budget.c,src/kernel/sched/dpc.c,scripts/log-baseline.txt,src/kernel/main/boot_desktop.c reviewed=2026-12-20T19:45 order=34 -->
 # Serial Log Cleanliness
 
 ## What is it?
@@ -37,10 +36,10 @@ To see the shipped rate limiting, look for the `DPC overrun summary` block near 
 
 ## What is not implemented yet?
 
-- **Declaring expected output where it is emitted.** No `TEST_EXPECT_LOG` exists ([Mark Expected Test-Path Log Output at Emission](../../todo/02-kernel-core/TODO-34-serial-log-signal-to-noise.md#1-mark-expected-test-path-log-output-at-emission)).
-- **A cleanliness gate in the test runner.** There is no unexpected-output counter for `test.sh` to read ([Log-Cleanliness Gate in the Kernel Test Runner](../../todo/02-kernel-core/TODO-34-serial-log-signal-to-noise.md#2-log-cleanliness-gate-in-the-kernel-test-runner)).
-- **Reporting disabled checks as disabled.** A run where the DPC watchdog could not time anything looks the same as one where it found no overruns ([Surface the Platform Blind Spots in the Run Summary](../../todo/02-kernel-core/TODO-34-serial-log-signal-to-noise.md#4-surface-the-platform-blind-spots-in-the-run-summary)).
-- **The rest of the rate-limiting sweep.** Other per-event warnings on hot paths have not been given the DPC treatment ([Rate-Limit the Repeat-Offender Warnings That Produce 86% of the Volume](../../todo/02-kernel-core/TODO-34-serial-log-signal-to-noise.md#5-rate-limit-the-repeat-offender-warnings-that-produce-86-of-the-volume)).
+- **Declaring expected output where it is emitted.** No `TEST_EXPECT_LOG` exists (Mark Expected Test-Path Log Output at Emission).
+- **A cleanliness gate in the test runner.** There is no unexpected-output counter for `test.sh` to read (Log-Cleanliness Gate in the Kernel Test Runner).
+- **Reporting disabled checks as disabled.** A run where the DPC watchdog could not time anything looks the same as one where it found no overruns (Surface the Platform Blind Spots in the Run Summary).
+- **The rest of the rate-limiting sweep.** Other per-event warnings on hot paths have not been given the DPC treatment (Rate-Limit the Repeat-Offender Warnings That Produce 86% of the Volume).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -48,7 +47,7 @@ Following the roadmap's comparison table, neither Windows 11 nor Linux lets a te
 
 ## See also
 
-- [Serial Log Signal-to-Noise roadmap](../../todo/02-kernel-core/TODO-34-serial-log-signal-to-noise.md)
+- Serial Log Signal-to-Noise roadmap
 - [System Logging (klog)](system-logging.md)
 - [IRQL, DPCs and APCs](irql-dpc.md)
 - [Kernel Logging v2](kernel-logging-v2.md)

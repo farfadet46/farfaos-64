@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-12-native-api-ssdt.md sources=include/kernel/nt/ssdt.h,src/kernel/nt/ssdt.c,include/kernel/nt/service_numbers.h,include/kernel/nt/ntstatus.h,include/kernel/nt/nt_types.h,include/kernel/nt/zw.h,include/kernel/nt/nt_audit.h,include/kernel/nt/syscall_filter.h,src/kernel/nt/nt_audit.c,src/kernel/nt/syscall_filter.c,src/kernel/sched/syscall_fast.c,src/kernel/sched/syscall_entry.asm,user/include/syscall.h,src/kernel/test/test_nt_types.c,src/kernel/test/test_nt_audit.c reviewed=2026-09-28 order=12 -->
 # Native API and the SSDT
 
 ## What is it?
@@ -7,7 +6,7 @@ The Native API is the kernel's `NtXxx` and `ZwXxx` entry-point contract: every c
 
 Two hardware paths reach it: the `SYSCALL`/`SYSRET` fast path and the older `INT 0x2E` software interrupt. The earlier Linux-style `SYS_*` calls on `INT 0x80` still work beside it as a separate number space.
 
-There are two tables. Table 0, the main table, holds kernel `NtXxx` services from `0x0000` (`SSDT_NtClose` is `0x0000`) and is largely populated. Table 1, the shadow table from `0x1000`, is reserved for the Win32k `NtGdiXxx` and `NtUserXxx` services and is still all stubs; [08-graphics-ui TODO-15](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md) fills it.
+There are two tables. Table 0, the main table, holds kernel `NtXxx` services from `0x0000` (`SSDT_NtClose` is `0x0000`) and is largely populated. Table 1, the shadow table from `0x1000`, is reserved for the Win32k `NtGdiXxx` and `NtUserXxx` services and is still all stubs; 08-graphics-ui TODO-15 fills it.
 
 ## How does it work?
 
@@ -52,14 +51,14 @@ Kernel code calls a `ZwXxx` alias directly, for example `ZwClose(handle)`. User 
 
 ## What is not implemented yet?
 
-- **ntdll and user-mode `NtXxx` stubs** do not exist yet; they belong to [12-user-platform-sdk TODO-04](../../todo/12-user-platform-sdk/TODO-04-ntdll-user-runtime.md).
-- **Kernel-to-user callbacks** (`KeUserModeCallback`) have no consumer or continuation mechanism yet ([Kernel-to-User-Mode Callback Dispatch](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#26-kernel-to-user-mode-callback-dispatch)).
-- **Write-protecting the SSDT** needs a cross-CPU TLB shootdown first ([SSDT Integrity Protection](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#27-ssdt-integrity-protection)).
-- **The shadow table** is all stubs until [08-graphics-ui TODO-15](../../todo/08-graphics-ui/TODO-15-win32k-shadow-ssdt.md) fills it.
-- **Registry, token, timer, ALPC, debug and directory handlers** are partly done, waiting on their owning roadmap files ([Native API roadmap](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md)).
-- **User-buffer validation is incomplete**: some handlers write through caller pointers without probing them, for example the `IO_STATUS_BLOCK` in `NtFlushBuffersFile` ([`nt_file.c`](../../src/kernel/nt/nt_file.c)); a shared checked write-back helper is planned in [section 6](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#6-ntcreatefile--ntopenfile--ntclose--ntreadfile--ntwritefile).
-- **Calls with more than four arguments**: the `SYSCALL` entry passes only the four register arguments and sets the fifth and sixth to zero, instead of reading them from the user stack at `[RSP+0x28]` as Windows does ([`syscall_entry.asm`](../../src/kernel/sched/syscall_entry.asm)). A handler that needs more must take a packed structure; reading stack arguments is planned in [section 3](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#3-int-0x2e-compatibility-path).
-- **Legacy system call numbers**: many roadmaps still reserve fixed `INT 0x80` numbers above the live table, and several reserve the same number; one allocation rule and a lint check are planned in [Legacy `SYS_*` Number Allocation Across Roadmaps](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#33-legacy-sys_-number-allocation-across-roadmaps).
+- **ntdll and user-mode `NtXxx` stubs** do not exist yet; they belong to 12-user-platform-sdk TODO-04.
+- **Kernel-to-user callbacks** (`KeUserModeCallback`) have no consumer or continuation mechanism yet (Kernel-to-User-Mode Callback Dispatch).
+- **Write-protecting the SSDT** needs a cross-CPU TLB shootdown first (SSDT Integrity Protection).
+- **The shadow table** is all stubs until 08-graphics-ui TODO-15 fills it.
+- **Registry, token, timer, ALPC, debug and directory handlers** are partly done, waiting on their owning roadmap files (Native API roadmap).
+- **User-buffer validation is incomplete**: some handlers write through caller pointers without probing them, for example the `IO_STATUS_BLOCK` in `NtFlushBuffersFile` ([`nt_file.c`](../../src/kernel/nt/nt_file.c)); a shared checked write-back helper is planned in section 6.
+- **Calls with more than four arguments**: the `SYSCALL` entry passes only the four register arguments and sets the fifth and sixth to zero, instead of reading them from the user stack at `[RSP+0x28]` as Windows does ([`syscall_entry.asm`](../../src/kernel/sched/syscall_entry.asm)). A handler that needs more must take a packed structure; reading stack arguments is planned in section 3.
+- **Legacy system call numbers**: many roadmaps still reserve fixed `INT 0x80` numbers above the live table, and several reserve the same number; one allocation rule and a lint check are planned in Legacy `SYS_*` Number Allocation Across Roadmaps.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,7 +66,7 @@ Windows has the SSDT and the shadow SSDT; Linux has `sys_call_table[]`. FarfaOS 
 
 ## See also
 
-- [Native API Layer roadmap](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md)
-- [SSDT master table](../../todo/02-kernel-core/TODO-A-SSDT-Master-Table.md)
+- Native API Layer roadmap
+- SSDT master table
 - [Object Manager](object-manager.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-11-control-panel.md sources=src/desktop/desktop.c,include/icon_store.h,include/desktop/theme_tokens.h,include/registry.h reviewed=2026-12-20T19:45 order=17 -->
 # Control Panel and Settings
 
 ## What is it?
@@ -37,11 +36,11 @@ It cannot be used yet. Settings that exist today are changed in the Registry or 
 
 ## What is not implemented yet?
 
-- [CPL Framework](../../todo/09-desktop-shell/TODO-11-control-panel.md#1-cpl-framework)
-- [Control Panel Host App](../../todo/09-desktop-shell/TODO-11-control-panel.md#2-control-panel-host-app)
-- [Core Applets](../../todo/09-desktop-shell/TODO-11-control-panel.md#3-core-applets), whose wallpaper, scaling and date and time pages depend on [Desktop Shell Features](../graphics/desktop-shell-features.md) and [Kernel Time and Taskbar Clock](../graphics/clock-time.md)
-- [Additional Applets](../../todo/09-desktop-shell/TODO-11-control-panel.md#4-additional-applets), with accounts from [Security and User Accounts](security-accounts.md)
-- [Settings Search](../../todo/09-desktop-shell/TODO-11-control-panel.md#5-settings-search)
+- CPL Framework
+- Control Panel Host App
+- Core Applets, whose wallpaper, scaling and date and time pages depend on [Desktop Shell Features](../graphics/desktop-shell-features.md) and [Kernel Time and Taskbar Clock](../graphics/clock-time.md)
+- Additional Applets, with accounts from [Security and User Accounts](security-accounts.md)
+- Settings Search
 
 The toggles, sliders and drop-downs the applets need are owned by [Extended Widget Library: Core Controls](../graphics/widget-library.md).
 
@@ -51,7 +50,7 @@ Windows 11 has both the Settings app and the classic Control Panel, with `.cpl` 
 
 ## See also
 
-- [Control Panel and Settings roadmap](../../todo/09-desktop-shell/TODO-11-control-panel.md)
+- Control Panel and Settings roadmap
 - [Shell design: Settings and Control Panel frame](../design/shell.md#settings-and-control-panel-frame)
 - [Controls design: cards and settings rows](../design/controls.md#cards-and-settings-rows)
 - [Desktop Shell Today](desktop-shell.md)

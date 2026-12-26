@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-04-security-hardware.md sources=src/kernel/cpu_security.c,include/kernel/cpu_security.h,src/kernel/random.c,src/kernel/csprng.c,src/kernel/entropy.c,src/kernel/main/boot_seed.c,src/kernel/tpm_transport.c,include/kernel/tpm.h,src/kernel/uefi_runtime.c,src/kernel/main/boot_hw.c reviewed=2026-09-28 order=4 -->
 # Security Hardware and DMA Safety
 
 ## What is it?
@@ -49,14 +48,14 @@ On a booted system, the `[Phase0] CPU security` line shows the live SMEP and SMA
 
 ## What is not implemented yet?
 
-- **SMEP and SMAP enabled on every CPU.** Not enabled on any platform yet ([SMEP + SMAP Late Init on All APs](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#1-smep--smap-late-init-on-all-aps)).
-- **A kernel hardware RNG API that prefers RDSEED.** The generator and the bootloader's RDSEED-first seed exist; the roadmap's `hwrng_read()` does not ([Hardware RNG](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#2-hardware-rng----rdrand--rdseed--chacha20-csprng-fallback)).
-- **DMA bounce buffers** for devices that cannot reach all of memory ([DMA Bounce Buffer Manager](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#3-dma-bounce-buffer-manager)).
-- **An IOMMU driver.** The ACPI DMAR and IVRS table definitions arrive with ACPICA, but nothing reads them ([IOMMU / VT-d + AMD-Vi](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#4-iommu--vt-d--amd-vi)).
-- **The roadmap's `Enabled` value and `secboot_is_enabled()` helper.** The state ships under different names, listed above ([Secure Boot UEFI Variable Read](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#5-secure-boot-uefi-variable-read)).
-- **TPM PCR_Extend, GetCapability and an IOCTL surface** ([TPM 2.0 Command Layer and IOCTL Surface](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#6-tpm-20-command-layer-and-ioctl-surface)).
-- **Measuring the kernel's own code into PCR 10.** A SHA-256 implementation exists; the measurement does not ([Boot-Time Kernel Integrity Check](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#7-boot-time-kernel-integrity-check)).
-- **CET shadow stacks.** The CPU feature bit and the control-protection exception vector are known; nothing enables CET ([Intel CET Shadow Stacks](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#8-intel-cet-shadow-stacks)).
+- **SMEP and SMAP enabled on every CPU.** Not enabled on any platform yet (SMEP + SMAP Late Init on All APs).
+- **A kernel hardware RNG API that prefers RDSEED.** The generator and the bootloader's RDSEED-first seed exist; the roadmap's `hwrng_read()` does not (Hardware RNG).
+- **DMA bounce buffers** for devices that cannot reach all of memory (DMA Bounce Buffer Manager).
+- **An IOMMU driver.** The ACPI DMAR and IVRS table definitions arrive with ACPICA, but nothing reads them (IOMMU / VT-d + AMD-Vi).
+- **The roadmap's `Enabled` value and `secboot_is_enabled()` helper.** The state ships under different names, listed above (Secure Boot UEFI Variable Read).
+- **TPM PCR_Extend, GetCapability and an IOCTL surface** (TPM 2.0 Command Layer and IOCTL Surface).
+- **Measuring the kernel's own code into PCR 10.** A SHA-256 implementation exists; the measurement does not (Boot-Time Kernel Integrity Check).
+- **CET shadow stacks.** The CPU feature bit and the control-protection exception vector are known; nothing enables CET (Intel CET Shadow Stacks).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -64,7 +63,7 @@ Windows 11 enables SMEP and SMAP, uses the IOMMU for Kernel DMA Protection, expo
 
 ## See also
 
-- [Security hardware roadmap](../../todo/04-drivers-hardware/TODO-04-security-hardware.md)
+- Security hardware roadmap
 - [Memory Security Hardening](../memory/memory-security.md)
 - [Kernel Security Hardening](../kernel/kernel-security-hardening.md)
 - [Early Entropy and Random Seed](../boot/early-entropy-random-seed.md)

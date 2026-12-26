@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md sources=src/boot/uefi/bootx64.c,src/kernel/uefi_runtime.c,include/kernel/uefi_runtime.h,src/boot/uefi/sbat.csv,include/boot/uki_cmdline_check.h,scripts/sign-efi.sh,scripts/test-secureboot-smoke.sh reviewed=2026-12-20 order=2 -->
 # UEFI Bootloader Hardening and Secure Boot
 
 ## What is it?
@@ -38,7 +37,6 @@ Post-boot drift detection (firmware tampering while the OS sleeps or runs) share
 | `uefi_secureboot_init()` | Reads SecureBoot/SetupMode/PK/KEK and populates `boot_info.secure_boot_enabled` ([`uefi_runtime.h`](../../include/kernel/uefi_runtime.h)) |
 | `uefi_secureboot_snapshot()` / `_refresh()` / `_revalidate_tick()` / `_drift_detected()` | Post-boot tamper drift-detection API ([`uefi_runtime.h`](../../include/kernel/uefi_runtime.h)) |
 | [`scripts/sign-efi.sh`](../../scripts/sign-efi.sh) | Signs the bootloader, logs the shim's Microsoft UEFI CA generation, enforces the graduated 2011-CA deprecation policy |
-| [`scripts/test-secureboot-smoke.sh`](../../scripts/test-secureboot-smoke.sh) | Reports shim-chain coverage in every state; `REQUIRE_SHIM=1` fails an uncovered chain |
 | [`sbat.csv`](../../src/boot/uefi/sbat.csv) | SBAT revocation metadata embedded as a `.sbat` PE section in `BOOTX64.EFI` and the UKI |
 | [`uki_cmdline_check.h`](../../include/boot/uki_cmdline_check.h) | Rejects any disk-side `initrd=`/`module=`/`recovery_image=` override when booted via a signed UKI |
 
@@ -56,14 +54,14 @@ A clean build with no shim pinned prints the coverage state explicitly rather th
 
 ## What is not implemented yet?
 
-- **No Secure Boot shim is pinned today.** The only Microsoft-signed shim available was signed by the Microsoft UEFI CA 2011, which expired 2026-06-30, so `shim/` is empty and every clean build direct-boots without a hardware chain of trust; a Microsoft-signed 2023-CA shim needs the external shim-review process to complete first: [Post-Ship Follow-Up Backfill](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#20-post-ship-follow-up-backfill-orphan-cohort-2026-07-31).
+- **No Secure Boot shim is pinned today.** The only Microsoft-signed shim available was signed by the Microsoft UEFI CA 2011, which expired 2026-06-30, so `shim/` is empty and every clean build direct-boots without a hardware chain of trust; a Microsoft-signed 2023-CA shim needs the external shim-review process to complete first: Post-Ship Follow-Up Backfill.
 - **Cryptographic shim verification.** The smoke test's `ms-ca` mode checks `sbverify --list` metadata plus a hash allowlist, not a pinned Microsoft CA certificate, so a tampered image with plausible metadata is not yet caught by signature verification alone: same section as above.
 - **`make disk` does not refuse an unsigned Secure-Boot-requested build.** It still prints a direct-boot notice and proceeds; fixing this touches the root `Makefile`, a receipt-surface file reserved for an attended session: same section as above.
-- **Published release images are not checked for Secure Boot coverage.** `.github/workflows/release.yml` publishes `system-disk.img` without running `test-secureboot-smoke.sh`, so even after a shim is pinned nothing would prove a released image passed the chain check; this is parked behind the shim re-pin: [Post-Ship Follow-Up Backfill](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#20-post-ship-follow-up-backfill-orphan-cohort-2026-07-31).
-- **S3-resume drift revalidation.** `uefi_secureboot_refresh()` is wired into the periodic worker (every 5 minutes) but not yet called from the S3 resume path, so tampering during sleep is caught only on the next periodic tick rather than immediately on wake: [Post-boot SecureBoot Revalidation](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#15-post-boot-secureboot-revalidation).
-- **UKI signed-payload smoke coverage.** The signed `.initrd`/`.recovery`/`.modules` PE sections and the disk-override rejection are implemented and unit-tested, but the two headless boot-and-capture smoke cases need a QEMU serial-capture harness that does not exist yet: [Signed .initrd / Recovery / Module PE Sections in UKI](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#16-signed-initrd--recovery--module-pe-sections-in-uki).
-- **Bare-metal Secure Boot chain acceptance.** Build idempotency for the signed UKI is fixed and verified on QEMU; a real Secure-Boot-enrolled machine or VM can only be checked by a human, since WSL TCG/KVM cannot enroll Secure Boot keys: [Build Idempotency: UKI SBAT Survives Incremental Rebuild](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#18-build-idempotency-uki-sbat-survives-incremental-rebuild).
-- **Signed-artifact selection is not unified.** `build-image.sh` and `verify-esp.sh` pick the signed loader when its file exists, while `build-manifest.sh` picks it by signing-stamp freshness, so after an incremental or stale build the image and its manifest can name different loader bytes; unifying the predicate and adding signing-state regression tests is parked on an attended build-input change: [Build Idempotency: UKI SBAT Survives Incremental Rebuild](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md#18-build-idempotency-uki-sbat-survives-incremental-rebuild).
+- **Published release images are not checked for Secure Boot coverage.** `.github/workflows/release.yml` publishes `system-disk.img` without running `test-secureboot-smoke.sh`, so even after a shim is pinned nothing would prove a released image passed the chain check; this is parked behind the shim re-pin: Post-Ship Follow-Up Backfill.
+- **S3-resume drift revalidation.** `uefi_secureboot_refresh()` is wired into the periodic worker (every 5 minutes) but not yet called from the S3 resume path, so tampering during sleep is caught only on the next periodic tick rather than immediately on wake: Post-boot SecureBoot Revalidation.
+- **UKI signed-payload smoke coverage.** The signed `.initrd`/`.recovery`/`.modules` PE sections and the disk-override rejection are implemented and unit-tested, but the two headless boot-and-capture smoke cases need a QEMU serial-capture harness that does not exist yet: Signed .initrd / Recovery / Module PE Sections in UKI.
+- **Bare-metal Secure Boot chain acceptance.** Build idempotency for the signed UKI is fixed and verified on QEMU; a real Secure-Boot-enrolled machine or VM can only be checked by a human, since WSL TCG/KVM cannot enroll Secure Boot keys: Build Idempotency: UKI SBAT Survives Incremental Rebuild.
+- **Signed-artifact selection is not unified.** `build-image.sh` and `verify-esp.sh` pick the signed loader when its file exists, while `build-manifest.sh` picks it by signing-stamp freshness, so after an incremental or stale build the image and its manifest can name different loader bytes; unifying the predicate and adding signing-state regression tests is parked on an attended build-input change: Build Idempotency: UKI SBAT Survives Incremental Rebuild.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -71,7 +69,7 @@ Most of this subsystem matches the Win11/Linux baseline directly: runtime-servic
 
 ## See also
 
-- [UEFI Bootloader Hardening & Secure Boot roadmap](../../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md)
+- UEFI Bootloader Hardening & Secure Boot roadmap
 - [Secure Boot Key Management](../guides/secure-boot-keys.md)
 - [Boot Protocol Reference](boot-protocol.md)
 - [struct boot_info Field Ownership Matrix](boot-info-fields.md)

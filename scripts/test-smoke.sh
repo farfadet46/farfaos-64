@@ -885,7 +885,7 @@ if [ -n "${SMOKE_PRISTINE_IMAGE:-}" ]; then
         echo -e "${RED}SMOKE TEST FAILED: SMOKE_PRISTINE_IMAGE=$SMOKE_PRISTINE_IMAGE is missing or empty${NC}"
         exit 1
     fi
-    if ! receipt_reason=$(python3 scripts/overnight/receipts.py check-build . 2>&1); then
+    if ! receipt_reason=$(python3 scripts/lib/receipts.py check-build . 2>&1); then
         echo -e "${RED}SMOKE TEST FAILED: SMOKE_PRISTINE_IMAGE is set but the build is not current: ${receipt_reason}${NC}"
         exit 1
     fi
@@ -903,7 +903,7 @@ if [ -n "${SMOKE_PRISTINE_IMAGE:-}" ]; then
 elif [ "$KEEP_DISK" = "1" ]; then
     # The kept disk carries the previous run's build; a rebuild would stage a
     # loader that no longer matches the one on it. Boot that build, if current.
-    if ! receipt_reason=$(python3 scripts/overnight/receipts.py check-build . 2>&1); then
+    if ! receipt_reason=$(python3 scripts/lib/receipts.py check-build . 2>&1); then
         echo -e "${RED}SMOKE TEST FAILED: SMOKE_KEEP_DISK=1 needs the build the previous boot used, and it is not current: ${receipt_reason}${NC}"
         exit 1
     fi
@@ -923,7 +923,7 @@ fi
 echo -e "  ${GREEN}✓${NC} Build succeeded"
 # The build key and image key of what this run boots, taken now: the smoke receipt names them, so an edit or a
 # rebuild while the guest runs leaves a receipt for the old pair, which check-smoke then refuses.
-SMOKE_BOOTED=$(python3 scripts/overnight/receipts.py snapshot . 2>/dev/null || true)
+SMOKE_BOOTED=$(python3 scripts/lib/receipts.py snapshot . 2>/dev/null || true)
 
 # Source the freshly-generated POST16 manifest. Hard-fail on missing,
 # empty, malformed, or length-mismatched arrays -- the manifest is the
@@ -2912,7 +2912,7 @@ elif [ "$BOOT_PASSED" = true ]; then
         echo -e "${DIM}  smoke receipt not recorded (fixture image, not the canonical build)${NC}"
     elif [ -n "$SMOKE_BOOTED" ]; then
         # shellcheck disable=SC2086  # two words: the build key and the image key
-        python3 "$(dirname "$0")/overnight/receipts.py" record-smoke . --booted $SMOKE_BOOTED >/dev/null 2>&1 || true
+        python3 "$(dirname "$0")/lib/receipts.py" record-smoke . --booted $SMOKE_BOOTED >/dev/null 2>&1 || true
     else
         echo -e "${DIM}  smoke receipt not recorded (the build in build/ did not match the tree at boot)${NC}"
     fi

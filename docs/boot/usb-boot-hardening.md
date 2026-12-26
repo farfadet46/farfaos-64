@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-19-usb-boot-hardening.md sources=src/kernel/drivers/usb_msc.c,include/kernel/drivers/usb_msc.h,include/kernel/drivers/scsi.h,src/kernel/drivers/xhci_dev.c,src/kernel/drivers/xhci.c,include/kernel/drivers/xhci_dev.h,src/kernel/drivers/usb_legacy.c,src/kernel/drivers/usb_boot_report.c,src/kernel/klog_disk.c,include/kernel/klog.h,src/kernel/main/boot_media.c,src/kernel/main/boot_storage.c,src/kernel/test/test_usb_boot.c reviewed=2026-09-28 order=19 -->
 # USB Boot Hardening
 
 ## What is it?
@@ -62,13 +61,13 @@ There is nothing to invoke by hand: all of this runs on every boot that touches 
 
 ## What is not implemented yet?
 
-- The xHCI command ring and the mass-storage transport are not serialized for SMP; one boot CPU is safe, concurrent hot-plug against SMP block I/O is not: [xHCI Command Ring + BOT Transport SMP Serialization](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#16-xhci-command-ring--bot-transport-smp-serialization).
-- A failed timeout abort leaves a stale transfer on the ring, and a later retry can queue behind it; forcing a re-abort or slot reset first is open: [xHCI Command Ring + BOT Transport SMP Serialization](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#16-xhci-command-ring--bot-transport-smp-serialization).
-- A control-transfer timeout returns after its bound but cannot be aborted and re-armed the way a bulk transfer can: [Bulk Transfer Timeouts](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#5-bulk-transfer-timeouts).
-- The Intel port-routing wait is a fixed bound rather than an early exit once routed ports are ready: [XUSB2PR Port-Ready Polling](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#7-xusb2pr-port-ready-polling-intel-ehcixhci).
-- Flush progress is reported through a callback, but nothing shows it on screen, because the end-of-boot drain runs after the splash has gone: [Flush Progress on Splash Diagnostic Line](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#15-flush-progress-on-splash-diagnostic-line).
-- A failed `kernel.log` flush retry appends over a partial write instead of truncating first: [klog_disk_flush Bounded Loop](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#8-klog_disk_flush-bounded-loop).
-- Composite media such as multi-slot card readers are addressed at LUN 0 only: [SCSI REQUEST SENSE and Error Classification](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md#1-scsi-request-sense-and-error-classification).
+- The xHCI command ring and the mass-storage transport are not serialized for SMP; one boot CPU is safe, concurrent hot-plug against SMP block I/O is not: xHCI Command Ring + BOT Transport SMP Serialization.
+- A failed timeout abort leaves a stale transfer on the ring, and a later retry can queue behind it; forcing a re-abort or slot reset first is open: xHCI Command Ring + BOT Transport SMP Serialization.
+- A control-transfer timeout returns after its bound but cannot be aborted and re-armed the way a bulk transfer can: Bulk Transfer Timeouts.
+- The Intel port-routing wait is a fixed bound rather than an early exit once routed ports are ready: XUSB2PR Port-Ready Polling.
+- Flush progress is reported through a callback, but nothing shows it on screen, because the end-of-boot drain runs after the splash has gone: Flush Progress on Splash Diagnostic Line.
+- A failed `kernel.log` flush retry appends over a partial write instead of truncating first: klog_disk_flush Bounded Loop.
+- Composite media such as multi-slot card readers are addressed at LUN 0 only: SCSI REQUEST SENSE and Error Classification.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -76,7 +75,7 @@ On xHCI hardware this is at parity with Windows `usbstor.sys` and Linux `usb-sto
 
 ## See also
 
-- [USB Boot Hardening and Fail-Safe Pipeline roadmap](../../todo/01-boot-platform/TODO-19-usb-boot-hardening.md)
+- USB Boot Hardening and Fail-Safe Pipeline roadmap
 - [USB Boot Storage (xHCI)](xhci-usb-boot.md)
 - [USB Zero-Delay Handover](usb-zero-delay-handover.md)
 - [Boot Device Discovery](boot-device-discovery.md)

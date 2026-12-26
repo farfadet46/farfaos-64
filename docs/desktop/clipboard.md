@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-01-clipboard.md sources=src/kernel/drivers/keyboard.c,src/kernel/ipc/signal.c,include/desktop/controls.h,include/desktop/theme_tokens.h,include/icon_store.h reviewed=2026-09-29 order=7 -->
 # Clipboard
 
 ## What is it?
@@ -45,11 +44,11 @@ It cannot be used yet. Ctrl+C is taken by the keyboard driver for SIGINT, and si
 
 Everything:
 
-- [Kernel Clipboard Buffer](../../todo/09-desktop-shell/TODO-01-clipboard.md#1-kernel-clipboard-buffer)
-- [Keyboard Shortcut Wiring](../../todo/09-desktop-shell/TODO-01-clipboard.md#2-keyboard-shortcut-wiring), including the change to the keyboard driver's Ctrl+C path
-- [Win32 Clipboard API Stubs](../../todo/09-desktop-shell/TODO-01-clipboard.md#3-win32-clipboard-api-stubs)
-- [Clipboard History](../../todo/09-desktop-shell/TODO-01-clipboard.md#4-clipboard-history)
-- [Multi-Format Clipboard](../../todo/09-desktop-shell/TODO-01-clipboard.md#5-multi-format-clipboard)
+- Kernel Clipboard Buffer
+- Keyboard Shortcut Wiring, including the change to the keyboard driver's Ctrl+C path
+- Win32 Clipboard API Stubs
+- Clipboard History
+- Multi-Format Clipboard
 
 Text selection in controls is a prerequisite owned by the widget work in [Extended Widget Library: Core Controls](../graphics/widget-library.md).
 
@@ -59,7 +58,7 @@ Windows 11 has one global clipboard through `SetClipboardData`, several formats 
 
 ## See also
 
-- [Clipboard System roadmap](../../todo/09-desktop-shell/TODO-01-clipboard.md)
+- Clipboard System roadmap
 - [Shell design: clipboard history](../design/shell.md#clipboard-history)
 - [Keyboard and Mouse Input](input-system.md)
 - [Control Library](control-library.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-11-photos-image-viewer.md sources=include/kernel/image.h,src/kernel/image.c,src/desktop/desktop.c,include/desktop/desktop.h,include/kernel/fs/vfs.h reviewed=2026-12-20T19:45 order=11 -->
 # Photos
 
 ## What is it?
@@ -54,11 +53,11 @@ Photos cannot be launched yet. The image pipeline it will use runs at every boot
 
 Nothing in this roadmap has started:
 
-- [Image Loading and Display](../../todo/11-apps/TODO-11-photos-image-viewer.md#1-image-loading--display)
-- [Zoom and Pan](../../todo/11-apps/TODO-11-photos-image-viewer.md#2-zoom--pan) and [Folder Navigation and Thumbnail Strip](../../todo/11-apps/TODO-11-photos-image-viewer.md#3-folder-navigation--thumbnail-strip)
-- [Toolbar and Menus](../../todo/11-apps/TODO-11-photos-image-viewer.md#4-toolbar--menus), whose Set as Wallpaper step needs `wallpaper_set()` from the [Desktop Shell Features](../graphics/desktop-shell-features.md) roadmap, which also moves the setting to `HKCU\Control Panel\Desktop`
-- [Slideshow](../../todo/11-apps/TODO-11-photos-image-viewer.md#5-slideshow), [EXIF Metadata Panel](../../todo/11-apps/TODO-11-photos-image-viewer.md#6-exif-metadata-panel) and [Basic Editing](../../todo/11-apps/TODO-11-photos-image-viewer.md#7-basic-editing)
-- [File Associations and App Registration](../../todo/11-apps/TODO-11-photos-image-viewer.md#8-file-associations--app-registration)
+- Image Loading and Display
+- Zoom and Pan and Folder Navigation and Thumbnail Strip
+- Toolbar and Menus, whose Set as Wallpaper step needs `wallpaper_set()` from the [Desktop Shell Features](../graphics/desktop-shell-features.md) roadmap, which also moves the setting to `HKCU\Control Panel\Desktop`
+- Slideshow, EXIF Metadata Panel and Basic Editing
+- File Associations and App Registration
 
 WebP and TIFF are not decodable: stb_image has no decoder for either, so those formats need a new decoder before Photos can open them; that choice is filed in section 1. The desktop shell's utilities roadmap also plans a basic image viewer in its section 3; this roadmap is the full app.
 
@@ -68,7 +67,7 @@ Windows 11 Photos handles viewing, folders, slideshows, EXIF details and basic e
 
 ## See also
 
-- [Photos roadmap](../../todo/11-apps/TODO-11-photos-image-viewer.md)
+- Photos roadmap
 - [2D Graphics and Visual Assets](../graphics/graphics-assets.md)
 - [Paint](../services/paint-app.md)
 - [Task Manager, Device Manager and Core Utilities](../desktop/utilities.md)

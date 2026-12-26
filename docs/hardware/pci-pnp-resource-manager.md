@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md sources=include/kernel/drivers/pci.h,src/kernel/drivers/pci.c,include/kernel/drivers/pci_pm.h,src/kernel/drivers/pci_pm.c,src/kernel/main/boot_storage.c,src/kernel/test/test_pci_pm.c reviewed=2026-09-28 order=1 -->
 # PCI, Plug and Play and Resource Manager
 
 ## What is it?
@@ -51,15 +50,15 @@ bash scripts/test.sh SUITE=boot
 
 ## What is not implemented yet?
 
-- **A device tree** with stable bus paths for every device ([Canonical Device Node and Bus Path Schema](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#1-canonical-device-node-and-bus-path-schema)).
-- **Bridge-aware enumeration** that records what it finds ([Full PCI/PCIe Enumeration with Bridges](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#2-full-pcipcie-enumeration-with-bridges)).
-- **BAR sizing and a resource window allocator** ([BAR Sizing and Resource Window Allocator](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#3-bar-sizing-and-resource-window-allocator)).
-- **Matching devices to their ACPI objects** ([ACPI Correlation](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#4-acpi-correlation)).
-- **Central interrupt routing and MSI handoff** ([IRQ Routing and MSI/MSI-X Handoff](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#5-irq-routing-and-msimsi-x-handoff)).
-- **Driver bind and unbind** ([Driver Bind/Unbind State Machine](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#6-driver-bindunbind-state-machine)).
-- **Hot-plug and surprise removal** ([Hot-Plug and Surprise Removal](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#7-hot-plug-and-surprise-removal)).
-- **A device power policy** with wake and runtime idle on top of the transitions above ([Device Power States](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#8-device-power-states)).
-- **Resource conflict diagnostics** ([Resource Conflict Diagnostics](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#9-resource-conflict-diagnostics)) and enumeration tests ([Tests](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#10-tests)).
+- **A device tree** with stable bus paths for every device (Canonical Device Node and Bus Path Schema).
+- **Bridge-aware enumeration** that records what it finds (Full PCI/PCIe Enumeration with Bridges).
+- **BAR sizing and a resource window allocator** (BAR Sizing and Resource Window Allocator).
+- **Matching devices to their ACPI objects** (ACPI Correlation).
+- **Central interrupt routing and MSI handoff** (IRQ Routing and MSI/MSI-X Handoff).
+- **Driver bind and unbind** (Driver Bind/Unbind State Machine).
+- **Hot-plug and surprise removal** (Hot-Plug and Surprise Removal).
+- **A device power policy** with wake and runtime idle on top of the transitions above (Device Power States).
+- **Resource conflict diagnostics** (Resource Conflict Diagnostics) and enumeration tests (Tests).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,7 +66,7 @@ Windows 11 builds a device tree in the PnP Manager, assigns resources through it
 
 ## See also
 
-- [PCI and resource manager roadmap](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md)
+- PCI and resource manager roadmap
 - [Power Management](../kernel/power-management.md)
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [Core Built-in Drivers](core-drivers.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=include/kernel/boot_info.h,src/boot/uefi/bootx64.c,src/boot/uefi/boot_info_mirror.h,tools/boot-info-manifest,src/kernel/main/boot_hw.c,src/kernel/main/boot_version.c reviewed=2026-12-20 order=1 -->
 # Boot Protocol ABI Handoff
 
 ## What is it?
@@ -52,13 +51,13 @@ The build's `boot_info ABI` step prints a line of the form `PASS boot_info ABI m
 
 ## What is not implemented yet?
 
-- **Deploy-time base binding.** Moving `BOOT_INFO_PHYS_ADDR` only stays consistent within one build; a bootloader and kernel built at different times with different bases still pass every existing check. All items are parked, operator-gated because they edit the receipt-surface ABI generator and root `Makefile`: [Handoff Base in the Deploy-Time ABI Fingerprint](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#22-handoff-base-in-the-deploy-time-abi-fingerprint).
-- **Payload-body integrity.** Today's validation covers the header envelope only; nothing checksums the several hundred bytes of scalar fields behind it, so a corrupted field (device base, framebuffer pitch, a memory-map count) is trusted on the strength of a correct 8-byte header alone. Parked on an ABI-version-bump decision: [Integrity Coverage for the Handoff Payload Body](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#23-integrity-coverage-for-the-handoff-payload-body).
-- **Enum-value drift detection.** The manifest diffs struct field offsets and sizes but not enum member values, so `enum boot_payload_type` staying numerically in sync between the kernel and the bootloader's `#define` mirror is currently a comment promise, not a checked one: [Enum-VALUE Drift Detection for the Bootloader Mirror](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#26-enum-value-drift-detection-for-the-bootloader-mirror).
-- **Handoff memory addressability.** The reservation pass checks that a warm-kernel-update payload lies inside tracked RAM before pinning it; every other payload type does not get that check yet. The three code items are written and measured but reverted (`+10.8 KiB` against a 4 KiB image-layout headroom budget), pending a separate kernel-image-size fix: [Handoff Memory Claims Must Match What PMM Actually Tracks](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#30-handoff-memory-claims-must-match-what-pmm-actually-tracks).
+- **Deploy-time base binding.** Moving `BOOT_INFO_PHYS_ADDR` only stays consistent within one build; a bootloader and kernel built at different times with different bases still pass every existing check. All items are parked, operator-gated because they edit the receipt-surface ABI generator and root `Makefile`: Handoff Base in the Deploy-Time ABI Fingerprint.
+- **Payload-body integrity.** Today's validation covers the header envelope only; nothing checksums the several hundred bytes of scalar fields behind it, so a corrupted field (device base, framebuffer pitch, a memory-map count) is trusted on the strength of a correct 8-byte header alone. Parked on an ABI-version-bump decision: Integrity Coverage for the Handoff Payload Body.
+- **Enum-value drift detection.** The manifest diffs struct field offsets and sizes but not enum member values, so `enum boot_payload_type` staying numerically in sync between the kernel and the bootloader's `#define` mirror is currently a comment promise, not a checked one: Enum-VALUE Drift Detection for the Bootloader Mirror.
+- **Handoff memory addressability.** The reservation pass checks that a warm-kernel-update payload lies inside tracked RAM before pinning it; every other payload type does not get that check yet. The three code items are written and measured but reverted (`+10.8 KiB` against a 4 KiB image-layout headroom budget), pending a separate kernel-image-size fix: Handoff Memory Claims Must Match What PMM Actually Tracks.
 
-- **The ABI manifest is not measured into the TPM.** A capability bit is reserved for a build whose bootloader extends a PCR with the manifest hash before the jump, but no build sets it yet: [Capability Negotiation and Degraded-Feature Flags](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#11-capability-negotiation-and-degraded-feature-flags).
-- **The anti-rollback refusal itself is not exercised by the fixture harness.** The four shipped fixtures prove the security floor is raised correctly, but no fixture boots a kernel below the floor to assert the pre-jump refusal halt, and no captured store from a released image pins compatibility with older writers (both parked, operator-gated or waiting on the first release): [Scripted Anti-Rollback NVRAM Fixture Harness](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#24-scripted-anti-rollback-nvram-fixture-harness).
+- **The ABI manifest is not measured into the TPM.** A capability bit is reserved for a build whose bootloader extends a PCR with the manifest hash before the jump, but no build sets it yet: Capability Negotiation and Degraded-Feature Flags.
+- **The anti-rollback refusal itself is not exercised by the fixture harness.** The four shipped fixtures prove the security floor is raised correctly, but no fixture boots a kernel below the floor to assert the pre-jump refusal halt, and no captured store from a released image pins compatibility with older writers (both parked, operator-gated or waiting on the first release): Scripted Anti-Rollback NVRAM Fixture Harness.
 
 The remaining sections (validation, the payload array, module and initrd handoff, PMM reservation, version and capability negotiation, the anti-rollback floor, the warm-update ABI and their CI harnesses) have shipped.
 
@@ -68,7 +67,7 @@ Both Windows (Loader Parameter Block) and Linux (`boot_params` / `kernel_info`) 
 
 ## See also
 
-- [Boot Protocol ABI & Handoff Contract roadmap](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md)
+- Boot Protocol ABI & Handoff Contract roadmap
 - [Boot Protocol Reference](boot-protocol.md)
 - [struct boot_info Field Ownership Matrix](boot-info-fields.md)
 - [Boot Protocol Changelog](boot-protocol-changelog.md)

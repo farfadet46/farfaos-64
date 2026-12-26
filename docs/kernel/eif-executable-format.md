@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-20-eif-full-implementation.md sources=include/kernel/eif.h,src/kernel/eif.c,specs/eif-format.md,src/kernel/test/test_exec.c,src/kernel/sched/task.c reviewed=2026-12-20 order=20 -->
 # EIF Executable Format
 
 ## What is it?
 
-EIF (Executable Impossible Format) was the native binary format for FarfaOS 64 user-mode programs and modules, and is frozen since 2026-12-18: PE32+ is the native program format now (`todo/answers.md` Q163), and EIF's strengths (strict validation, the API version gate, metadata and compression) move to the PE loader, [native PE hardening](../../todo/10-platform-services/TODO-07-win32-pe-loader.md#11-native-pe-carries-what-eif-carried). EIF itself is a 64-byte header, integer-only SSDT imports (no name-based symbol resolution), and an optional LZ4-compressed segment layout. It is not a replacement for the kernel's own image format: the kernel stays ELF indefinitely, and EIF is strictly the user-mode and module surface. The basic loader (segment copy, import dispatch table) shipped in `TODO-17-binary-system.md` section 5; this page documents the hardening layered on top of it in TODO-20: range-overlap validation, API version gating, metadata parsing, transparent decompression, and reserved CET flags. Segment permission enforcement, ASLR, per-process isolation, and code signing are still open.
+EIF (Executable Impossible Format) was the native binary format for FarfaOS 64 user-mode programs and modules, and is frozen since 2026-12-18: PE32+ is the native program format now (`todo/answers.md` Q163), and EIF's strengths (strict validation, the API version gate, metadata and compression) move to the PE loader, native PE hardening. EIF itself is a 64-byte header, integer-only SSDT imports (no name-based symbol resolution), and an optional LZ4-compressed segment layout. It is not a replacement for the kernel's own image format: the kernel stays ELF indefinitely, and EIF is strictly the user-mode and module surface. The basic loader (segment copy, import dispatch table) shipped in `TODO-17-binary-system.md` section 5; this page documents the hardening layered on top of it in TODO-20: range-overlap validation, API version gating, metadata parsing, transparent decompression, and reserved CET flags. Segment permission enforcement, ASLR, per-process isolation, and code signing are still open.
 
 ## How does it work?
 
@@ -47,13 +46,13 @@ The EIF tests currently live inside [`test_exec.c`](../../src/kernel/test/test_e
 
 ## What is not implemented yet?
 
-- Segment permissions (NX on data, read-only on rodata) are not enforced: `vmm_set_ro`/`vmm_set_nx` only operate on the kernel PML4, so anything `eif_load` set would be invisible under the per-process PML4 a task actually runs on ([Segment Permission Enforcement](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#2-segment-permission-enforcement-rwx-via-pte)).
-- Loader-owned module registration with the true load range is not built: registration today uses the generic `task_exec` path, which records the whole user ELF window rather than the actual segment span ([Module Registration for EIF](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#3-module-registration-for-eif)).
-- Optional imports have no callable stub: an unavailable optional import has no `STATUS_NOT_IMPLEMENTED` dispatch slot yet ([Optional Import Stubs](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#7-optional-import-stubs)).
-- ASLR for `load_base=0` binaries is not implemented; it needs process-private image frames before randomizing the base would carry any real entropy ([EIF ASLR](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#8-eif-aslr-load_base0-randomization)).
-- The import dispatch table at `0x8F0000` is only as private as the image window: a task that exec'd from an existing process has the window on its own frames, but a launcher-spawned task's window is still backed by shared frames ([Per-Process Dispatch Table Isolation](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#9-per-process-dispatch-table-isolation)).
-- `EIF_FLAG_SIGNED` binaries are rejected outright: the signature block has no signer-key field to verify against yet ([EIF Signature-Block ABI](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#11-eif-signature-block-abi-signer-key-delivery)).
-- There is no resource section, so an EIF cannot carry an SVG app icon yet ([Resource Section with SVG Icons](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#12-resource-section-with-svg-icons)).
+- Segment permissions (NX on data, read-only on rodata) are not enforced: `vmm_set_ro`/`vmm_set_nx` only operate on the kernel PML4, so anything `eif_load` set would be invisible under the per-process PML4 a task actually runs on (Segment Permission Enforcement).
+- Loader-owned module registration with the true load range is not built: registration today uses the generic `task_exec` path, which records the whole user ELF window rather than the actual segment span (Module Registration for EIF).
+- Optional imports have no callable stub: an unavailable optional import has no `STATUS_NOT_IMPLEMENTED` dispatch slot yet (Optional Import Stubs).
+- ASLR for `load_base=0` binaries is not implemented; it needs process-private image frames before randomizing the base would carry any real entropy (EIF ASLR).
+- The import dispatch table at `0x8F0000` is only as private as the image window: a task that exec'd from an existing process has the window on its own frames, but a launcher-spawned task's window is still backed by shared frames (Per-Process Dispatch Table Isolation).
+- `EIF_FLAG_SIGNED` binaries are rejected outright: the signature block has no signer-key field to verify against yet (EIF Signature-Block ABI).
+- There is no resource section, so an EIF cannot carry an SVG app icon yet (Resource Section with SVG Icons).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -61,6 +60,6 @@ Windows PE and Linux ELF both check segment permissions and file ranges only par
 
 ## See also
 
-- [EIF Full Implementation roadmap](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md)
+- EIF Full Implementation roadmap
 - [Code Integrity and Trust Policy](code-integrity-trust-policy.md)
 - [Native API and SSDT](native-api-ssdt.md)

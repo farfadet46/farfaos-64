@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-12-screenshot-archive.md sources=include/kernel/drivers/framebuffer.h,include/kernel/image.h,src/kernel/image_save.c,src/libs/PROVENANCE.md,Makefile reviewed=2026-12-20 order=12 -->
 # Screenshot Tool and Archive Manager
 
 ## What is it?
@@ -53,17 +52,17 @@ Screenshots and archives are planned in three places, and the overlap is not yet
 - **Screenshots.** The [Desktop Shell Features](../graphics/desktop-shell-features.md) roadmap owns the basic PrtSc and Alt+PrtSc capture in its section 5, and the utilities roadmap ([Task Manager, Device Manager and Core Utilities](../desktop/utilities.md)) owns Win+Shift+S region capture in its section 4. This roadmap restates both and adds the snipping tool window and annotation.
 - **Archives.** The utilities roadmap's section 5 plans an archive manager at the same source path this roadmap uses, and the ZIP API and shell commands belong to the ZIP roadmap.
 
-These are filed in [section 1](../../todo/11-apps/TODO-12-screenshot-archive.md#1-full--window-capture--hotkeys) and [section 4](../../todo/11-apps/TODO-12-screenshot-archive.md#4-archive-manager) so that each capability has one owner.
+These are filed in section 1 and section 4 so that each capability has one owner.
 
 ## What is not implemented yet?
 
 Nothing in this roadmap has started:
 
-- [Full and Window Capture and Hotkeys](../../todo/11-apps/TODO-12-screenshot-archive.md#1-full--window-capture--hotkeys), which needs the hotkey table and clipboard
-- [Region Select Overlay](../../todo/11-apps/TODO-12-screenshot-archive.md#2-region-select-overlay)
-- [Snipping Tool UI](../../todo/11-apps/TODO-12-screenshot-archive.md#3-snipping-tool-ui)
-- [Archive Manager](../../todo/11-apps/TODO-12-screenshot-archive.md#4-archive-manager), which needs the ZIP API and miniz in the build
-- [ZIP Shell Integration](../../todo/11-apps/TODO-12-screenshot-archive.md#5-zip-shell-integration)
+- Full and Window Capture and Hotkeys, which needs the hotkey table and clipboard
+- Region Select Overlay
+- Snipping Tool UI
+- Archive Manager, which needs the ZIP API and miniz in the build
+- ZIP Shell Integration
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -71,7 +70,7 @@ Windows 11 has the Snipping Tool (Win+Shift+S, delays, annotation) and PrtSc to 
 
 ## See also
 
-- [Screenshot Tool and Archive Manager roadmap](../../todo/11-apps/TODO-12-screenshot-archive.md)
+- Screenshot Tool and Archive Manager roadmap
 - [Desktop Shell Features](../graphics/desktop-shell-features.md)
 - [Recycle Bin, ZIP and Task Scheduler](../desktop/recycle-bin-zip-scheduler.md)
 - [Photos](photos.md)

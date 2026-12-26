@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-08-automation-hardening.md sources=.github/workflows/farfa-ci.yml,.github/workflows/farfa-release.yml,.github/workflows/stale.yml,.github/workflows/labeler.yml,scripts/build.sh reviewed=2026-12-20 -->
 # GitHub Repository Setup
 
 > Professional GitHub repository infrastructure for FarfaOS 64 -- CI/CD, templates, security policies, and community assets.
@@ -204,7 +203,7 @@ graph LR
 
 Triggers on **tag push matching `v*`**, every **Sunday at 00:00 South African time** (`0 22 * * 6` UTC), and by hand.
 
-The Sunday run publishes the pre-release `demo-YY.M.D` from `main`, only if everything works: [`demo_gate.py`](../../scripts/release/demo_gate.py) needs every workflow of that commit green (Build, Visual Regression and GitHub Pages among them) and skips a commit that already has a demo; the release job then repeats lint, build, unit tests and the release-image proofs, and boots the packaged image at 1, 2 and 4 CPUs on the Q35 machine the [QEMU guide](../getting-started/qemu.md) describes. After it publishes, [`demo_prune.py`](../../scripts/release/demo_prune.py) keeps the 5 newest demos and deletes older ones with their tags; it never touches a `v*` release. A refusal is a failed run, publishes nothing, creates no tag and leaves the previous demo in place. GitHub may start a scheduled run late. A manual run (`gh workflow run release.yml`) builds, tests and boots without publishing; `-f publish=true` publishes. The tag is `demo-*`, not `v*`, so a demo never freezes a docs tree on the site.
+The Sunday run publishes the pre-release `demo-YY.M.D` from `main`, only if everything works: `demo_gate.py` needs every workflow of that commit green (Build, Visual Regression and GitHub Pages among them) and skips a commit that already has a demo; the release job then repeats lint, build, unit tests and the release-image proofs, and boots the packaged image at 1, 2 and 4 CPUs on the Q35 machine the [QEMU guide](../getting-started/qemu.md) describes. After it publishes, `demo_prune.py` keeps the 5 newest demos and deletes older ones with their tags; it never touches a `v*` release. A refusal is a failed run, publishes nothing, creates no tag and leaves the previous demo in place. GitHub may start a scheduled run late. A manual run (`gh workflow run release.yml`) builds, tests and boots without publishing; `-f publish=true` publishes. The tag is `demo-*`, not `v*`, so a demo never freezes a docs tree on the site.
 
 ```mermaid
 graph LR

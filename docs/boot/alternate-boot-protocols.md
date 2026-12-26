@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-08-alternate-boot-protocols.md sources=Makefile,scripts/build.sh,src/boot/linker.ld,src/kernel/main/boot_hw.c reviewed=2026-12-20 order=8 -->
 # Alternate Boot Protocols
 
 ## What is it?
@@ -38,7 +37,7 @@ bash scripts/test-smoke.sh                                       # expect SMOKE 
 
 ## What is not implemented yet?
 
-Nothing is open on this roadmap file: every section (1 through 7) shows `[x]` in the Implementation Order table, and sections 2 through 6 are marked retired-closed N/A because section 1 chose `unsupported` and section 7 carried out the deletion. [Deprecation or Promotion Gate](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md#7-deprecation-or-promotion-gate) is the section that performed the closure.
+Nothing is open on this roadmap file: every section (1 through 7) shows `[x]` in the Implementation Order table, and sections 2 through 6 are marked retired-closed N/A because section 1 chose `unsupported` and section 7 carried out the deletion. Deprecation or Promotion Gate is the section that performed the closure.
 
 Reopening this area at all (toward `diagnostic` or `compatible`) needs a new policy decision plus restoring the deleted files from git history; the exact steps are recorded in [Alternate Boot Protocol Policy](alt-boot.md#reopen-criteria).
 
@@ -48,7 +47,7 @@ Windows 11 has shipped UEFI/GPT-only since 24H2, with no Multiboot equivalent an
 
 ## See also
 
-- [Alternate Boot Protocols & Compatibility Boundary roadmap](../../todo/01-boot-platform/TODO-08-alternate-boot-protocols.md)
+- Alternate Boot Protocols & Compatibility Boundary roadmap
 - [Alternate Boot Protocol Policy](alt-boot.md)
-- [Warm-Kernel-Update Handoff ABI](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#14-warm-kernel-update-handoff-abi) (owner of the kexec/KHO non-goal)
+- Warm-Kernel-Update Handoff ABI (owner of the kexec/KHO non-goal)
 - [OS-Visible Loader UEFI Variables](loader-vars.md) (`loader_vars_degraded`, the ABI field this closure's non-goal table points at)

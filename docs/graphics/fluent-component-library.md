@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-19-fluent-component-library.md sources=src/desktop/controls.c,include/desktop/controls.h,docs/design/controls.md reviewed=2026-12-20 order=20 -->
 # Fluent Component Library
 
 ## What is it?
@@ -23,7 +22,7 @@ There is nothing new to run yet.
 
 ## What is not implemented yet?
 
-Every control and tool in this library is planned and none is built. The [roadmap file](../../todo/08-graphics-ui/TODO-19-fluent-component-library.md) owns each one. Check box, radio button, slider, progress bar, combo box, tab strip and overlay scroll bar stay with [Core Widgets](widget-library.md); list view, tree view, toolbar, menu bar, status bar, tooltip, dialog system and info bar stay with [Complex Controls and Dialogs](complex-controls-dialogs.md).
+Every control and tool in this library is planned and none is built. The roadmap file owns each one. Check box, radio button, slider, progress bar, combo box, tab strip and overlay scroll bar stay with [Core Widgets](widget-library.md); list view, tree view, toolbar, menu bar, status bar, tooltip, dialog system and info bar stay with [Complex Controls and Dialogs](complex-controls-dialogs.md).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -31,6 +30,6 @@ Windows 11 ships this control set in WinUI, and Linux has equivalents in GTK 4, 
 
 ## See also
 
-- [Fluent component library roadmap](../../todo/08-graphics-ui/TODO-19-fluent-component-library.md)
+- Fluent component library roadmap
 - [UI Framework Engines](ui-framework-engines.md) and [Windows 11 Parity Inventory](win11-parity-inventory.md)
 - [Controls Specification](../design/controls.md)

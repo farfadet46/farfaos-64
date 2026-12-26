@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-29-boot-perf-health-observability.md sources=src/kernel/boot_perf_budget.c,include/kernel/boot_perf_budget.h,src/kernel/main/boot_health.c,src/kernel/main/boot_trend.c,include/kernel/boot_trend.h,src/kernel/main/boot_desktop.c,src/kernel/smbios.c,src/kernel/drivers/mouse.c,src/kernel/uefi_config.c reviewed=2026-12-20T19:45 order=29 -->
 # Boot Performance and Health Observability
 
 ## What is it?
@@ -13,7 +12,7 @@ The budgets, the health snapshot and the trend file ship and run on every boot, 
 
 Late in `boot_desktop.c`, `boot_health_publish_json()` writes the health snapshot: schema version, time, Secure Boot state (with "unreadable" kept distinct from "disabled"), degraded capabilities and subsystems, missing capabilities, budget breaches, writable-and-executable memory findings (up to 16, with `mat_overflowed` set when there were more; the 8-line limit applies only to the serial log), active firmware quirks and recent boot times. A short write truncates the file to zero bytes rather than leave half a JSON document.
 
-`boot_trend_publish_json()` then reads the existing trend file, adds this boot's step times, keeps the newest 16 entries, and publishes it through a temporary file renamed over the old one. On BlackBox's FAT32 volume that rename is not atomic: the old file is deleted first, so a failure partway through can lose the previous history ([FAT32 hardening follow-ups](../../todo/05-storage-filesystems/TODO-04-fat32-hardening-vfs-semantics.md#18-post-ship-follow-up-backfill-orphan-cohort-2026-07-31)). It compares the median of the newest three boots with the three before them for each step, and warns when growth exceeds 15%; the first boots stay silent until there is enough history. Without BlackBox mounted it does nothing.
+`boot_trend_publish_json()` then reads the existing trend file, adds this boot's step times, keeps the newest 16 entries, and publishes it through a temporary file renamed over the old one. On BlackBox's FAT32 volume that rename is not atomic: the old file is deleted first, so a failure partway through can lose the previous history (FAT32 hardening follow-ups). It compares the median of the newest three boots with the three before them for each step, and warns when growth exceeds 15%; the first boots stay silent until there is enough history. Without BlackBox mounted it does nothing.
 
 Both writers run before the command shell starts, so their work delays the handoff to user mode even though the reported boot total does not include it.
 
@@ -44,15 +43,15 @@ After boot, `type X:\Diag\boot-health.json` and `type X:\Perf\boot-trend.json` s
 
 ## What is not implemented yet?
 
-- Fonts and icons still load before the desktop is ready rather than afterwards: [Async Font and Icon Loader (Post-Desktop-Ready)](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#7-async-font-and-icon-loader-post-desktop-ready).
-- There is no heartbeat during long steps; it needs the boot watchdog's timer and a `boot_info` change: [Boot Heartbeat Telemetry During Long Phases](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#8-boot-heartbeat-telemetry-during-long-phases).
-- The EXEC step has no internal timing, and its regression against the 100 ms target is not bisected: [EXEC Step Latency Profile](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#9-exec-step-latency-profile).
-- There is no cause classification or critical-path view of the boot timeline: [Boot Critical-Path / Dependency / Resource-Wait Attribution](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#18-boot-critical-path--dependency--resource-wait-attribution).
-- Storage health is one aggregate flag, not a per-driver record: [Per-Driver Degraded-State Registry for Storage](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#21-per-driver-degraded-state-registry-for-storage).
-- A hypervisor that silently turns the framebuffer's write-combining mapping into write-through is not reported as a quirk: [PAT WC -> WT Hypervisor Trap Quirk](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#17-pat-wc---wt-hypervisor-trap-quirk).
-- The two JSON writers run before the shell starts, outside the reported boot total: [Boot Trend JSON Writer Hardening](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#20-boot-trend-json-writer-hardening).
-- The whole-boot budget line says "DESKTOP_READY" but measures up to the last recorded step: [Post-Ship Follow-Up Backfill](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#19-post-ship-follow-up-backfill-orphan-cohort-2026-07-31).
-- The trend median and growth calculation, the Secure Boot classifier and the memory-attribute classifier have unit tests; the budget checker, the health JSON serializer and the trend history window do not: [Unit Tests](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md#unit-tests).
+- Fonts and icons still load before the desktop is ready rather than afterwards: Async Font and Icon Loader (Post-Desktop-Ready).
+- There is no heartbeat during long steps; it needs the boot watchdog's timer and a `boot_info` change: Boot Heartbeat Telemetry During Long Phases.
+- The EXEC step has no internal timing, and its regression against the 100 ms target is not bisected: EXEC Step Latency Profile.
+- There is no cause classification or critical-path view of the boot timeline: Boot Critical-Path / Dependency / Resource-Wait Attribution.
+- Storage health is one aggregate flag, not a per-driver record: Per-Driver Degraded-State Registry for Storage.
+- A hypervisor that silently turns the framebuffer's write-combining mapping into write-through is not reported as a quirk: PAT WC -> WT Hypervisor Trap Quirk.
+- The two JSON writers run before the shell starts, outside the reported boot total: Boot Trend JSON Writer Hardening.
+- The whole-boot budget line says "DESKTOP_READY" but measures up to the last recorded step: Post-Ship Follow-Up Backfill.
+- The trend median and growth calculation, the Secure Boot classifier and the memory-attribute classifier have unit tests; the budget checker, the health JSON serializer and the trend history window do not: Unit Tests.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -60,7 +59,7 @@ Windows 11 records boot timing in ETW traces that are analysed afterwards, and L
 
 ## See also
 
-- [Boot Performance and Health Observability roadmap](../../todo/01-boot-platform/TODO-29-boot-perf-health-observability.md)
+- Boot Performance and Health Observability roadmap
 - [Boot Health Wire Format](boot-health-schema.md)
 - [Boot Trend Wire Format](boot-trend-schema.md)
 - [Boot Timeline Wire Format](boot-timeline-schema.md)

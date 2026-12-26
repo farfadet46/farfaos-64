@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=src/boot/uefi/bootx64.c,include/boot/boot_entries.h,src/boot/uefi/boot_policy.c reviewed=2026-12-20 -->
 # Boot Menu Renderer + Hotkeys + Indicators
 
-> Pre-EBS user-visible boot selector. Owned by [TODO-07 boot entry store + menu + policy](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md): renderer in the menu-renderer section, indicators + hotkeys + `hide_when_alone` in the indicators section.
+> Pre-EBS user-visible boot selector. Owned by TODO-07 boot entry store + menu + policy: renderer in the menu-renderer section, indicators + hotkeys + `hide_when_alone` in the indicators section.
 
 The menu is rendered by the bootloader before `ExitBootServices` so the operator can pick or override the policy ladder's auto-selection. Both GOP (graphical framebuffer + Selawik AA font) and ConOut (UEFI text console) paths are supported, with a serial mirror that always logs the selection state regardless of which display path the firmware exposes.
 
@@ -41,7 +40,7 @@ Indicator badges render to the LEFT of each entry's title. ASCII only because th
 | `[FAIL]` | Last-failure recorded for this entry id in `decision->rejected[]` (any non-NONE reason). |
 | `[MB]`   | RESERVED for TPM-measured-boot event-log integration. Not yet emitted; producer lives in the measured-boot TODO domain. |
 
-A/B-slot indicators (current/previous slot, try counter, last-failure label) are owned by the [A/B and Recovery integration section of TODO-07](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#9-ab-and-recovery-entry-integration) and will join this legend when that section ships.
+A/B-slot indicators (current/previous slot, try counter, last-failure label) are owned by the A/B and Recovery integration section of TODO-07 and will join this legend when that section ships.
 
 ## Hotkey table
 
@@ -56,7 +55,6 @@ Recognized in `boot_menu_run()` once the menu is on screen. The pre-menu F11 pro
 | 1-9       | Highlight that entry (when the menu has it). It does not boot; press Enter.                         |
 | Enter     | Boot the selected entry.                                                                            |
 | Esc       | Boot the currently-highlighted entry without further interaction (alias for Enter).                 |
-| F8        | Safe-mode override. Writes `boot_config.boot_mode = 1` directly so kernel-side observers (KUSD `SafeBootMode` population, bare-metal hardening guards) see the operator intent regardless of which envelope kind was highlighted. Consumer wire-up to KUSD `SafeBootMode` is owned by the [kernel configuration policy section on Safe Mode mirroring](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#5-safe-mode-and-recovery-policy-object). |
 | F10       | Reboot into firmware setup via the narrow `OsIndications` `BOOT_TO_FW_UI` path. See "F10 narrow path" below. |
 | F1, `h`, `?` | Open help: every key on one page, or several pages on a small mode. Any key turns the page or closes it. |
 | `d`       | Save the highlighted entry as the default (`LoaderEntryDefault`); on the saved entry, clear it. A held key counts once. See [loader variables](loader-vars.md). |
@@ -96,4 +94,4 @@ The flag is in the `BOOT_ENTRY_FLAG_MASK_KNOWN_V1` mask, parsed from boot-entry 
 
 - [boot-policy.md](boot-policy.md) -- ladder + counter protocol + selection_reason table.
 - [boot-entry-schema.md](boot-entry-schema.md) -- on-disk JSON schema for boot entries (flags, kinds, timeout_override).
-- [TODO-07 boot entry store + menu + policy](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md) -- master roadmap for the boot entry store + menu + policy.
+- TODO-07 boot entry store + menu + policy -- master roadmap for the boot entry store + menu + policy.

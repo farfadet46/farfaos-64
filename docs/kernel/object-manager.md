@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-05-object-manager.md sources=include/kernel/ob/ob.h,include/kernel/ob/ob_type.h,include/kernel/ob/handle_table.h,include/kernel/ob/ob_ns.h,include/kernel/ob/ob_callback.h,include/kernel/ob/ob_trace.h,src/kernel/ob/ob.c,src/kernel/ob/handle_table.c,src/kernel/ob/ob_ns.c,src/kernel/ob/ob_callback.c,src/kernel/ob/ob_trace.c,src/kernel/test/test_ob.c reviewed=2026-09-28 order=5 -->
 # Object Manager
 
 ## What is it?
@@ -53,13 +52,13 @@ The suite in [`test_ob.c`](../../src/kernel/test/test_ob.c) covers types, refere
 
 ## What is not implemented yet?
 
-- **Atomic lookup-then-reference.** A handle lookup and the reference that pins its object are separate steps, so a concurrent `NtClose` on another CPU can free the object between them. The `ObpReferenceObjectByHandle()` primitive and a per-table lock are designed but not built ([Per-Process Handle Table](../../todo/02-kernel-core/TODO-05-object-manager.md#3-per-process-handle-table)).
-- **Full-path object names and real process handles.** `NtQueryObject` returns only the leaf name, and `NtOpenProcess`/`NtOpenThread` still turn a PID or TID into a handle directly, so access masks, inheritance and duplication do not apply to them ([NtClose / NtDuplicateObject / NtQueryObject](../../todo/02-kernel-core/TODO-05-object-manager.md#9-ntclose--ntduplicateobject--ntqueryobject)).
-- **Directory teardown.** The Directory type has no delete routine, so freeing a non-empty directory drops its entries ([Object Namespace](../../todo/02-kernel-core/TODO-05-object-manager.md#4-object-namespace)).
-- **Reopening named events, mutexes and semaphores by name** is not normalized the way timers are ([Synchronisation Object Types](../../todo/02-kernel-core/TODO-05-object-manager.md#6-synchronisation-object-types)).
-- **Section views** can outlive their handle, and closing a handle does not clear the user mappings ([Section (Shared Memory) Object Type](../../todo/02-kernel-core/TODO-05-object-manager.md#7-section-shared-memory-object-type)).
-- **Process creation is not atomic on failure**: a late failure leaks the partly built child ([Handle Inheritance Across CreateProcess](../../todo/02-kernel-core/TODO-05-object-manager.md#10-handle-inheritance-across-createprocess)).
-- **DACL checks at handle open** belong to the [Security Reference Monitor](../../todo/02-kernel-core/TODO-15-security-reference-monitor.md): security descriptors are stored, but no built-in type enforces them yet.
+- **Atomic lookup-then-reference.** A handle lookup and the reference that pins its object are separate steps, so a concurrent `NtClose` on another CPU can free the object between them. The `ObpReferenceObjectByHandle()` primitive and a per-table lock are designed but not built (Per-Process Handle Table).
+- **Full-path object names and real process handles.** `NtQueryObject` returns only the leaf name, and `NtOpenProcess`/`NtOpenThread` still turn a PID or TID into a handle directly, so access masks, inheritance and duplication do not apply to them (NtClose / NtDuplicateObject / NtQueryObject).
+- **Directory teardown.** The Directory type has no delete routine, so freeing a non-empty directory drops its entries (Object Namespace).
+- **Reopening named events, mutexes and semaphores by name** is not normalized the way timers are (Synchronisation Object Types).
+- **Section views** can outlive their handle, and closing a handle does not clear the user mappings (Section (Shared Memory) Object Type).
+- **Process creation is not atomic on failure**: a late failure leaks the partly built child (Handle Inheritance Across CreateProcess).
+- **DACL checks at handle open** belong to the Security Reference Monitor: security descriptors are stored, but no built-in type enforces them yet.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -77,6 +76,6 @@ The namespace browser, one header for every kernel resource, and klog-integrated
 
 ## See also
 
-- [Object Manager roadmap](../../todo/02-kernel-core/TODO-05-object-manager.md)
+- Object Manager roadmap
 - [Native API and SSDT](native-api-ssdt.md)
 - [PEB, TEB and the User-Mode ABI](peb-teb-user-abi.md)

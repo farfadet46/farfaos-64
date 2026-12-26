@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-24-blackbox-service-partition.md sources=tools/make-system-disk.c,src/kernel/fs/partition.c,src/kernel/klog_disk.c,include/kernel/klog.h,src/kernel/wer.c,src/kernel/main/boot_storage.c,src/kernel/fs/fat32/fat32_ops.c,src/kernel/fs/fat32/fat32_fsck.c,scripts/tools/read-blackbox.sh,Makefile reviewed=2026-12-20 order=24 -->
 # BlackBox Service Partition
 
 ## What is it?
@@ -27,7 +26,6 @@ Two subsystems keep the partition usable over time. Low-space cleanup runs at mo
 | `fat32_is_dirty()`, `fat32_mark_dirty()`, `fat32_mark_clean()`, `fat32_run_fsck()` | Dirty-bit tracking and repair ([`fat32_ops.c`](../../src/kernel/fs/fat32/fat32_ops.c), [`fat32_fsck.c`](../../src/kernel/fs/fat32/fat32_fsck.c)) |
 | `wer_write_crash_report()`, `wer_prune_reports()` | Write a JSON crash report to `X:\Crash\WER\` and prune old ones ([`wer.c`](../../src/kernel/wer.c)) |
 | Skeleton, cleanup and retention wiring | Directory recreation, low-space cleanup and retention calls during boot ([`boot_storage.c`](../../src/kernel/main/boot_storage.c)) |
-| `read-blackbox.sh` | Extracts the BlackBox tree from a disk image on the host ([`read-blackbox.sh`](../../scripts/tools/read-blackbox.sh)) |
 
 ## How do I use it?
 
@@ -42,13 +40,13 @@ A successful mount logs `BlackBox partition mounted as X:\`. A volume left dirty
 
 ## What is not implemented yet?
 
-- The crash screen does not write to BlackBox itself. It saves `crashdump.log` on `C:`, and the next boot writes a report to `X:\Crash\` only when the machine was reset without losing power. After a crash and a power-off, BlackBox holds nothing about that crash: [The Crash Screen Writes Its Report to X: Itself](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#17-the-crash-screen-writes-its-report-to-x-itself).
-- `X:\Logs\Serial\` fills with empty files on a boot without live logging; `X:\Logs\kernel.log` holds the boot: [Klog Migration](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#5-klog-migration----move-all-log-output-to-xlogs).
-- Two log-path gaps remain: a reentrancy hazard in `klog_disk_flush()` on the `C:\` fallback path, and boot-health, audit and crash-report writers that report success without checking the write or close result: [Klog Migration](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#5-klog-migration----move-all-log-output-to-xlogs).
-- Cleanup has four open refinements: a later `klog_resolve_dir()` call undoes the critically-low redirect, `Boot\` sessions are pruned in directory order rather than oldest first, path buffers are a fixed 64 bytes, and the limits are hardcoded rather than read from the Registry: [Disk Space Management](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#10-disk-space-management----log-aging-quota-cleanup).
-- The FAT32 health path has four open items, among them dirty-bit writes that do not report a torn mirror write and a directory walk in the checker with no cycle guard: [Partition Health](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#12-partition-health----fsck-on-mount-dirty-bit-check).
-- `wer_write_crash_report()` still performs file I/O from the exception path, which can deadlock if the fault happened inside filesystem code: [WER Staging Area](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#13-wer-staging-area----error-reports-in-xcrashwer).
-- Two other roadmap files still describe crash dumps under `CrashDumps\` instead of `X:\Crash\`: [Boot Platform TODO Updates](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md#15-boot-platform-todo-updates----xrefs-and-domain-sync).
+- The crash screen does not write to BlackBox itself. It saves `crashdump.log` on `C:`, and the next boot writes a report to `X:\Crash\` only when the machine was reset without losing power. After a crash and a power-off, BlackBox holds nothing about that crash: The Crash Screen Writes Its Report to X: Itself.
+- `X:\Logs\Serial\` fills with empty files on a boot without live logging; `X:\Logs\kernel.log` holds the boot: Klog Migration.
+- Two log-path gaps remain: a reentrancy hazard in `klog_disk_flush()` on the `C:\` fallback path, and boot-health, audit and crash-report writers that report success without checking the write or close result: Klog Migration.
+- Cleanup has four open refinements: a later `klog_resolve_dir()` call undoes the critically-low redirect, `Boot\` sessions are pruned in directory order rather than oldest first, path buffers are a fixed 64 bytes, and the limits are hardcoded rather than read from the Registry: Disk Space Management.
+- The FAT32 health path has four open items, among them dirty-bit writes that do not report a torn mirror write and a directory walk in the checker with no cycle guard: Partition Health.
+- `wer_write_crash_report()` still performs file I/O from the exception path, which can deadlock if the fault happened inside filesystem code: WER Staging Area.
+- Two other roadmap files still describe crash dumps under `CrashDumps\` instead of `X:\Crash\`: Boot Platform TODO Updates.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -56,7 +54,7 @@ Windows 11 keeps a separate recovery partition, but its logs and crash dumps liv
 
 ## See also
 
-- [BlackBox Service Partition roadmap](../../todo/01-boot-platform/TODO-24-blackbox-service-partition.md)
+- BlackBox Service Partition roadmap
 - [BlackBox Diagnostic Artifacts](black-box-artifacts.md), the file-by-file deep dive
 - [Boot Diagnostics](boot-diagnostics.md)
 - [Boot Health Wire Format](boot-health-schema.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-11-syslog-forwarding.md sources=include/kernel/klog.h,src/kernel/klog.c,src/kernel/klog_disk.c,src/kernel/net/udp.c reviewed=2026-12-20T19:45 order=11 -->
 # Remote Syslog Forwarding
 
 ## What is it?
@@ -41,9 +40,9 @@ It cannot be used yet. When it ships, the setup will be: set `SyslogServer` to t
 
 ## What is not implemented yet?
 
-- [RFC 5424 Packet Formatter and UDP Sender](../../todo/07-networking/TODO-11-syslog-forwarding.md#1-rfc-5424-packet-formatter-and-udp-sender)
-- [Registry-Gated Syslog Init](../../todo/07-networking/TODO-11-syslog-forwarding.md#2-registry-gated-syslog-init)
-- [Network-Down Resilience](../../todo/07-networking/TODO-11-syslog-forwarding.md#3-network-down-resilience)
+- RFC 5424 Packet Formatter and UDP Sender
+- Registry-Gated Syslog Init
+- Network-Down Resilience
 - **Not planned**: TCP or TLS transport (RFC 6587 and RFC 5425), host names for the server (it must be an IP address), and forwarding user-mode event logs.
 
 ## How does it compare with Windows 11 and Linux?
@@ -52,7 +51,7 @@ Windows 11 has no built-in syslog sender; it forwards its own event format with 
 
 ## See also
 
-- [Syslog forwarding roadmap](../../todo/07-networking/TODO-11-syslog-forwarding.md)
+- Syslog forwarding roadmap
 - [System Logging](../kernel/system-logging.md)
 - [Registry](../kernel/registry.md)
 - [TCP and Network Infrastructure](tcp-network-infrastructure.md)

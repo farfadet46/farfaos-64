@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/00-infrastructure/TODO-04-usermode-test-framework.md sources=src/kernel/test/test_usermode.c,include/kernel/test/test_usermode.h,scripts/test.sh,scripts/utest-json-harvest.py,scripts/utest-frame.py,scripts/utest-refusal-id.py reviewed=2026-12-20 -->
 # User-Mode Test Output Formats
 
 The user-mode test launcher emits **four** output streams on serial.
@@ -7,7 +6,7 @@ human-readable default. All four can be enabled simultaneously; the
 launcher interleaves them tagged with distinct prefixes so downstream
 tooling can split them by `grep`.
 
-Governing roadmap: [TODO-04 -- User-Mode Test Framework](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md).
+Governing roadmap: TODO-04 -- User-Mode Test Framework.
 Launcher implementation: [src/kernel/test/test_usermode.c](../../src/kernel/test/test_usermode.c).
 
 ---
@@ -1701,7 +1700,7 @@ decisions.
 - **Orphan detection / reaping:** [scripts/qemu-orphan.py](../../scripts/qemu-orphan.py) -- `/proc` descriptor ownership, identity-checked reap
 - **Parent-death wrapper:** [scripts/pdeathsig.py](../../scripts/pdeathsig.py) -- `PR_SET_PDEATHSIG` + expected-parent verification
 - **Public API:** [include/kernel/test/test_usermode.h](../../include/kernel/test/test_usermode.h)
-- **Governing TODO:** [TODO-04 -- User-Mode Test Framework](../../todo/00-infrastructure/TODO-04-usermode-test-framework.md)
+- **Governing TODO:** TODO-04 -- User-Mode Test Framework
 - **Sibling environment matrix:** [usermode-env-matrix.md](usermode-env-matrix.md)
 - **CI runner:** [scripts/test.sh](../../scripts/test.sh) -- XML post-processor at step 6, JSON at step 6b
 - **JSON assembler:** [scripts/utest-json-harvest.py](../../scripts/utest-json-harvest.py) -- validation rules and refusal reasons

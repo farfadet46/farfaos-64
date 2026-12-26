@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md sources=Makefile,src/kernel/gdt.c,src/kernel/idt.c,src/kernel/isr_stubs.asm,src/kernel/smp/smp.c,src/kernel/sched/switch_context.asm,src/kernel/sched/syscall_entry.asm,include/kernel/barrier.h,include/kernel/sched/spinlock.h reviewed=2026-12-20 order=1 -->
 # Architecture Abstraction Layer
 
 ## What is it?
@@ -17,7 +16,7 @@ The architecture abstraction layer is the planned split of the kernel into archi
 
 Inline assembly is not confined to those files. A grep of `src/kernel/` and `include/kernel/` for `__asm__` or `asm volatile` matched 104 files on 2026-09-30, and the kernel carries nine `.asm` sources, among them `gdt_asm.asm`, `kpti_trampoline.asm`, `retpoline.asm`, `except_seh.asm` and `rtl/unwind_asm.asm`.
 
-**Planned.** [Section 1](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md#1-define-hal-interface) defines `include/kernel/arch/hal.h` with fourteen `arch_*` prototypes, each one a thin wrapper on x86-64 over code that already exists. Sections 2 to 4 move the x86-64 files into `src/kernel/arch/x86_64/`, add `ARCH ?= x86_64` to the Makefile and fix the include paths. Section 5 proves the refactor changed nothing by booting on all four platforms.
+**Planned.** Section 1 defines `include/kernel/arch/hal.h` with fourteen `arch_*` prototypes, each one a thin wrapper on x86-64 over code that already exists. Sections 2 to 4 move the x86-64 files into `src/kernel/arch/x86_64/`, add `ARCH ?= x86_64` to the Makefile and fix the include paths. Section 5 proves the refactor changed nothing by booting on all four platforms.
 
 ```mermaid
 flowchart TB
@@ -50,11 +49,11 @@ tail -1 build/build.log    # === BUILD OK ===
 
 Nothing in this roadmap is implemented.
 
-- [Define HAL Interface](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md#1-define-hal-interface)
-- [Create arch/x86_64/ and Move Files](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md#2-create-archx86_64-and-move-files)
-- [Update Makefile](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md#3-update-makefile)
-- [Update Include Paths](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md#4-update-include-paths)
-- [Verify 4-Platform Boot](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md#5-verify-4-platform-boot)
+- Define HAL Interface
+- Create arch/x86_64/ and Move Files
+- Update Makefile
+- Update Include Paths
+- Verify 4-Platform Boot
 
 The roadmap's move list names 13 files, while the tree has nine assembly sources and inline assembly in about a hundred files, including barriers and spinlocks that every subsystem includes. An inventory of the real architecture surface is filed as the first item of section 2, because a HAL of fourteen functions cannot hide what it has not counted.
 
@@ -64,7 +63,7 @@ Both keep architecture code apart: Windows through its HAL and per-architecture 
 
 ## See also
 
-- [Architecture abstraction layer roadmap](../../todo/16-architecture-ports/TODO-01-arch-abstraction-layer.md)
+- Architecture abstraction layer roadmap
 - [AArch64 Kernel Port](aarch64-kernel-port.md), which depends on this split
 - [x86-64 Architecture Features](../kernel/x86-64-architecture.md)
 - [Kernel Bulletproofing](../kernel/kernel-bulletproofing.md), whose static asserts must survive the move

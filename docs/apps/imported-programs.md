@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-15-imported-programs.md sources=todo/imports.json,scripts/imports.py reviewed=2026-12-20 order=15 -->
 # Imported Programs and Parts
 
 ## What is it?
@@ -7,7 +6,7 @@ FarfaOS 64 gets many of its programs from their own repositories: games, tools, 
 
 ## How does it work?
 
-**Today.** The ledger [`todo/imports.json`](../../todo/imports.json) lists every source, the section that imports it and where its copy goes. `scripts/imports.py` checks it (lint Check 42), brings a source (`--pull`) and sends a change made here back as a pull request (`--propose`).
+**Today.** The ledger `todo/imports.json` lists every source, the section that imports it and where its copy goes. `scripts/imports.py` checks it (lint Check 42), brings a source (`--pull`) and sends a change made here back as a pull request (`--propose`).
 
 **Planned design.**
 
@@ -31,7 +30,7 @@ flowchart LR
 
 ## How do I use it?
 
-`python3 scripts/imports.py --list` prints every source. The rules are in [TODO metadata](../infrastructure/todo-metadata.md#work-that-lives-in-other-repositories).
+`python3 scripts/imports.py --list` prints every source. The rules are in TODO metadata.
 
 ## Who owns what?
 
@@ -40,7 +39,7 @@ flowchart LR
 
 ## What is not implemented yet?
 
-- Every import of [the roadmap](../../todo/11-apps/TODO-15-imported-programs.md).
+- Every import of the roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -48,4 +47,4 @@ Windows 11 ships inbox apps and updates them through the Store; Linux distributi
 
 ## See also
 
-- [Imported programs roadmap](../../todo/11-apps/TODO-15-imported-programs.md)
+- Imported programs roadmap

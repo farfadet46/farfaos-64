@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-15-visual-post-display.md sources=src/kernel/vpd.c,include/kernel/vpd.h,include/kernel/vpd_font.h,src/kernel/main/boot_progress.c,src/kernel/main/boot_hw.c,src/kernel/main/boot_interrupts.c,src/kernel/main/boot_init.c,src/kernel/boot_splash.c,src/kernel/panic.c,src/kernel/test/test_vpd.c,include/kernel/boot_info.h reviewed=2026-12-20 order=15 -->
 # Visual POST Display (VPD)
 
 ## What is it?
@@ -52,13 +51,13 @@ Serial carries each milestone as a POST line, and the previous boot's result as 
 
 ## What is not implemented yet?
 
-- The splash-integrated second tier (named stages with timing and a fading history inside the splash text area, and a richer diagnostic layout): [Tier 2: Splash-Integrated Progress](../../todo/01-boot-platform/TODO-15-visual-post-display.md#9-tier-2-splash-integrated-progress-deferred).
-- A seamless handoff from the raw-framebuffer table to that second tier; today the splash simply draws over it: [Seamless Tier Transition](../../todo/01-boot-platform/TODO-15-visual-post-display.md#10-seamless-tier-transition-deferred).
-- Pixel-format-aware colours: VPD writes BGRX values regardless of the framebuffer's format, so on an RGBX framebuffer red renders blue: [Tier 1: Pre-Splash VPD Renderer](../../todo/01-boot-platform/TODO-15-visual-post-display.md#4-tier-1-pre-splash-vpd-renderer).
-- The panic path's NVRAM write uses the sleepable runtime-services lock, which can block if runtime services are held: [4-Digit POST Code System](../../todo/01-boot-platform/TODO-15-visual-post-display.md#1-4-digit-post-code-system-0x0000-0xffff).
-- A clean panic writes the generic `POST16_BOOT_FAILED` code, so the next boot knows the boot failed but not the exact stage: [NVRAM Crash Persistence and "Last Boot Failed" Display](../../todo/01-boot-platform/TODO-15-visual-post-display.md#8-nvram-crash-persistence-and-last-boot-failed-display).
-- Three POST coverage gaps that can attribute a crash to the wrong stage (kernel entry, boot_info address validation, and the async storage path): [POST Codes in Every Boot Function](../../todo/01-boot-platform/TODO-15-visual-post-display.md#2-post-codes-in-every-boot-function).
-- The raw render helpers in `vpd_font.h` have no bounds checks; they are unused, superseded by the checked path in `vpd.c`: [Embedded 5x7 Bitmap Micro-Font](../../todo/01-boot-platform/TODO-15-visual-post-display.md#3-embedded-5x7-bitmap-micro-font).
+- The splash-integrated second tier (named stages with timing and a fading history inside the splash text area, and a richer diagnostic layout): Tier 2: Splash-Integrated Progress.
+- A seamless handoff from the raw-framebuffer table to that second tier; today the splash simply draws over it: Seamless Tier Transition.
+- Pixel-format-aware colours: VPD writes BGRX values regardless of the framebuffer's format, so on an RGBX framebuffer red renders blue: Tier 1: Pre-Splash VPD Renderer.
+- The panic path's NVRAM write uses the sleepable runtime-services lock, which can block if runtime services are held: 4-Digit POST Code System.
+- A clean panic writes the generic `POST16_BOOT_FAILED` code, so the next boot knows the boot failed but not the exact stage: NVRAM Crash Persistence and "Last Boot Failed" Display.
+- Three POST coverage gaps that can attribute a crash to the wrong stage (kernel entry, boot_info address validation, and the async storage path): POST Codes in Every Boot Function.
+- The raw render helpers in `vpd_font.h` have no bounds checks; they are unused, superseded by the checked path in `vpd.c`: Embedded 5x7 Bitmap Micro-Font.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -66,7 +65,7 @@ The pre-splash table matches the basic progress of the Windows 11 spinner and th
 
 ## See also
 
-- [Visual POST Display roadmap](../../todo/01-boot-platform/TODO-15-visual-post-display.md)
+- Visual POST Display roadmap
 - [Boot Diagnostics](boot-diagnostics.md)
 - [`boot-timeline.json` Wire Format](boot-timeline-schema.md)
 - [boot_info Field Ownership](boot-info-fields.md)

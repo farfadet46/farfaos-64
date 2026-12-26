@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-06-ntp-status-winsock.md sources=src/kernel/net/dhcp.c,src/kernel/net/icmp.c,src/kernel/net/ip.c,user/cmd.c,include/kernel/time/ntp_adj.h,src/kernel/time/wall_clock.c,src/kernel/pe.c reviewed=2026-12-20 order=6 -->
 # Time Sync, Network Status and Winsock
 
 ## What is it?
@@ -55,9 +54,9 @@ Run `ifconfig` to see the address DHCP assigned. Run `ping 10.0.2.2` under QEMU 
 
 ## What is not implemented yet?
 
-- **Address and time**: [DHCP Renewal Daemon](../../todo/07-networking/TODO-06-ntp-status-winsock.md#1-dhcp-renewal-daemon) and [NTP Client](../../todo/07-networking/TODO-06-ntp-status-winsock.md#2-ntp-client).
-- **Status and tools**: [Network Statistics API](../../todo/07-networking/TODO-06-ntp-status-winsock.md#3-network-statistics-api), [`ifconfig` Command](../../todo/07-networking/TODO-06-ntp-status-winsock.md#4-ifconfig-command), [Extended `ping` Command](../../todo/07-networking/TODO-06-ntp-status-winsock.md#5-extended-ping-command), [`traceroute` Command](../../todo/07-networking/TODO-06-ntp-status-winsock.md#6-traceroute-command), [`netstat` Command](../../todo/07-networking/TODO-06-ntp-status-winsock.md#7-netstat-command) and [`/sys/net` VFS Aggregation File](../../todo/07-networking/TODO-06-ntp-status-winsock.md#8-sysnet-vfs-aggregation-file).
-- **Win32**: [`ws2_32.dll` Winsock Stubs](../../todo/07-networking/TODO-06-ntp-status-winsock.md#9-ws2_32dll-winsock-stubs).
+- **Address and time**: DHCP Renewal Daemon and NTP Client.
+- **Status and tools**: Network Statistics API, `ifconfig` Command, Extended `ping` Command, `traceroute` Command, `netstat` Command and `/sys/net` VFS Aggregation File.
+- **Win32**: `ws2_32.dll` Winsock Stubs.
 - **DHCP safety**: the client uses the fixed transaction ID `0x12345678`, so another host on the network can answer in place of the real server. Randomising it is filed with the renewal work.
 
 ## How does it compare with Windows 11 and Linux?
@@ -66,7 +65,7 @@ Windows 11 renews leases in the DHCP Client service, syncs time with `w32time`, 
 
 ## See also
 
-- [Time sync, network status and Winsock roadmap](../../todo/07-networking/TODO-06-ntp-status-winsock.md)
+- Time sync, network status and Winsock roadmap
 - [Time and FILETIME](../kernel/time-filetime.md)
 - [DNS Resolver and Sockets](dns-sockets.md)
 - [TCP and Network Infrastructure](tcp-network-infrastructure.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-10-kernel-security-hardening.md sources=src/kernel/cpu_security.c,include/kernel/msr.h,include/kernel/mm/vmm.h,src/kernel/mm/vmm.c,src/kernel/mm/heap.c,src/kernel/security/stack_canary.c,src/kernel/security/wx.c,src/kernel/kpti.c,include/kernel/kpti.h,Makefile,scripts/check-release-symbols.sh reviewed=2026-12-20 order=10 -->
 # Kernel Security Hardening
 
 ## What is it?
@@ -54,15 +53,15 @@ Serial shows what actually turned on: the SMEP and SMAP skip lines, and `[wx]` l
 
 ## What is not implemented yet?
 
-- **SMEP and SMAP** are not enabled on any platform yet ([SMEP & SMAP: CR4 Activation + CLAC/STAC Wrappers](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#2-smep--smap-cr4-activation--clacstac-wrappers)).
-- **KPTI** never switches CR3 on entry or exit ([KPTI SYSCALL CR3 Swap](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#4-kpti-syscall-cr3-swap)).
-- **CET** shadow stacks and indirect branch tracking are not enabled ([CET Shadow Stack](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#9-cet-shadow-stack-kernel-ring-0)).
-- **KASLR** waits on the same higher-half move ([KASLR](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#14-kaslr-rdrand-kernel-load-address)).
-- **Secure Boot lockdown enforcement** is not wired ([Secure Boot Lockdown Enforcement](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#16-secure-boot-lockdown-enforcement)).
-- **kCFI, FORTIFY_SOURCE, stack erasing on return to user, and KFENCE** are not in the tree ([kCFI](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#20-kcfi-software-control-flow-integrity-for-indirect-calls), [FORTIFY_SOURCE](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#21-fortify_source-bounds-checked-strmem-builtins)).
-- **The remaining speculative-execution mitigations** (SSBD, STIBP, RSB stuffing, BHI and others) and a queryable mitigation report ([Spectre Predictor-Policy Mitigations](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#25-spectre-predictor-policy-mitigations-ssbd-stibp-rsb-bhi-its-retbleed)).
-- **Legacy system-call pointer checks.** The legacy `sys_write`, `sys_read` and `sys_readfile` calls use a caller's pointer without checking that it points into user space. The fix is written but does not fit the current kernel image budget ([Legacy-Syscall User-Pointer Validation](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#31-legacy-syscall-user-pointer-validation)).
-- **Guard pages for user-process kernel stacks**, and **a dedicated stack-overflow stop code**: a guard-page fault still uses the generic page-fault panic ([Kernel Stack Guard Pages](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md#13-kernel-stack-guard-pages)).
+- **SMEP and SMAP** are not enabled on any platform yet (SMEP & SMAP: CR4 Activation + CLAC/STAC Wrappers).
+- **KPTI** never switches CR3 on entry or exit (KPTI SYSCALL CR3 Swap).
+- **CET** shadow stacks and indirect branch tracking are not enabled (CET Shadow Stack).
+- **KASLR** waits on the same higher-half move (KASLR).
+- **Secure Boot lockdown enforcement** is not wired (Secure Boot Lockdown Enforcement).
+- **kCFI, FORTIFY_SOURCE, stack erasing on return to user, and KFENCE** are not in the tree (kCFI, FORTIFY_SOURCE).
+- **The remaining speculative-execution mitigations** (SSBD, STIBP, RSB stuffing, BHI and others) and a queryable mitigation report (Spectre Predictor-Policy Mitigations).
+- **Legacy system-call pointer checks.** The legacy `sys_write`, `sys_read` and `sys_readfile` calls use a caller's pointer without checking that it points into user space. The fix is written but does not fit the current kernel image budget (Legacy-Syscall User-Pointer Validation).
+- **Guard pages for user-process kernel stacks**, and **a dedicated stack-overflow stop code**: a guard-page fault still uses the generic page-fault panic (Kernel Stack Guard Pages).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -70,7 +69,7 @@ Both ship no-execute, SMEP and SMAP, KPTI, Spectre v2 mitigations, CET, heap and
 
 ## See also
 
-- [Kernel Security Hardening roadmap](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md)
+- Kernel Security Hardening roadmap
 - [Kernel Address Space](../infrastructure/kernel-address-space.md)
 - [Bare Metal Boot Hardening](../boot/bare-metal-hardening.md)
 - [x86-64 Architecture Features](x86-64-architecture.md)

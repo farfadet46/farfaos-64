@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-08-win32-api-surface.md sources=src/kernel/pe.c,include/kernel/nt/service_numbers.h,include/registry.h,user/include/win32.h,user/lib/win32.c,user/test/test_win32.c,include/kernel/ob/teb.h reviewed=2026-12-20 order=8 -->
 # Win32 API Surface
 
 ## What is it?
@@ -32,13 +31,13 @@ Only the test shim can be used: link an ELF test program against `user/libc.a` a
 
 ## What is not implemented yet?
 
-- [Win32 Type Definitions](../../todo/10-platform-services/TODO-08-win32-api-surface.md#1-win32-type-definitions)
-- [Console and Process API](../../todo/10-platform-services/TODO-08-win32-api-surface.md#2-console--process-api-kernel32dll-tier-1), including the user-mode wrappers behind the firmware rows of the `kernel32` table
-- [C Runtime](../../todo/10-platform-services/TODO-08-win32-api-surface.md#3-c-runtime-msvcrtdll) and [NT Runtime Stubs](../../todo/10-platform-services/TODO-08-win32-api-surface.md#4-nt-runtime-stubs-ntdlldll)
-- [Memory Management API](../../todo/10-platform-services/TODO-08-win32-api-surface.md#5-memory-management-api), [Synchronization API](../../todo/10-platform-services/TODO-08-win32-api-surface.md#6-synchronization-api), [DLL Loading API](../../todo/10-platform-services/TODO-08-win32-api-surface.md#7-dll-loading-api) and [Error API](../../todo/10-platform-services/TODO-08-win32-api-surface.md#8-error-api)
-- [Unimplemented Function Logger](../../todo/10-platform-services/TODO-08-win32-api-surface.md#9-unimplemented-function-logger)
-- [`user32`](../../todo/10-platform-services/TODO-08-win32-api-surface.md#10-window-management-user32dll), [`gdi32`](../../todo/10-platform-services/TODO-08-win32-api-surface.md#11-gdi-rendering-gdi32dll) and [`shell32`](../../todo/10-platform-services/TODO-08-win32-api-surface.md#12-shell--icon-api-shell32dll)
-- [IxUI Native Toolkit](../../todo/10-platform-services/TODO-08-win32-api-surface.md#13-ixui-native-toolkit), [Win32 Shell Integration](../../todo/10-platform-services/TODO-08-win32-api-surface.md#14-win32-shell-integration) and the [Developer SDK](../../todo/10-platform-services/TODO-08-win32-api-surface.md#15-developer-sdk)
+- Win32 Type Definitions
+- Console and Process API, including the user-mode wrappers behind the firmware rows of the `kernel32` table
+- C Runtime and NT Runtime Stubs
+- Memory Management API, Synchronization API, DLL Loading API and Error API
+- Unimplemented Function Logger
+- `user32`, `gdi32` and `shell32`
+- IxUI Native Toolkit, Win32 Shell Integration and the Developer SDK
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -46,7 +45,7 @@ Windows 11 implements these DLLs in user mode over `ntdll` and the kernel's syst
 
 ## See also
 
-- [Win32 API Surface Completion roadmap](../../todo/10-platform-services/TODO-08-win32-api-surface.md)
+- Win32 API Surface Completion roadmap
 - [Win32 PE Loader](win32-pe-loader.md)
 - [user32](user32-exports.md), [comctl32](comctl32-exports.md) and [shell32](shell32-exports.md) export master tables
 - [Win32 GDI and USER32 Desktop API](../graphics/win32-gdi-user32.md)

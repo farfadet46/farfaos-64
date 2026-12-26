@@ -17,7 +17,7 @@
 > `SHIM_TRUST_MODE=mok-dev` -- or drop a Microsoft-**UEFI CA 2023**-signed `shimx64.efi` +
 > `mmx64.efi` here and refresh `SHA256SUMS` (the production path, gated on distro
 > shim-review -- tracked as the vendor watch in
-> [`todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md`](../todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md)).
+> `todo/01-boot-platform/TODO-02-uefi-hardening-secureboot.md`).
 
 Ubuntu's Microsoft-signed shim from the `shim-signed` package (v1.58).
 These binaries are trusted by all UEFI firmware with the Microsoft UEFI CA

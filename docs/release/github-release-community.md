@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/15-installer-release/TODO-05-github-release-community.md sources=.github/workflows/farfa-release.yml,scripts/generate-changelog.sh,CONTRIBUTING.md,CHANGELOG.md,.github/PULL_REQUEST_TEMPLATE.md,.github/ISSUE_TEMPLATE/config.yml,CODE_OF_CONDUCT.md,project.json reviewed=2026-12-20 order=7 -->
 # GitHub Releases and Community Launch
 
 ## What is it?
@@ -9,10 +8,10 @@ This roadmap plans the public launch: a release script and workflow, changelog d
 
 **Today.** The repository already has:
 
-- **A release workflow.** `release.yml` runs on any `v*` tag, marks `-alpha`, `-beta` and `-rc` tags as pre-releases, builds the images, regenerates the changelog, and publishes the GitHub release. When the tag is a stable one, it also deletes every pre-release among the 100 most recent releases except weekly demos, together with its tag, without comparing versions, so a newer release candidate is removed too. A tag from after the docs site whose documentation is not yet frozen on the `docs-releases` branch is kept, since the tag is the only way those docs are published ([Documentation Site](../infrastructure/documentation-site.md#how-do-release-docs-stay-published-after-later-deploys)). Every Sunday at 00:00 South African time it also publishes a demo of `main` as the pre-release `demo-YY.M.D`, but only when every workflow of that commit is green and the packaged image boots at 1, 2 and 4 CPUs, and it keeps the 5 newest ([how it decides](../infrastructure/github-setup.md#automated-release-releaseyml)). Tags follow the CalVer scheme in [`CONTRIBUTING.md`](../../CONTRIBUTING.md), for example `v26.3.18`.
-- **A generated changelog.** [`CHANGELOG.md`](../../CHANGELOG.md) is written by [`generate-changelog.sh`](../../scripts/generate-changelog.sh) from git history, grouped by commit prefix. It is not a hand-kept "Keep a Changelog" file.
+- **A release workflow.** `release.yml` runs on any `v*` tag, marks `-alpha`, `-beta` and `-rc` tags as pre-releases, builds the images, regenerates the changelog, and publishes the GitHub release. When the tag is a stable one, it also deletes every pre-release among the 100 most recent releases except weekly demos, together with its tag, without comparing versions, so a newer release candidate is removed too. A tag from after the docs site whose documentation is not yet frozen on the `docs-releases` branch is kept, since the tag is the only way those docs are published (Documentation Site). Every Sunday at 00:00 South African time it also publishes a demo of `main` as the pre-release `demo-YY.M.D`, but only when every workflow of that commit is green and the packaged image boots at 1, 2 and 4 CPUs, and it keeps the 5 newest ([how it decides](../infrastructure/github-setup.md#automated-release-releaseyml)). Tags follow the CalVer scheme in [`CONTRIBUTING.md`](../../CONTRIBUTING.md), for example `v26.3.18`.
+- **A generated changelog.** [`CHANGELOG.md`](../../CHANGELOG.md) is written by `generate-changelog.sh` from git history, grouped by commit prefix. It is not a hand-kept "Keep a Changelog" file.
 - **Community files.** A contribution guide, a security policy, a [code of conduct](../../CODE_OF_CONDUCT.md) (Contributor Covenant 2.1), a [pull request template](../../.github/PULL_REQUEST_TEMPLATE.md) with Description, Related TODO, Testing and Type of Change sections, and three issue forms (`bug-report.yml`, `feature-request.yml`, `hardware-report.yml`). The [issue chooser](../../.github/ISSUE_TEMPLATE/config.yml) turns off blank issues and links Discussions and the roadmap.
-- **A website.** The documentation site and landing page are built from `docs/` and `gh-pages/` and deployed by workflow to <!-- project:site_url -->https://github.com/farfadet46/farfaos-64<!-- /project -->, with project facts such as the release date kept only in [`project.json`](../../project.json) (see [Documentation Site](../infrastructure/documentation-site.md)).
+- **A website.** The documentation site and landing page are built from `docs/` and `gh-pages/` and deployed by workflow to <!-- project:site_url -->https://github.com/farfadet46/farfaos-64<!-- /project -->, with project facts such as the release date kept only in [`project.json`](../../project.json) (see Documentation Site).
 
 Missing: `scripts/create-release.sh`, `lint-changelog.py`, the README sync scripts, `docs/roadmap.md`, `sync-milestones.sh`, `sync-issues.sh`, and a Discord server.
 
@@ -59,18 +58,18 @@ The workflow builds, tests and publishes the release on its own. A stable tag de
 
 ## Who owns what?
 
-The repository setup page, [GitHub Repository Setup](../infrastructure/github-setup.md), already documents the release workflow, CalVer, templates and community files; this roadmap overlaps it on sections 1 to 4 and 7. The update server roadmap's section 2 plans a second workflow on the same `v*` tag. A reconcile item in [section 1](../../todo/15-installer-release/TODO-05-github-release-community.md#1-github-release-workflow) asks for the shipped `release.yml` to be extended instead. [Section 3](../../todo/15-installer-release/TODO-05-github-release-community.md#3-contribution-guide-overhaul) asks for DCO sign-off and "no direct pushes to `main`", which conflict with the project's zero-trailer commit policy and main-only workflow, so a reconcile item is filed there too.
+The repository setup page, [GitHub Repository Setup](../infrastructure/github-setup.md), already documents the release workflow, CalVer, templates and community files; this roadmap overlaps it on sections 1 to 4 and 7. The update server roadmap's section 2 plans a second workflow on the same `v*` tag. A reconcile item in section 1 asks for the shipped `release.yml` to be extended instead. Section 3 asks for DCO sign-off and "no direct pushes to `main`", which conflict with the project's zero-trailer commit policy and main-only workflow, so a reconcile item is filed there too.
 
 ## What is not implemented yet?
 
-- [GitHub Release Workflow](../../todo/15-installer-release/TODO-05-github-release-community.md#1-github-release-workflow): the workflow exists; `create-release.sh` does not
-- [Changelog Discipline](../../todo/15-installer-release/TODO-05-github-release-community.md#2-changelog-discipline): a hand-kept changelog would conflict with the generator
-- [Contribution Guide Overhaul](../../todo/15-installer-release/TODO-05-github-release-community.md#3-contribution-guide-overhaul)
-- [Issue and PR Templates](../../todo/15-installer-release/TODO-05-github-release-community.md#4-issue--pr-templates): the forms exist under hyphenated names
-- [README Overhaul](../../todo/15-installer-release/TODO-05-github-release-community.md#5-readme-overhaul)
-- [Project Website](../../todo/15-installer-release/TODO-05-github-release-community.md#6-project-website): the site exists; the roadmap still names an `impossible-os.dev` domain and a `docs/website/` folder
-- [Community Channels](../../todo/15-installer-release/TODO-05-github-release-community.md#7-community-channels)
-- [Roadmap Publication and GitHub Milestones Sync](../../todo/15-installer-release/TODO-05-github-release-community.md#8-roadmap-publication--github-milestones-sync)
+- GitHub Release Workflow: the workflow exists; `create-release.sh` does not
+- Changelog Discipline: a hand-kept changelog would conflict with the generator
+- Contribution Guide Overhaul
+- Issue and PR Templates: the forms exist under hyphenated names
+- README Overhaul
+- Project Website: the site exists; the roadmap still names an `impossible-os.dev` domain and a `docs/website/` folder
+- Community Channels
+- Roadmap Publication and GitHub Milestones Sync
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -78,7 +77,7 @@ Windows releases are announced on the Windows blog and built internally, with no
 
 ## See also
 
-- [GitHub Releases and Community Launch roadmap](../../todo/15-installer-release/TODO-05-github-release-community.md)
+- GitHub Releases and Community Launch roadmap
 - [GitHub Repository Setup](../infrastructure/github-setup.md)
 - [Update Server Infrastructure](update-server.md)
-- [Documentation Site](../infrastructure/documentation-site.md)
+- Documentation Site

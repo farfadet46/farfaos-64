@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-07-cng-crypto.md sources=include/kernel/crypto/sha256.h,src/kernel/crypto/sha256.c,include/kernel/crypto/hash.h,include/kernel/ci/ci_crypto.h,src/kernel/ci/ci_crypto.c,src/libs/monocypher/monocypher.h,src/libs/monocypher/monocypher-ed25519.h,src/kernel/fs/ntfs/ntfs_efs.c,src/libs/PROVENANCE.md,Makefile reviewed=2026-12-20 order=13 -->
 # CNG Crypto and Certificate Store
 
 ## What is it?
@@ -43,13 +42,13 @@ It cannot be used by programs yet. The kernel uses the existing hashes and Ed255
 
 ## What is not implemented yet?
 
-- [Crypto Primitives](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#1-crypto-primitives)
-- [TLS Handshake Helper](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#2-tls-handshake-helper)
-- [X.509 Certificate Store](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#3-x509-certificate-store), overlapping the [CA certificate store](../../todo/07-networking/TODO-03-http-tls.md#6-ca-certificate-store) in the HTTP and TLS roadmap
-- [Key Store](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#4-key-store)
-- [BCrypt API](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#5-bcrypt-api) and [NCrypt API](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#6-ncrypt-api)
-- [Code Signing](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#7-code-signing)
-- [EFS Integration](../../todo/09-desktop-shell/TODO-07-cng-crypto.md#8-efs-integration), which has to build on the existing `$EFS` parser rather than define a new on-disk format
+- Crypto Primitives
+- TLS Handshake Helper
+- X.509 Certificate Store, overlapping the CA certificate store in the HTTP and TLS roadmap
+- Key Store
+- BCrypt API and NCrypt API
+- Code Signing
+- EFS Integration, which has to build on the existing `$EFS` parser rather than define a new on-disk format
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 has CNG with AES-NI acceleration, SChannel for TLS, the certificate s
 
 ## See also
 
-- [CNG Crypto and Certificate Store roadmap](../../todo/09-desktop-shell/TODO-07-cng-crypto.md)
+- CNG Crypto and Certificate Store roadmap
 - [Kernel Libraries](../kernel/kernel-libraries.md)
 - [HTTP and TLS](../networking/http-tls.md)
 - [Code Integrity and Trust Policy](../kernel/code-integrity-trust-policy.md)

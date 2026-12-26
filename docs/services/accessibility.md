@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-06-accessibility.md sources=include/cursor.h,include/kernel/drivers/keyboard.h,include/kernel/drivers/mouse.h,src/kernel/drivers/mouse.c,include/kernel/drivers/framebuffer.h,include/desktop/theme_tokens.h,include/kernel/test/wcag.h,docs/design/shell.md reviewed=2026-12-20T19:45 order=6 -->
 # Accessibility Features
 
 ## What is it?
@@ -43,12 +42,12 @@ Nothing can be switched on yet. Contributors can preview the magnifier and the h
 
 ## What is not implemented yet?
 
-- [High Contrast Mode](../../todo/10-platform-services/TODO-06-accessibility.md#1-high-contrast-mode) and [Large Text and DPI Override](../../todo/10-platform-services/TODO-06-accessibility.md#2-large-text--dpi-override)
-- [Sticky Keys](../../todo/10-platform-services/TODO-06-accessibility.md#3-sticky-keys) and [Mouse Keys](../../todo/10-platform-services/TODO-06-accessibility.md#6-mouse-keys)
-- [Large Cursor](../../todo/10-platform-services/TODO-06-accessibility.md#4-large-cursor), which also needs `CURSOR_MAX_SIZE` raised above 48
-- [Screen Magnifier](../../todo/10-platform-services/TODO-06-accessibility.md#5-screen-magnifier)
-- [Reduced Motion and Color Blind Mode](../../todo/10-platform-services/TODO-06-accessibility.md#7-reduced-motion--color-blind-mode)
-- [`ease.cpl`](../../todo/10-platform-services/TODO-06-accessibility.md#8-easecpl----accessibility-settings-applet)
+- High Contrast Mode and Large Text and DPI Override
+- Sticky Keys and Mouse Keys
+- Large Cursor, which also needs `CURSOR_MAX_SIZE` raised above 48
+- Screen Magnifier
+- Reduced Motion and Color Blind Mode
+- `ease.cpl`
 
 Screen reader support, the accessibility tree and UI Automation are not part of this roadmap; they belong to [UI Accessibility, Automation and IME](../graphics/accessibility-ime.md).
 
@@ -58,7 +57,7 @@ Windows 11 has every feature on this list in Settings > Accessibility, including
 
 ## See also
 
-- [Accessibility Features roadmap](../../todo/10-platform-services/TODO-06-accessibility.md)
+- Accessibility Features roadmap
 - [UI Accessibility, Automation and IME](../graphics/accessibility-ime.md)
 - [Theme System](../graphics/theme-system.md)
 - [Keyboard and Mouse Input](../desktop/input-system.md)

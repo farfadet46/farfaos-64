@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-07-device-manager.md sources=include/kernel/drivers/pci.h,src/kernel/drivers/pci.c,include/kernel/irq.h,include/kernel/drivers/xhci_dev.h reviewed=2026-09-28 order=7 -->
 # Device Manager and Driver Diagnostics
 
 ## What is it?
@@ -40,20 +39,20 @@ flowchart LR
 
 ## How do I use it?
 
-Until the registry exists, the boot serial log is the device list: search it for the `pci` lines from the scan and for each driver's own init line. The machine matrix in [Machine Matrix](../infrastructure/machine-matrix.md) records which devices each test machine exposes.
+Until the registry exists, the boot serial log is the device list: search it for the `pci` lines from the scan and for each driver's own init line. The machine matrix in Machine Matrix records which devices each test machine exposes.
 
 ## What is not implemented yet?
 
-- **A PCI device registry** that the scan fills and drivers bind to ([PCI Device Registry](../../todo/04-drivers-hardware/TODO-07-device-manager.md#1-pci-device-registry)).
-- **Device names** from an embedded PCI ID database ([Embedded PCI ID Database](../../todo/04-drivers-hardware/TODO-07-device-manager.md#2-embedded-pci-id-database)).
-- **Live interrupt counters** with rates ([Live Interrupt Counter](../../todo/04-drivers-hardware/TODO-07-device-manager.md#3-live-interrupt-counter)).
-- **A driver health registry** ([Driver Health Registry](../../todo/04-drivers-hardware/TODO-07-device-manager.md#4-driver-health-registry)).
-- **`/sys/devices` and `/sys/interrupts` files** ([VFS Files](../../todo/04-drivers-hardware/TODO-07-device-manager.md#5-sysdevices--sysinterrupts-vfs-files)).
-- **`lspci` and `lsusb` shell commands** ([Shell Commands](../../todo/04-drivers-hardware/TODO-07-device-manager.md#6-lspci--lsusb-shell-commands)).
-- **The Device Manager window** ([Device Manager GUI](../../todo/04-drivers-hardware/TODO-07-device-manager.md#7-device-manager-gui)).
-- **USB devices in the tree** ([USB Device Tree Integration](../../todo/04-drivers-hardware/TODO-07-device-manager.md#8-usb-device-tree-integration)).
-- **The `SetupDi` Win32 API** ([Win32 API](../../todo/04-drivers-hardware/TODO-07-device-manager.md#9-setupdigetclassdevs--setupdienumdeviceinfo-win32-api)).
-- **Driver unload and reload** ([Driver Unload / Reload](../../todo/04-drivers-hardware/TODO-07-device-manager.md#10-driver-unload--reload)).
+- **A PCI device registry** that the scan fills and drivers bind to (PCI Device Registry).
+- **Device names** from an embedded PCI ID database (Embedded PCI ID Database).
+- **Live interrupt counters** with rates (Live Interrupt Counter).
+- **A driver health registry** (Driver Health Registry).
+- **`/sys/devices` and `/sys/interrupts` files** (VFS Files).
+- **`lspci` and `lsusb` shell commands** (Shell Commands).
+- **The Device Manager window** (Device Manager GUI).
+- **USB devices in the tree** (USB Device Tree Integration).
+- **The `SetupDi` Win32 API** (Win32 API).
+- **Driver unload and reload** (Driver Unload / Reload).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -61,7 +60,7 @@ Windows 11 keeps a PnP device tree, exposes it through SetupAPI and WMI and show
 
 ## See also
 
-- [Device Manager roadmap](../../todo/04-drivers-hardware/TODO-07-device-manager.md)
+- Device Manager roadmap
 - [PCI, Plug and Play and Resource Manager](pci-pnp-resource-manager.md)
 - [APIC and Interrupt Routing](apic-interrupt-routing.md)
 - [USB Stack](usb-stack.md)

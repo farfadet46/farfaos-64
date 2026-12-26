@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md sources=src/kernel/crypto/sha256.c,include/kernel/ci/ci.h reviewed=2026-09-28 order=6 -->
 # Firmware Loader and Device Blobs
 
 ## What is it?
@@ -41,15 +40,15 @@ There is nothing to call yet. A driver that needs a blob today cannot be added w
 
 All ten sections are open:
 
-- **The firmware directory and manifest format** ([Firmware Directory and Manifest Format](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#1-firmware-directory-and-manifest-format)).
-- **The request and release API** ([`request_firmware()` Kernel API](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#2-request_firmware-kernel-api)).
-- **Pinned, DMA-safe copies** ([Pinning and DMA-safe Copies](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#3-pinning-and-dma-safe-copies)).
-- **Hash and signature policy** ([Integrity and Signature Policy](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#4-integrity-and-signature-policy)).
-- **Version matching** ([Version Matching](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#5-version-matching)).
-- **Update and rollback** ([Firmware Update and Rollback](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#6-firmware-update-and-rollback)).
-- **Device Manager and log integration** ([Device Manager and Log Integration](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#7-device-manager-and-log-integration)).
-- **A licence audit report** ([License Audit Report](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#8-license-audit-report)).
-- **Converting drivers to the loader** ([Driver Conversion Pass](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#9-driver-conversion-pass)) and its [Tests](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md#10-tests).
+- **The firmware directory and manifest format** (Firmware Directory and Manifest Format).
+- **The request and release API** (`request_firmware()` Kernel API).
+- **Pinned, DMA-safe copies** (Pinning and DMA-safe Copies).
+- **Hash and signature policy** (Integrity and Signature Policy).
+- **Version matching** (Version Matching).
+- **Update and rollback** (Firmware Update and Rollback).
+- **Device Manager and log integration** (Device Manager and Log Integration).
+- **A licence audit report** (License Audit Report).
+- **Converting drivers to the loader** (Driver Conversion Pass) and its Tests.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 ships device firmware inside signed driver packages, keeps licence te
 
 ## See also
 
-- [Firmware loader roadmap](../../todo/04-drivers-hardware/TODO-06-firmware-loader-device-blobs.md)
+- Firmware loader roadmap
 - [Firmware Platform Inventory](../boot/firmware-platform-inventory.md)
 - [Code Integrity and Trust Policy](../kernel/code-integrity-trust-policy.md)
 - [Kernel Module System](kernel-modules.md)

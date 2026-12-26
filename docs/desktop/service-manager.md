@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-03-service-manager.md sources=src/kernel/env.c,include/kernel/env.h,src/kernel/registry.c,include/registry.h,include/kernel/sched/workqueue.h,src/kernel/main/compositor.c reviewed=2026-09-29 order=9 -->
 # Service Manager and Core Daemons
 
 ## What is it?
@@ -45,13 +44,13 @@ It cannot be used yet. `ps` and `kill` in the shell are the only process control
 
 ## What is not implemented yet?
 
-- [User Account Stub](../../todo/09-desktop-shell/TODO-03-service-manager.md#1-user-account-stub); the full multi-user system is [Security and User Accounts](security-accounts.md)
-- [Service Manager Core](../../todo/09-desktop-shell/TODO-03-service-manager.md#2-service-manager-core), [Auto-Restart and Crash Recovery](../../todo/09-desktop-shell/TODO-03-service-manager.md#3-auto-restart--crash-recovery) and [Graceful Degradation](../../todo/09-desktop-shell/TODO-03-service-manager.md#4-graceful-degradation)
-- [`sc` Shell Command](../../todo/09-desktop-shell/TODO-03-service-manager.md#5-sc-shell-command)
-- [Built-In Services](../../todo/09-desktop-shell/TODO-03-service-manager.md#6-built-in-services)
-- [Notification Service](../../todo/09-desktop-shell/TODO-03-service-manager.md#7-notification-service), feeding the toasts in [Start Menu, System Tray and Notifications](../graphics/start-menu-tray-notifications.md)
-- [Autostart Programs](../../todo/09-desktop-shell/TODO-03-service-manager.md#8-autostart-programs)
-- [Win32 System Info Stubs](../../todo/09-desktop-shell/TODO-03-service-manager.md#9-win32-system-info-stubs)
+- User Account Stub; the full multi-user system is [Security and User Accounts](security-accounts.md)
+- Service Manager Core, Auto-Restart and Crash Recovery and Graceful Degradation
+- `sc` Shell Command
+- Built-In Services
+- Notification Service, feeding the toasts in [Start Menu, System Tray and Notifications](../graphics/start-menu-tray-notifications.md)
+- Autostart Programs
+- Win32 System Info Stubs
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -59,7 +58,7 @@ Windows 11 has the Service Control Manager with restart policies, critical servi
 
 ## See also
 
-- [Service Manager and Core Daemons roadmap](../../todo/09-desktop-shell/TODO-03-service-manager.md)
+- Service Manager and Core Daemons roadmap
 - [Environment Variables](../kernel/environment-variables.md)
 - [Registry](../kernel/registry.md)
 - [Kernel Notification Facility](../kernel/kernel-notification-facility.md)

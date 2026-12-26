@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-11-installer-iso.md sources=scripts/release/build-image.sh,scripts/release/build-iso.sh,scripts/release/boot-test-iso.sh,scripts/release/verify-esp.sh,include/kernel/fs/gpt.h,src/kernel/fs/gpt.c,include/kernel/fs/fat32.h,include/kernel/fs/ixfs.h,include/kernel/drivers/blkdev.h,include/kernel/uefi_runtime.h,src/installer reviewed=2026-12-20 order=11 -->
 # Installer and ISO Build
 
 ## What is it?
@@ -10,7 +9,7 @@ This roadmap turns FarfaOS 64 from a QEMU disk image into something a user can i
 **Today: release images.** Two host scripts, owned by the [Boot Media, Image Pipeline and Installer Handoff](../boot/boot-media-image-pipeline.md) roadmap, produce the media:
 
 - [`build-image.sh`](../../scripts/release/build-image.sh) writes `build/release/disk.img`, a deterministic 512 MiB GPT image with three partitions: a 64 MiB FAT32 ESP holding `BOOTX64.EFI`, `kernel.exe` and `boot.conf`; a 128 MiB FAT32 BlackBox partition for logs and crash records; and an IXFS system partition that fills the rest, formatted and populated from the build's sysroot by `mkfs-ixfs --populate` (the script refuses to run without `cmd.exe` in the sysroot).
-- [`build-iso.sh`](../../scripts/release/build-iso.sh) turns it into `build/release/disk.iso`, a UEFI-only ISO whose El Torito boot entry is the ESP image, plus `/IPOS/manifest.json` and empty `/IPOS/installer/` and `/IPOS/recovery/` folders for the payloads this roadmap will supply. [`boot-test-iso.sh`](../../scripts/release/boot-test-iso.sh) boots it in QEMU and passes on `Boot complete in` (the ISO carries only the ESP, so there is no `C:\>` prompt), and [`verify-esp.sh`](../../scripts/release/verify-esp.sh) checks the ESP.
+- `build-iso.sh` turns it into `build/release/disk.iso`, a UEFI-only ISO whose El Torito boot entry is the ESP image, plus `/IPOS/manifest.json` and empty `/IPOS/installer/` and `/IPOS/recovery/` folders for the payloads this roadmap will supply. `boot-test-iso.sh` boots it in QEMU and passes on `Boot complete in` (the ISO carries only the ESP, so there is no `C:\>` prompt), and [`verify-esp.sh`](../../scripts/release/verify-esp.sh) checks the ESP.
 
 Both are reproducible: timestamps come from `SOURCE_DATE_EPOCH=0` and GUIDs from a seed pinned in the manifest.
 
@@ -53,13 +52,13 @@ The disk image carries the whole system in its populated IXFS partition. The ISO
 
 ## What is not implemented yet?
 
-- [ISO Build Script](../../todo/10-platform-services/TODO-11-installer-iso.md#1-iso-build-script); Joliet, Rock Ridge and versioned file names are owned by the [release artifacts roadmap](../../todo/15-installer-release/TODO-01-release-artifacts.md)
-- [Installer Init Process](../../todo/10-platform-services/TODO-11-installer-iso.md#2-installer-init-process) and the [GUI Wizard](../../todo/10-platform-services/TODO-11-installer-iso.md#3-installer-gui-wizard)
-- [GPT Partition Write](../../todo/10-platform-services/TODO-11-installer-iso.md#4-gpt-partition-write), [Partition Format](../../todo/10-platform-services/TODO-11-installer-iso.md#5-partition-format-esp-fat32--ixfs-system) and the [File Copy Engine](../../todo/10-platform-services/TODO-11-installer-iso.md#6-file-copy-engine)
-- [UEFI Bootloader Install](../../todo/10-platform-services/TODO-11-installer-iso.md#7-uefi-bootloader-install--nvram-boot-entry) and the [first-boot trigger](../../todo/10-platform-services/TODO-11-installer-iso.md#8-post-install-first-boot--oobe-trigger)
-- [Validation](../../todo/10-platform-services/TODO-11-installer-iso.md#9-validation-qemu--hyper-v-gen2--virtualbox) and the [Stability and Performance Pass](../../todo/10-platform-services/TODO-11-installer-iso.md#10-stability--performance-pass)
+- ISO Build Script; Joliet, Rock Ridge and versioned file names are owned by the release artifacts roadmap
+- Installer Init Process and the GUI Wizard
+- GPT Partition Write, Partition Format and the File Copy Engine
+- UEFI Bootloader Install and the first-boot trigger
+- Validation and the Stability and Performance Pass
 
-Unattended installs are planned in the [unattended install roadmap](../../todo/15-installer-release/TODO-02-unattended-install.md).
+Unattended installs are planned in the unattended install roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,7 +66,7 @@ Windows 11 installs from Windows Setup running in WinPE, a separate minimal Wind
 
 ## See also
 
-- [OS Installer and ISO Build roadmap](../../todo/10-platform-services/TODO-11-installer-iso.md)
+- OS Installer and ISO Build roadmap
 - [Boot Media, Image Pipeline and Installer Handoff](../boot/boot-media-image-pipeline.md)
 - [Recovery Partition](../boot/recovery-partition.md)
 - [IXFS Core](../storage/ixfs-core.md)

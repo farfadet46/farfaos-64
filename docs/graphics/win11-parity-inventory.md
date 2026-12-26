@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-17-win11-parity-inventory.md sources=docs/design/tokens.json,docs/design/shell.md,docs/design/controls.md reviewed=2026-12-20T19:45 order=18 -->
 # Windows 11 Parity Inventory
 
 ## What is it?
@@ -28,7 +27,7 @@ Shipped: the schema, the checker, the capture tool and the ledger. Planned: the 
 
 - `docs/design/inventory/schema.json`: the record format.
 - `docs/design/inventory/<surface>/*.json`: the records, one JSON object per line.
-- `docs/design/inventory/consistency.json`: the consistency ledger, seeded with nine entries; the [inventory format](../design/inventory/index.md#how-are-decisions-recorded) says how a record cites it.
+- `docs/design/inventory/consistency.json`: the consistency ledger, seeded with nine entries; the inventory format says how a record cites it.
 - `scripts/inventory/check-inventory.py`, `capture-ui.py`, `inventory-report.py`, `layout-check.py`: the checker, the capture tool, the coverage and ownership report, and the comparison of the built OS with the reference.
 
 The design inputs it corrects exist today: [`tokens.json`](../design/tokens.json), the [shell specification](../design/shell.md) and the [controls specification](../design/controls.md).
@@ -39,7 +38,7 @@ The design inputs it corrects exist today: [`tokens.json`](../design/tokens.json
 
 ## What is not implemented yet?
 
-Nothing is built from the inventory yet. The shell surfaces (desktop, taskbar, Start and flyouts; windows, session screens and overlays) and the host's Bluetooth, camera, graphics and Wi-Fi pages are captured, and Settings, File Explorer, dialogs and Control Panel in part ([coverage](../design/inventory/COVERAGE.md)). The schema and checker, the reference machine, the capture tool, the baselines, the dispositions and ledger, the coverage report, and the capture matrix with its live profiles (scaling to 175 percent, dark mode, the four contrast themes and text size, each applied and probed in the reference session), the list and notification fixtures, the stand-in machine (the reference disk under QEMU with a laptop's battery, lid and backlight, for the Power & battery and Display pages), and the derived machines (right to left in Arabic, 200 percent at 2560 by 1440, the wide and tall viewports, each a checkpoint taken from the clean machine, and two displays at different scales on the stand-in machine, before and after the main display moves), the update-source fixture (Windows Update checking and failed, with no update delivered), and the move of the reference machine to the host's build 26300.9974 (the cumulative update put into the install image) are done. The [roadmap file](../../todo/08-graphics-ui/TODO-17-win11-parity-inventory.md) owns the rest: the delivered-update states (downloading, installing, restart required), the network and Settings page states, the remaining host captures, the inventory of each remaining surface (the rest of Settings, File Explorer, dialogs and Control Panel, system tools, inbox apps), the shortcut, gesture, metric and motion catalogues, the authoring step that assigns every record to a roadmap section, the built-OS layout check, and the pixel comparison against reference screenshots that holds the build to a pixel-perfect standard (only replaced copyrighted regions may differ). The reference machine is built from the Windows 11 image at `D:\11\win11.iso` and stored in `D:\11\ios-win11-ref\`; it takes turns with the SDK's test machine ([how](../design/inventory/REFERENCE.md#how-does-the-reference-machine-share-the-host-with-the-sdks-test-machine)).
+Nothing is built from the inventory yet. The shell surfaces (desktop, taskbar, Start and flyouts; windows, session screens and overlays) and the host's Bluetooth, camera, graphics and Wi-Fi pages are captured, and Settings, File Explorer, dialogs and Control Panel in part (coverage). The schema and checker, the reference machine, the capture tool, the baselines, the dispositions and ledger, the coverage report, and the capture matrix with its live profiles (scaling to 175 percent, dark mode, the four contrast themes and text size, each applied and probed in the reference session), the list and notification fixtures, the stand-in machine (the reference disk under QEMU with a laptop's battery, lid and backlight, for the Power & battery and Display pages), and the derived machines (right to left in Arabic, 200 percent at 2560 by 1440, the wide and tall viewports, each a checkpoint taken from the clean machine, and two displays at different scales on the stand-in machine, before and after the main display moves), the update-source fixture (Windows Update checking and failed, with no update delivered), and the move of the reference machine to the host's build 26300.9974 (the cumulative update put into the install image) are done. The roadmap file owns the rest: the delivered-update states (downloading, installing, restart required), the network and Settings page states, the remaining host captures, the inventory of each remaining surface (the rest of Settings, File Explorer, dialogs and Control Panel, system tools, inbox apps), the shortcut, gesture, metric and motion catalogues, the authoring step that assigns every record to a roadmap section, the built-OS layout check, and the pixel comparison against reference screenshots that holds the build to a pixel-perfect standard (only replaced copyrighted regions may differ). The reference machine is built from the Windows 11 image at `D:\11\win11.iso` and stored in `D:\11\ios-win11-ref\`; it takes turns with the SDK's test machine (how).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -47,6 +46,6 @@ Windows exposes its interface through UI Automation and Linux through AT-SPI, bu
 
 ## See also
 
-- [Windows 11 parity inventory roadmap](../../todo/08-graphics-ui/TODO-17-win11-parity-inventory.md)
+- Windows 11 parity inventory roadmap
 - [UI Framework Engines](ui-framework-engines.md) and [Fluent Component Library](fluent-component-library.md)
 - [Design System](../design/index.md)

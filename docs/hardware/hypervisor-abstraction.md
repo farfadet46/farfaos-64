@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md sources=include/kernel/cpuid_platform.h,src/kernel/cpuid_platform.c,src/kernel/drivers/vbox_mouse.c,src/kernel/drivers/virtio/input.c,include/kernel/drivers/virtio/virtio.h,src/kernel/main/compositor.c,src/kernel/test/test_cpu_security.c reviewed=2026-12-20T17:20 order=9 -->
 # Hypervisor Abstraction and Guest Support
 
 ## What is it?
@@ -47,11 +46,11 @@ bash scripts/test.sh SUITE=x86
 
 ## What is not implemented yet?
 
-- **The roadmap's detection API and PCI fallback.** Detection ships as `platform_detect()` above ([Hypervisor Detection](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#1-hypervisor-detection)).
-- **The `hv.h` backend table** ([Unified `hv.h` Interface + Backend Dispatch](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#2-unified-hvh-interface--backend-dispatch)) and its **bare-metal null backend** ([Bare-Metal Null Backend](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#3-bare-metal-null-backend)).
-- **VirtualBox guest additions:** display resize ([VBox Display Auto-Resize](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#4-vbox-display-auto-resize)), HGCM ([VBox HGCM Client](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#5-vbox-hgcm-client)), shared folders ([VBox Shared Folders](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#6-vbox-shared-folders)) and clipboard ([VBox Shared Clipboard](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#7-vbox-shared-clipboard)).
-- **VirtIO GPU** ([VirtIO GPU Display Resize + Page Flip](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#8-virtio-gpu-display-resize--page-flip)), **9P shared folders** ([VirtIO 9P Shared Folders](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#9-virtio-9p-shared-folders)) and **VirtIO RNG** ([VirtIO RNG Guest Entropy](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#12-virtio-rng-guest-entropy)).
-- **Hyper-V synthetic devices**, which need a VMBus driver first ([Hyper-V Synthetic HID](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#10-hyper-v-synthetic-hid), [Hyper-V Synthetic Video](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md#11-hyper-v-synthetic-video)).
+- **The roadmap's detection API and PCI fallback.** Detection ships as `platform_detect()` above (Hypervisor Detection).
+- **The `hv.h` backend table** (Unified `hv.h` Interface + Backend Dispatch) and its **bare-metal null backend** (Bare-Metal Null Backend).
+- **VirtualBox guest additions:** display resize (VBox Display Auto-Resize), HGCM (VBox HGCM Client), shared folders (VBox Shared Folders) and clipboard (VBox Shared Clipboard).
+- **VirtIO GPU** (VirtIO GPU Display Resize + Page Flip), **9P shared folders** (VirtIO 9P Shared Folders) and **VirtIO RNG** (VirtIO RNG Guest Entropy).
+- **Hyper-V synthetic devices**, which need a VMBus driver first (Hyper-V Synthetic HID, Hyper-V Synthetic Video).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -59,7 +58,7 @@ Windows 11 runs a separate set of guest drivers per hypervisor (VirtualBox Guest
 
 ## See also
 
-- [Hypervisor abstraction roadmap](../../todo/04-drivers-hardware/TODO-09-hypervisor-abstraction.md)
+- Hypervisor abstraction roadmap
 - [VM Boot Testing](../guides/vm-boot-testing.md)
 - [Interrupt Architecture and Timers](../boot/interrupt-timer-architecture.md)
 - [Input System](input-system.md)

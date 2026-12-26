@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-10-bare-metal-hardening.md sources=src/kernel/main/boot_hw.c,include/kernel/boot_init.h,src/kernel/main/boot_init.c,src/kernel/gdt.c,src/kernel/mm/boot_stack.c,include/kernel/mm/boot_stack.h,src/kernel/isr_stubs.asm,src/boot/uefi/bootx64.c reviewed=2026-12-20 order=10 -->
 # Bare Metal Boot Hardening
 
 ## What is it?
@@ -46,18 +45,18 @@ At boot completion, serial reports the guarded-stack measurements directly, for 
 
 ## What is not implemented yet?
 
-- Full acceptance validation (BM Test 5) is still open: a forced-degradation boot, a deliberate kernel stack overflow proving IST routes to a labelled BSOD instead of a silent reset, and a guard-page-fault acceptance run on both the ring-0 entry stack and the Phase 0/1 execution stack, all need an operator on real hardware: [Bare-Metal Testing Plan](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#bare-metal-testing-plan).
-- DHCP has no degraded slot yet: discovery has no timeout or lease state to report, so it is added with the lease daemon ([NTP, status and Winsock](../../todo/07-networking/TODO-06-ntp-status-winsock.md)). The on-screen degraded toast waits for the notification queue ([Start menu, tray and notifications](../../todo/08-graphics-ui/TODO-11-startmenu-tray-notifications.md)).
-- SMEP/SMAP stay skipped on every platform, not only bare metal: `hv_supports_cr4_smep_smap()` returns 0 until the [kernel security hardening roadmap](../../todo/02-kernel-core/TODO-10-kernel-security-hardening.md) enables them. The boot page table has been supervisor-only since 2026-11-25: [CPU Security Activation and Verification](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#9-cpu-security-activation-and-verification).
-- IST stacks exist only for the BSP; every AP still shares one `kernel_tss`/IST1-3 region with no per-CPU `ltr`, so AP-side #DF/NMI/MCE delivery is not SMP-isolated: [IST Stacks for Critical Exceptions](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#2-ist-stacks-for-critical-exceptions).
+- Full acceptance validation (BM Test 5) is still open: a forced-degradation boot, a deliberate kernel stack overflow proving IST routes to a labelled BSOD instead of a silent reset, and a guard-page-fault acceptance run on both the ring-0 entry stack and the Phase 0/1 execution stack, all need an operator on real hardware: Bare-Metal Testing Plan.
+- DHCP has no degraded slot yet: discovery has no timeout or lease state to report, so it is added with the lease daemon (NTP, status and Winsock). The on-screen degraded toast waits for the notification queue (Start menu, tray and notifications).
+- SMEP/SMAP stay skipped on every platform, not only bare metal: `hv_supports_cr4_smep_smap()` returns 0 until the kernel security hardening roadmap enables them. The boot page table has been supervisor-only since 2026-11-25: CPU Security Activation and Verification.
+- IST stacks exist only for the BSP; every AP still shares one `kernel_tss`/IST1-3 region with no per-CPU `ltr`, so AP-side #DF/NMI/MCE delivery is not SMP-isolated: IST Stacks for Critical Exceptions.
 - No ring-0 stack is unguarded: every task's entry stack comes from `kstack_alloc()` since 2026-12-11.
-- The kernel is not built with `-fstack-clash-protection`, so a single stack frame larger than a 4 KiB guard page can step over it without faulting: [Guard Page Under the BSP Ring-0 Entry Stack](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#31-guard-page-under-the-bsp-ring-0-entry-stack).
-- PID 0 still runs permanently on the loader-allocated boot stack rather than being migrated to an ordinary kernel task stack once the scheduler is up: [Guarded Kernel Stack for Phase 0/1 Execution](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#32-guarded-kernel-stack-for-phase-01-execution).
-- A panic does not stop the other CPUs: the panic owner is elected, but healthy CPUs keep running and can change the state the crash dump is capturing. Freezing them is deferred until the dump path no longer needs the VFS or the allocator: [Panic-Path Cross-CPU Ownership Residuals](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#18-panic-path-cross-cpu-ownership-residuals-from-the-16-review).
-- Crash evidence has known loss and false-record windows: a corrupt stack pointer can steer the panic-path frame search into mapped MMIO ([Panic-Path Caller-String Snapshot](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#19-panic-path-caller-string-snapshot-from-the-17-review)); a terminal takeover that cannot prove the previous writer stopped declines to write, so a record can be lost ([Cross-Boot Evidence Lifecycle and Epoch](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#23-cross-boot-evidence-lifecycle-and-epoch-from-20)); and a reset inside the abandon window can leave a valid record that makes the next boot report a fault the machine survived ([Cross-Boot Evidence Durability Across a Hardware Reset](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#28-cross-boot-evidence-durability-across-a-hardware-reset-from-the-23-review)).
-- Excluding a failed or stuck asynchronous initializer is not containment: if it already enabled PCI bus mastering or MSI-X before failing, the device can still perform DMA or raise interrupts, because suppressing its registration cannot undo those hardware side effects: [Async Worker Quiescence and Terminal Bringup Handshake](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#27-async-worker-quiescence-and-terminal-bringup-handshake-from-the-21-review).
-- Nested-NMI safety on the shared IST2 stack has no latch/replay path yet, which blocks the LAPIC-NMI boot watchdog from being added safely: [IST Stacks for Critical Exceptions](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#2-ist-stacks-for-critical-exceptions).
-- Corrected and recoverable machine-check (RAS, WHEA-style) recovery has no owning roadmap section yet, so every machine check panics today; the gap is recorded in [IST Stacks for Critical Exceptions](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md#2-ist-stacks-for-critical-exceptions).
+- The kernel is not built with `-fstack-clash-protection`, so a single stack frame larger than a 4 KiB guard page can step over it without faulting: Guard Page Under the BSP Ring-0 Entry Stack.
+- PID 0 still runs permanently on the loader-allocated boot stack rather than being migrated to an ordinary kernel task stack once the scheduler is up: Guarded Kernel Stack for Phase 0/1 Execution.
+- A panic does not stop the other CPUs: the panic owner is elected, but healthy CPUs keep running and can change the state the crash dump is capturing. Freezing them is deferred until the dump path no longer needs the VFS or the allocator: Panic-Path Cross-CPU Ownership Residuals.
+- Crash evidence has known loss and false-record windows: a corrupt stack pointer can steer the panic-path frame search into mapped MMIO (Panic-Path Caller-String Snapshot); a terminal takeover that cannot prove the previous writer stopped declines to write, so a record can be lost (Cross-Boot Evidence Lifecycle and Epoch); and a reset inside the abandon window can leave a valid record that makes the next boot report a fault the machine survived (Cross-Boot Evidence Durability Across a Hardware Reset).
+- Excluding a failed or stuck asynchronous initializer is not containment: if it already enabled PCI bus mastering or MSI-X before failing, the device can still perform DMA or raise interrupts, because suppressing its registration cannot undo those hardware side effects: Async Worker Quiescence and Terminal Bringup Handshake.
+- Nested-NMI safety on the shared IST2 stack has no latch/replay path yet, which blocks the LAPIC-NMI boot watchdog from being added safely: IST Stacks for Critical Exceptions.
+- Corrected and recoverable machine-check (RAS, WHEA-style) recovery has no owning roadmap section yet, so every machine check panics today; the gap is recorded in IST Stacks for Critical Exceptions.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -65,7 +64,7 @@ The individual mechanisms match established practice: Linux's IST1-4 assignment 
 
 ## See also
 
-- [Bare Metal Boot Hardening roadmap](../../todo/01-boot-platform/TODO-10-bare-metal-hardening.md)
+- Bare Metal Boot Hardening roadmap
 - [Bare Metal Gotchas](../infrastructure/bare-metal-gotchas.md)
 - [CPU Boot Sequencing and AP Bringup](cpu-boot-sequencing.md)
 - [boot_info Field Ownership](boot-info-fields.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-05-win32-file-io-api.md sources=src/kernel/fs/fat32/fat32_ops.c,src/kernel/nt/nt_syscall.c,src/kernel/nt/nt_file.c,include/kernel/nt/nt_file.h,src/kernel/ob/ob_file.c,include/kernel/ob/ob_file.h,user/lib/win32.c,src/kernel/pe.c reviewed=2026-12-17 order=5 -->
 # Win32 File I/O
 
 ## What is it?
@@ -45,11 +44,11 @@ Call the NT functions from a native program; the `NTSTATUS` result is the only d
 
 ## What is not implemented yet?
 
-- **The IRP engine, MDLs and a dedicated file handle table** ([IRP Engine](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#1-irp-engine), [MDL](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#2-mdl----memory-descriptor-list), [File Handle Table](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#3-file-handle-table)).
-- **The `kernel32` calls**: [`CreateFile` / `CloseHandle`](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#4-createfile--closehandle), [`ReadFile` / `WriteFile` / `SetFilePointerEx`](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#5-readfile--writefile--setfilepointerex), [directory APIs](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#6-directory-apis--per-process-cwd), [delete, move and copy](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#7-file-management----delete-move-copy) and [metadata](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#8-file-metadata-apis).
-- **Asynchronous I/O** ([Async I/O + APC](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#9-async-io--apc)) and **a filter manager** ([Filter Manager Stub](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#10-filter-manager-stub)).
-- **Moving kernel callers onto the file API** ([Internal Migration](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#11-internal-migration----vfs_open--createfile)).
-- **Change notifications** ([File Change Notifications](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#12-file-change-notifications)), **the Win32 free-space and volume calls over the native volume replies** ([`GetDiskFreeSpaceEx` / `GetVolumeInformation`](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#13-getdiskfreespaceex--getvolumeinformation)) and **device control** ([`DeviceIoControl` + FSCTL Dispatch](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md#14-deviceiocontrol--fsctl-dispatch--oplock-ioctls)).
+- **The IRP engine, MDLs and a dedicated file handle table** (IRP Engine, MDL, File Handle Table).
+- **The `kernel32` calls**: `CreateFile` / `CloseHandle`, `ReadFile` / `WriteFile` / `SetFilePointerEx`, directory APIs, delete, move and copy and metadata.
+- **Asynchronous I/O** (Async I/O + APC) and **a filter manager** (Filter Manager Stub).
+- **Moving kernel callers onto the file API** (Internal Migration).
+- **Change notifications** (File Change Notifications), **the Win32 free-space and volume calls over the native volume replies** (`GetDiskFreeSpaceEx` / `GetVolumeInformation`) and **device control** (`DeviceIoControl` + FSCTL Dispatch).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 sends file requests to filesystems as IRPs, with a Fast I/O path that
 
 ## See also
 
-- [Win32 file I/O roadmap](../../todo/05-storage-filesystems/TODO-05-win32-file-io-api.md)
+- Win32 file I/O roadmap
 - [Native API and the SSDT](../kernel/native-api-ssdt.md)
 - [Object Manager](../kernel/object-manager.md)
 - [FAT32 and VFS Semantics](fat32-vfs.md)

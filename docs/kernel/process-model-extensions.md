@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-21-process-model-extensions.md sources=include/kernel/sched/task.h,src/kernel/sched/task.c,include/kernel/nt/pledge.h,src/kernel/nt/pledge.c,include/kernel/ipc/pgroup.h,src/kernel/ipc/pgroup.c,include/kernel/task_limits.h,include/kernel/fs/vfs.h,src/kernel/fs/vfs.c,src/kernel/nt/ssdt.c,src/kernel/sched/syscall.c reviewed=2026-12-16 order=21 -->
 # Process Model Extensions
 
 ## What is it?
@@ -41,13 +40,13 @@ The `ProcExt:` suites cover the working-directory resolver, pledge/unveil decisi
 
 ## What is not implemented yet?
 
-- Standard handles (`STD_INPUT_HANDLE` etc.) are not pre-wired at process creation: the section assumed keyboard/framebuffer VFS device nodes that do not exist, since console I/O actually runs over pipes ([Standard Handle Pre-Wiring](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#2-standard-handle-pre-wiring-at-process-creation)).
-- `brk`/`sbrk` Linux-compat heap is blocked on per-process physical frame isolation: the image window below `0x900000` is still mapped at its physical address in every address space ([User-Mode Program Break](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#3-user-mode-program-break-brksbrk----linux-compat)).
-- Process priority classes, capabilities, and CPU affinity are all deferred pending the same two blockers: syscall handlers that still dereference raw user pointers instead of the fault-safe `try_copy_from_user()`/`try_copy_to_user()` helpers ([Exception Dispatch and SEH](exception-dispatch-seh.md)), and process handles that resolve by raw PID with no granted-access check ([Process Priority Class](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#4-process-priority-class), [Process Capabilities](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#6-process-capabilities-and-privilege-bitmask), [CPU Affinity per Process](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#10-cpu-affinity-per-process)).
-- Per-process mitigation policy ships only `MIT_NO_CHILD_PROCESS`; every other Win11 `PROCESS_MITIGATION_*` flag is deferred until it ships with real enforcement, and the ring-3 query/set syscalls both return `STATUS_NOT_SUPPORTED` ([Per-Process Mitigation Policy](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#11-per-process-mitigation-policy)).
-- Rich `wait4`/`waitid` semantics (`WNOHANG`, orphan reparenting, a real `TASK_ZOMBIE` state) are blocked on separating a stable PID from its storage slot ([Process Parenting, Reaping, and Wait Semantics](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#15-process-parenting-reaping-and-wait-semantics)).
-- Protected Process Light is blocked on real OB process handles: today process operations resolve a target by raw PID, so stripping access at handle-open would enforce nothing ([Protected Process Light](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#16-protected-process-light-ps_protection)).
-- Group-signal fan-out (including Ctrl+C) sets a pending bit that nothing drains yet: `signal_check()` is defined but never called from any thread-context return path ([Process Groups and Sessions](../../todo/02-kernel-core/TODO-21-process-model-extensions.md#17-process-groups-and-sessions)).
+- Standard handles (`STD_INPUT_HANDLE` etc.) are not pre-wired at process creation: the section assumed keyboard/framebuffer VFS device nodes that do not exist, since console I/O actually runs over pipes (Standard Handle Pre-Wiring).
+- `brk`/`sbrk` Linux-compat heap is blocked on per-process physical frame isolation: the image window below `0x900000` is still mapped at its physical address in every address space (User-Mode Program Break).
+- Process priority classes, capabilities, and CPU affinity are all deferred pending the same two blockers: syscall handlers that still dereference raw user pointers instead of the fault-safe `try_copy_from_user()`/`try_copy_to_user()` helpers ([Exception Dispatch and SEH](exception-dispatch-seh.md)), and process handles that resolve by raw PID with no granted-access check (Process Priority Class, Process Capabilities, CPU Affinity per Process).
+- Per-process mitigation policy ships only `MIT_NO_CHILD_PROCESS`; every other Win11 `PROCESS_MITIGATION_*` flag is deferred until it ships with real enforcement, and the ring-3 query/set syscalls both return `STATUS_NOT_SUPPORTED` (Per-Process Mitigation Policy).
+- Rich `wait4`/`waitid` semantics (`WNOHANG`, orphan reparenting, a real `TASK_ZOMBIE` state) are blocked on separating a stable PID from its storage slot (Process Parenting, Reaping, and Wait Semantics).
+- Protected Process Light is blocked on real OB process handles: today process operations resolve a target by raw PID, so stripping access at handle-open would enforce nothing (Protected Process Light).
+- Group-signal fan-out (including Ctrl+C) sets a pending bit that nothing drains yet: `signal_check()` is defined but never called from any thread-context return path (Process Groups and Sessions).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -55,7 +54,7 @@ Windows NT and Linux both provide the full set of process-level controls this ro
 
 ## See also
 
-- [Process Model Extensions roadmap](../../todo/02-kernel-core/TODO-21-process-model-extensions.md)
+- Process Model Extensions roadmap
 - [Object Manager](object-manager.md)
 - [Native API and SSDT](native-api-ssdt.md)
 - [Code Integrity and Trust Policy](code-integrity-trust-policy.md)

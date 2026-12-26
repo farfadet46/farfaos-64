@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-04-restore-recovery.md sources=include/kernel/klog.h,src/kernel/klog_disk.c,src/kernel/wer.c,src/kernel/panic.c,include/kernel/boot_recovery.h,src/kernel/main/boot_desktop.c,src/kernel/main/boot_storage.c,src/kernel/registry.c,include/kernel/fs/gpt.h,include/kernel/uefi_runtime.h reviewed=2026-12-20T19:45 order=4 -->
 # System Restore, Recovery and Observability
 
 ## What is it?
@@ -18,7 +17,7 @@ This roadmap is the OS safety net: restore points and rollback, the Restore UI (
 
 **Planned design.**
 
-1. **Event log.** Security events and a type field added to the existing `events.jsonl` stream, and an Event Viewer; the viewer itself moved to the [Event Viewer roadmap](../../todo/13-tools-accessories/TODO-02-event-viewer.md).
+1. **Event log.** Security events and a type field added to the existing `events.jsonl` stream, and an Event Viewer; the viewer itself moved to the Event Viewer roadmap.
 2. **Restore points.** `restore_create()` zips system files and a Registry backup with a manifest, evicting the oldest past a limit, and `restore_rollback()` verifies SHA-256 before extracting and restoring hives, then reboots.
 3. **`rstrui.cpl`.** A timeline of restore points with Create, Restore and Delete.
 4. **First-boot wizard.** Six pages (time zone, keyboard, user account, wallpaper, updates), triggered by `HKLM\SYSTEM\FirstBoot`.
@@ -43,13 +42,13 @@ After a crash, reboot and read the notice on the splash, then open `X:\Crash\las
 
 ## What is not implemented yet?
 
-- [Event Log](../../todo/10-platform-services/TODO-04-restore-recovery.md#1-event-log)
-- [Restore Point Creation](../../todo/10-platform-services/TODO-04-restore-recovery.md#2-restore-point-creation) and [System Rollback](../../todo/10-platform-services/TODO-04-restore-recovery.md#3-system-rollback), which need Registry hive save and restore from the [Registry roadmap](../../todo/02-kernel-core/TODO-14-registry-completion.md) and the ZIP API
-- [`rstrui.cpl`](../../todo/10-platform-services/TODO-04-restore-recovery.md#4-rstruicpl----system-restore-ui)
-- [First-Boot Setup Wizard](../../todo/10-platform-services/TODO-04-restore-recovery.md#5-first-boot-setup-wizard)
-- [Crash Dump Viewer](../../todo/10-platform-services/TODO-04-restore-recovery.md#6-crash-dump-viewer)
-- [F8 Recovery Environment](../../todo/10-platform-services/TODO-04-restore-recovery.md#7-f8-recovery-environment)
-- [Factory Reset](../../todo/10-platform-services/TODO-04-restore-recovery.md#8-factory-reset), [Startup Repair](../../todo/10-platform-services/TODO-04-restore-recovery.md#9-startup-repair) and [Disk Cleanup](../../todo/10-platform-services/TODO-04-restore-recovery.md#10-disk-cleanup-utility)
+- Event Log
+- Restore Point Creation and System Rollback, which need Registry hive save and restore from the Registry roadmap and the ZIP API
+- `rstrui.cpl`
+- First-Boot Setup Wizard
+- Crash Dump Viewer
+- F8 Recovery Environment
+- Factory Reset, Startup Repair and Disk Cleanup
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 has System Restore on Volume Shadow Copy, the graphical Windows Recov
 
 ## See also
 
-- [System Restore, Recovery and Observability roadmap](../../todo/10-platform-services/TODO-04-restore-recovery.md)
+- System Restore, Recovery and Observability roadmap
 - [System Logging](../kernel/system-logging.md)
 - [Crash Dump Generation](../kernel/crash-dump-generation.md)
 - [Boot Splash and F8 Recovery](../graphics/boot-splash-recovery.md)

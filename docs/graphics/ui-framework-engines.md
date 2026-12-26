@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-18-ui-framework-engines.md sources=src/desktop/controls.c,include/desktop/controls.h,src/desktop/wm.c,src/desktop/desktop.c reviewed=2026-12-20T19:45 order=19 -->
 # UI Framework Engines
 
 ## What is it?
@@ -37,7 +36,7 @@ There is nothing new to run yet. The existing controls are created through the f
 
 ## What is not implemented yet?
 
-Every engine is planned and none is built. The [roadmap file](../../todo/08-graphics-ui/TODO-18-ui-framework-engines.md) owns them section by section: element tree and properties, layout and panels, scrolling and virtualization, styles and states, theme resources, routed input and focus, gestures, commands, binding, the markup compiler, composition, materials, the popup layer, navigation, the settings platform, the shell namespace, the property system, extension points, the app model, resources, the shell process model, the shell stores and automation peers.
+Every engine is planned and none is built. The roadmap file owns them section by section: element tree and properties, layout and panels, scrolling and virtualization, styles and states, theme resources, routed input and focus, gestures, commands, binding, the markup compiler, composition, materials, the popup layer, navigation, the settings platform, the shell namespace, the property system, extension points, the app model, resources, the shell process model, the shell stores and automation peers.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -45,6 +44,6 @@ Windows 11 has these engines in WinUI and the shell, and Linux has them in GTK a
 
 ## See also
 
-- [UI framework engines roadmap](../../todo/08-graphics-ui/TODO-18-ui-framework-engines.md)
+- UI framework engines roadmap
 - [Windows 11 Parity Inventory](win11-parity-inventory.md) and [Fluent Component Library](fluent-component-library.md)
 - [Core Widgets](widget-library.md) and [Complex Controls and Dialogs](complex-controls-dialogs.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-24-alpc-message-ports.md sources=include/kernel/ipc/alpc.h,include/kernel/ipc/alpc_port.h,src/kernel/ipc/alpc.c,src/kernel/ipc/alpc_port.c,src/kernel/nt/nt_alpc.c,include/kernel/nt/nt_alpc.h,src/kernel/test/test_alpc.c,src/kernel/security/token.c reviewed=2026-09-28 order=24 -->
 # ALPC and Message Ports
 
 ## What is it?
@@ -52,14 +51,14 @@ The suite lives in [`test_alpc.c`](../../src/kernel/test/test_alpc.c). A kernel-
 
 ## What is not implemented yet?
 
-- **Client QoS for ring-3 connections.** A user-mode client's `SecurityQos` is not copied in yet, so the listener's impersonation level governs; the fix reads the attribute block through the fault-recoverable copy path ([User-Buffer Hardening on Fault-Recoverable Usercopy](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#5-user-buffer-hardening-on-fault-recoverable-usercopy)).
-- **The 6-word SSDT transport for the full ALPC ABI.** An operator-reserved ABI decision; blocks `ZwAlpc*` aliases, full-width connect/accept negotiation, and `NtAlpcConnectPortEx` ([NtAlpc* SSDT Registration & Stub Retrofit](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#8-ntalpc-ssdt-registration--stub-retrofit)).
-- **Large data transfer through mapped port sections.** `NtAlpcCreatePortSection`/`NtAlpcCreateSectionView` remain stubs; the design contract (cross-port section capability, object-direct view mapping) is written but no code shipped ([Large Data: Port Sections & View Mapping](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#6-large-data-port-sections--view-mapping)).
-- **Most `NtAlpcQueryInformation`/`SetInformation` info classes and `NtAlpcCancelMessage`.** Blocked on the same transport cap or on the §6 message-attribute ABI ([NtAlpc QueryInformation, SetInformation & CancelMessage](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#9-ntalpc-queryinformation-setinformation--cancelmessage)).
-- **The CSRSS `\Windows\ApiPort` bootstrap.** No `src/apps/csrss/` exists yet; the section is cascade-blocked on the §8 full-width connect negotiation ([CSRSS ApiPort Bootstrap](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#10-csrss-apiport-bootstrap)).
-- **Message zones and resource reserves (pre-allocated buffers).** Cascade-blocked on the §9 info-class bodies and the §10 default `\Windows\ApiPort` zone ([Message Zones & Resource Reserves](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#11-message-zones--resource-reserves-pre-allocated-buffers)).
-- **The live port monitor (`alpcmon.exe`) and per-port latency histogram.** No `src/apps/alpcmon/` exists yet; cascade-blocked on §8-§10 ([Live Port Monitor & IPC Profiler](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#12-live-port-monitor--ipc-profiler)).
-- **In-message `ALPC_SECURITY_ATTR`, `NtAlpcCreateSecurityContext`/`DeleteSecurityContext`, and per-message token/work-on-behalf provenance.** Need the §6 message-attribute dispatcher ([Security: Client Token Capture & Impersonation](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md#7-security-client-token-capture--impersonation)).
+- **Client QoS for ring-3 connections.** A user-mode client's `SecurityQos` is not copied in yet, so the listener's impersonation level governs; the fix reads the attribute block through the fault-recoverable copy path (User-Buffer Hardening on Fault-Recoverable Usercopy).
+- **The 6-word SSDT transport for the full ALPC ABI.** An operator-reserved ABI decision; blocks `ZwAlpc*` aliases, full-width connect/accept negotiation, and `NtAlpcConnectPortEx` (NtAlpc* SSDT Registration & Stub Retrofit).
+- **Large data transfer through mapped port sections.** `NtAlpcCreatePortSection`/`NtAlpcCreateSectionView` remain stubs; the design contract (cross-port section capability, object-direct view mapping) is written but no code shipped (Large Data: Port Sections & View Mapping).
+- **Most `NtAlpcQueryInformation`/`SetInformation` info classes and `NtAlpcCancelMessage`.** Blocked on the same transport cap or on the §6 message-attribute ABI (NtAlpc QueryInformation, SetInformation & CancelMessage).
+- **The CSRSS `\Windows\ApiPort` bootstrap.** No `src/apps/csrss/` exists yet; the section is cascade-blocked on the §8 full-width connect negotiation (CSRSS ApiPort Bootstrap).
+- **Message zones and resource reserves (pre-allocated buffers).** Cascade-blocked on the §9 info-class bodies and the §10 default `\Windows\ApiPort` zone (Message Zones & Resource Reserves).
+- **The live port monitor (`alpcmon.exe`) and per-port latency histogram.** No `src/apps/alpcmon/` exists yet; cascade-blocked on §8-§10 (Live Port Monitor & IPC Profiler).
+- **In-message `ALPC_SECURITY_ATTR`, `NtAlpcCreateSecurityContext`/`DeleteSecurityContext`, and per-message token/work-on-behalf provenance.** Need the §6 message-attribute dispatcher (Security: Client Token Capture & Impersonation).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -67,6 +66,6 @@ The shipped core (connection-oriented ports, synchronous send-wait-reply with ty
 
 ## See also
 
-- [ALPC / Message Ports roadmap](../../todo/02-kernel-core/TODO-24-alpc-message-ports.md)
+- ALPC / Message Ports roadmap
 - [Object Manager](object-manager.md)
 - [Native API and SSDT](native-api-ssdt.md)

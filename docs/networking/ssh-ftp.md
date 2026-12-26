@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-08-ssh-ftp-clients.md sources=src/libs/monocypher/monocypher.h,src/libs/monocypher/monocypher-ed25519.h,src/libs/PROVENANCE.md,include/desktop/terminal.h reviewed=2026-09-29 order=8 -->
 # SSH, FTP and SMB Clients
 
 ## What is it?
@@ -42,9 +41,9 @@ It cannot be used yet.
 
 ## What is not implemented yet?
 
-- **FTP**: [FTP Protocol](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#1-ftp-protocol), [FTP Shell + GUI Integration](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#2-ftp-shell--gui-integration) and [FTPS / FTPES](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#3-ftps--ftpes).
-- **SSH**: [SSH2 Transport Layer](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#4-ssh2-transport-layer), [SSH Authentication](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#5-ssh-authentication), [SSH Channel + PTY](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#6-ssh-channel--pty), [SSH Shell Integration](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#7-ssh-shell-integration), [SSH Agent Stub](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#8-ssh-agent-stub) and [SFTP Subsystem](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#9-sftp-subsystem).
-- **Windows shares**: [Network Browsing and SMB Client](../../todo/07-networking/TODO-08-ssh-ftp-clients.md#10-network-browsing-and-smb-client).
+- **FTP**: FTP Protocol, FTP Shell + GUI Integration and FTPS / FTPES.
+- **SSH**: SSH2 Transport Layer, SSH Authentication, SSH Channel + PTY, SSH Shell Integration, SSH Agent Stub and SFTP Subsystem.
+- **Windows shares**: Network Browsing and SMB Client.
 - **Not planned**: RSA and ECDSA keys, other SSH ciphers, and an SSH server.
 
 ## How does it compare with Windows 11 and Linux?
@@ -53,8 +52,8 @@ Windows 11 includes the OpenSSH client (`ssh`, `scp`, `sftp`, `ssh-agent`) and a
 
 ## See also
 
-- [SSH and FTP roadmap](../../todo/07-networking/TODO-08-ssh-ftp-clients.md)
-- [SSH client app roadmap](../../todo/11-apps/TODO-03-ssh-client.md)
-- [FTP, wget and Wi-Fi app roadmap](../../todo/11-apps/TODO-02-ftp-wget-wifi.md)
+- SSH and FTP roadmap
+- SSH client app roadmap
+- FTP, wget and Wi-Fi app roadmap
 - [Kernel Libraries](../kernel/kernel-libraries.md)
 - [Networking](index.md)

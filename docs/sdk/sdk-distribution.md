@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/12-user-platform-sdk/TODO-06-sdk-distribution.md sources=include/kernel/version.h reviewed=2026-11-23 order=6 -->
 # SDK Distribution and Developer Experience
 
 ## What is it?
@@ -53,15 +52,15 @@ There is nothing to install yet. To build a program for the OS today, follow the
 
 ## What is not implemented yet?
 
-- [SDK Packaging](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#1-sdk-packaging-make-sdk)
-- [SDK Documentation](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#2-sdk-documentation-gendocc)
-- [Code Samples](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#3-code-samples): the roadmap puts them in `ImpossibleSDK/samples/`
-- [Sampling Profiler](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#4-sampling-profiler)
-- [Unit Test Framework](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#5-unit-test-framework-itesth)
-- [Debugger Enhancements](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#6-debugger-enhancements)
-- [IxUI Starter Templates](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#7-ixui-starter-templates-ixui-new)
-- [SDK Release Pipeline](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#8-sdk-release-pipeline)
-- [User-Space Runtime Licensing](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md#9-user-space-runtime-licensing)
+- SDK Packaging
+- SDK Documentation
+- Code Samples: the roadmap puts them in `ImpossibleSDK/samples/`
+- Sampling Profiler
+- Unit Test Framework
+- Debugger Enhancements
+- IxUI Starter Templates
+- SDK Release Pipeline
+- User-Space Runtime Licensing
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -69,7 +68,7 @@ The Windows SDK is a multi-gigabyte installer or a WinGet package, with referenc
 
 ## See also
 
-- [SDK Distribution and Developer Experience roadmap](../../todo/12-user-platform-sdk/TODO-06-sdk-distribution.md)
+- SDK Distribution and Developer Experience roadmap
 - [Compiler and SDK](../services/compiler-sdk.md)
 - [Win32 API Surface](../services/win32-api-surface.md)
 - [Development Tooling](../infrastructure/development-tooling.md)

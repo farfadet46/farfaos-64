@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-01-audio-system.md sources=include/kernel/sched/syscall.h,include/registry.h,include/kernel/mm/pmm.h reviewed=2026-09-29 order=1 -->
 # Audio System and Media Player
 
 ## What is it?
@@ -44,13 +43,13 @@ There is nothing to run yet. When the driver and the first two sections land, th
 
 Everything in this roadmap, in dependency order:
 
-- [Audio Abstraction Layer](../../todo/10-platform-services/TODO-01-audio-system.md#1-audio-abstraction-layer), which needs a driver from the [Audio Drivers roadmap](../../todo/04-drivers-hardware/TODO-18-audio-drivers.md)
-- [Audio Mixer](../../todo/10-platform-services/TODO-01-audio-system.md#2-audio-mixer)
-- [WAV](../../todo/10-platform-services/TODO-01-audio-system.md#3-wav-decoder), [MP3](../../todo/10-platform-services/TODO-01-audio-system.md#4-mp3-decoder), [Ogg Vorbis](../../todo/10-platform-services/TODO-01-audio-system.md#5-ogg-vorbis-decoder) and [FLAC](../../todo/10-platform-services/TODO-01-audio-system.md#6-flac-decoder-stretch) decoders, none of which is vendored yet
-- [Unified Audio Loader](../../todo/10-platform-services/TODO-01-audio-system.md#7-unified-audio-loader)
-- [Media Player App](../../todo/10-platform-services/TODO-01-audio-system.md#8-media-player-app), [Volume Control](../../todo/10-platform-services/TODO-01-audio-system.md#9-volume-control-popup) and [`mmsys.cpl`](../../todo/10-platform-services/TODO-01-audio-system.md#10-mmsyscpl----sound-settings-applet)
+- Audio Abstraction Layer, which needs a driver from the Audio Drivers roadmap
+- Audio Mixer
+- WAV, MP3, Ogg Vorbis and FLAC decoders, none of which is vendored yet
+- Unified Audio Loader
+- Media Player App, Volume Control and `mmsys.cpl`
 
-Two design questions are open in the roadmaps and need settling before code: the driver roadmap defines its own `audio_device_t` vtable and says the mixer lives on the desktop side, while this roadmap puts the mixer in the kernel; and `mmsys.cpl` is also specified, with different calls, in the [Control Panel roadmap](../../todo/09-desktop-shell/TODO-11-control-panel.md).
+Two design questions are open in the roadmaps and need settling before code: the driver roadmap defines its own `audio_device_t` vtable and says the mixer lives on the desktop side, while this roadmap puts the mixer in the kernel; and `mmsys.cpl` is also specified, with different calls, in the Control Panel roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,7 +57,7 @@ Windows 11 layers WASAPI over WaveRT drivers with a shared-mode mixer, and decod
 
 ## See also
 
-- [Audio System and Media Player roadmap](../../todo/10-platform-services/TODO-01-audio-system.md)
+- Audio System and Media Player roadmap
 - [Audio Drivers](../hardware/audio-drivers.md)
 - [Control Panel and Settings](../desktop/control-panel.md)
 - [File Associations, Shortcuts and System Resources](../desktop/file-associations.md), which owns the system sounds

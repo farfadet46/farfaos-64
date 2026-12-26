@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-09-desktop-shell-features.md sources=src/desktop/desktop.c,include/desktop/desktop.h,src/kernel/registry.c,include/kernel/image.h reviewed=2026-12-20T19:45 order=9 -->
 # Desktop Shell Features
 
 ## What is it?
 
-This roadmap plans the desktop-level shell features that sit between the wallpaper and the windows: a shared context menu engine, the desktop right-click menu, a wallpaper engine that reacts to settings changes, DPI scaling, PrintScreen capture, a night light colour filter, Focus (do not disturb), the Quick Settings flyout and up to eight virtual desktops with Task View. It takes over the context menu and desktop menu work that the older [desktop shell roadmap](../../todo/06-desktop-foundation/TODO-05-desktop-shell.md) listed. None of its nine sections has shipped; only the wallpaper has groundwork in the code.
+This roadmap plans the desktop-level shell features that sit between the wallpaper and the windows: a shared context menu engine, the desktop right-click menu, a wallpaper engine that reacts to settings changes, DPI scaling, PrintScreen capture, a night light colour filter, Focus (do not disturb), the Quick Settings flyout and up to eight virtual desktops with Task View. It takes over the context menu and desktop menu work that the older desktop shell roadmap listed. None of its nine sections has shipped; only the wallpaper has groundwork in the code.
 
 ## How does it work?
 
@@ -48,14 +47,14 @@ flowchart LR
 
 ## How do I use it?
 
-The wallpaper and its fit mode cannot be changed persistently yet: every boot re-seeds the Registry defaults (`stretch`) and saved hives are never loaded, which [Registry Tree SMP Synchronization and Hive Durability](../../todo/02-kernel-core/TODO-35-unblocked-deferral-backfill.md#1-registry-tree-smp-synchronization-and-hive-durability) owns. Boot the desktop with `bash scripts/build.sh run` to see the default. No test reaches the shell code yet; the desktop suite (`bash scripts/test.sh SUITE=desktop`) covers the window manager and input around it.
+The wallpaper and its fit mode cannot be changed persistently yet: every boot re-seeds the Registry defaults (`stretch`) and saved hives are never loaded, which Registry Tree SMP Synchronization and Hive Durability owns. Boot the desktop with `bash scripts/build.sh run` to see the default. No test reaches the shell code yet; the desktop suite (`bash scripts/test.sh SUITE=desktop`) covers the window manager and input around it.
 
 ## What is not implemented yet?
 
-- [Context Menu Engine](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#1-context-menu-engine) and [Desktop Right-Click Menu](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#2-desktop-right-click-menu).
-- [Wallpaper Engine](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#3-wallpaper-engine) and [DPI Scaling](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#4-dpi-scaling).
-- [Screenshot](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#5-screenshot), [Night Light](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#6-night-light) and [Focus / Do Not Disturb](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#7-focus--do-not-disturb).
-- [Quick Settings Panel](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#8-quick-settings-panel) and [Virtual Desktops](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md#9-virtual-desktops).
+- Context Menu Engine and Desktop Right-Click Menu.
+- Wallpaper Engine and DPI Scaling.
+- Screenshot, Night Light and Focus / Do Not Disturb.
+- Quick Settings Panel and Virtual Desktops.
 - Menu and flyout motion comes from the [Animation Engine](animation-engine.md), colours from the [Theme System](theme-system.md), and the taskbar and Start menu that host these surfaces are the [Taskbar](taskbar.md) and [Start Menu, Tray and Notifications](start-menu-tray-notifications.md).
 
 ## How does it compare with Windows 11 and Linux?
@@ -64,7 +63,7 @@ Windows 11 draws context menus with `CreatePopupMenu` or a WinUI 3 `MenuFlyout` 
 
 ## See also
 
-- [Desktop Shell Features roadmap](../../todo/08-graphics-ui/TODO-09-desktop-shell-features.md)
+- Desktop Shell Features roadmap
 - [Shell design: desktop](../design/shell.md#desktop), [context menus](../design/shell.md#context-menus), [quick settings](../design/shell.md#quick-settings), [display scaling](../design/shell.md#display-scaling) and [Task View](../design/shell.md#task-view)
 - [Desktop Shell Today](../desktop/desktop-shell.md)
 - [Desktop Icons](../desktop/desktop-icons.md)

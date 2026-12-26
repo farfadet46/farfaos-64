@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/15-installer-release/TODO-04-release-qa.md sources=scripts/test.sh,scripts/test-smoke.sh,scripts/test-smoke-matrix.sh,scripts/ci/boot-matrix.sh,scripts/release/boot-test-vhdx.sh,scripts/release/boot-test-iso.sh,.github/workflows/farfa-ci.yml reviewed=2026-09-29T19:00 order=6 -->
 # Release QA and Platform Certification
 
 ## What is it?
@@ -10,8 +9,8 @@ This roadmap is the quality gate a release must pass: a whole-OS regression suit
 **Today.** The project already tests every push and has boot tests for every artifact format, through scripts the roadmap does not name:
 
 - **Unit suites.** [`test.sh`](../../scripts/test.sh) boots the kernel test runner and the user-mode test programs; it runs after every kernel commit and in CI.
-- **Boot to userspace.** [`test-smoke.sh`](../../scripts/test-smoke.sh) boots the image and checks for `Boot complete` and the `C:\>` prompt; [`test-smoke-matrix.sh`](../../scripts/test-smoke-matrix.sh) repeats that on TCG and KVM at one and two CPUs.
-- **Artifact formats.** [`boot-matrix.sh`](../../scripts/ci/boot-matrix.sh) boots each release format that has been built, with per-format tests such as [`boot-test-iso.sh`](../../scripts/release/boot-test-iso.sh) and [`boot-test-vhdx.sh`](../../scripts/release/boot-test-vhdx.sh). It skips a leg whose artifact or tool is missing (ISO, VHDX, a USB loop device without privileges) and always skips WHPX, and it reports PASS when no leg failed, so a PASS does not mean every leg ran.
+- **Boot to userspace.** [`test-smoke.sh`](../../scripts/test-smoke.sh) boots the image and checks for `Boot complete` and the `C:\>` prompt; `test-smoke-matrix.sh` repeats that on TCG and KVM at one and two CPUs.
+- **Artifact formats.** `boot-matrix.sh` boots each release format that has been built, with per-format tests such as `boot-test-iso.sh` and `boot-test-vhdx.sh`. It skips a leg whose artifact or tool is missing (ISO, VHDX, a USB loop device without privileges) and always skips WHPX, and it reports PASS when no leg failed, so a PASS does not mean every leg ran.
 - **CI.** `build.yml` builds and tests on every push to `main`; a hardware report issue form collects results from real machines.
 - **WHPX.** `scripts/machines/run-qemu.ps1 -Accel whpx -Headless` boots the image under the Windows hypervisor from WSL.
 
@@ -63,18 +62,18 @@ The last line runs the suite under the same QEMU version and emulation mode CI u
 
 ## Who owns what?
 
-The [Boot Validation and Certification Matrix](../boot/boot-validation-matrix.md) roadmap (`01-boot-platform/TODO-28`) owns the boot-platform subset (boot-path gates, repeat-boot flake detection, the boot support bundle) and consumes this roadmap's VM harness rather than duplicating it. The per-format boot tests belong to the boot media roadmap, documented in [Boot Artifacts](boot-artifacts.md). The [Machine Launcher and Debug Profile Matrix](../infrastructure/machine-matrix.md) leaves release-validation VM flows, Hyper-V certification, hardware certification and benchmarks to this file. Crash dumps come from the crash dump roadmap, sanitizers from the concurrency diagnostics roadmap (`03-memory-concurrency/TODO-10`), and the Win32 compatibility gate from [Win32 Compatibility Matrix](../sdk/win32-compat-matrix.md).
+The [Boot Validation and Certification Matrix](../boot/boot-validation-matrix.md) roadmap (`01-boot-platform/TODO-28`) owns the boot-platform subset (boot-path gates, repeat-boot flake detection, the boot support bundle) and consumes this roadmap's VM harness rather than duplicating it. The per-format boot tests belong to the boot media roadmap, documented in [Boot Artifacts](boot-artifacts.md). The Machine Launcher and Debug Profile Matrix leaves release-validation VM flows, Hyper-V certification, hardware certification and benchmarks to this file. Crash dumps come from the crash dump roadmap, sanitizers from the concurrency diagnostics roadmap (`03-memory-concurrency/TODO-10`), and the Win32 compatibility gate from [Win32 Compatibility Matrix](../sdk/win32-compat-matrix.md).
 
 ## What is not implemented yet?
 
-- [Automated Regression Test Suite](../../todo/15-installer-release/TODO-04-release-qa.md#1-automated-regression-test-suite), which should build on `test.sh`
-- [QEMU Validation](../../todo/15-installer-release/TODO-04-release-qa.md#2-qemu-validation)
-- [Hyper-V Certification](../../todo/15-installer-release/TODO-04-release-qa.md#3-hyper-v-certification), which needs the unattended installer
-- [VirtualBox Certification](../../todo/15-installer-release/TODO-04-release-qa.md#4-virtualbox-certification)
-- [Real Hardware Test Checklist](../../todo/15-installer-release/TODO-04-release-qa.md#5-real-hardware-test-checklist)
-- [Performance Benchmarks](../../todo/15-installer-release/TODO-04-release-qa.md#6-performance-benchmarks)
-- [Release Readiness Checklist](../../todo/15-installer-release/TODO-04-release-qa.md#7-release-readiness-checklist)
-- [Crash Analytics Review](../../todo/15-installer-release/TODO-04-release-qa.md#8-crash-analytics-review)
+- Automated Regression Test Suite, which should build on `test.sh`
+- QEMU Validation
+- Hyper-V Certification, which needs the unattended installer
+- VirtualBox Certification
+- Real Hardware Test Checklist
+- Performance Benchmarks
+- Release Readiness Checklist
+- Crash Analytics Review
 
 The roadmap's Implementation Order runs in a different order from its section numbers (benchmarks and crash review come before the hypervisor runs), so read the order table rather than the section numbers when planning.
 
@@ -84,8 +83,8 @@ Microsoft certifies with the Windows Hardware Lab Kit and runs its own test labs
 
 ## See also
 
-- [Release QA and Platform Certification roadmap](../../todo/15-installer-release/TODO-04-release-qa.md)
+- Release QA and Platform Certification roadmap
 - [Boot Validation and Certification Matrix](../boot/boot-validation-matrix.md)
 - [Boot Artifacts: Build, Verify, Write](boot-artifacts.md)
-- [Machine Launcher and Debug Profile Matrix](../infrastructure/machine-matrix.md)
+- Machine Launcher and Debug Profile Matrix
 - [Unattended Installation and Deployment](unattended-install.md)

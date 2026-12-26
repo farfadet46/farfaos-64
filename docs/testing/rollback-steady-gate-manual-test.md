@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md sources=src/kernel/test/test_boot_rollback.c,src/kernel/main/boot_rollback.c,resources/boot/boot.conf,scripts/build.sh,src/boot/uefi/Makefile,scripts/debug/rollback-fixtures/run-fixtures.sh reviewed=2026-12-20 -->
 # Manual Test: Anti-Rollback Compositor-Steady Gate
 
-Owner: [Anti-Rollback Raise Timing Hardening](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#16-anti-rollback-raise-timing-hardening) in `todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md`.
+Owner: Anti-Rollback Raise Timing Hardening in `todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md`.
 
 > [!IMPORTANT]
 > **This procedure is no longer the verification path. Run the scripted harness instead:**
@@ -103,7 +102,7 @@ make -C src/boot/uefi EXTRA_CFLAGS="-DIPOS_KERNEL_SECURITY_VERSION=2" \
 bash scripts/build.sh   # rebuilds disk image with the current build/tools/BOOTX64.EFI
 ```
 
-> If `src/boot/uefi/Makefile` does not yet accept `EXTRA_CFLAGS` (pending [Stale-ABI QEMU Fixture Harness](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#19-stale-abi-qemu-fixture-harness) item 2), apply the one-line patch `CFLAGS += $(EXTRA_CFLAGS)` under the `CFLAGS := ...` assignment. This is the same hook the §19 harness owns; landing it now is backward-compatible.
+> If `src/boot/uefi/Makefile` does not yet accept `EXTRA_CFLAGS` (pending Stale-ABI QEMU Fixture Harness item 2), apply the one-line patch `CFLAGS += $(EXTRA_CFLAGS)` under the `CFLAGS := ...` assignment. This is the same hook the §19 harness owns; landing it now is backward-compatible.
 
 Now boot with a timed kill. Start QEMU in the background, tail serial for POST16_BOOT_OK (0xFF00), wait 1s, kill:
 
@@ -215,7 +214,7 @@ rm -rf build/fixtures/rollback-timing
 
 ## Canonical linkage
 
-This procedure satisfies the `**Verification**` item in [Anti-Rollback Raise Timing Hardening](../../todo/01-boot-platform/TODO-01-boot-protocol-abi-handoff.md#16-anti-rollback-raise-timing-hardening):
+This procedure satisfies the `**Verification**` item in Anti-Rollback Raise Timing Hardening:
 
 > - [ ] Add a manual QEMU integration test: boot with opt-in + shipped=2 required=1; kill QEMU 1 second after POST16_BOOT_OK; reboot and verify `IPOSRequiredSecVersion` still reads 1 (steady not reached, counter did NOT advance).
 

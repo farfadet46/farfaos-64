@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-18-kernel-image-module-registry.md sources=include/kernel/kimage.h,src/kernel/test/test_kimage.c reviewed=2026-09-28 order=18 -->
 # Kernel Image and Module Registry
 
 ## What is it?
@@ -45,12 +44,12 @@ bash scripts/test.sh SUITE=exec     # kimage tests run under TEST_CAT_EXEC
 
 ## What is not implemented yet?
 
-- The global and per-process image registries themselves: blocked on an unresolved architectural decision (does `KIMAGE_ENTRY` become the backing store `exec_register_module()` delegates to, or a superset every consumer is rewired onto) ([Global and Per-Process Image Registries](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#2-global-and-per-process-image-registries)).
-- Address-range lookup (`image_lookup_by_address`), so there is no fast, lock-safe way to resolve an instruction pointer to an image via this registry yet; the exec dispatcher's own `exec_find_module_by_pc()` is the only such lookup in the tree today ([Address Range Index](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#3-address-range-index)).
-- A symbol provider abstraction (`ksym_lookup_addr`, `ksym_lookup_name`) unifying kernel symtab, PE export tables, ELF symtab, and EIF metadata behind one interface ([Symbol Provider Abstraction](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#4-symbol-provider-abstraction)).
-- A unified, normalized unwind metadata registry; PE `.pdata` and (once built) ELF `.eh_frame` unwind data are registered separately by their own loaders today, not through this registry ([Unwind Metadata Registry](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#5-unwind-metadata-registry)).
-- Loader integration: no format loader calls into this registry, so the kernel's own true-format-vs-presentation-format distinction (ELF kernel registered as `EXEC_FMT_PE`) exists only as a comment in the header, not as enforced behavior ([Loader Integration](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#6-loader-integration)).
-- Image load/unload notifications, KD and crash-dump integration (including the bounded recently-unloaded tombstone ring), and unified provenance/code-integrity/hotpatch metadata are all unimplemented, each downstream of the same blocked registry decision ([Image Notifications and Callbacks](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#7-image-notifications-and-callbacks), [KD/Crash Dump Integration](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#8-kdcrash-dump-integration), [Provenance, CI, and Hotpatch Metadata](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md#9-provenance-ci-and-hotpatch-metadata)).
+- The global and per-process image registries themselves: blocked on an unresolved architectural decision (does `KIMAGE_ENTRY` become the backing store `exec_register_module()` delegates to, or a superset every consumer is rewired onto) (Global and Per-Process Image Registries).
+- Address-range lookup (`image_lookup_by_address`), so there is no fast, lock-safe way to resolve an instruction pointer to an image via this registry yet; the exec dispatcher's own `exec_find_module_by_pc()` is the only such lookup in the tree today (Address Range Index).
+- A symbol provider abstraction (`ksym_lookup_addr`, `ksym_lookup_name`) unifying kernel symtab, PE export tables, ELF symtab, and EIF metadata behind one interface (Symbol Provider Abstraction).
+- A unified, normalized unwind metadata registry; PE `.pdata` and (once built) ELF `.eh_frame` unwind data are registered separately by their own loaders today, not through this registry (Unwind Metadata Registry).
+- Loader integration: no format loader calls into this registry, so the kernel's own true-format-vs-presentation-format distinction (ELF kernel registered as `EXEC_FMT_PE`) exists only as a comment in the header, not as enforced behavior (Loader Integration).
+- Image load/unload notifications, KD and crash-dump integration (including the bounded recently-unloaded tombstone ring), and unified provenance/code-integrity/hotpatch metadata are all unimplemented, each downstream of the same blocked registry decision (Image Notifications and Callbacks, KD/Crash Dump Integration, Provenance, CI, and Hotpatch Metadata).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,6 +57,6 @@ Windows maintains `PsLoadedModuleList` with `KLDR`-style address ranges, `DbgHel
 
 ## See also
 
-- [Kernel Image and Module Registry roadmap](../../todo/02-kernel-core/TODO-18-kernel-image-module-registry.md)
+- Kernel Image and Module Registry roadmap
 - [Binary Format System](binary-format-system.md)
 - [Object Manager](object-manager.md)

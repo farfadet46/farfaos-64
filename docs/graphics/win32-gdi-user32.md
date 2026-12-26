@@ -1,9 +1,8 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md sources=src/kernel/pe.c,include/gfx.h,include/desktop/wm.h,include/cursor.h,include/icon_store.h,user/include/win32.h reviewed=2026-12-20 order=14 -->
 # Win32 GDI and USER32 Desktop API
 
 ## What is it?
 
-This roadmap plans the first Win32 drawing and windowing APIs: GDI device contexts and bitmaps, drawing and text calls, `CreateWindowExA` and friends, a message loop with `GetMessageA`, cursors, icons and system metrics, and the standard dialogs, all built as thin wrappers over the kernel's existing graphics and window manager. Each export is tracked in the [USER32 export master table](../../todo/10-platform-services/TODO-A-user32-export-master-table.md). None of its eight sections has shipped, and no GDI or USER32 function exists yet.
+This roadmap plans the first Win32 drawing and windowing APIs: GDI device contexts and bitmaps, drawing and text calls, `CreateWindowExA` and friends, a message loop with `GetMessageA`, cursors, icons and system metrics, and the standard dialogs, all built as thin wrappers over the kernel's existing graphics and window manager. Each export is tracked in the USER32 export master table. None of its eight sections has shipped, and no GDI or USER32 function exists yet.
 
 ## How does it work?
 
@@ -52,10 +51,10 @@ Nothing is callable yet. The primitives these calls will wrap are covered by `ba
 
 ## What is not implemented yet?
 
-- [Win32 Shell Icon Index Map](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#1-win32-shell-icon-index-map).
-- [GDI Device Context Stubs](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#2-gdi-device-context-stubs), [GDI Drawing Functions](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#3-gdi-drawing-functions) and [GDI Text Functions](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#4-gdi-text-functions).
-- [USER32 Window Functions](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#5-user32-window-functions) and [USER32 Message Loop](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#6-user32-message-loop).
-- [USER32 Cursor, Icon & System Metrics](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#7-user32-cursor-icon--system-metrics) and [USER32 Dialogs](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md#8-user32-dialogs).
+- Win32 Shell Icon Index Map.
+- GDI Device Context Stubs, GDI Drawing Functions and GDI Text Functions.
+- USER32 Window Functions and USER32 Message Loop.
+- USER32 Cursor, Icon & System Metrics and USER32 Dialogs.
 - The kernel side of these calls, the `NtGdi` and `NtUser` system calls, is the [Win32k Shadow SSDT](win32k-shadow-ssdt.md).
 
 ## How does it compare with Windows 11 and Linux?
@@ -64,7 +63,7 @@ Windows 11 implements GDI, USER32 and the common dialogs in user-mode DLLs that 
 
 ## See also
 
-- [Win32 GDI / USER32 Desktop API Stubs roadmap](../../todo/08-graphics-ui/TODO-14-win32-gdi-user32-stubs.md)
-- [USER32 export master table](../../todo/10-platform-services/TODO-A-user32-export-master-table.md)
+- Win32 GDI / USER32 Desktop API Stubs roadmap
+- USER32 export master table
 - [Design: system icons](../design/icons.md) and [window chrome](../design/shell.md#window-chrome)
 - [Window Manager Enhancements](window-manager.md)

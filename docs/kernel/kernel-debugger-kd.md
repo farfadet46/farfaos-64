@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md sources=src/kernel/drivers/serial.c,include/kernel/drivers/serial.h,src/kernel/idt.c,include/kernel/idt.h,src/kernel/except.c,include/kernel/except.h reviewed=2026-09-28 order=29 -->
 # Kernel Debugger (KD Protocol)
 
 ## What is it?
@@ -33,14 +32,14 @@ bash scripts/test.sh SUITE=except   # exception dispatch and kernel SEH suites
 
 ## What is not implemented yet?
 
-- **A fixed 115200-baud line.** `serial_init()` keeps the firmware's divisor ([Serial Line Setup: 115200 Baud, 8N1, FIFO](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#1-serial-line-setup-115200-baud-8n1-fifo)).
-- **Interrupt-driven receive and a KD port selector.** `serial_trygetchar()` is the only receive path ([IRQ-Driven RX Ring Buffer and KD COM Port Selection](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#2-irq-driven-rx-ring-buffer-and-kd-com-port-selection)).
-- **KD packet framing and the connection handshake.** No packet type, checksum, ACK/RESEND or break-in detection exists ([KD Packet Framing: Send / Receive, Checksum, ACK/RESEND](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#3-kd-packet-framing-send--receive-checksum-ackresend), [KD Connection Handshake & Breakin Detection](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#4-kd-connection-handshake--breakin-detection)).
-- **Handing `#DB`/`#BP` to a debugger, and AP freeze.** Both vectors reach exception dispatch, but only the unit tests call `ki_set_debug_routine()` and no code freezes the other CPUs while a debugger holds the machine ([`#DB` / `#BP` Exception Routing to KD, AP Freeze/Thaw](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#5-db--bp-exception-routing-to-kd-ap-freezethaw)).
-- **The debugger commands.** Context get and set, memory access, breakpoints, single-step, the module list and I/O or MSR access over the wire are all unbuilt, starting with [Context Get / Set](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#6-context-get--set).
-- **`kd_break()` and F12 break-in.** No target-side break-in exists ([`kd_break()`, Keyboard F12 Breakin & QEMU Guide](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#13-kd_break-keyboard-f12-breakin--qemu-guide)).
-- **Debug syscalls.** No `NtCreateDebugObject` or related services are registered ([Debug Syscalls Wired to SSDT](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#14-debug-syscalls-wired-to-ssdt)).
-- **Transport and coexistence policy.** Network and USB transports and the policy for the panic screen and idle loop are not decided ([KD Transport Roadmap, SMP Policy, and Coexistence](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md#15-kd-transport-roadmap-smp-policy-and-coexistence)).
+- **A fixed 115200-baud line.** `serial_init()` keeps the firmware's divisor (Serial Line Setup: 115200 Baud, 8N1, FIFO).
+- **Interrupt-driven receive and a KD port selector.** `serial_trygetchar()` is the only receive path (IRQ-Driven RX Ring Buffer and KD COM Port Selection).
+- **KD packet framing and the connection handshake.** No packet type, checksum, ACK/RESEND or break-in detection exists (KD Packet Framing: Send / Receive, Checksum, ACK/RESEND, KD Connection Handshake & Breakin Detection).
+- **Handing `#DB`/`#BP` to a debugger, and AP freeze.** Both vectors reach exception dispatch, but only the unit tests call `ki_set_debug_routine()` and no code freezes the other CPUs while a debugger holds the machine (`#DB` / `#BP` Exception Routing to KD, AP Freeze/Thaw).
+- **The debugger commands.** Context get and set, memory access, breakpoints, single-step, the module list and I/O or MSR access over the wire are all unbuilt, starting with Context Get / Set.
+- **`kd_break()` and F12 break-in.** No target-side break-in exists (`kd_break()`, Keyboard F12 Breakin & QEMU Guide).
+- **Debug syscalls.** No `NtCreateDebugObject` or related services are registered (Debug Syscalls Wired to SSDT).
+- **Transport and coexistence policy.** Network and USB transports and the policy for the panic screen and idle loop are not decided (KD Transport Roadmap, SMP Policy, and Coexistence).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -48,7 +47,7 @@ Windows ships WinDbg over KD on serial, network (KDNET) and USB, with breakpoint
 
 ## See also
 
-- [Kernel Debugger (KD Protocol) roadmap](../../todo/02-kernel-core/TODO-29-kernel-debugger-kd-protocol.md)
+- Kernel Debugger (KD Protocol) roadmap
 - [Exception Dispatch and SEH](exception-dispatch-seh.md)
 - [Panic Screen and Crash Experience](panic-screen-crash-experience.md)
 - [Native API and the SSDT](native-api-ssdt.md)

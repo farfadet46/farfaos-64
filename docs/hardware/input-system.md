@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-11-input-system.md sources=include/kernel/drivers/keyboard.h,src/kernel/drivers/keyboard.c,include/kernel/drivers/mouse.h,src/kernel/drivers/mouse.c,src/kernel/main/boot_storage.c,src/kernel/main/boot_interrupts.c reviewed=2026-11-07 order=11 -->
 # Input System
 
 ## What is it?
@@ -44,14 +43,14 @@ bash scripts/test.sh SUITE=storage
 
 ## What is not implemented yet?
 
-- **Keyboard layouts** ([Keyboard Layout System](../../todo/04-drivers-hardware/TODO-11-input-system.md#1-keyboard-layout-system)) and the **built-in set** ([Built-in Layouts](../../todo/04-drivers-hardware/TODO-11-input-system.md#2-built-in-layouts----en-us-en-gb-de-de-fr-fr-es-es-dvorak)).
-- **Unicode output** ([UTF-8 / Unicode Codepoint Output](../../todo/04-drivers-hardware/TODO-11-input-system.md#3-utf-8--unicode-codepoint-output)) and **dead keys** ([Dead Key Compose](../../todo/04-drivers-hardware/TODO-11-input-system.md#4-dead-key-compose)).
-- **Counted packet resynchronisation** ([PS/2 Packet Resync](../../todo/04-drivers-hardware/TODO-11-input-system.md#5-ps2-packet-resync)).
-- **Scroll wheel** ([PS/2 Intellimouse Scroll Wheel (ID 3)](../../todo/04-drivers-hardware/TODO-11-input-system.md#6-ps2-intellimouse-scroll-wheel-id-3)) and **five buttons** ([Explorer 5-Button Extension (ID 4)](../../todo/04-drivers-hardware/TODO-11-input-system.md#7-explorer-5-button-extension-id-4)).
-- **Acceleration and sensitivity** ([Mouse Acceleration + Sensitivity](../../todo/04-drivers-hardware/TODO-11-input-system.md#8-mouse-acceleration--sensitivity)).
-- **Raw input grab** for games and remote desktops ([Raw Input Grab API](../../todo/04-drivers-hardware/TODO-11-input-system.md#9-raw-input-grab-api)).
-- **Layout switching** with Win+Space ([Layout Switching](../../todo/04-drivers-hardware/TODO-11-input-system.md#10-layout-switching----winspace-tray-indicator)).
-- **Sticky Keys and typematic rate** ([Sticky Keys + Typematic Rate](../../todo/04-drivers-hardware/TODO-11-input-system.md#11-sticky-keys--typematic-rate)).
+- **Keyboard layouts** (Keyboard Layout System) and the **built-in set** (Built-in Layouts).
+- **Unicode output** (UTF-8 / Unicode Codepoint Output) and **dead keys** (Dead Key Compose).
+- **Counted packet resynchronisation** (PS/2 Packet Resync).
+- **Scroll wheel** (PS/2 Intellimouse Scroll Wheel (ID 3)) and **five buttons** (Explorer 5-Button Extension (ID 4)).
+- **Acceleration and sensitivity** (Mouse Acceleration + Sensitivity).
+- **Raw input grab** for games and remote desktops (Raw Input Grab API).
+- **Layout switching** with Win+Space (Layout Switching).
+- **Sticky Keys and typematic rate** (Sticky Keys + Typematic Rate).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -59,7 +58,7 @@ Windows 11 drives PS/2 through `i8042prt.sys`, translates keys with layout files
 
 ## See also
 
-- [Input roadmap](../../todo/04-drivers-hardware/TODO-11-input-system.md)
+- Input roadmap
 - [USB HID Boot Protocol](../boot/usb-hid-boot-protocol.md)
 - [USB Stack](usb-stack.md)
 - [I2C and Precision Touchpad](i2c-touchpad.md)

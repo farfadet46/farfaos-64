@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md sources=include/gfx.h,src/kernel/gfx/gfx_core.c,src/kernel/gfx/gfx_effects.c,src/kernel/gfx/gfx_blur.c,src/kernel/image_scale.c,src/desktop/desktop.c,src/kernel/image.c,include/kernel/image.h,src/kernel/icon_store.c,include/icon_store.h,src/kernel/drivers/cursor.c,src/kernel/ico.c,tools/irespack.c reviewed=2026-12-20T19:45 order=1 -->
 # 2D Graphics and Visual Assets
 
 ## What is it?
@@ -45,11 +44,11 @@ The desktop uses all of this at boot. Icon cache behaviour is tested in the desk
 
 ## What is not implemented yet?
 
-- **Drawing state** includes [Clip, Transform, and State Stack](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#2-clip-transform-and-state-stack).
-- **Vector drawing**: [Path, Stroke, Fill](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#3-path-stroke-fill-and-svg-ready-vector-raster-contract) and [SVG Runtime Renderer](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#7-svg-runtime-renderer-vendored-plutovg-and-plutosvg), which vendors plutovg and plutosvg.
-- **Assets**: [Theme-Aware Icon, Cursor, and Scalable Asset Pipeline](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#4-theme-aware-icon-cursor-and-scalable-asset-pipeline), which also owns defects found while writing this page (the ICO and `icons.ires` parsers do not bound every offset).
-- **Caches and scenes**: [Thumbnail, Preview, and Multi-Size Asset Cache](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#5-thumbnail-preview-and-multi-size-asset-cache) (it also owns a known stb_image reallocation defect) and [Recorded Scene Lists](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#6-recorded-scene-lists-and-deterministic-re-render).
-- **Icon engine**: [Icon Engine](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#8-icon-engine-build-time-generator-and-validator) and [Missing Icons](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md#9-missing-icons----detect-draft-generate-and-queue-for-polish).
+- **Drawing state** includes Clip, Transform, and State Stack.
+- **Vector drawing**: Path, Stroke, Fill and SVG Runtime Renderer, which vendors plutovg and plutosvg.
+- **Assets**: Theme-Aware Icon, Cursor, and Scalable Asset Pipeline, which also owns defects found while writing this page (the ICO and `icons.ires` parsers do not bound every offset).
+- **Caches and scenes**: Thumbnail, Preview, and Multi-Size Asset Cache (it also owns a known stb_image reallocation defect) and Recorded Scene Lists.
+- **Icon engine**: Icon Engine and Missing Icons.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -57,7 +56,7 @@ Windows 11 draws with Direct2D and DirectComposition surfaces, clip and transfor
 
 ## See also
 
-- [Graphics Asset Foundation roadmap](../../todo/08-graphics-ui/TODO-01-graphics-asset-foundation.md)
+- Graphics Asset Foundation roadmap
 - [System Icons design](../design/icons.md), including [how icons are rendered](../design/icons.md#how-are-icons-rendered)
 - [Shell design: materials](../design/shell.md#materials)
 - [Theme System](theme-system.md)

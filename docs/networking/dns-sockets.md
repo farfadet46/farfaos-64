@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/07-networking/TODO-02-dns-sockets.md sources=src/kernel/net/udp.c,src/kernel/net/dhcp.c,include/kernel/net/net.h,include/kernel/sched/syscall.h,src/kernel/sched/syscall.c,user/cmd.c reviewed=2026-12-20T19:45 order=2 -->
 # DNS Resolver and Sockets
 
 ## What is it?
@@ -48,7 +47,7 @@ The roadmap also relies on a `udp_register_handler(port, callback)` so the resol
 | `dns_resolve()`, `dns_resolve6()` | Planned kernel resolver |
 | `socket()`, `connect()`, `send()`, `recv()`, `bind()`, `listen()`, `accept()`, `select()`, `getaddrinfo()` | Planned user-mode wrappers |
 
-The roadmap's section 7 was written when system call numbers 39 to 46 were free. They are now taken by file-handle, object-directory and test calls (39 to 48 are all in use), so the socket calls will get the next free numbers when that section is implemented. Whether sockets should instead be exposed through the native NT system service table, as Windows does with its AFD driver, is still to be decided, together with the repository-wide rule for new system call numbers in the [Native API roadmap](../../todo/02-kernel-core/TODO-12-native-api-ssdt.md#33-legacy-sys_-number-allocation-across-roadmaps).
+The roadmap's section 7 was written when system call numbers 39 to 46 were free. They are now taken by file-handle, object-directory and test calls (39 to 48 are all in use), so the socket calls will get the next free numbers when that section is implemented. Whether sockets should instead be exposed through the native NT system service table, as Windows does with its AFD driver, is still to be decided, together with the repository-wide rule for new system call numbers in the Native API roadmap.
 
 ## How do I use it?
 
@@ -56,8 +55,8 @@ It cannot be used yet. To see the DNS server a program would query, run `ifconfi
 
 ## What is not implemented yet?
 
-- **Resolver**: [DNS Query Builder](../../todo/07-networking/TODO-02-dns-sockets.md#1-dns-query-builder), [DNS Response Parser](../../todo/07-networking/TODO-02-dns-sockets.md#2-dns-response-parser), [DNS Cache](../../todo/07-networking/TODO-02-dns-sockets.md#3-dns-cache) and [AAAA Query Stub](../../todo/07-networking/TODO-02-dns-sockets.md#4-aaaa-query-stub).
-- **Sockets**: [Kernel Socket Layer](../../todo/07-networking/TODO-02-dns-sockets.md#5-kernel-socket-layer), [Server Sockets](../../todo/07-networking/TODO-02-dns-sockets.md#6-server-sockets), [Socket Options + Syscalls](../../todo/07-networking/TODO-02-dns-sockets.md#7-socket-options--syscalls) and [`select()`](../../todo/07-networking/TODO-02-dns-sockets.md#8-select).
+- **Resolver**: DNS Query Builder, DNS Response Parser, DNS Cache and AAAA Query Stub.
+- **Sockets**: Kernel Socket Layer, Server Sockets, Socket Options + Syscalls and `select()`.
 - **Pointer checking**: `SYS_NETINFO` writes to the caller's buffer without checking that it is a user address. That defect belongs to the legacy system call audit in [Kernel Security Hardening](../kernel/kernel-security-hardening.md).
 - **Win32 surface**: `ws2_32.dll` and Winsock belong to [Time Sync, Network Status and Winsock](ntp-status-winsock.md).
 
@@ -67,7 +66,7 @@ Windows 11 resolves names through `dnsapi.dll` and the DNS Client service, and e
 
 ## See also
 
-- [DNS and sockets roadmap](../../todo/07-networking/TODO-02-dns-sockets.md)
+- DNS and sockets roadmap
 - [TCP and Network Infrastructure](tcp-network-infrastructure.md)
 - [HTTP, HTTPS and TLS](http-tls.md)
 - [Time Sync, Network Status and Winsock](ntp-status-winsock.md)

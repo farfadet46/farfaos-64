@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-03-kernel-libraries.md sources=include/libc/string.h,src/libc/string.c,include/libc/math.h,include/kernel/kmath.h,include/libs/lz4.h,src/kernel/lz4.c,src/libs/lz4/lz4.c,include/kernel/csprng.h,src/kernel/csprng.c,src/libs/monocypher/monocypher.h,include/kernel/json.h,src/kernel/json.c,src/libs/cjson/cJSON.h,include/kernel/kchecksum.h,src/kernel/kchecksum.c,include/kernel/kcodec.h,src/kernel/kcodec.c,include/kernel/crypto/sha3.h,src/kernel/crypto/sha3.c,include/kernel/crypto/hash.h,src/kernel/crypto/hash.c,src/kernel/test/test_klibs.c,src/libs/PROVENANCE.md reviewed=2026-09-28 order=3 -->
 # Kernel Embedded Libraries
 
 ## What is it?
@@ -64,10 +63,10 @@ bash scripts/test.sh SUITE=security   # CSPRNG seed-vector and crypto-gate check
 
 ## What is not implemented yet?
 
-- **miniz** (deflate, inflate and ZIP) is vendored under `src/libs/miniz/` but not built: its decoder and encoder state are far larger than the 4 KiB `kmalloc` ceiling and too large for a stack frame, so the port needs a caller-owned workspace, and there is no in-tree consumer yet ([miniz Deflate / Inflate + ZIP](../../todo/02-kernel-core/TODO-03-kernel-libraries.md#4-miniz-deflate--inflate--zip)).
-- **Mbed TLS** is vendored under `src/libs/mbedtls/` but not yet trimmed to a freestanding configuration or linked; networking's HTTPS work waits on it ([Mbed TLS Freestanding Port](../../todo/02-kernel-core/TODO-03-kernel-libraries.md#7-mbed-tls-freestanding-port)).
-- **Zstandard** is not vendored; once it is, it hits the same oversized-state problem as miniz. IXFS transparent compression is the planned consumer ([Zstandard (zstd) Compression](../../todo/02-kernel-core/TODO-03-kernel-libraries.md#9-zstandard-zstd-compression)).
-- **More LZ4 consumers and framing**: log rotation already uses LZ4, but the crash dump, hibernation and EIF consumers are not built, and the `.lz4` frame layer is deferred because its context exceeds the `kmalloc` ceiling ([LZ4 Block Compressor](../../todo/02-kernel-core/TODO-03-kernel-libraries.md#3-lz4-block-compressor)).
+- **miniz** (deflate, inflate and ZIP) is vendored under `src/libs/miniz/` but not built: its decoder and encoder state are far larger than the 4 KiB `kmalloc` ceiling and too large for a stack frame, so the port needs a caller-owned workspace, and there is no in-tree consumer yet (miniz Deflate / Inflate + ZIP).
+- **Mbed TLS** is vendored under `src/libs/mbedtls/` but not yet trimmed to a freestanding configuration or linked; networking's HTTPS work waits on it (Mbed TLS Freestanding Port).
+- **Zstandard** is not vendored; once it is, it hits the same oversized-state problem as miniz. IXFS transparent compression is the planned consumer (Zstandard (zstd) Compression).
+- **More LZ4 consumers and framing**: log rotation already uses LZ4, but the crash dump, hibernation and EIF consumers are not built, and the `.lz4` frame layer is deferred because its context exceeds the `kmalloc` ceiling (LZ4 Block Compressor).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -79,6 +78,6 @@ Deflate (Windows has LZNT1 and Xpress, Linux has zlib), a TLS record layer (SCha
 
 ## See also
 
-- [Kernel Embedded Libraries roadmap](../../todo/02-kernel-core/TODO-03-kernel-libraries.md)
+- Kernel Embedded Libraries roadmap
 - [Vendored library provenance](../../src/libs/PROVENANCE.md)
 - [Early Entropy and Random Seed](../boot/early-entropy-random-seed.md)

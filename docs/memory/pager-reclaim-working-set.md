@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md sources=include/kernel/mm/swap.h,src/kernel/mm/swap.c,include/kernel/mm/mmap.h,src/kernel/mm/mmap.c,src/kernel/mm/vmm.c,src/kernel/test/test_swap.c,src/kernel/test/test_mmap.c reviewed=2026-09-28 order=4 -->
 # Pager, Reclaim and Working Sets
 
 ## What is it?
@@ -33,12 +32,12 @@ bash scripts/test.sh SUITE=mm
 
 ## What is not implemented yet?
 
-- **A pagefile manager that starts at boot.** Runtime-sized slots, locking, statistics and a degraded-state report instead of silent absence ([Pagefile Manager + Swap Metadata Foundation](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md#1-pagefile-manager--swap-metadata-foundation)).
-- **Per-process working sets** and the rules for which pages may never leave RAM ([Working-Set Tracking](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md#2-working-set-tracking--lock-aware-residency-rules)).
-- **Background reclaim and a modified-page writer** ([Background Reclaim + Modified-Page Writer](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md#3-background-reclaim--modified-page-writer)).
-- **Lazy file-backed paging** with soft and hard faults ([Lazy File-Backed Pager](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md#4-lazy-file-backed-pager--softhard-fault-resolution)).
-- **A replacement policy with refault tracking** ([Replacement Policy + Refault Tracking](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md#5-replacement-policy--refault-tracking)).
-- **Working-set APIs and statistics export** ([Control Surface + Observability Handoff](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md#6-control-surface--observability-handoff)).
+- **A pagefile manager that starts at boot.** Runtime-sized slots, locking, statistics and a degraded-state report instead of silent absence (Pagefile Manager + Swap Metadata Foundation).
+- **Per-process working sets** and the rules for which pages may never leave RAM (Working-Set Tracking).
+- **Background reclaim and a modified-page writer** (Background Reclaim + Modified-Page Writer).
+- **Lazy file-backed paging** with soft and hard faults (Lazy File-Backed Pager).
+- **A replacement policy with refault tracking** (Replacement Policy + Refault Tracking).
+- **Working-set APIs and statistics export** (Control Surface + Observability Handoff).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -46,7 +45,7 @@ Windows 11 pages to `pagefile.sys` with per-process working sets, trimming, a mo
 
 ## See also
 
-- [Pager, Reclaim, and Working Set Manager roadmap](../../todo/03-memory-concurrency/TODO-04-pager-reclaim-working-set.md)
+- Pager, Reclaim, and Working Set Manager roadmap
 - [Virtual Memory Protection](vmm-memory-protection.md)
 - [Advanced Virtual Memory](advanced-virtual-memory.md)
 - [Kernel Resource Accounting and Quotas](../kernel/kernel-resource-accounting-quotas.md)

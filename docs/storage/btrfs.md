@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/05-storage-filesystems/TODO-10-btrfs-readonly.md sources=src/kernel/fs/partition.c,include/kernel/fs/partition.h,include/kernel/kchecksum.h,include/kernel/fs/vfs.h reviewed=2026-09-28 order=10 -->
 # Btrfs
 
 ## What is it?
@@ -41,9 +40,9 @@ It cannot be used yet. A Btrfs disk attached to the machine is detected as a dis
 
 Everything in the roadmap:
 
-- **The foundation**: [Superblock Parse + CRC32C Verify](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#1-superblock-parse--crc32c-verify), [B-Tree Node Format](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#2-b-tree-node-format), [Chunk Tree](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#3-chunk-tree----logicalphysical-map) and [Tree Search + Walk](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#4-tree-search--walk).
-- **Reading files**: [Root Tree + Subvolume Enumeration](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#5-root-tree--subvolume-enumeration), [Inode Reader](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#6-inode-reader), [Extent Data Decoder](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#7-extent-data-decoder), [Directory Reader](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#8-directory-reader) and [Symlinks + XAttrs](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#9-symlinks--xattrs).
-- **Mounting**: [VFS Registration + Probe + Read-Only Mount](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md#10-vfs-registration--probe--read-only-mount). The VFS has no read-only mount flag yet, so this section also has to add one.
+- **The foundation**: Superblock Parse + CRC32C Verify, B-Tree Node Format, Chunk Tree and Tree Search + Walk.
+- **Reading files**: Root Tree + Subvolume Enumeration, Inode Reader, Extent Data Decoder, Directory Reader and Symlinks + XAttrs.
+- **Mounting**: VFS Registration + Probe + Read-Only Mount. The VFS has no read-only mount flag yet, so this section also has to add one.
 - **Writing and RAID5/6 volumes** are not planned.
 
 ## How does it compare with Windows 11 and Linux?
@@ -52,7 +51,7 @@ Windows 11 has no Btrfs support; the third-party WinBtrfs driver fills the gap. 
 
 ## See also
 
-- [Btrfs roadmap](../../todo/05-storage-filesystems/TODO-10-btrfs-readonly.md)
+- Btrfs roadmap
 - [ext4](ext4.md)
 - [Apple Filesystems](apple-filesystems.md)
 - [Volume Management and Auto-mount](volume-management.md)

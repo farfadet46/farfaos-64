@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md sources=src/kernel/drivers/ahci/ahci_hotplug.c,include/kernel/drivers/virtio/blk.h reviewed=2026-09-28 order=24 -->
 # Docking, Thunderbolt and USB4
 
 ## What is it?
@@ -10,11 +9,11 @@ This roadmap owns external expansion: USB-C docks, Thunderbolt and USB4 topology
 Very little. The pieces a dock needs are missing or partial:
 
 - **USB hubs are not enumerated**, so devices behind a USB-C dock's hub are invisible; only root-port devices work ([USB Stack](usb-stack.md)).
-- **PCIe hot-plug is not implemented** ([Hot-Plug and Surprise Removal](../../todo/04-drivers-hardware/TODO-01-pci-pcie-pnp-resource-manager.md#7-hot-plug-and-surprise-removal)), so a Thunderbolt device that appears after boot is never enumerated.
+- **PCIe hot-plug is not implemented** (Hot-Plug and Surprise Removal), so a Thunderbolt device that appears after boot is never enumerated.
 - **There is no IOMMU driver** ([Security Hardware and DMA Safety](security-hardware.md)), so nothing could stop an external PCIe device from writing anywhere in memory.
 - **Only one screen** is driven ([GPU and Display Drivers](gpu-display-drivers.md)), so an alt-mode display on a dock is not used.
 
-Hot-plug exists only for single ports. On an xHCI controller with MSI, a root-port connect enumerates the new device and a disconnect is only logged, with the device slot not released. That enumeration runs inside the interrupt handler on the event ring the foreground USB code also polls, so a hot-plug during USB storage I/O can swallow that I/O's completion and block the CPU for the whole enumeration; the fix, deferring enumeration to a worker, is owned by [Hot-Plug Interrupt Handling](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#8-hot-plug-interrupt-handling) ([USB Stack](usb-stack.md)). The AHCI interrupt handler detects insertion and removal through [`ahci_hotplug.c`](../../src/kernel/drivers/ahci/ahci_hotplug.c) (logging `Port N: hot-plug insertion detected`), and the VirtIO block driver has hot-plug and surprise-removal functions ([`blk.h`](../../include/kernel/drivers/virtio/blk.h)) that nothing calls yet. None of these is a dock topology.
+Hot-plug exists only for single ports. On an xHCI controller with MSI, a root-port connect enumerates the new device and a disconnect is only logged, with the device slot not released. That enumeration runs inside the interrupt handler on the event ring the foreground USB code also polls, so a hot-plug during USB storage I/O can swallow that I/O's completion and block the CPU for the whole enumeration; the fix, deferring enumeration to a worker, is owned by Hot-Plug Interrupt Handling ([USB Stack](usb-stack.md)). The AHCI interrupt handler detects insertion and removal through [`ahci_hotplug.c`](../../src/kernel/drivers/ahci/ahci_hotplug.c) (logging `Port N: hot-plug insertion detected`), and the VirtIO block driver has hot-plug and surprise-removal functions ([`blk.h`](../../include/kernel/drivers/virtio/blk.h)) that nothing calls yet. None of these is a dock topology.
 
 ## How will it work?
 
@@ -49,10 +48,10 @@ You cannot yet. Connect disks to SATA ports and other devices to a root USB port
 
 Everything:
 
-- **Topology and classification** ([External Expansion Topology Model](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#1-external-expansion-topology-model), [USB-C Dock and Hub Classification](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#2-usb-c-dock-and-hub-classification)).
-- **Security** ([Thunderbolt/USB4 Security Policy](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#3-thunderboltusb4-security-policy), [PCIe Tunneling Authorization](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#4-pcie-tunneling-authorization), [External DMA Risk Report](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#9-external-dma-risk-report)), which needs the [IOMMU driver](../../todo/04-drivers-hardware/TODO-04-security-hardware.md#4-iommu--vt-d--amd-vi).
-- **Displays and power** ([Display Alt-mode and eGPU Boundary](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#5-display-alt-mode-and-egpu-boundary), [Dock Power and Wake Events](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#6-dock-power-and-wake-events)).
-- **Robustness, diagnostics and certification** ([Hot-Plug Storm Resilience](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#7-hot-plug-storm-resilience), [Device Manager Topology](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#8-device-manager-topology), [Certification Matrix](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md#10-certification-matrix)).
+- **Topology and classification** (External Expansion Topology Model, USB-C Dock and Hub Classification).
+- **Security** (Thunderbolt/USB4 Security Policy, PCIe Tunneling Authorization, External DMA Risk Report), which needs the IOMMU driver.
+- **Displays and power** (Display Alt-mode and eGPU Boundary, Dock Power and Wake Events).
+- **Robustness, diagnostics and certification** (Hot-Plug Storm Resilience, Device Manager Topology, Certification Matrix).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -60,7 +59,7 @@ Windows 11 manages Thunderbolt through its USB4 and Thunderbolt drivers and reli
 
 ## See also
 
-- [Docking, Thunderbolt and USB4 roadmap](../../todo/04-drivers-hardware/TODO-24-docking-thunderbolt-usb4-expansion.md)
+- Docking, Thunderbolt and USB4 roadmap
 - [USB Stack](usb-stack.md)
 - [PCI, Plug and Play and Resource Manager](pci-pnp-resource-manager.md)
 - [Security Hardware and DMA Safety](security-hardware.md)

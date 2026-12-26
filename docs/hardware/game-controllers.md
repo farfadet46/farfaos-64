@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-21-game-controller-haptics.md sources=include/kernel/drivers/xhci_dev.h,src/kernel/drivers/xhci_dev.c,src/kernel/test/test_usb_hid.c reviewed=2026-09-28 order=21 -->
 # Game Controllers and Haptics
 
 ## What is it?
@@ -52,10 +51,10 @@ bash scripts/test.sh SUITE=storage
 
 Everything:
 
-- **The class and parser** ([Controller Class API](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#1-controller-class-api), [HID Gamepad Parser](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#2-hid-gamepad-parser)), which also needs the generic [USB HID class driver](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#5-usb-hid-class-driver).
-- **Profiles and Bluetooth** ([XInput-Compatible Profiles](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#3-xinput-compatible-profiles), [Bluetooth Controllers](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#4-bluetooth-controllers)).
-- **Output and state** ([Force Feedback and Rumble](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#5-force-feedback-and-rumble), [Battery, LED and Player Index](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#6-battery-led-and-player-index), [Calibration and Profiles](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#7-calibration-and-profiles)).
-- **Events, tools and tests** ([Hot-Plug and Latency](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#8-hot-plug-and-latency), [Diagnostics](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#9-diagnostics), [Tests](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md#10-tests)).
+- **The class and parser** (Controller Class API, HID Gamepad Parser), which also needs the generic USB HID class driver.
+- **Profiles and Bluetooth** (XInput-Compatible Profiles, Bluetooth Controllers).
+- **Output and state** (Force Feedback and Rumble, Battery, LED and Player Index, Calibration and Profiles).
+- **Events, tools and tests** (Hot-Plug and Latency, Diagnostics, Tests).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -63,7 +62,7 @@ Windows 11 handles gamepads through HIDClass with XInput and Windows.Gaming.Inpu
 
 ## See also
 
-- [Game controllers and haptics roadmap](../../todo/04-drivers-hardware/TODO-21-game-controller-haptics.md)
+- Game controllers and haptics roadmap
 - [Input System](input-system.md)
 - [USB Stack](usb-stack.md)
 - [USB HID Boot Protocol](../boot/usb-hid-boot-protocol.md)

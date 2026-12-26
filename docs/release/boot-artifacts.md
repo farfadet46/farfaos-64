@@ -1,7 +1,6 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md,todo/15-installer-release/TODO-01-release-artifacts.md sources=scripts/release/build-image.sh,scripts/release/to-vhdx.sh,scripts/release/build-iso.sh,scripts/deploy/write-usb.sh,tools/bootimg/bootimg.py,scripts/ci/boot-matrix.sh reviewed=2026-12-20 -->
 # Boot Artifacts: Build, Verify, Write
 
-> Owner: [Release Checklist and Documentation](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#10-release-checklist-and-documentation). Manifest schema: [boot-artifact-manifest.md](boot-artifact-manifest.md). CI matrix: [scripts/ci/boot-matrix.sh](../../scripts/ci/boot-matrix.sh).
+> Owner: Release Checklist and Documentation. Manifest schema: [boot-artifact-manifest.md](boot-artifact-manifest.md). CI matrix: scripts/ci/boot-matrix.sh.
 
 This is the **operator handbook** for every FarfaOS 64 release artifact: how to build it, what to expect on disk, how to verify it offline, how to write it to physical media, and where to look when boot fails. Each artifact format has its own subsection with a copy-pasteable recipe; the verification flows at the end work for all formats.
 
@@ -113,7 +112,7 @@ Exit codes: `0` clean, `2` hash mismatch, `3` signature FAIL (host Ed25519 not y
 
 ## Secure Boot setup (key enrollment + SBAT/dbx)
 
-Today the kernel reads firmware Secure Boot state and surfaces it via `boot_info` v18 trust-landscape fields (`secure_boot_enabled`, `sbat_level`, `dbx_size`, `degraded_trust_flags`) and the `HKLM\SYSTEM\Boot\Trust\*` Registry. Cryptographic verification of the artifact manifest (`manifest.json.sig`) is blocked on host-side Ed25519 vendor work tracked in [Crypto Primitives](../../todo/09-desktop-shell/TODO-07-cng-crypto.md) and [Code Signing release pipeline](../../todo/15-installer-release/TODO-01-release-artifacts.md).
+Today the kernel reads firmware Secure Boot state and surfaces it via `boot_info` v18 trust-landscape fields (`secure_boot_enabled`, `sbat_level`, `dbx_size`, `degraded_trust_flags`) and the `HKLM\SYSTEM\Boot\Trust\*` Registry. Cryptographic verification of the artifact manifest (`manifest.json.sig`) is blocked on host-side Ed25519 vendor work tracked in Crypto Primitives and Code Signing release pipeline.
 
 Operator workflow today:
 
@@ -146,13 +145,12 @@ Use this list when cutting a release. Every line maps either to an automated gat
     python3 tools/bootimg/bootimg.py inspect build/release/disk.vhdx --manifest build/artifacts/manifest-vhdx.json
     ```
 - [ ] Rollback test: previous-release `disk.img` still inspects clean against its own historical manifest; on a host with Secure Boot enabled, the kernel's degraded-trust klog surfaces the same posture as the current release.
-- [ ] Release notes mention every blocker still tracked in TODO files (host Ed25519 in [crypto primitives](../../todo/09-desktop-shell/TODO-07-cng-crypto.md); Windows VHDX-WHPX runner in [CI Boot Matrix](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#9-ci-boot-matrix-for-every-artifact)).
+- [ ] Release notes mention every blocker still tracked in TODO files (host Ed25519 in crypto primitives; Windows VHDX-WHPX runner in CI Boot Matrix).
 
 The boot matrix configurations map 1:1 to release-checklist artifact-format coverage:
 
 | Boot-matrix config | Artifact actually validated by the matrix | Release-image coverage path                                             |
 | ------------------ | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `raw`              | `build/system-disk.img` (dev image)       | release `build/release/disk.img` is validated offline via `bootimg inspect` + the `vhdx` leg below (same content via `qemu-img convert`). Direct release-raw boot coverage is open work; see [CI Boot Matrix](../../todo/01-boot-platform/TODO-06-boot-media-image-installer-handoff.md#9-ci-boot-matrix-for-every-artifact). |
 | `iso`              | `build/release/disk.iso`                  | direct                                                                  |
 | `vhdx`             | `build/release/disk.vhdx`                 | direct (sibling of release `disk.img`; produced by `to-vhdx.sh` from it) |
 | `whpx`             | `build/release/disk.vhdx` on Windows      | always SKIP today; pending Windows runner                               |
@@ -168,7 +166,7 @@ The boot matrix configurations map 1:1 to release-checklist artifact-format cove
 
 **`bootimg inspect` reports MISMATCH on bootloader.efi**: usually means the manifest was computed against the unsigned `build/tools/BOOTX64.EFI` source while the staged ESP carries the signed binary (signing appends an EFI signature trailer). Regenerate the manifest from the staged artifacts after signing, not before.
 
-**Inspector reports `Signature: unverified`**: expected today. The host Ed25519 toolchain is not yet vendored; the inspector cannot validate `manifest.json.sig` on the host even when present. The bootloader-side validator path is similarly blocked. Tracked in [crypto primitives](../../todo/09-desktop-shell/TODO-07-cng-crypto.md) + [release-pipeline signing](../../todo/15-installer-release/TODO-01-release-artifacts.md).
+**Inspector reports `Signature: unverified`**: expected today. The host Ed25519 toolchain is not yet vendored; the inspector cannot validate `manifest.json.sig` on the host even when present. The bootloader-side validator path is similarly blocked. Tracked in crypto primitives + release-pipeline signing.
 
 **`losetup` fails on the USB-loop matrix config**: needs root (`sudo bash scripts/ci/boot-matrix.sh`). Without root the matrix SKIPs the leg cleanly; this is not a regression.
 
@@ -181,5 +179,5 @@ The boot matrix configurations map 1:1 to release-checklist artifact-format cove
 - [Boot Artifact Manifest Schema](boot-artifact-manifest.md) -- field-by-field manifest reference.
 - [Boot Info Fields](../boot/boot-info-fields.md) -- `boot_info` v18 ABI including the trust-landscape surface.
 - [Getting Started](../getting-started/index.md) -- first-time QEMU / VirtualBox setup.
-- [scripts/ci/boot-matrix.sh](../../scripts/ci/boot-matrix.sh) -- CI orchestrator source.
+- scripts/ci/boot-matrix.sh -- CI orchestrator source.
 - [tools/bootimg/bootimg.py](../../tools/bootimg/bootimg.py) -- offline inspector source.

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-04-firmware-table-platform-inventory.md sources=include/kernel/firmware_tables.h,src/kernel/firmware_tables.c,src/kernel/firmware_tables_json.c,src/kernel/firmware_tables_registry.c,src/kernel/firmware_quirks.c,tools/firmware-tables-decode.c reviewed=2026-12-20 order=4 -->
 # Firmware Table Inventory
 
 ## What is it?
@@ -56,7 +55,7 @@ The roadmap attributes the 6 degraded entries on OVMF to `EfiBootServicesCode/Da
 
 ## What is not implemented yet?
 
-Every Implementation Order deliverable (sections 1 through 12) is shipped and quality-reviewed. What remains open is hardware-only verification: the roadmap's own [Verification checklist](../../todo/01-boot-platform/TODO-04-firmware-table-platform-inventory.md#verification) still has unchecked items for a VirtualBox EFI boot (no FPDT/ESRT, should report them absent rather than degraded) and a bare-metal laptop/desktop boot (confirming every active quirk is logged with no silent validation failure), both deferred for lack of test hardware rather than for missing code.
+Every Implementation Order deliverable (sections 1 through 12) is shipped and quality-reviewed. What remains open is hardware-only verification: the roadmap's own Verification checklist still has unchecked items for a VirtualBox EFI boot (no FPDT/ESRT, should report them absent rather than degraded) and a bare-metal laptop/desktop boot (confirming every active quirk is logged with no silent validation failure), both deferred for lack of test hardware rather than for missing code.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -64,6 +63,6 @@ The parity rows track existing Win11 and Linux firmware-inspection paths: catalo
 
 ## See also
 
-- [Firmware Table and Platform Inventory roadmap](../../todo/01-boot-platform/TODO-04-firmware-table-platform-inventory.md)
+- Firmware Table and Platform Inventory roadmap
 - [`firmware-tables.json` Wire Format](firmware-tables-schema.md)
 - [struct boot_info: Canonical Field Ownership Matrix](boot-info-fields.md)

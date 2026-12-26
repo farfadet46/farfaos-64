@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md sources=include/kernel/drivers/xhci_dev.h reviewed=2026-09-28 order=23 -->
 # Printing and Scanning Device Path
 
 ## What is it?
@@ -47,10 +46,10 @@ You cannot yet. No printer or scanner is driven on any machine or VM.
 
 Everything:
 
-- **The device model** ([Device Class Model](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#1-device-class-model), [Multifunction Composition](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#5-multifunction-composition)).
-- **Transports** ([USB Printer Class Transport](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#2-usb-printer-class-transport), [IPP-over-USB Boundary](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#3-ipp-over-usb-boundary), [Parallel/LPT Transport](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#4-parallellpt-transport), [Scanner Transport Handoff](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#6-scanner-transport-handoff)).
-- **Status and access** ([Status Reporting](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#7-status-reporting), [Permissions](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#8-permissions)).
-- **Diagnostics and tests** ([Diagnostics](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#9-diagnostics), [Tests](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md#10-tests)).
+- **The device model** (Device Class Model, Multifunction Composition).
+- **Transports** (USB Printer Class Transport, IPP-over-USB Boundary, Parallel/LPT Transport, Scanner Transport Handoff).
+- **Status and access** (Status Reporting, Permissions).
+- **Diagnostics and tests** (Diagnostics, Tests).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -58,7 +57,7 @@ Windows 11 uses `usbprint.sys` under the print spooler and WIA drivers for scann
 
 ## See also
 
-- [Printing and scanning device path roadmap](../../todo/04-drivers-hardware/TODO-23-printing-scanning-device-path.md)
+- Printing and scanning device path roadmap
 - [Serial, Parallel and Debug I/O](serial-parallel-debug-io.md)
 - [Cameras and Imaging Devices](camera-imaging.md)
 - [USB Stack](usb-stack.md)

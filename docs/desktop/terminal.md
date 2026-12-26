@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/09-desktop-shell/TODO-08-terminal.md sources=src/desktop/terminal.c,include/desktop/terminal.h,src/desktop/desktop.c,src/kernel/main/shell_loader.c,src/kernel/drivers/keyboard.c,src/kernel/sched/syscall.c,src/kernel/main/compositor.c,src/kernel/main/boot_desktop.c reviewed=2026-12-20T19:45 order=14 -->
 # Terminal
 
 ## What is it?
@@ -42,13 +41,13 @@ The terminal opens at boot with the `C:\>` prompt. Type shell commands such as `
 
 ## What is not implemented yet?
 
-- [Terminal Cell Grid](../../todo/09-desktop-shell/TODO-08-terminal.md#1-terminal-cell-grid), which also owns starting one shell per terminal instead of a new `cmd.exe` on every Start > Terminal click
-- [Character Rendering](../../todo/09-desktop-shell/TODO-08-terminal.md#2-character-rendering) and [ANSI Escape Parser](../../todo/09-desktop-shell/TODO-08-terminal.md#3-ansi-escape-parser)
-- [Scrollback and Text Selection](../../todo/09-desktop-shell/TODO-08-terminal.md#4-scrollback--text-selection), on the [Clipboard](clipboard.md)
-- [Resize Handling](../../todo/09-desktop-shell/TODO-08-terminal.md#5-resize-handling) and [Registry Settings](../../todo/09-desktop-shell/TODO-08-terminal.md#6-registry-settings)
-- [Advanced Features](../../todo/09-desktop-shell/TODO-08-terminal.md#7-advanced-features) and [Pseudo-Console (ConPTY)](../../todo/09-desktop-shell/TODO-08-terminal.md#8-pseudo-console-conpty)
+- Terminal Cell Grid, which also owns starting one shell per terminal instead of a new `cmd.exe` on every Start > Terminal click
+- Character Rendering and ANSI Escape Parser
+- Scrollback and Text Selection, on the [Clipboard](clipboard.md)
+- Resize Handling and Registry Settings
+- Advanced Features and Pseudo-Console (ConPTY)
 
-Keeping the terminal handle valid after its window is closed, and routing keys only to the focused window, are owned by the [input system roadmap](../../todo/06-desktop-foundation/TODO-03-input-system.md); see [Keyboard and Mouse Input](input-system.md).
+Keeping the terminal handle valid after its window is closed, and routing keys only to the focused window, are owned by the input system roadmap; see [Keyboard and Mouse Input](input-system.md).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -56,7 +55,7 @@ Windows Terminal renders full Unicode with unlimited scrollback, VT sequences in
 
 ## See also
 
-- [Terminal Emulator roadmap](../../todo/09-desktop-shell/TODO-08-terminal.md)
+- Terminal Emulator roadmap
 - [Keyboard and Mouse Input](input-system.md)
 - [Window Management Basics](window-management.md)
 - [Text and Fonts](../graphics/text-fonts.md)

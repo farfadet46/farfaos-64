@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/02-kernel-core/TODO-27-crash-dump-generation.md sources=src/kernel/panic.c,include/kernel/panic.h,include/kernel/bugcheck.h,include/kernel/crashdump.h,include/kernel/except.h,src/kernel/exec.c,include/kernel/exec.h,src/kernel/test/test_crashdump.c reviewed=2026-09-28 order=27 -->
 # Crash Dump Generation
 
 ## What is it?
@@ -35,11 +34,11 @@ make test-boot                    # shorthand for the same suite
 
 ## What is not implemented yet?
 
-- **Sampling `CR0.TS` before the FPU capture.** `panic_capture_fpu_state()` clears `CR0.TS` without first recording it, so a faulting task whose FPU state was lazily deferred can have another task's register contents captured into its `CONTEXT` ([FPU/XMM/XSAVE State Capture](../../todo/02-kernel-core/TODO-27-crash-dump-generation.md#2-fpuxmmxsave-state-capture)).
-- **Replacing a module entry on re-exec.** A re-exec at a covered address keeps the old name and range ([Module Registration for EIF](../../todo/02-kernel-core/TODO-20-eif-full-implementation.md#3-module-registration-for-eif)).
-- **The minidump writer.** Nothing yet serializes the captured `CONTEXT`, thread list, module list and referenced pages into an MDMP image ([Minidump Writer](../../todo/02-kernel-core/TODO-27-crash-dump-generation.md#5-minidump-writer)).
-- **A raw-partition dump sink.** There is no VFS-bypass block path to write a dump from panic context, so even a finished writer would have nowhere durable to put it ([Raw-Partition Dump Sink (VFS Bypass)](../../todo/02-kernel-core/TODO-27-crash-dump-generation.md#7-raw-partition-dump-sink-vfs-bypass)).
-- **`dmpanalyze.exe`.** No tool parses a `.dmp` file into an `!analyze -v` style report or compares two dumps ([`dmpanalyze.exe` Crash Analyzer](../../todo/02-kernel-core/TODO-27-crash-dump-generation.md#9-dmpanalyzeexe-crash-analyzer)).
+- **Sampling `CR0.TS` before the FPU capture.** `panic_capture_fpu_state()` clears `CR0.TS` without first recording it, so a faulting task whose FPU state was lazily deferred can have another task's register contents captured into its `CONTEXT` (FPU/XMM/XSAVE State Capture).
+- **Replacing a module entry on re-exec.** A re-exec at a covered address keeps the old name and range (Module Registration for EIF).
+- **The minidump writer.** Nothing yet serializes the captured `CONTEXT`, thread list, module list and referenced pages into an MDMP image (Minidump Writer).
+- **A raw-partition dump sink.** There is no VFS-bypass block path to write a dump from panic context, so even a finished writer would have nowhere durable to put it (Raw-Partition Dump Sink (VFS Bypass)).
+- **`dmpanalyze.exe`.** No tool parses a `.dmp` file into an `!analyze -v` style report or compares two dumps (`dmpanalyze.exe` Crash Analyzer).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -47,7 +46,7 @@ The shipped pieces (STOP codes, a Windows `CONTEXT` with FPU state, a loaded-mod
 
 ## See also
 
-- [Crash Dump Generation roadmap](../../todo/02-kernel-core/TODO-27-crash-dump-generation.md)
+- Crash Dump Generation roadmap
 - [Panic Screen and Crash Experience](panic-screen-crash-experience.md)
 - [Exception Dispatch and SEH](exception-dispatch-seh.md)
 - [System Logging (klog)](system-logging.md)

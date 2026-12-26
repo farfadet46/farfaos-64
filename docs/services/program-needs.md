@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/10-platform-services/TODO-13-program-needs.md sources=scripts/imports.py,todo/imports.json reviewed=2026-12-20 order=13 -->
 # What Programs Need
 
 ## What is it?
@@ -38,7 +37,7 @@ Check 42 warns on unfiled needs without blocking commits. The scheduled `scripts
 
 ## What is not implemented yet?
 
-- Every section of [the roadmap](../../todo/10-platform-services/TODO-13-program-needs.md).
+- Every section of the roadmap.
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -46,5 +45,5 @@ Windows has the functions; Wine provides them on Linux. Neither keeps a list of 
 
 ## See also
 
-- [What programs need roadmap](../../todo/10-platform-services/TODO-13-program-needs.md)
+- What programs need roadmap
 - [Imported programs and parts](../apps/imported-programs.md)

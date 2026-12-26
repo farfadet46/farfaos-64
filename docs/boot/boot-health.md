@@ -1,10 +1,9 @@
-<!-- docs: covers=todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md sources=src/kernel/main/boot_health_check.c,src/boot/uefi/boot_entries_parser.c,include/boot/boot_health_handoff.h,include/kernel/boot_health_check.h reviewed=2026-11-09 -->
 # Boot Health Gate
 
-> **Owner:** [Per-Entry Health-Gated Mark-Good](../../todo/01-boot-platform/TODO-07-boot-entry-store-menu-policy.md#14-per-entry-health-gated-mark-good). Layered ABOVE
-> [Kernel `mark_boot_successful()`](../../todo/01-boot-platform/TODO-21-ab-boot-rollback.md#5-kernel-mark_boot_successful)
+> **Owner:** Per-Entry Health-Gated Mark-Good. Layered ABOVE
+> Kernel `mark_boot_successful()`
 > (slot-level, unshipped today) and
-> [Boot Status Policy and Boot Success Ledger](../../todo/02-kernel-core/TODO-02-kernel-configuration-policy.md#10-boot-status-policy-and-boot-success-ledger)
+> Boot Status Policy and Boot Success Ledger
 > (acceptance ledger, unshipped today). This document covers the entry-level
 > gate + configurable health checks that layer on top.
 

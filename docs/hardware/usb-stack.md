@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/04-drivers-hardware/TODO-10-usb-stack.md sources=include/kernel/drivers/xhci.h,src/kernel/drivers/xhci.c,include/kernel/drivers/xhci_dev.h,src/kernel/drivers/xhci_dev.c,src/kernel/drivers/usb_hub.c,include/kernel/drivers/usb_core.h,src/kernel/drivers/usb_hid_report.c,src/kernel/drivers/usb_msc.c,include/kernel/drivers/usb_msc.h,src/kernel/drivers/usb_legacy.c,src/kernel/main/boot_storage.c,src/kernel/test/test_usb_hid.c reviewed=2026-12-23 order=10 -->
 # USB Stack
 
 ## What is it?
@@ -55,13 +54,13 @@ QEMU only: its xHCI and NEC controllers, two controllers at once, EHCI alone and
 
 ## What is not implemented yet?
 
-- **A USB core layer** independent of the host controller, with suspend and resume ([USB Core Abstraction Layer](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#1-usb-core-abstraction-layer)).
-- **String descriptors** for product and vendor names ([USB String Descriptor Retrieval](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#2-usb-string-descriptor-retrieval)).
-- **Isochronous endpoints** for audio and video ([Isochronous Endpoint Support](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#3-isochronous-endpoint-support)).
-- **HID beyond keyboards and pointers** (game pads, media keys, precision touchpads) ([USB HID Class Driver](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#5-usb-hid-class-driver)).
-- **PS/2 yielding to USB input** ([PS/2 ↔ USB Input Fallback](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#6-ps2--usb-input-fallback)).
-- **Multi-LUN mass storage** ([USB MSC BOT Completion](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#7-usb-msc-bot-completion)).
-- **Class drivers** for Ethernet ([USB CDC-ECM Ethernet](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#11-usb-cdc-ecm-ethernet)), serial ([USB CDC-ACM Serial](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#12-usb-cdc-acm-serial)) and Bluetooth ([Bluetooth HCI via USB](../../todo/04-drivers-hardware/TODO-10-usb-stack.md#13-bluetooth-hci-via-usb)).
+- **A USB core layer** independent of the host controller, with suspend and resume (USB Core Abstraction Layer).
+- **String descriptors** for product and vendor names (USB String Descriptor Retrieval).
+- **Isochronous endpoints** for audio and video (Isochronous Endpoint Support).
+- **HID beyond keyboards and pointers** (game pads, media keys, precision touchpads) (USB HID Class Driver).
+- **PS/2 yielding to USB input** (PS/2 ↔ USB Input Fallback).
+- **Multi-LUN mass storage** (USB MSC BOT Completion).
+- **Class drivers** for Ethernet (USB CDC-ECM Ethernet), serial (USB CDC-ACM Serial) and Bluetooth (Bluetooth HCI via USB).
 
 ## How does it compare with Windows 11 and Linux?
 
@@ -69,7 +68,7 @@ Windows 11 layers `USBXHCI.sys`, the USB hub driver and class drivers such as `U
 
 ## See also
 
-- [USB stack roadmap](../../todo/04-drivers-hardware/TODO-10-usb-stack.md)
+- USB stack roadmap
 - [xHCI and USB Boot](../boot/xhci-usb-boot.md)
 - [USB HID Boot Protocol](../boot/usb-hid-boot-protocol.md)
 - [USB Boot Hardening](../boot/usb-boot-hardening.md)

@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/11-apps/TODO-06-video-player.md sources=include/gfx.h,include/kernel/timer.h,include/kernel/sched/task.h,include/font_mgr.h,src/kernel/gfx/gfx_simd.c,src/libs/PROVENANCE.md reviewed=2026-09-29 order=6 -->
 # Video Player
 
 ## What is it?
@@ -54,12 +53,12 @@ The player cannot be launched yet, and there is no audio driver for it to play t
 
 Nothing in this roadmap has started:
 
-- [pl_mpeg Integration](../../todo/11-apps/TODO-06-video-player.md#1-pl_mpeg-integration), including vendoring and the provenance and credits rows
-- [YCbCr to RGB Conversion](../../todo/11-apps/TODO-06-video-player.md#2-ycbcr--rgb-conversion)
-- [A/V Sync Engine](../../todo/11-apps/TODO-06-video-player.md#3-av-sync-engine), which needs the audio mixer
-- [Player UI](../../todo/11-apps/TODO-06-video-player.md#4-player-ui), [File Operations](../../todo/11-apps/TODO-06-video-player.md#5-file-operations) and the [Playlist](../../todo/11-apps/TODO-06-video-player.md#6-playlist)
-- [Subtitle Support](../../todo/11-apps/TODO-06-video-player.md#7-subtitle-support-stretch), a stretch goal
-- [Format Support Roadmap](../../todo/11-apps/TODO-06-video-player.md#8-format-support-roadmap), planning only
+- pl_mpeg Integration, including vendoring and the provenance and credits rows
+- YCbCr to RGB Conversion
+- A/V Sync Engine, which needs the audio mixer
+- Player UI, File Operations and the Playlist
+- Subtitle Support, a stretch goal
+- Format Support Roadmap, planning only
 
 The audio-only media player (transport controls, ID3 tags, a music playlist) is a separate app in the [Audio System and Media Player](../services/audio-system.md) roadmap.
 
@@ -69,7 +68,7 @@ Windows 11 plays video in the Media Player and Films and TV apps through Media F
 
 ## See also
 
-- [Video Player roadmap](../../todo/11-apps/TODO-06-video-player.md)
+- Video Player roadmap
 - [Audio System and Media Player](../services/audio-system.md)
 - [2D Graphics and Visual Assets](../graphics/graphics-assets.md)
 - [Window Manager Enhancements](../graphics/window-manager.md)

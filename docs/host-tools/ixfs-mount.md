@@ -1,4 +1,3 @@
-<!-- docs: covers=todo/14-host-tools/TODO-02-ixfs-mount.md sources=tools/ixfs-mount,tools/ixfs-mount/mount-ixfs-usb.sh,include/kernel/fs/ixfs.h,tools/make-system-disk.c reviewed=2026-11-23 order=2 -->
 # IXFS Mount (Linux)
 
 ## What is it?
@@ -66,7 +65,7 @@ Lookup test: Impossible/ not found in root
 
 ## What is not implemented yet?
 
-All of the following are filed in section 6 of the roadmap, [Resync the Host Parser with the IXFS v2 On-Disk Format](../../todo/14-host-tools/TODO-02-ixfs-mount.md#6-resync-the-host-parser-with-the-ixfs-v2-on-disk-format).
+All of the following are filed in section 6 of the roadmap, Resync the Host Parser with the IXFS v2 On-Disk Format.
 
 - **The inode size is wrong.** The kernel's `struct ixfs_inode` is 128 bytes, 32 per block, pinned by a `_Static_assert` in `ixfs.h`; the host copy has no `i_reserved` padding and is 92 bytes. Every inode past number 0 is read from the wrong offset, which is why the root directory above lists nothing. The kernel was padded in commit `161d194bd` and the copy was never updated.
 - **Writes skip metadata the kernel checks.** The kernel keeps a CRC32C table for data blocks, a write-ahead journal, block refcounts and snapshots (see [IXFS Advanced Features](../storage/ixfs-advanced.md)); the host write path updates none of them. Do not mount a real image read-write.
@@ -81,7 +80,7 @@ Linux reaches foreign filesystems through FUSE drivers such as `ntfs-3g` and `ex
 
 ## See also
 
-- [IXFS Mount roadmap](../../todo/14-host-tools/TODO-02-ixfs-mount.md)
+- IXFS Mount roadmap
 - [IXFS Core Filesystem](../storage/ixfs-core.md)
 - [IXFS Advanced Features](../storage/ixfs-advanced.md)
 - [IXFS Consistency Checker](ixfs-fsck.md) and [Disk Image Inspector](disk-inspect.md), which plan to reuse this parser
