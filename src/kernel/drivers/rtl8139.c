@@ -20,8 +20,8 @@
 #include "kernel/mm/heap.h"
 #include "kernel/mm/pmm.h"
 #include "kernel/net/net.h"
+#include "kernel/net/nic.h"
 #include "kernel/sched/spinlock.h"
-#include "kernel/sched/workqueue.h"  /* sys_wq for deferred Rx processing */
 #include "kernel/sched/dpc.h"        /* error-path DPC (ISR ack -> queue DPC) */
 
 /* --- Port I/O --- */
@@ -134,40 +134,28 @@ static uint16_t rx_offset;            /* Current read offset in Rx buffer */
 static uint8_t *tx_buffers[TX_DESC_COUNT]; /* Tx buffers */
 static uint8_t  tx_cur;              /* Current Tx descriptor index */
 static uint8_t  irq_line;            /* PCI IRQ line */
-static volatile uint32_t rx_ready;   /* Packets waiting flag */
 static int      s_nic_ready;         /* 1 only after rtl8139_init() fully succeeds */
 
 /* Spinlocks protecting shared NIC state.
- * nic_rx_lock: rx_offset + rx_ready -- shared between IRQ handler and
- *              rtl8139_receive() called from network thread.
+ * nic_rx_lock: rx_offset, for rtl8139_receive().
  * nic_tx_lock: tx_cur -- shared between rtl8139_send() callers.
  * Both use irqsave/irqrestore so they are safe in any call context. */
 static spinlock_t nic_rx_lock = SPINLOCK_INIT;
 static spinlock_t nic_tx_lock = SPINLOCK_INIT;
 
-/* ---------------------------------------------------------------------------
- * Deferred Rx work -- packet data is copied here by the IRQ handler and then
- * net_rx() is called from the sys_wq worker thread in normal context.
- * ------------------------------------------------------------------------- */
-struct nic_rx_work {
-    uint8_t  data[ETH_FRAME_MAX];  /* packet bytes */
-    uint32_t len;                  /* packet length */
-};
-
-static void nic_rx_work_fn(void *arg)
-{
-    struct nic_rx_work *w = (struct nic_rx_work *)arg;
-    if (w) {
-        net_rx(w->data, w->len);   /* safe: thread context, can yield/alloc */
-        kfree(w);
-    }
-}
+/* Received frames stay in the ring until the network thread (nic.c) takes
+ * them, in order: the interrupt only wakes it, with the receive interrupts
+ * masked until it has emptied the ring. When the ring is full the card (or
+ * QEMU) holds the next frames back; nothing is copied or dropped here. */
+#define INT_RX  (INT_ROK | INT_RER | INT_RX_OVERFLOW)
+/* The overflow is not asked for: with it on, QEMU drops the frames that do
+ * not fit instead of keeping them until there is room. */
+#define IMR_ALL (INT_ROK | INT_TOK | INT_RER | INT_TER)
 
 /* Error/stats DPC-first path: the ISR acks REG_ISR inline (fast) then queues
  * this DPC instead of doing serial I/O (klog) at DIRQL. Error ISR bits
  * accumulate atomically so an error burst coalesces into one DPC; the DPC logs
- * at DISPATCH_LEVEL. RX-ring draining stays inline (latency-critical) until
- * drain-on-lower lands -- see the workqueue/DPC three-tier split. */
+ * at DISPATCH_LEVEL. */
 static volatile uint32_t rtl8139_err_bits;   /* accumulated error ISR bits */
 static KDPC rtl8139_err_dpc;
 
@@ -196,49 +184,13 @@ static void nic_memcpy(void *dst, const void *src, uint64_t n)
 static uint16_t rtl8139_irq_body(void)
 {
     uint16_t status;
-    uint64_t flags;
 
-    /* Read and immediately acknowledge all pending interrupts.
-     * Hold nic_rx_lock across the receive drain to serialise with
-     * any concurrent rtl8139_receive() call from the network thread. */
     status = inw_nic(io_base + REG_ISR);
     if (!status)
         return 0;
-
-    if (status & INT_ROK) {
-        uint8_t pkt_buf[ETH_FRAME_MAX];
-        uint32_t pkt_len;
-        /* Drain all received packets from the ring buffer under the Rx lock.
-         * If sys_wq is available, defer net_rx() into the worker thread so
-         * the IRQ handler returns quickly.  Otherwise fall back to direct
-         * processing (safe during early boot before task_init). */
-        spin_lock_irqsave(&nic_rx_lock, &flags);
-        while ((pkt_len = rtl8139_receive(pkt_buf, sizeof(pkt_buf))) > 0) {
-            spin_unlock_irqrestore(&nic_rx_lock, flags);
-
-            if (sys_wq) {
-                /* Deferred path: copy packet to a heap buffer, enqueue work */
-                struct nic_rx_work *w =
-                    (struct nic_rx_work *)kmalloc(sizeof(struct nic_rx_work));
-                if (w && pkt_len <= ETH_FRAME_MAX) {
-                    uint32_t i;
-                    for (i = 0; i < pkt_len; i++)
-                        w->data[i] = pkt_buf[i];
-                    w->len = pkt_len;
-                    if (!workqueue_enqueue(sys_wq, nic_rx_work_fn, w))
-                        kfree(w);   /* pool full: drop packet (rare) */
-                } else {
-                    if (w) kfree(w);
-                    net_rx(pkt_buf, pkt_len);  /* pool alloc failed, direct */
-                }
-            } else {
-                /* Early boot: process directly (no worker thread yet) */
-                net_rx(pkt_buf, pkt_len);
-            }
-
-            spin_lock_irqsave(&nic_rx_lock, &flags);
-        }
-        spin_unlock_irqrestore(&nic_rx_lock, flags);
+    if (status & INT_RX) {
+        outw_nic(io_base + REG_IMR, IMR_ALL & ~INT_RX);
+        nic_wake();
     }
 
     if (status & (INT_RER | INT_TER | INT_RX_OVERFLOW)) {
@@ -251,8 +203,8 @@ static uint16_t rtl8139_irq_body(void)
         KeRequestDpcFromIsr(&rtl8139_err_dpc, (void *)0, (void *)0);
     }
 
-    /* Acknowledge all handled interrupts */
-    outw_nic(io_base + REG_ISR, status);
+    /* the receive bits are the thread's to acknowledge, before it looks */
+    outw_nic(io_base + REG_ISR, status & (uint16_t)~INT_RX);
     return status;
 }
 
@@ -398,9 +350,8 @@ int rtl8139_init(void)
      * (below 4 GiB, checked above). */
     outl_nic(io_base + REG_RBSTART, (uint32_t)mm_hhdm_to_phys(rx_buffer));
 
-    /* 7. Set interrupt mask: ROK + TOK */
-    outw_nic(io_base + REG_IMR, INT_ROK | INT_TOK | INT_RER |
-                                 INT_TER | INT_RX_OVERFLOW);
+    /* 7. Set interrupt mask */
+    outw_nic(io_base + REG_IMR, IMR_ALL);
 
     /* 8. Configure receive: accept broadcast, multicast,
      *    physical match, and enable wrap */
@@ -444,7 +395,6 @@ int rtl8139_init(void)
         return BOOT_PROBE_FAILED;
     }
 
-    rx_ready = 0;
     s_nic_ready = 1;   /* tx_buffers + io_base are now valid */
 
     klog(LOG_DEBUG, "net", "RTL8139 NIC initialized (IRQ %u)", (uint64_t)irq_line);
@@ -503,7 +453,7 @@ void rtl8139_get_mac(uint8_t mac[6])
         mac[i] = mac_addr[i];
 }
 
-uint32_t rtl8139_receive(void *buf, uint32_t buf_size)
+static uint32_t take_frame(void *buf, uint32_t buf_size)
 {
     struct rtl8139_rx_header *hdr;
     uint16_t pkt_len;
@@ -524,6 +474,7 @@ uint32_t rtl8139_receive(void *buf, uint32_t buf_size)
                (uint64_t)hdr->status);
         /* Reset read pointer */
         rx_offset = (uint16_t)(inw_nic(io_base + REG_CBR) % RX_RING_LEN);
+        outw_nic(io_base + REG_CAPR, (uint16_t)(rx_offset - 16));
         return 0;
     }
 
@@ -549,8 +500,25 @@ uint32_t rtl8139_receive(void *buf, uint32_t buf_size)
     /* Update CAPR (Current Address of Packet Read) */
     outw_nic(io_base + REG_CAPR, rx_offset - 16);
 
-    if (rx_ready > 0)
-        rx_ready--;
-
     return pkt_len;
+}
+
+uint32_t rtl8139_receive(void *buf, uint32_t buf_size)
+{
+    uint32_t n;
+    uint64_t flags;
+    if (!s_nic_ready)
+        return 0;
+    spin_lock_irqsave(&nic_rx_lock, &flags);
+    n = take_frame(buf, buf_size);
+    if (!n) {
+        /* Empty. Acknowledge, look once more, then let the interrupt come: a
+         * frame that lands after the look raises it as soon as it is unmasked. */
+        outw_nic(io_base + REG_ISR, INT_RX);
+        n = take_frame(buf, buf_size);
+        if (!n)
+            outw_nic(io_base + REG_IMR, IMR_ALL);
+    }
+    spin_unlock_irqrestore(&nic_rx_lock, flags);
+    return n;
 }

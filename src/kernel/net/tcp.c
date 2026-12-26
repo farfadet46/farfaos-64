@@ -4,12 +4,16 @@
  * Ported from FarfaOS (tcp.c) and made SMP-safe for this kernel.
  *
  *   - Active open only: SYN-SENT -> ESTABLISHED -> FIN-WAIT / CLOSE-WAIT.
- *   - In-order delivery into a 64 KiB ring; a segment that starts before
- *     rcv_nxt is trimmed, one that starts after it is dropped and re-ACKed
- *     (the sender retransmits it). No out-of-order queue yet.
+ *   - 64 KiB receive ring; a segment that starts before rcv_nxt is trimmed,
+ *     one that starts after it is kept at its place in the ring (up to
+ *     TCP_OOO_MAX separate runs) and delivered once the hole is filled.
  *   - Sent data stays in a 32 KiB buffer until acknowledged; one timer per
- *     connection retransmits the oldest unacknowledged segment with
- *     exponential backoff (1 s .. 16 s, 8 tries).
+ *     connection retransmits the oldest unacknowledged segment (RFC 6298:
+ *     200 ms at least, from the measured round trip; doubled up to 16 s,
+ *     8 tries). Three duplicate ACKs retransmit it at once, and each partial
+ *     ACK the next one, until all that was in flight is acknowledged
+ *     (RFC 6582).
+ *   - A closed window is probed, in case the update that opens it was lost.
  *   - MSS option honoured, no window scaling, no SACK, no Nagle (callers
  *     hand over whole requests).
  *   - RST checked against the receive window (RFC 5961 3.2): exact match
@@ -39,6 +43,13 @@
 #include "kernel/sched/event.h"
 #include "libc/string.h"
 
+#define TCP_OOO_MAX  8u
+#define TCP_RTO_MIN  200u
+#define TCP_RTO_INIT 1000u
+#define TCP_RTO_MAX  16000u
+
+struct run { uint32_t from, to; };     /* sequence numbers, to excluded */
+
 struct tcb {
     uint8_t  used, state, fin_rcvd, fin_sent;
     int      err;                  /* sticky -errno once the connection died */
@@ -52,6 +63,18 @@ struct tcb {
     uint64_t rtime;                /* ms: last (re)transmission of the oldest segment */
     uint32_t rto; int retries;
     uint32_t last_wnd;             /* window we last advertised */
+    struct run ooo[TCP_OOO_MAX];   /* received beyond rcv_nxt: sorted, apart */
+    uint32_t nooo;
+    uint8_t  fin_ahead;            /* a FIN came beyond rcv_nxt, at fin_seq */
+    uint32_t fin_seq;
+    uint32_t srtt, rttvar;         /* ms, times 8 and 4; srtt 0: not measured */
+    uint8_t  timing;               /* the segment ending at tseq is timed since tstart */
+    uint32_t tseq;
+    uint64_t tstart;
+    uint32_t dupacks;
+    uint8_t  recovering;           /* until recover is acknowledged */
+    uint32_t recover;
+    uint8_t  blocked;              /* the sender found the window closed */
     uint8_t  detached;             /* closed by its owner: freed by the timers */
     uint64_t detached_at;
 };
@@ -168,12 +191,137 @@ static void die(struct tcb *c, int err)
     c->state = TCP_ST_CLOSED;
 }
 
+/* What went wrong on the way since the last report (tcp_report). */
+static uint32_t s_resent, s_ahead, s_timeouts;
+
+static uint32_t rto_of(const struct tcb *c)
+{
+    uint32_t r;
+    if (!c->srtt) return TCP_RTO_INIT;
+    r = (c->srtt >> 3) + (c->rttvar > 10 ? c->rttvar : 10);
+    return r < TCP_RTO_MIN ? TCP_RTO_MIN : r > TCP_RTO_MAX ? TCP_RTO_MAX : r;
+}
+
+static void measured(struct tcb *c, uint32_t ms)
+{
+    if (!ms) ms = 1;
+    if (!c->srtt) { c->srtt = ms * 8; c->rttvar = ms * 2; return; }
+    int32_t d = (int32_t)ms - (int32_t)(c->srtt >> 3);
+    c->srtt = (uint32_t)((int32_t)c->srtt + d);
+    if (d < 0) d = -d;
+    c->rttvar = (uint32_t)((int32_t)c->rttvar + d - (int32_t)(c->rttvar >> 2));
+    if (!c->srtt) c->srtt = 1;
+}
+
+/* The oldest unacknowledged segment again (lock held, slen > 0). */
+static void resend(struct tcb *c, struct tcp_seg *out)
+{
+    c->rtime = now_ms();
+    s_resent++;
+    c->timing = 0;                                                /* Karn: it can't be timed any more */
+    build(c, TCP_ACK | TCP_PSH, c->snd_una, c->sbuf, c->slen < c->mss ? c->slen : c->mss, out);
+}
+
+/* Queue n new bytes and build their segment (lock held; they fit). */
+static void send_new(struct tcb *c, const uint8_t *d, uint32_t n, struct tcp_seg *out)
+{
+    memcpy(c->sbuf + c->slen, d, n);
+    if (!c->slen) c->rtime = now_ms();
+    c->slen += n;
+    build(c, TCP_ACK | TCP_PSH, c->snd_nxt, d, n, out);
+    c->snd_nxt += n;
+    if (!c->timing) { c->timing = 1; c->tseq = c->snd_nxt; c->tstart = now_ms(); }
+}
+
+/* Room for a new segment of at most len bytes (lock held). */
+static uint32_t sendable(struct tcb *c, uint32_t len)
+{
+    uint32_t inflight = c->snd_nxt - c->snd_una, room = TCP_SBUF_SIZE - c->slen;
+    uint32_t wnd = c->snd_wnd > inflight ? c->snd_wnd - inflight : 0, n = len;
+    if (n > room) n = room;
+    if (n > wnd) n = wnd;
+    if (n > c->mss) n = c->mss;
+    if (len && !wnd && !c->blocked) { c->blocked = 1; if (!c->slen) c->rtime = now_ms(); }
+    return n;
+}
+
+/* The bytes of seq..seq+n, at or beyond rcv_nxt and inside the window, into
+ * their place in the ring. */
+static void ring_put(struct tcb *c, uint32_t seq, const uint8_t *d, uint32_t n)
+{
+    uint32_t at = (c->rhead + c->rcount + (seq - c->rcv_nxt)) % TCP_RBUF_SIZE, k = TCP_RBUF_SIZE - at;
+    if (k > n) k = n;
+    memcpy(c->rbuf + at, d, k);
+    memcpy(c->rbuf, d + k, n - k);
+}
+
+/* Remember that from..to is in the ring, beyond a hole. 0 when there are too
+ * many holes: the sender will send it again. */
+static int ooo_add(struct tcb *c, uint32_t from, uint32_t to)
+{
+    uint32_t i = 0, j;
+    while (i < c->nooo && seq_lt(c->ooo[i].to, from)) i++;         /* wholly before, not touching */
+    for (j = i; j < c->nooo && seq_le(c->ooo[j].from, to); j++) {  /* touching: one run with it */
+        if (seq_lt(c->ooo[j].from, from)) from = c->ooo[j].from;
+        if (seq_lt(to, c->ooo[j].to)) to = c->ooo[j].to;
+    }
+    if (i == j && c->nooo == TCP_OOO_MAX) return 0;
+    memmove(&c->ooo[i + 1], &c->ooo[j], (c->nooo - j) * sizeof c->ooo[0]);
+    c->nooo = c->nooo - (j - i) + 1;
+    c->ooo[i].from = from;
+    c->ooo[i].to = to;
+    return 1;
+}
+
+/* rcv_nxt moved: what waited behind the hole follows. */
+static void ooo_take(struct tcb *c)
+{
+    while (c->nooo && seq_le(c->ooo[0].from, c->rcv_nxt)) {
+        if (seq_lt(c->rcv_nxt, c->ooo[0].to)) {
+            uint32_t n = c->ooo[0].to - c->rcv_nxt;
+            c->rcount += n;
+            c->rcv_nxt += n;
+        }
+        c->nooo--;
+        memmove(&c->ooo[0], &c->ooo[1], c->nooo * sizeof c->ooo[0]);
+    }
+}
+
+/* Data and FIN of a segment (lock held). */
+static void receive(struct tcb *c, uint32_t seq, const uint8_t *d, uint32_t dl, int fin)
+{
+    uint32_t end = seq + dl, last = c->rcv_nxt + rfree(c);         /* the window's end */
+    if (c->fin_rcvd) return;
+    if (fin && seq_le(c->rcv_nxt, end)) { c->fin_ahead = 1; c->fin_seq = end; }
+    if (seq_lt(seq, c->rcv_nxt)) {                                /* already have its start */
+        uint32_t off = c->rcv_nxt - seq;
+        if (off >= dl) dl = 0;
+        else { d += off; dl -= off; }
+        seq = c->rcv_nxt;
+    }
+    if (seq_lt(last, seq + dl)) dl = seq_lt(seq, last) ? last - seq : 0;
+    if (dl && seq == c->rcv_nxt) {
+        ring_put(c, seq, d, dl);
+        c->rcount += dl;
+        c->rcv_nxt += dl;
+        ooo_take(c);
+    } else if (dl && ++s_ahead && ooo_add(c, seq, seq + dl)) {
+        ring_put(c, seq, d, dl);
+    }
+    if (c->fin_ahead && c->rcv_nxt == c->fin_seq) {
+        c->rcv_nxt++;
+        c->fin_rcvd = 1;
+        if (c->state == TCP_ST_ESTABLISHED) c->state = TCP_ST_CLOSE_WAIT;
+    }
+}
+
 /* --------------------------------------------------------------- RX path */
 
 void tcp_handle(uint32_t src_ip, uint32_t dst_ip, const void *data, uint32_t len)
 {
     const uint8_t *p = (const uint8_t *)data;
     struct tcp_seg out;
+    int again = 0;                                                /* retransmit the oldest segment */
     out.len = 0;
 
     if (len < TCP_HEADER_SIZE) return;
@@ -229,7 +377,9 @@ void tcp_handle(uint32_t src_ip, uint32_t dst_ip, const void *data, uint32_t len
                 }
                 i += p[i + 1];
             }
-            c->state = TCP_ST_ESTABLISHED; c->retries = 0; c->rto = 1000;
+            c->state = TCP_ST_ESTABLISHED;
+            if (!c->retries) measured(c, (uint32_t)(now_ms() - c->rtime));
+            c->retries = 0; c->rto = rto_of(c);
             build(c, TCP_ACK, c->snd_nxt, NULL, 0, &out);
         }
         goto done;
@@ -254,30 +404,34 @@ void tcp_handle(uint32_t src_ip, uint32_t dst_ip, const void *data, uint32_t len
         if (n > c->slen) n = c->slen;                             /* the rest acknowledges our FIN */
         memmove(c->sbuf, c->sbuf + n, c->slen - n);
         c->slen -= n;
-        c->snd_una = ack; c->retries = 0; c->rto = 1000; c->rtime = now_ms();
-        c->snd_wnd = wnd;
+        if (c->timing && seq_le(c->tseq, ack)) {
+            measured(c, (uint32_t)(now_ms() - c->tstart));
+            c->timing = 0;
+        }
+        c->snd_una = ack; c->retries = 0; c->rto = rto_of(c); c->rtime = now_ms();
+        c->snd_wnd = wnd; c->dupacks = 0;
+        if (c->recovering && seq_le(c->recover, ack)) c->recovering = 0;
+        if (c->recovering && c->slen) again = 1;                /* the next one was lost too */
     } else if (ack == c->snd_una) {
-        c->snd_wnd = wnd;                                         /* window update */
-    }
-
-    if (dl > 0 || (fl & TCP_FIN)) {
-        int need_ack = 1;                                         /* duplicates are re-ACKed too */
-        if (!c->fin_rcvd && seq_le(seq, c->rcv_nxt) && seq_le(c->rcv_nxt, seq + dl)) {
-            uint32_t off = c->rcv_nxt - seq;                      /* already have these bytes */
-            uint32_t n = dl - off;
-            uint32_t room = rfree(c);
-            int all = n <= room;
-            if (!all) n = room;
-            for (uint32_t i = 0; i < n; i++)
-                c->rbuf[(c->rhead + c->rcount + i) % TCP_RBUF_SIZE] = d[off + i];
-            c->rcount += n; c->rcv_nxt += n;
-            if ((fl & TCP_FIN) && all) {
-                c->rcv_nxt++; c->fin_rcvd = 1;
-                if (c->state == TCP_ST_ESTABLISHED) c->state = TCP_ST_CLOSE_WAIT;
+        if (c->slen && !dl && !(fl & TCP_FIN) && wnd == c->snd_wnd) {
+            if (++c->dupacks == 3 && !c->recovering) {
+                c->recovering = 1;
+                c->recover = c->snd_nxt;
+                again = 1;
             }
         }
-        if (need_ack) build(c, TCP_ACK, c->snd_nxt, NULL, 0, &out);
+        c->snd_wnd = wnd;                                         /* window update */
     }
+    if (c->snd_wnd) c->blocked = 0;
+
+    if (dl > 0 || (fl & TCP_FIN)) {
+        receive(c, seq, d, dl, (fl & TCP_FIN) != 0);
+        build(c, TCP_ACK, c->snd_nxt, NULL, 0, &out);             /* duplicates are re-ACKed too */
+    } else if (seq == c->rcv_nxt - 1) {
+        build(c, TCP_ACK, c->snd_nxt, NULL, 0, &out);             /* a probe: are you there? */
+    }
+
+    if (again) resend(c, &out);                                   /* it carries the ACK as well */
 
     if (c->state == TCP_ST_FIN_WAIT && c->fin_rcvd && c->snd_una == c->snd_nxt)
         c->state = TCP_ST_CLOSED;                                 /* both sides done */
@@ -303,21 +457,29 @@ void tcp_tick(void)
         struct tcb *c = &tcbs[i];
         uint64_t now = now_ms();
         int fin_unacked = c->fin_sent && c->snd_una != c->snd_nxt && !c->slen;
-        int pending = c->state == TCP_ST_SYN_SENT || c->slen > 0 || fin_unacked;
+        int probe = c->blocked && !c->slen && !fin_unacked &&
+                    (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT);
+        int pending = c->state == TCP_ST_SYN_SENT || c->slen > 0 || fin_unacked || probe;
         if (c->used && c->state != TCP_ST_CLOSED && pending && now - c->rtime >= c->rto) {
-            if (++c->retries > 8) {
+            if (probe) {                                      /* window closed: ask, for as long as it takes */
+                c->rtime = now;
+                c->rto = c->rto * 2 > TCP_RTO_MAX ? TCP_RTO_MAX : c->rto * 2;
+                build(c, TCP_ACK, c->snd_nxt - 1, NULL, 0, &out);
+            } else if (++c->retries > 8) {
                 die(c, -ETIMEDOUT);
+                s_timeouts++;
                 died = 1;
                 if (tcb_ev_ready) event_set(&tcb_ev[i]);
             } else {
                 c->rtime = now;
-                c->rto = c->rto * 2 > 16000 ? 16000 : c->rto * 2;
+                c->rto = c->rto * 2 > TCP_RTO_MAX ? TCP_RTO_MAX : c->rto * 2;
                 if (c->state == TCP_ST_SYN_SENT)
                     build(c, TCP_SYN, c->iss, NULL, 0, &out);
-                else if (c->slen)
-                    build(c, TCP_ACK | TCP_PSH, c->snd_una, c->sbuf,
-                          c->slen < c->mss ? c->slen : c->mss, &out);
-                else
+                else if (c->slen) {
+                    c->recovering = 1;                        /* each ACK now brings the next one */
+                    c->recover = c->snd_nxt;
+                    resend(c, &out);
+                } else
                     build(c, TCP_FIN | TCP_ACK, c->snd_nxt - 1, NULL, 0, &out);
             }
         }
@@ -357,12 +519,30 @@ static void tcp_wait(int idx)
     tcp_tick();
 }
 
+/* A line in the journal when segments were lost, at most every ten seconds. */
+static void tcp_report(void)
+{
+    static uint64_t last;
+    uint64_t now = now_ms(), irq;
+    uint32_t r, a, t;
+    if (now - last < 10000) return;
+    last = now;
+    spin_lock_irqsave(&tcp_lock, &irq);
+    r = s_resent; a = s_ahead; t = s_timeouts;
+    s_resent = s_ahead = s_timeouts = 0;
+    spin_unlock_irqrestore(&tcp_lock, irq);
+    if (r || a || t)
+        klog(LOG_WARN, "tcp", "%u segment(s) sent again, %u received after a hole, %u connection(s) timed out",
+             (uint64_t)r, (uint64_t)a, (uint64_t)t);
+}
+
 static void tcp_timer_main(void *arg)
 {
     (void)arg;
     for (;;) {
         (void)event_wait_timeout(&s_timer_ev, 100);
         tcp_tick();
+        tcp_report();
     }
 }
 
@@ -398,7 +578,7 @@ static int claim(uint32_t ip, uint16_t lport, uint16_t rport, uint8_t *rb, uint8
         c->rip = ip; c->rport = rport; c->lport = lport;
         c->iss = s_test_iss ? s_test_iss : rand32();
         c->snd_una = c->iss; c->snd_nxt = c->iss + 1;
-        c->mss = TCP_MSS_DEFAULT; c->rto = 1000; c->rtime = now_ms();
+        c->mss = TCP_MSS_DEFAULT; c->rto = TCP_RTO_INIT; c->rtime = now_ms();
         c->state = TCP_ST_SYN_SENT;
         return i;
     }
@@ -479,20 +659,8 @@ int tcp_send(int h, const void *data, uint32_t len, uint32_t timeout_ms)
         else if (c->state != TCP_ST_ESTABLISHED && c->state != TCP_ST_CLOSE_WAIT) err = -ENOTCONN;
         uint32_t n = 0;
         if (!err) {
-            uint32_t inflight = c->snd_nxt - c->snd_una;
-            uint32_t room = TCP_SBUF_SIZE - c->slen;
-            uint32_t wnd = c->snd_wnd > inflight ? c->snd_wnd - inflight : 0;
-            n = len;
-            if (n > room) n = room;
-            if (n > wnd) n = wnd;
-            if (n > c->mss) n = c->mss;
-            if (n) {
-                memcpy(c->sbuf + c->slen, d, n);
-                if (!c->slen) c->rtime = now_ms();
-                c->slen += n;
-                build(c, TCP_ACK | TCP_PSH, c->snd_nxt, d, n, &out);
-                c->snd_nxt += n;
-            }
+            n = sendable(c, len);
+            if (n) send_new(c, d, n, &out);
         }
         spin_unlock_irqrestore(&tcp_lock, irq);
         if (err) return err;
@@ -569,7 +737,7 @@ void tcp_close(int h)
     if (c && !c->err && (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT)) {
         build(c, TCP_FIN | TCP_ACK, c->snd_nxt, NULL, 0, &out);
         c->snd_nxt++; c->fin_sent = 1;
-        if (!c->slen) { c->rtime = now_ms(); c->retries = 0; c->rto = 1000; }
+        if (!c->slen) { c->rtime = now_ms(); c->retries = 0; c->rto = rto_of(c); }
         c->state = TCP_ST_FIN_WAIT;
     }
     spin_unlock_irqrestore(&tcp_lock, irq);
@@ -644,6 +812,11 @@ int tcp_send_some(int h, const void *data, uint32_t len)
         if (st & TCP_RDY_ERR) return done ? (int)done : (err ? err : -ECONNRESET);
         if (!(st & TCP_RDY_WRITE)) {
             if (st & TCP_RDY_HUP && !(st & TCP_RDY_WAIT) && !done) return -EPIPE;
+            uint64_t f;                    /* a closed window is watched from now on */
+            spin_lock_irqsave(&tcp_lock, &f);
+            struct tcb *w = lookup(h);
+            if (w && w->state != TCP_ST_SYN_SENT) (void)sendable(w, n);
+            spin_unlock_irqrestore(&tcp_lock, f);
             break;
         }
         /* One owner sends on a connection: the room seen can only have grown,
@@ -654,18 +827,8 @@ int tcp_send_some(int h, const void *data, uint32_t len)
         spin_lock_irqsave(&tcp_lock, &irq);
         struct tcb *c = lookup(h);
         if (c && (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT)) {
-            uint32_t inflight = c->snd_nxt - c->snd_una, room = TCP_SBUF_SIZE - c->slen;
-            uint32_t wnd = c->snd_wnd > inflight ? c->snd_wnd - inflight : 0;
-            if (n > room) n = room;
-            if (n > wnd) n = wnd;
-            if (n > c->mss) n = c->mss;
-            if (n) {
-                memcpy(c->sbuf + c->slen, d + done, n);
-                if (!c->slen) c->rtime = now_ms();
-                c->slen += n;
-                build(c, TCP_ACK | TCP_PSH, c->snd_nxt, d + done, n, &out);
-                c->snd_nxt += n;
-            }
+            n = sendable(c, n);
+            if (n) send_new(c, d + done, n, &out);
         } else {
             n = 0;
         }
@@ -688,7 +851,7 @@ void tcp_close_later(int h)
         if (!c->err && (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT)) {
             build(c, TCP_FIN | TCP_ACK, c->snd_nxt, NULL, 0, &out);
             c->snd_nxt++; c->fin_sent = 1;
-            if (!c->slen) { c->rtime = now_ms(); c->retries = 0; c->rto = 1000; }
+            if (!c->slen) { c->rtime = now_ms(); c->retries = 0; c->rto = rto_of(c); }
             c->state = TCP_ST_FIN_WAIT;
         } else {
             c->state = TCP_ST_CLOSED;

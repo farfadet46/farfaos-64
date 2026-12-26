@@ -162,6 +162,7 @@ void nic_dma_free(void *p, uint32_t bytes)
 /* ------------------------------------------------------------ RTL8139 */
 
 static int r8139_send(struct nic *n, const void *f, uint32_t len) { (void)n; return rtl8139_send(f, len); }
+static uint32_t r8139_recv(struct nic *n, void *f, uint32_t cap) { (void)n; return rtl8139_receive(f, cap); }
 static int r8139_link(struct nic *n, uint32_t *mbps) { (void)n; return rtl8139_link(mbps); }
 
 static int r8139_start(struct nic *n)
@@ -170,6 +171,7 @@ static int r8139_start(struct nic *n)
     if (rc) return rc;
     rtl8139_get_mac(n->mac);
     n->send = r8139_send;
+    n->recv = r8139_recv;
     n->get_link = r8139_link;
     return 0;
 }
@@ -333,6 +335,11 @@ static void nic_main(void *arg)
             busy = now_ms();
         else if (got) yield();
     }
+}
+
+void nic_wake(void)
+{
+    if (__atomic_load_n(&s_wake_ready, __ATOMIC_ACQUIRE)) event_set(&s_wake);
 }
 
 void nic_start(void)

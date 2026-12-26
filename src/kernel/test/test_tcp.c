@@ -149,7 +149,7 @@ static void test_tcp_data_in_order(void)
 
     ncap = 0;
     feed(PISS + 40, ISS + 1, TCP_ACK, 8192, "future", 6);          /* a hole before it */
-    TEST_ASSERT_EQ(tcp_available(h), 12, "segment after a hole dropped");
+    TEST_ASSERT_EQ(tcp_available(h), 12, "segment after a hole not readable yet");
     TEST_ASSERT(ncap == 1 && be32(cap[0] + 8) == PISS + 13, "and rcv_nxt re-ACKed");
 
     /* A read of exactly one byte returns it (it used to be taken for the
@@ -159,6 +159,81 @@ static void test_tcp_data_in_order(void)
     int n = tcp_recv(h, b, sizeof b, 0);
     TEST_ASSERT(n == 11 && !memcmp(b, "ello, world", 11), "bytes read in order");
     TEST_ASSERT_EQ(tcp_recv(h, b, sizeof b, 0), -ETIMEDOUT, "empty ring times out at once");
+    end();
+}
+
+/* Segments out of order, with overlaps and duplicates: the reader gets the
+ * bytes once, in order, as soon as each hole is filled. */
+static void test_tcp_out_of_order(void)
+{
+    static const char t[] = "abcdefghijklmnopqrstuvwxyz";
+    begin();
+    int h = established();
+    char b[32];
+    feed(PISS + 1 + 20, ISS + 1, TCP_ACK | TCP_FIN, 8192, t + 20, 6);
+    feed(PISS + 1 + 10, ISS + 1, TCP_ACK, 8192, t + 10, 4);
+    feed(PISS + 1 + 5, ISS + 1, TCP_ACK, 8192, t + 5, 3);
+    feed(PISS + 1 + 10, ISS + 1, TCP_ACK, 8192, t + 10, 4);
+    TEST_ASSERT_EQ(tcp_available(h), 0, "nothing readable before the first byte");
+    ncap = 0;
+    feed(PISS + 1, ISS + 1, TCP_ACK, 8192, t, 5);
+    TEST_ASSERT_EQ(tcp_available(h), 8, "the first hole filled: 8 bytes");
+    TEST_ASSERT(ncap == 1 && be32(cap[0] + 8) == PISS + 1 + 8, "the ACK covers what waited");
+    TEST_ASSERT(tcp_recv(h, b, 3, 0) == 3 && !memcmp(b, t, 3), "a read between two holes");
+    feed(PISS + 1 + 7, ISS + 1, TCP_ACK, 8192, t + 7, 5);          /* overlaps both sides */
+    TEST_ASSERT_EQ(tcp_available(h), 11, "up to the second hole");
+    TEST_ASSERT_EQ(tcp_test_state(h), TCP_ST_ESTABLISHED, "the early FIN waits");
+    feed(PISS + 1 + 14, ISS + 1, TCP_ACK, 8192, t + 14, 6);
+    TEST_ASSERT_EQ(tcp_test_state(h), TCP_ST_CLOSE_WAIT, "and counts once reached");
+    TEST_ASSERT(tcp_recv(h, b, sizeof b, 0) == 23 && !memcmp(b, t + 3, 23), "every byte once, in order");
+    TEST_ASSERT_EQ(tcp_recv(h, b, sizeof b, 0), 0, "then end of stream");
+    end();
+
+    /* more holes than can be remembered, across the end of the ring */
+    begin();
+    h = established();
+    static char big[1400], got[1400];
+    uint32_t at = 0;
+    for (uint32_t i = 0; i < sizeof big; i++) big[i] = (char)(i * 7 + 3);
+    for (int i = 0; i < 46; i++, at += 1400) {                     /* 64400 bytes: near the end */
+        feed(PISS + 1 + at, ISS + 1, TCP_ACK, 8192, big, 1400);
+        (void)tcp_recv(h, got, sizeof got, 0);
+    }
+    for (int pass = 0; pass < 2; pass++)
+        for (uint32_t i = 14; i-- > 0; )
+            if ((i & 1) != (uint32_t)pass) feed(PISS + 1 + at + i * 100, ISS + 1, TCP_ACK, 8192, big + i * 100, 100);
+    for (uint32_t i = 0; i < 14; i++)
+        feed(PISS + 1 + at + i * 100, ISS + 1, TCP_ACK, 8192, big + i * 100, 100);
+    TEST_ASSERT_EQ(tcp_available(h), 1400, "all there");
+    at += 1400;
+    feed(PISS + 1 + at + 700, ISS + 1, TCP_ACK, 8192, big + 700, 700);
+    feed(PISS + 1 + at, ISS + 1, TCP_ACK, 8192, big, 700);
+    TEST_ASSERT(tcp_recv(h, got, 1400, 0) == 1400 && !memcmp(got, big, 1400), "the first 1400 intact");
+    TEST_ASSERT(tcp_recv(h, got, 1400, 0) == 1400 && !memcmp(got, big, 1400), "and those over the ring's end");
+    end();
+}
+
+/* What the peer lost comes again without waiting for the timer. */
+static void test_tcp_fast_retransmit(void)
+{
+    static char d[4380];
+    begin();
+    int h = established();
+    ncap = 0;
+    TEST_ASSERT_EQ(tcp_send(h, d, sizeof d, 0), 0, "three segments sent");
+    TEST_ASSERT_EQ(ncap, 3, "of the default size");
+    ncap = 0;
+    feed(PISS + 1, ISS + 1, TCP_ACK, 8192, NULL, 0);
+    feed(PISS + 1, ISS + 1, TCP_ACK, 8192, NULL, 0);
+    TEST_ASSERT_EQ(ncap, 0, "two duplicate ACKs: could be reordering");
+    feed(PISS + 1, ISS + 1, TCP_ACK, 8192, NULL, 0);
+    TEST_ASSERT(ncap == 1 && be32(cap[0] + 4) == ISS + 1 && cap_len[0] == 1480, "the third: the oldest again");
+    ncap = 0;
+    feed(PISS + 1, ISS + 1 + 1460, TCP_ACK, 8192, NULL, 0);
+    TEST_ASSERT(ncap == 1 && be32(cap[0] + 4) == ISS + 1 + 1460, "a partial ACK: the next one again");
+    ncap = 0;
+    feed(PISS + 1, ISS + 1 + 4380, TCP_ACK, 8192, NULL, 0);
+    TEST_ASSERT_EQ(ncap, 0, "all acknowledged: nothing more");
     end();
 }
 
@@ -294,6 +369,8 @@ void test_register_tcp(void)
     test_suite_register_cat("TCP handshake", test_tcp_handshake, TEST_CAT_IPC);
     test_suite_register_cat("TCP connection refused", test_tcp_refused, TEST_CAT_IPC);
     test_suite_register_cat("TCP in-order delivery", test_tcp_data_in_order, TEST_CAT_IPC);
+    test_suite_register_cat("TCP out of order", test_tcp_out_of_order, TEST_CAT_IPC);
+    test_suite_register_cat("TCP fast retransmit", test_tcp_fast_retransmit, TEST_CAT_IPC);
     test_suite_register_cat("TCP peer FIN", test_tcp_fin, TEST_CAT_IPC);
     test_suite_register_cat("TCP RST window check", test_tcp_rst_window, TEST_CAT_IPC);
     test_suite_register_cat("TCP send and ACK", test_tcp_send_ack, TEST_CAT_IPC);

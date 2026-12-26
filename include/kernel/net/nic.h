@@ -43,6 +43,8 @@ struct nic {
 int nic_init(void);
 /* Start the thread (after net_init). */
 void nic_start(void);
+/* From a card's interrupt: frames are waiting, don't wait for the next poll. */
+void nic_wake(void);
 
 int nic_count(void);
 const struct nic *nic_get(int i);
