@@ -70,6 +70,11 @@ struct chr {
     uint32_t      qlen, qcap;
     int           seq;              /* requests so far: each id is new */
 
+    char         *jb64;             /* the newest frame not decoded yet (base64), or NULL */
+    uint32_t      jlen;
+    char          jack[200];        /* and its acknowledgement, sent once the decoder takes it */
+    volatile int  dec_stop;
+    uint8_t       pressed;          /* the buttons pressed on the page */
     uint32_t     *img;              /* the page, ARGB */
     uint32_t      iw, ih;
     volatile int  paint;
@@ -276,11 +281,15 @@ static void page_size(struct chr *c, int32_t *w, int32_t *h)
     if (*h < 64) *h = 64;
 }
 
-/* The tab shown sends its pictures, at the window's size. */
+/* The tab shown sends its pictures, at the window's size. A screencast
+ * already running keeps the size it was started with ("Screencast is
+ * already active"): it is stopped first, or the page grows in Chromium while
+ * its picture stays small, and the clicks land beside what is shown. */
 static void show_tab(struct chr *c)
 {
     char p[200];
     page_size(c, &c->vw, &c->vh);
+    ask_page(c, ID_ANY, "Page.stopScreencast", "{}");
     snprintf(p, sizeof p, "{\"width\":%d,\"height\":%d,\"deviceScaleFactor\":1,\"mobile\":false}", c->vw, c->vh);
     ask_page(c, ID_ANY, "Emulation.setDeviceMetricsOverride", p);
     snprintf(p, sizeof p, "{\"format\":\"jpeg\",\"quality\":80,\"maxWidth\":%d,\"maxHeight\":%d}", c->vw, c->vh);
@@ -396,36 +405,98 @@ static int tab_of(struct chr *c, const char *m, const char *path, int by_session
     return -1;
 }
 
+/* A frame: kept for the decoder, which takes the newest. Chromium sends the
+ * next one only once a frame is acknowledged; it is acknowledged when the
+ * decoder takes it (or when a newer one replaces it), so one is decoded while
+ * the next is drawn, and none is drawn for nothing. The reading thread stays
+ * free for the clicks and keys, which used to wait behind the decoding. */
+static void chr_put(struct chr *c);
+
+static int num(const char *p)
+{
+    int v = 0;
+    while (*p >= '0' && *p <= '9') v = v * 10 + (*p++ - '0');
+    return v;
+}
+
 static void got_frame(struct chr *c, const char *m)
 {
     const char *d = at(m, "params.data"), *e;
-    char p[64], s[64];
-    uint8_t *jpg;
-    uint32_t n;
-    image_t im;
-    snprintf(p, sizeof p, "{\"sessionId\":%d}", (int)int_at(m, "params.sessionId"));
+    char s[64], ack[200], old[200];
+    char *copy = NULL, *drop = NULL;
+    uint32_t n = 0;
+    uint64_t f;
     str_at(m, "sessionId", s, sizeof s);
-    ask(c, s, ID_ANY, "Page.screencastFrameAck", p);             /* the next one may come */
-    if (!d || *d != '"' || tab_of(c, m, "sessionId", 1) != c->cur) return;
-    e = skip_str(d);
-    if (!(jpg = unbase64(d + 1, (uint32_t)(e - d) - 2, &n))) return;
-    if (image_load_mem(&im, jpg, n) == 0) {
-        uint32_t *px = kmalloc(im.width * im.height * 4u), *old;
-        if (px) {
-            uint64_t f;
-            memcpy(px, im.pixels, im.width * im.height * 4u);
-            spin_lock_irqsave(&c->lock, &f);
-            old = c->img;
-            c->img = px;
-            c->iw = im.width;
-            c->ih = im.height;
-            spin_unlock_irqrestore(&c->lock, f);
-            kfree(old);
-            c->paint = 1;
-        }
-        image_free(&im);
+    snprintf(ack, sizeof ack, "%d %s", (int)int_at(m, "params.sessionId"), s);
+    if (d && *d == '"' && tab_of(c, m, "sessionId", 1) == c->cur) {
+        e = skip_str(d);
+        n = (uint32_t)(e - d) - 2;
+        if ((copy = kmalloc(n + 1)) != NULL) memcpy(copy, d + 1, n);
     }
-    kfree(jpg);
+    old[0] = 0;
+    spin_lock_irqsave(&c->lock, &f);
+    if (copy) {
+        drop = c->jb64;
+        if (drop) strlcpy(old, c->jack, sizeof old);
+        c->jb64 = copy;
+        c->jlen = n;
+        strlcpy(c->jack, ack, sizeof c->jack);
+        ack[0] = 0;
+    }
+    spin_unlock_irqrestore(&c->lock, f);
+    kfree(drop);
+    for (int i = 0; i < 2; i++) {
+        const char *a = i ? old : ack, *sp;
+        char p[64];
+        if (!a[0] || !(sp = strchr(a, ' '))) continue;
+        snprintf(p, sizeof p, "{\"sessionId\":%d}", num(a));
+        ask(c, sp + 1, ID_ANY, "Page.screencastFrameAck", p);
+    }
+}
+
+static void decode_main(void *arg)
+{
+    struct chr *c = arg;
+    while (!c->dec_stop) {
+        char *b64, ack[200];
+        uint32_t n, len;
+        uint64_t f;
+        uint8_t *jpg;
+        image_t im;
+        spin_lock_irqsave(&c->lock, &f);
+        b64 = c->jb64;
+        n = c->jlen;
+        c->jb64 = NULL;
+        strlcpy(ack, c->jack, sizeof ack);
+        spin_unlock_irqrestore(&c->lock, f);
+        if (!b64) { fs_sleep_ms(3); continue; }
+        const char *sp = strchr(ack, ' ');
+        if (sp) {
+            char p[64];
+            snprintf(p, sizeof p, "{\"sessionId\":%d}", num(ack));
+            ask(c, sp + 1, ID_ANY, "Page.screencastFrameAck", p);   /* the next one may come */
+        }
+        jpg = unbase64(b64, n, &len);
+        kfree(b64);
+        if (!jpg) continue;
+        if (image_load_mem(&im, jpg, len) == 0) {
+            uint32_t *px = kmalloc(im.width * im.height * 4u), *old;
+            if (px) {
+                memcpy(px, im.pixels, im.width * im.height * 4u);
+                spin_lock_irqsave(&c->lock, &f);
+                old = c->img;
+                c->img = px;
+                c->iw = im.width;
+                c->ih = im.height;
+                spin_unlock_irqrestore(&c->lock, f);
+                kfree(old);
+                c->paint = 1;
+            }
+            image_free(&im);
+        }
+        kfree(jpg);
+    }
+    chr_put(c);
 }
 
 /* ---- what the network does, for the journal -------------------------------- */
@@ -651,6 +722,7 @@ static void chr_put(struct chr *c)
 {
     if (__atomic_sub_fetch(&c->refs, 1, __ATOMIC_ACQ_REL)) return;
     kfree(c->q);
+    kfree(c->jb64);
     kfree(c->img);
     kfree(c);
 }
@@ -663,6 +735,9 @@ static void run_main(void *arg)
     uint64_t watched = 0;
 
     c->started = app_now_ms();
+    c->dec_stop = 0;
+    __atomic_add_fetch(&c->refs, 1, __ATOMIC_ACQ_REL);
+    if (farfa_thread(decode_main, c, 256u << 10)) __atomic_sub_fetch(&c->refs, 1, __ATOMIC_ACQ_REL);
     if (!b || start(c)) {
         strlcpy(c->msg, "Chromium n'a pas pu d\xc3\xa9marrer.", sizeof c->msg);
         goto end;
@@ -704,6 +779,7 @@ static void run_main(void *arg)
     (void)FCALL1(FOP_LINUX_STOP, c->pid);
 end:
     kfree(b);
+    c->dec_stop = 1;
     c->nt = 0;
     c->state = ST_ENDED;
     c->paint = 1;
@@ -897,6 +973,13 @@ static void send_mouse(struct chr *c, int id, const char *type, int32_t x, int32
 {
     char p[220];
     uint32_t b = (held & 1u) | (held & 2u) | (held & 4u);        /* the same bits: left 1, right 2, middle 4 */
+    uint64_t f;
+    spin_lock_irqsave(&c->lock, &f);                             /* where on the page the picture shows */
+    if (c->img && c->iw && c->ih && c->vw > 0 && c->vh > 0 && ((int32_t)c->iw != c->vw || (int32_t)c->ih != c->vh)) {
+        x = (int32_t)((int64_t)x * c->vw / (int32_t)c->iw);
+        y = (int32_t)((int64_t)y * c->vh / (int32_t)c->ih);
+    }
+    spin_unlock_irqrestore(&c->lock, f);
     snprintf(p, sizeof p, "{\"type\":\"%s\",\"x\":%d,\"y\":%d,\"button\":\"%s\",\"buttons\":%u,\"clickCount\":%d}",
              type, x, y, button, b, clicks);
     ask_page(c, id, "Input.dispatchMouseEvent", p);
@@ -949,8 +1032,10 @@ static void mouse(int h, void *ctx, int32_t x, int32_t y, uint8_t b)
             c->cx = x;
             c->cy = y;
             c->mx = -1;
+            c->pressed |= m;
             send_mouse(c, ID_ANY, "mousePressed", x, y - TOP, names[i], b, c->clicks);
-        } else {
+        } else if (c->pressed & m) {                             /* not a release of a press elsewhere */
+            c->pressed &= (uint8_t)~m;
             send_mouse(c, ID_ANY, "mouseReleased", x, y - TOP, names[i], b, c->clicks);
         }
     }
