@@ -5,6 +5,8 @@
 
 #include "kernel/linux/linux.h"
 #include "kernel/types.h"
+#include "kernel/sched/event.h"
+#include "kernel/sched/spinlock.h"
 
 struct vfs_node;
 
@@ -55,7 +57,19 @@ struct linux_fd {
     char             path[LINUX_PATH_MAX];   /* the FarfaOS path */
 };
 
+/* What Linux keeps for each thread of the task, by its index (struct thread
+ * id): clear_child_tid and the futex the thread waits on. */
+struct linux_thr {
+    uint64_t        ctid;           /* set_tid_address / CLONE_CHILD_CLEARTID */
+    uint64_t        fx_key;         /* the futex word waited on */
+    uint32_t        fx_bits;        /* FUTEX_WAIT_BITSET's mask */
+    volatile int    fx_wait;        /* 1 while queued; a wake clears it */
+    event_t         fx_ev;
+};
+
 struct linux_proc {
+    spinlock_t      fx_lock;        /* the futex queue: the fx_* of every thread */
+    struct linux_thr thr[64];
     struct linux_fd fd[LINUX_FD_MAX];
     uint64_t        mmap_top;       /* next mmap ends here */
     char            cwd[LINUX_PATH_MAX];     /* Linux path, "/..." */
@@ -103,6 +117,16 @@ int64_t lx_mmap(struct linux_proc *lp, uint64_t addr, uint64_t len, uint64_t pro
 int64_t lx_munmap(struct linux_proc *lp, uint64_t addr, uint64_t len);
 int64_t lx_mprotect(struct linux_proc *lp, uint64_t addr, uint64_t len, uint64_t prot);
 uint64_t lx_vm_bits(uint64_t prot);
+
+/* linux_thread.c */
+int64_t lx_clone(struct linux_regs *r);
+int64_t lx_futex(struct linux_proc *lp, uint64_t uaddr, uint64_t op, uint64_t val, uint64_t timeout,
+                 uint64_t uaddr2, uint64_t val3);
+int64_t lx_set_tid_address(struct linux_proc *lp, uint64_t ctid);
+int64_t lx_gettid(void);
+/* exit(2): a thread other than the first ends alone; the first ends the task. */
+void    lx_exit_thread(struct linux_proc *lp, int32_t code);
+void    lx_threads_init(struct linux_proc *lp);
 
 /* linux_elf.c */
 struct linux_image {

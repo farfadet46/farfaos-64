@@ -140,6 +140,7 @@ void linux_exec_prepare(struct task *t, struct thread *thr0, const uint8_t *data
         strlcpy(lp->fd[1].path, "/dev/tty", sizeof lp->fd[1].path);
         strlcpy(lp->fd[2].path, "/dev/tty", sizeof lp->fd[2].path);
         lp->mmap_top = LINUX_MMAP_TOP;
+        lx_threads_init(lp);
         lp->cwd[0] = '/';
         exe_path(t, lp->exe, sizeof lp->exe);
         t->linux_proc = lp;
@@ -417,11 +418,13 @@ int64_t linux_syscall(struct linux_regs *r)
     case 32:  return lx_dup(lp, a, 0, 0);
     case 33:  return lx_dup(lp, a, (int64_t)b, 1);                     /* dup2 */
     case 35:  return do_sleep(a);
-    case 39: case 186: return (int64_t)t->pid;                  /* getpid, gettid */
+    case 39:  return (int64_t)t->pid;                            /* getpid */
+    case 186: return lx_gettid();
+    case 56:  return lx_clone(r);
+    case 435: return -L_ENOSYS;                                  /* clone3: glibc falls back on clone */
     case 110: return 1;                                          /* getppid */
-    case 60: case 231:                                           /* exit, exit_group */
-        task_exit((int32_t)(a & 0xFF));
-        return 0;
+    case 60:  lx_exit_thread(lp, (int32_t)(a & 0xFF)); return 0;     /* exit: this thread */
+    case 231: task_exit((int32_t)(a & 0xFF)); return 0;           /* exit_group */
     case 62: case 200: case 234:                                 /* kill, tkill, tgkill: to itself */
         task_exit(128 + (int32_t)(r->rax == 234 ? c : b));
         return 0;
@@ -443,18 +446,14 @@ int64_t linux_syscall(struct linux_regs *r)
         if (a && put_user(a, &now, 8)) return -L_EFAULT;
         return (int64_t)now;
     }
-    case 202: {                                                  /* futex: one thread, nobody to wait for */
-        uint32_t op = (uint32_t)b & 0x7F;
-        if (op == 1 || op == 10) return 0;                       /* WAKE, WAKE_BITSET */
-        return -L_EAGAIN;
-    }
+    case 202: return lx_futex(lp, a, b, c, d, e, f);
     case 204: {                                                  /* sched_getaffinity */
         uint64_t m = 1;
         if (b < 8) return -L_EINVAL;
         return put_user(c, &m, 8) ? -L_EFAULT : 8;
     }
     case 217: return lx_getdents64(lp, a, b, c);
-    case 218: return (int64_t)t->pid;                            /* set_tid_address */
+    case 218: return lx_set_tid_address(lp, a);
     case 228: return do_clock(a, b);
     case 229: { uint64_t v[2] = { 0, 1 }; return b ? put_user(b, v, 16) : 0; }   /* clock_getres */
     case 230: return do_sleep(c);                                /* clock_nanosleep */

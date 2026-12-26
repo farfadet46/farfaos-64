@@ -2205,6 +2205,14 @@ int kthread_create_detached(thread_entry_t entry, void *arg, uint32_t stack_size
  * Returns thread ID (>= 1) or -1 on failure. */
 int uthread_create(thread_entry_t entry, void *arg, uint32_t user_stack_size);
 
+/* A Linux thread (clone, linux_thread.c): a user thread of the current task
+ * that starts with the 22 qwords of `frame` (the ring-3 frame task_exec
+ * builds: r15..rax, int_no, err_code, rip, cs, rflags, rsp, ss; cs and ss are
+ * the kernel's) and the FS base `fs_base`. It is left suspended until
+ * uthread_start_linux(). Returns its index (>= 1) or -1. */
+int  uthread_create_linux(const uint64_t frame[22], uint64_t fs_base);
+void uthread_start_linux(uint32_t tid);
+
 /* Legacy wrapper -- dispatches to uthread_create if task has PEB, else kthread_create.
  * Kept for back-compat with existing test code. */
 int thread_create(thread_entry_t entry, void *arg, uint32_t stack_size);

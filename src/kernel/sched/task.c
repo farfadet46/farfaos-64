@@ -6535,6 +6535,44 @@ int uthread_create(thread_entry_t entry, void *arg, uint32_t user_stack_size)
     return uthread_create_state(entry, arg, user_stack_size, 0);
 }
 
+int uthread_create_linux(const uint64_t frame[22], uint64_t fs_base)
+{
+    struct task *t = &tasks[current_task];
+    int tid;
+
+    thread_change_begin();
+    tid = uthread_build((thread_entry_t)frame[17], (void *)0, USER_STACK_SIZE, 1);
+    if (tid > 0) {
+        struct thread *thr = &t->threads[tid];
+        uint64_t *sp = (uint64_t *)(uintptr_t)thr->rsp;
+        for (int i = 0; i < 22; i++)
+            if (i != 15 && i != 16 && i != 18 && i != 21) sp[i] = frame[i];
+        sp[19] = (frame[19] & ~0x27000ull) | 0x202ull;      /* no VM/NT/IOPL, interrupts on */
+        thr->fs_base = fs_base;
+    }
+    thread_change_end();
+    return tid;
+}
+
+void uthread_start_linux(uint32_t tid)
+{
+    struct task *t = &tasks[current_task];
+    struct thread *thr;
+    uint64_t f;
+    int go = 0;
+
+    if (tid == 0 || tid >= THREAD_MAX) return;
+    thr = &t->threads[tid];
+    spin_lock_irqsave(&thr->apc_lock, &f);
+    if (thr->suspend_count == 1 && thr->state == THREAD_BLOCKED) {
+        thr->suspend_count = 0;
+        thr->state = THREAD_READY;
+        go = 1;
+    }
+    spin_unlock_irqrestore(&thr->apc_lock, f);
+    if (go) sched_enqueue_thread(thr);
+}
+
 int thread_create_state(thread_entry_t entry, void *arg, uint32_t stack_size, int suspended)
 {
     if (tasks[current_task].peb)
