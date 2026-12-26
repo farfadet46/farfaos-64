@@ -185,6 +185,7 @@ static uint64_t s_stack_peak_reported;
 static kernel_timer_t s_comp_frame_timer;
 static KDPC           s_comp_frame_dpc;
 static event_t        s_comp_frame_ev;
+static event_t s_comp_drain_ev;    /* never set: a wait of one tick */
 
 static void compositor_frame_wake_dpc(KDPC *dpc, void *ctx, void *arg1, void *arg2)
 {
@@ -503,6 +504,7 @@ void compositor_run(void)
     }
 
     event_init(&s_comp_frame_ev, "comp_frame", EVENT_AUTO_RESET, 0);
+    event_init(&s_comp_drain_ev, "comp_drain", EVENT_AUTO_RESET, 0);
     KeInitializeTimer(&s_comp_frame_timer);
     KeInitializeDpc(&s_comp_frame_dpc, compositor_frame_wake_dpc, &s_comp_frame_ev);
 
@@ -551,14 +553,12 @@ void compositor_run(void)
                 uint8_t nb = mb;
                 int prev_count = batch_count;
                 int ne;
-                /* Allow IRQs to fire. Deliberately NOT pm_idle_c1(): this is
-                 * a bounded wait to let input accumulate, not "this CPU has
-                 * nothing to do", and it runs up to max_batch times per frame,
-                 * where a predicate sample plus two RDTSC reads would be a
-                 * per-frame cost for time that is not idle (todo/02-kernel-core/TODO-26-power-management.md section 2). */
-                {
-                    __asm__ volatile ("sti; hlt");
-                }
+                /* Let input accumulate until the next timer tick, blocked: the
+                 * programs run meanwhile. This was a HLT, which put the CPU to
+                 * sleep under every ready thread: up to 70 % of the boot CPU
+                 * was lost, and two threads sharing a mutex went at one step
+                 * per tick. */
+                (void)event_wait_timeout(&s_comp_drain_ev, 1);
                 /* Re-read the merged cursor (same source-merge as above) */
                 if (virtio_input_available()) {
                     (void)virtio_input_get_state();
