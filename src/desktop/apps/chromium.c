@@ -46,7 +46,17 @@ struct tab {
     char neterr[80];               /* why the last address did not open */
 };
 
+/* A request of a page that has no answer yet (for the journal). */
+#define NREQ 48
+struct req {
+    char     id[24];                /* "" : free */
+    char     url[100];              /* without its parameters: they can be private */
+    uint64_t at;
+    int      said, began;           /* told to the journal; the answer has begun */
+};
+
 struct chr {
+    struct req    rq[NREQ];
     int           h, state, refs;
     volatile int  quit;
     spinlock_t    lock;             /* the queue, the picture, the tabs */
@@ -418,6 +428,59 @@ static void got_frame(struct chr *c, const char *m)
     kfree(jpg);
 }
 
+/* ---- what the network does, for the journal -------------------------------- */
+
+static struct req *req_of(struct chr *c, const char *m)
+{
+    char id[24];
+    if (str_at(m, "params.requestId", id, sizeof id) <= 0) return NULL;
+    for (int i = 0; i < NREQ; i++) if (!strcmp(c->rq[i].id, id)) return &c->rq[i];
+    return NULL;
+}
+
+static void got_network(struct chr *c, const char *k, const char *m)
+{
+    struct req *r = req_of(c, m);
+    if (!strcmp(k, "Network.requestWillBeSent")) {
+        for (int i = 0; !r && i < NREQ; i++) if (!c->rq[i].id[0]) r = &c->rq[i];
+        if (!r) return;                                          /* too many at once: not followed */
+        str_at(m, "params.requestId", r->id, sizeof r->id);
+        str_at(m, "params.request.url", r->url, sizeof r->url);
+        for (char *p = r->url; *p; p++) if (*p == '?' || *p == '#') { *p = 0; break; }
+        if (strncmp(r->url, "http", 4)) r->id[0] = 0;            /* data:, blob: */
+        r->at = app_now_ms();
+        r->said = r->began = 0;
+        return;
+    }
+    if (!r) return;
+    if (!strcmp(k, "Network.responseReceived")) { r->began = 1; return; }
+    if (!strcmp(k, "Network.loadingFailed")) {
+        char e[64];
+        str_at(m, "params.errorText", e, sizeof e);
+        if (strcmp(e, "net::ERR_ABORTED")) klog(LOG_WARN, "chromium", "%s : %s", r->url, e);
+    } else if (r->said) {
+        klog(LOG_WARN, "chromium", "%s : r\xc3\xa9ponse apr\xc3\xa8s %u s", r->url,
+             (uint32_t)((app_now_ms() - r->at) / 1000));
+    }
+    r->id[0] = 0;
+}
+
+/* Now and then: who still waits after ten seconds. */
+static void watch_requests(struct chr *c)
+{
+    uint64_t now = app_now_ms();
+    for (int i = 0; i < NREQ; i++) {
+        struct req *r = &c->rq[i];
+        if (!r->id[0]) continue;
+        if (!r->said && now - r->at > 10000) {
+            r->said = 1;
+            klog(LOG_WARN, "chromium", r->began ? "%s : r\xc3\xa9ponse commenc\xc3\xa9" "e, pas finie apr\xc3\xa8s 10 s"
+                                                 : "%s : pas de r\xc3\xa9ponse depuis 10 s", r->url);
+        }
+        if (now - r->at > 300000) r->id[0] = 0;                  /* a page's open channel, or a closed tab */
+    }
+}
+
 static void got_message(struct chr *c, const char *m)
 {
     char k[64], id[64];
@@ -454,6 +517,13 @@ static void got_message(struct chr *c, const char *m)
         return;
     }
     if (!strcmp(k, "Page.screencastFrame")) { got_frame(c, m); return; }
+    if (!strncmp(k, "Network.", 8)) {
+        if (!strcmp(k + 8, "requestWillBeSent") || !strcmp(k + 8, "loadingFinished") ||
+            !strcmp(k + 8, "responseReceived") ||
+            !strcmp(k + 8, "loadingFailed"))
+            got_network(c, k, m);
+        return;
+    }
     if (!strcmp(k, "Target.targetCreated")) {
         char p[160];
         str_at(m, "params.targetInfo.type", id, sizeof id);
@@ -477,6 +547,7 @@ static void got_message(struct chr *c, const char *m)
         if ((i = tab_of(c, m, "params.targetInfo.targetId", 0)) < 0) return;
         str_at(m, "params.sessionId", c->t[i].session, sizeof c->t[i].session);
         ask(c, c->t[i].session, ID_ANY, "Page.enable", "{}");
+        ask(c, c->t[i].session, ID_ANY, "Network.enable", "{\"maxTotalBufferSize\":1,\"maxResourceBufferSize\":1}");
         select_tab(c, i);
         if (c->first[0]) { go(c, c->first); c->first[0] = 0; }
         return;
@@ -589,6 +660,7 @@ static void run_main(void *arg)
     struct chr *c = arg;
     uint32_t cap = 1u << 20, len = 0;
     char *b = kmalloc(cap);
+    uint64_t watched = 0;
 
     c->started = app_now_ms();
     if (!b || start(c)) {
@@ -598,6 +670,7 @@ static void run_main(void *arg)
     ask(c, "", ID_DISCOVER, "Target.setDiscoverTargets", "{\"discover\":true}");
     while (!c->quit) {
         long r;
+        if (app_now_ms() - watched > 1000) { watched = app_now_ms(); watch_requests(c); }
         int busy = flush(c);
         if (busy < 0) break;
         if (len + 65536 > cap) {                                 /* a long message: more room */
