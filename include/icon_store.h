@@ -117,6 +117,8 @@ typedef enum {
     ICON_PIN_OFF,
     ICON_DESKTOP,
     ICON_APPS_LIST,
+    ICON_MORE,
+    ICON_HISTORY,
 
     ICON_MONO_COUNT,  /* sentinel: end of monochrome icons */
 

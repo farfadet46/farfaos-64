@@ -120,6 +120,8 @@ declare -a ICONS=(
     "pin_off_20|ICON_PIN_OFF"
     "desktop_20|ICON_DESKTOP"
     "apps_list_20|ICON_APPS_LIST"
+    "more_vertical_20|ICON_MORE"
+    "history_20|ICON_HISTORY"
 )
 
 CURATED=0

@@ -85,6 +85,8 @@ static const uint32_t icon_codepoints[ICON_MONO_COUNT] = {
     0xf60d,  /* ICON_PIN_OFF */
     0xf359,  /* ICON_DESKTOP */
     0xf8e3,  /* ICON_APPS_LIST */
+    0xf560,  /* ICON_MORE */
+    0xf485,  /* ICON_HISTORY */
 };
 
 typedef struct fluent_icon_entry {

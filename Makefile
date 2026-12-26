@@ -1536,7 +1536,7 @@ $(FARFA_BROTLI_OBJS): $(FARFA_OUT)/libs/%.o: $(LIBS_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(FARFA_CFLAGS) -w -I$(BROTLI_DIR) -I$(BROTLI_DIR)/include -I$(MEDIA_PORT)/include -c $< -o $@
 $(FARFA_OUT)/apps/chr_install.o: FARFA_INC += -isystem $(BROTLI_DIR)/include -isystem include/freestanding
-FARFA_EXTRA_chromium := $(FARFA_OUT)/apps/chr_install.o $(FARFA_BROTLI_OBJS) $(FARFA_OUT)/libs/media_port/media_port.o
+FARFA_EXTRA_chromium := $(FARFA_OUT)/apps/chr_install.o $(FARFA_OUT)/apps/chr_history.o $(FARFA_BROTLI_OBJS) $(FARFA_OUT)/libs/media_port/media_port.o
 
 define FARFA_APP_RULE
 $(FARFA_OUT)/$(1).exe: $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$(1).o $(FARFA_EXTRA_$(1)) $(FARFA_LIB) user/farfa/app.ld

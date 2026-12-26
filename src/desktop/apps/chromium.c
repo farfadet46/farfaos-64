@@ -12,6 +12,7 @@
  * callbacks only put messages in the queue it sends.
  * ============================================================================ */
 
+#include "chr_history.h"
 #include "chr_install.h"
 #include "desktop/appwin.h"
 #include "desktop/farfa_icons.h"
@@ -24,6 +25,7 @@
 #include "kernel/klog.h"
 #include "kernel/mm/heap.h"
 #include "kernel/sched/spinlock.h"
+#include "kernel/time.h"
 #include "libc/string.h"
 
 #define TAB_H   34
@@ -36,6 +38,15 @@
                 "Chrome/158.0.0.0 Safari/537.36 FarfaOS/64"
 
 enum { ST_ABSENT, ST_INSTALL, ST_START, ST_RUN, ST_ENDED };
+/* What the page area shows. */
+enum { VIEW_PAGE, VIEW_HISTORY, VIEW_CLEAR };
+/* The menu's choices. */
+enum { M_NEWTAB = 1, M_HISTORY, M_CLEAR, M_ZOOM_IN, M_ZOOM_OUT, M_ZOOM_RESET, M_COPY_URL, M_CLOSE };
+/* Hover codes past the toolbar's: the menu button, the history page, the
+ * clearing panel. */
+enum { H_MENU = 500, H_HCLEAR = 610, H_HCLOSE, H_HFIELD, H_CHECK = 700, H_CANCEL = 710, H_DOIT, H_ROW = 1000,
+       H_ROWX = 2000 };
+#define HROWS 128                   /* history rows laid out at a time */
 /* What a request was for, in the low bits of its id: the answers read here. */
 enum { ID_ANY, ID_DISCOVER, ID_MOVE, ID_COPY, ID_TITLE, ID_NAV, ID_KINDS = 8 };
 
@@ -75,6 +86,14 @@ struct chr {
     char          jack[200];        /* and its acknowledgement, sent once the decoder takes it */
     volatile int  dec_stop;
     uint8_t       pressed;          /* the buttons pressed on the page */
+    int           zoom;             /* percent */
+    int           view;             /* VIEW_* */
+    app_menu_t    menu;
+    app_field_t   hq;               /* the history's search field */
+    int32_t       hscroll;          /* pixels */
+    int           hn;               /* the rows of the last drawing */
+    struct { int32_t y; int16_t head; int64_t when; char url[512]; } hrow[HROWS];
+    uint8_t       wipe[3];          /* history, cookies and site data, cache */
     uint32_t     *img;              /* the page, ARGB */
     uint32_t      iw, ih;
     volatile int  paint;
@@ -290,9 +309,13 @@ static void show_tab(struct chr *c)
     char p[200];
     page_size(c, &c->vw, &c->vh);
     ask_page(c, ID_ANY, "Page.stopScreencast", "{}");
-    snprintf(p, sizeof p, "{\"width\":%d,\"height\":%d,\"deviceScaleFactor\":1,\"mobile\":false}", c->vw, c->vh);
+    /* Zoom: a smaller page, as Chrome does. The pictures come at the page's
+     * size whatever its pixel ratio, so the decoder enlarges them. */
+    snprintf(p, sizeof p, "{\"width\":%d,\"height\":%d,\"deviceScaleFactor\":1,\"mobile\":false}",
+             c->vw * 100 / c->zoom, c->vh * 100 / c->zoom);
     ask_page(c, ID_ANY, "Emulation.setDeviceMetricsOverride", p);
-    snprintf(p, sizeof p, "{\"format\":\"jpeg\",\"quality\":80,\"maxWidth\":%d,\"maxHeight\":%d}", c->vw, c->vh);
+    snprintf(p, sizeof p, "{\"format\":\"jpeg\",\"quality\":80,\"maxWidth\":%d,\"maxHeight\":%d}",
+             c->vw * 100 / c->zoom, c->vh * 100 / c->zoom);
     ask_page(c, ID_ANY, "Page.startScreencast", p);
     ask_page(c, ID_ANY, "Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
 }
@@ -480,6 +503,15 @@ static void decode_main(void *arg)
         kfree(b64);
         if (!jpg) continue;
         if (image_load_mem(&im, jpg, len) == 0) {
+            int z = c->zoom;
+            if (z != 100) {                                      /* to the zoom's size */
+                image_t big;
+                if (image_scale(&big, &im, im.width * (uint32_t)z / 100u, im.height * (uint32_t)z / 100u,
+                                IMAGE_FIT_STRETCH) == 0) {
+                    image_free(&im);
+                    im = big;
+                }
+            }
             uint32_t *px = kmalloc(im.width * im.height * 4u), *old;
             if (px) {
                 memcpy(px, im.pixels, im.width * im.height * 4u);
@@ -576,6 +608,7 @@ static void got_message(struct chr *c, const char *m)
             char t[128];
             if (str_at(m, "result.result.value", t, sizeof t) > 0) {
                 strlcpy(c->t[i].title, t, sizeof c->t[i].title);
+                chr_hist_add(c->t[i].url, t);
                 if (i == c->cur) retitle(c);
                 c->paint = 1;
             }
@@ -636,6 +669,7 @@ static void got_message(struct chr *c, const char *m)
         if ((i = tab_of(c, m, "params.targetInfo.targetId", 0)) < 0) return;
         str_at(m, "params.targetInfo.title", c->t[i].title, sizeof c->t[i].title);
         str_at(m, "params.targetInfo.url", c->t[i].url, sizeof c->t[i].url);
+        if (!c->t[i].loading) chr_hist_add(c->t[i].url, c->t[i].title);    /* a page that changes its address */
         if (i == c->cur) {
             if (!c->addr.focused) app_field_set(&c->addr, strcmp(c->t[i].url, "about:blank") ? c->t[i].url : "");
             retitle(c);
@@ -900,6 +934,310 @@ static const char *why(const char *e)
     return "La page n'a pas pu s'ouvrir.";
 }
 
+
+/* ---- the menu, the history, the clearing of what was kept ------------------ */
+
+static const int s_zooms[] = { 25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300 };
+#define NZOOM ((int)(sizeof s_zooms / sizeof s_zooms[0]))
+
+static void zoom_step(struct chr *c, int d)
+{
+    int i = 0;
+    while (i < NZOOM - 1 && s_zooms[i] < c->zoom) i++;
+    i = d > 0 ? (s_zooms[i] > c->zoom ? i : i + 1) : d < 0 ? i - 1 : 7;
+    if (i < 0) i = 0;
+    if (i >= NZOOM) i = NZOOM - 1;
+    if (s_zooms[i] == c->zoom) return;
+    c->zoom = s_zooms[i];
+    if (c->state == ST_RUN) show_tab(c);
+    c->paint = 1;
+}
+
+static void open_menu(struct chr *c)
+{
+    static char zl[48];
+    int32_t W = (int32_t)wm_get_client_width(c->h), H = (int32_t)wm_get_client_height(c->h);
+    int run = c->state == ST_RUN, n = 0;
+    app_menu_item_t it[10];
+    if (c->zoom == 100) strlcpy(zl, "Taille normale", sizeof zl);
+    else snprintf(zl, sizeof zl, "Taille normale (%d %%)", c->zoom);
+    it[n++] = (app_menu_item_t){ "Nouvel onglet", M_NEWTAB, (uint8_t)run, 0, APP_ICON(ICON_ADD), "Ctrl+T" };
+    it[n++] = (app_menu_item_t){ "Historique", M_HISTORY, 1, 1, APP_ICON(ICON_HISTORY), "Ctrl+H" };
+    it[n++] = (app_menu_item_t){ "Effacer les donn\xc3\xa9" "es de navigation\xe2\x80\xa6", M_CLEAR, 1, 0,
+                                 APP_ICON(ICON_DELETE), "Ctrl+Maj+Suppr" };
+    it[n++] = (app_menu_item_t){ "Zoom avant", M_ZOOM_IN, (uint8_t)(c->zoom < s_zooms[NZOOM - 1]), 1,
+                                 APP_ICON(ICON_ZOOM_IN), "Ctrl++" };
+    it[n++] = (app_menu_item_t){ "Zoom arri\xc3\xa8re", M_ZOOM_OUT, (uint8_t)(c->zoom > s_zooms[0]), 0,
+                                 APP_ICON(ICON_ZOOM_OUT), "Ctrl+-" };
+    it[n++] = (app_menu_item_t){ zl, M_ZOOM_RESET, (uint8_t)(c->zoom != 100), 0, 0, "Ctrl+0" };
+    it[n++] = (app_menu_item_t){ "Copier l'adresse de la page", M_COPY_URL,
+                                 (uint8_t)(run && c->cur < c->nt && c->t[c->cur].url[0]), 1,
+                                 APP_ICON(ICON_COPY), NULL };
+    it[n++] = (app_menu_item_t){ "Fermer Chromium", M_CLOSE, 1, 1, APP_ICON(ICON_CLOSE), NULL };
+    app_menu_show(&c->menu, W - 8, TAB_H + 40, it, n, W, H);
+    if (c->menu.x + c->menu.w > W - 6) c->menu.x = W - 6 - c->menu.w;      /* under the button, to its left */
+    c->paint = 1;
+}
+
+static void show_view(struct chr *c, int v)
+{
+    c->view = v;
+    c->hover = 0;
+    c->addr.focused = 0;
+    if (v == VIEW_HISTORY) { c->hscroll = 0; app_field_set(&c->hq, ""); c->hq.focused = 1; }
+    if (v == VIEW_CLEAR) c->wipe[0] = c->wipe[1] = c->wipe[2] = 1;
+    c->paint = 1;
+}
+
+static void menu_command(struct chr *c, int id)
+{
+    switch (id) {
+    case M_NEWTAB: new_tab(c); break;
+    case M_HISTORY: show_view(c, VIEW_HISTORY); break;
+    case M_CLEAR: show_view(c, VIEW_CLEAR); break;
+    case M_ZOOM_IN: zoom_step(c, 1); break;
+    case M_ZOOM_OUT: zoom_step(c, -1); break;
+    case M_ZOOM_RESET: zoom_step(c, 0); break;
+    case M_COPY_URL:
+        if (c->cur < c->nt) clipboard_set_text(c->t[c->cur].url, (uint32_t)strlen(c->t[c->cur].url));
+        break;
+    case M_CLOSE: app_close_window(c->h); break;
+    default: break;
+    }
+}
+
+/* The address without its scheme and path, for the history's right column. */
+static void host_of(const char *url, char *out, uint32_t cap)
+{
+    const char *p = strstr(url, "://");
+    uint32_t n = 0;
+    p = p ? p + 3 : url;
+    if (!strncmp(p, "www.", 4)) p += 4;
+    while (p[n] && p[n] != '/' && p[n] != '?' && p[n] != '#' && n + 1 < cap) n++;
+    memcpy(out, p, n);
+    out[n] = 0;
+}
+
+static int has_text(const char *hay, const char *q)
+{
+    for (; *hay; hay++) {
+        const char *a = hay, *b = q;
+        while (*a && *b && ((*a | (*a >= 'A' && *a <= 'Z' ? 32 : 0)) == (*b | (*b >= 'A' && *b <= 'Z' ? 32 : 0)))) {
+            a++;
+            b++;
+        }
+        if (!*b) return 1;
+    }
+    return 0;
+}
+
+static void day_label(int64_t when, char *out, uint32_t cap)
+{
+    static const char *const days[7] = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
+    static const char *const months[12] = { "janvier", "f\xc3\xa9vrier", "mars", "avril", "mai", "juin", "juillet",
+                                            "ao\xc3\xbbt", "septembre", "octobre", "novembre", ("d\xc3\xa9" "cembre") };
+    struct datetime d, t;
+    int64_t today = time_now_local() / 86400, day = when / 86400;
+    if (day == today) { strlcpy(out, "Aujourd'hui", cap); return; }
+    if (day == today - 1) { strlcpy(out, "Hier", cap); return; }
+    time_to_datetime(when, 0, &d);
+    time_to_datetime(time_now_local(), 0, &t);
+    if (d.month < 1 || d.month > 12 || d.weekday > 6) { strlcpy(out, "Plus ancien", cap); return; }
+    if (d.year == t.year) snprintf(out, cap, "%s %u %s", days[d.weekday], (uint32_t)d.day, months[d.month - 1]);
+    else snprintf(out, cap, "%s %u %s %u", days[d.weekday], (uint32_t)d.day, months[d.month - 1], (uint32_t)d.year);
+}
+
+#define HIST_W(W) ((W) - 64 > 900 ? 900 : (W) - 64)
+#define HIST_X(W) (((W) - HIST_W(W)) / 2)
+#define HLIST_Y   (TOP + 110)
+#define HEAD_H    38
+#define ITEM_H    44
+
+static void paint_history(struct chr *c, app_canvas_t *k)
+{
+    int32_t W = (int32_t)k->w, H = (int32_t)k->h, cw = HIST_W(W), x0 = HIST_X(W);
+    static struct chr_visit v;
+    app_canvas_t l;
+    char last[64] = "", lab[64], t[16], host[96];
+    int total = 0, any = 0;
+    app_fill(k, 0, TOP, W, H - TOP, AW_BG);
+    app_text(k, x0, TOP + 22, "Historique", 22, 1, AW_TEXT);
+    const char *wl = "Effacer les donn\xc3\xa9" "es\xe2\x80\xa6";
+    int32_t bw = app_text_w(wl, 13, 0) + 28;
+    app_round(k, x0 + cw - bw - 44, TOP + 20, bw, 32, 6, c->hover == H_HCLEAR ? 0x30FFFFFFu : 0x18FFFFFFu);
+    app_text(k, x0 + cw - bw - 30, TOP + 28, wl, 13, 0, AW_TEXT);
+    app_button(k, x0 + cw - 36, TOP + 20, 32, 32, ICON_CLOSE, NULL, c->hover == H_HCLOSE, 1);
+    app_field_paint(k, &c->hq, x0, TOP + 64, cw < 420 ? cw : 420, 32, "Rechercher dans l'historique");
+    c->hn = 0;
+    if (app_canvas_sub(k, 0, HLIST_Y, (uint32_t)W, (uint32_t)(H - HLIST_Y > 0 ? H - HLIST_Y : 1), &l)) return;
+    int32_t y = -c->hscroll, lh = H - HLIST_Y;
+    for (int i = 0; chr_hist_get(i, &v); i++) {
+        if (c->hq.len && !has_text(v.title, c->hq.text) && !has_text(v.url, c->hq.text)) continue;
+        any = 1;
+        day_label(v.when, lab, sizeof lab);
+        if (strcmp(lab, last)) {
+            strlcpy(last, lab, sizeof last);
+            if (y + HEAD_H > 0 && y < lh) app_text(&l, x0 + 4, y + 14, lab, 14, 1, AW_TEXT2);
+            y += HEAD_H;
+        }
+        if (y + ITEM_H > 0 && y < lh && c->hn < HROWS) {
+            int r = c->hn++;
+            struct datetime d;
+            c->hrow[r].y = y + HLIST_Y;
+            c->hrow[r].when = v.when;
+            strlcpy(c->hrow[r].url, v.url, sizeof c->hrow[r].url);
+            if (c->hover == H_ROW + r || c->hover == H_ROWX + r)
+                app_round(&l, x0 - 8, y, cw + 16, ITEM_H - 4, 6, AW_HOVER);
+            time_to_datetime(v.when, 0, &d);
+            app_fmt_time(t, sizeof t, d.hour, d.minute);
+            app_text(&l, x0 + 4, y + 12, t, 12, 0, AW_TEXT3);
+            host_of(v.url, host, sizeof host);
+            app_text_fit(&l, x0 + 64, y + 11, cw - 300, v.title[0] ? v.title : host, 14, 0, AW_TEXT);
+            app_text_fit(&l, x0 + cw - 220, y + 12, 170, host, 12, 0, AW_TEXT3);
+            if (c->hover == H_ROW + r || c->hover == H_ROWX + r)
+                app_icon(&l, ICON_CLOSE, 16, x0 + cw - 26, y + 11);
+        }
+        y += ITEM_H;
+        total++;
+    }
+    if (!any)
+        app_text(&l, x0 + 4, 16, c->hq.len ? "Aucune page ne correspond." :
+                 "Les pages que vous ouvrez dans Chromium appara\xc3\xaetront ici.", 14, 0, AW_TEXT3);
+    int32_t full = y + c->hscroll, max = full - lh + 20;
+    if (c->hscroll > 0 && c->hscroll > (max > 0 ? max : 0)) { c->hscroll = max > 0 ? max : 0; c->paint = 1; }
+    (void)total;
+}
+
+static int hit_history(struct chr *c, int32_t x, int32_t y)
+{
+    int32_t W = (int32_t)wm_get_client_width(c->h), cw = HIST_W(W), x0 = HIST_X(W);
+    int32_t bw = app_text_w("Effacer les donn\xc3\xa9" "es\xe2\x80\xa6", 13, 0) + 28;
+    if (y >= TOP + 20 && y < TOP + 52) {
+        if (x >= x0 + cw - 36 && x < x0 + cw - 4) return H_HCLOSE;
+        if (x >= x0 + cw - bw - 44 && x < x0 + cw - 44) return H_HCLEAR;
+    }
+    if (y >= TOP + 64 && y < TOP + 96 && x >= x0 && x < x0 + (cw < 420 ? cw : 420)) return H_HFIELD;
+    if (y < HLIST_Y || x < x0 - 8 || x >= x0 + cw + 8) return 0;
+    for (int r = 0; r < c->hn; r++)
+        if (y >= c->hrow[r].y && y < c->hrow[r].y + ITEM_H - 4)
+            return (x >= x0 + cw - 36 ? H_ROWX : H_ROW) + r;
+    return 0;
+}
+
+#define CL_W 500
+#define CL_H 340
+static void clear_box(struct chr *c, int32_t *x, int32_t *y)
+{
+    int32_t W = (int32_t)wm_get_client_width(c->h), H = (int32_t)wm_get_client_height(c->h);
+    *x = (W - CL_W) / 2;
+    *y = TOP + (H - TOP - CL_H) / 2;
+    if (*y < TOP + 10) *y = TOP + 10;
+}
+
+static void paint_clear(struct chr *c, app_canvas_t *k)
+{
+    static const char *const what[3] = { "Historique de navigation", ("Cookies et donn\xc3\xa9" "es des sites"),
+                                         "Images et fichiers en cache" };
+    static const char *const why_[3] = { NULL, ("Vous serez d\xc3\xa9" "connect\xc3\xa9 de la plupart des sites."),
+                                         ("Les pages seront de nouveau t\xc3\xa9l\xc3\xa9" "charg\xc3\xa9" "es.") };
+    int32_t W = (int32_t)k->w, H = (int32_t)k->h, x, y;
+    char sub[64];
+    app_fill(k, 0, TOP, W, H - TOP, AW_BG);
+    clear_box(c, &x, &y);
+    app_round(k, x - 1, y - 1, CL_W + 2, CL_H + 2, 10, AW_BORDER);
+    app_round(k, x, y, CL_W, CL_H, 9, AW_CARD);
+    app_text(k, x + 28, y + 24, "Effacer les donn\xc3\xa9" "es de navigation", 18, 1, AW_TEXT);
+    for (int i = 0; i < 3; i++) {
+        int32_t ry = y + 74 + i * 66;
+        int n = chr_hist_count();
+        if (c->hover == H_CHECK + i) app_round(k, x + 12, ry - 8, CL_W - 24, 58, 6, AW_HOVER);
+        app_round(k, x + 28, ry + 2, 20, 20, 4, c->wipe[i] ? AW_ACCENT : 0xFF8A8A8Au);
+        if (!c->wipe[i]) app_round(k, x + 30, ry + 4, 16, 16, 3, AW_CARD);
+        else app_icon(k, ICON_CHECK, 16, x + 30, ry + 4);
+        app_text(k, x + 62, ry, what[i], 14, 0, AW_TEXT);
+        if (i == 0) snprintf(sub, sizeof sub, n ? "%d page%s" : "Vide", n, n > 1 ? "s" : "");
+        app_text(k, x + 62, ry + 22, i == 0 ? sub : why_[i], 12, 0, AW_TEXT3);
+    }
+    int ok = c->wipe[0] || c->wipe[1] || c->wipe[2];
+    app_round(k, x + CL_W - 248, y + CL_H - 60, 104, 36, 6, c->hover == H_CANCEL ? 0x30FFFFFFu : 0x18FFFFFFu);
+    app_text(k, x + CL_W - 248 + (104 - app_text_w("Annuler", 14, 0)) / 2, y + CL_H - 51, "Annuler", 14, 0, AW_TEXT);
+    app_round(k, x + CL_W - 132, y + CL_H - 60, 104, 36, 6, !ok ? 0x30FFFFFFu : c->hover == H_DOIT ?
+              (AW_ACCENT & 0xFFFFFFu) | 0xD0000000u : AW_ACCENT);
+    app_text(k, x + CL_W - 132 + (104 - app_text_w("Effacer", 14, 1)) / 2, y + CL_H - 51, "Effacer", 14, 1,
+             ok ? 0xFF101820u : AW_TEXT3);
+}
+
+static int hit_clear(struct chr *c, int32_t mx, int32_t my)
+{
+    int32_t x, y;
+    clear_box(c, &x, &y);
+    for (int i = 0; i < 3; i++) {
+        int32_t ry = y + 74 + i * 66;
+        if (mx >= x + 12 && mx < x + CL_W - 12 && my >= ry - 8 && my < ry + 50) return H_CHECK + i;
+    }
+    if (my >= y + CL_H - 60 && my < y + CL_H - 24) {
+        if (mx >= x + CL_W - 248 && mx < x + CL_W - 144) return H_CANCEL;
+        if (mx >= x + CL_W - 132 && mx < x + CL_W - 28) return H_DOIT;
+    }
+    return 0;
+}
+
+/* What the clearing panel asks for. The cookies are the browser's; the rest
+ * of what sites keep (local storage, databases, workers...) is cleared for
+ * each site of the history and of the open tabs. */
+static void wipe(struct chr *c)
+{
+    static char origins[64][96];
+    int n = 0, run = c->state == ST_RUN;
+    if (!(c->wipe[0] || c->wipe[1] || c->wipe[2])) return;
+    if (c->wipe[1] && run) {
+        char q[160], p[260];
+        n = chr_hist_origins(origins, 60);
+        for (int i = 0; i < c->nt && n < 64; i++) {
+            int seen = 0;
+            if (!chr_origin_of(c->t[i].url, origins[n], sizeof origins[0])) continue;
+            for (int j = 0; j < n && !seen; j++) seen = !strcmp(origins[j], origins[n]);
+            if (!seen) n++;
+        }
+        for (int i = 0; i < n; i++) {
+            quote(q, sizeof q, origins[i]);
+            snprintf(p, sizeof p, "{\"origin\":%s,\"storageTypes\":\"all\"}", q);
+            ask_page(c, ID_ANY, "Storage.clearDataForOrigin", p);     /* the browser's answers "Internal error" */
+        }
+        ask(c, "", ID_ANY, "Storage.clearCookies", "{}");
+    }
+    if (c->wipe[2] && run) ask_page(c, ID_ANY, "Network.clearBrowserCache", "{}");
+    if (c->wipe[0]) chr_hist_clear();
+    if ((c->wipe[1] || c->wipe[2]) && run) ask_page(c, ID_ANY, "Page.reload", "{}");
+    if ((c->wipe[1] || c->wipe[2]) && !run)
+        (void)farfa_notify(FI_WEB2, "Chromium", "Chromium n'est pas d\xc3\xa9marr\xc3\xa9",
+                           "Seul l'historique a pu \xc3\xaatre effac\xc3\xa9.", NULL, 0);
+    else
+        (void)farfa_notify(FI_WEB2, "Chromium", "Donn\xc3\xa9" "es de navigation effac\xc3\xa9" "es",
+                           c->wipe[1] ? "Les cookies ont \xc3\xa9t\xc3\xa9 supprim\xc3\xa9s." : "", NULL, 0);
+}
+
+/* A click on the history page or the clearing panel. */
+static void view_click(struct chr *c, int t, int32_t x)
+{
+    int32_t W = (int32_t)wm_get_client_width(c->h);
+    if (t == H_HCLOSE || t == H_CANCEL) { show_view(c, VIEW_PAGE); return; }
+    if (t == H_HCLEAR) { show_view(c, VIEW_CLEAR); return; }
+    if (t == H_HFIELD) { c->hq.focused = 1; app_field_click(&c->hq, x - HIST_X(W)); return; }
+    if (t >= H_CHECK && t < H_CHECK + 3) { c->wipe[t - H_CHECK] ^= 1; return; }
+    if (t == H_DOIT) { wipe(c); show_view(c, VIEW_PAGE); return; }
+    if (t >= H_ROWX && t < H_ROWX + c->hn) {
+        chr_hist_remove(c->hrow[t - H_ROWX].when, c->hrow[t - H_ROWX].url);
+        return;
+    }
+    if (t >= H_ROW && t < H_ROW + c->hn) {
+        static char u[512];
+        strlcpy(u, c->hrow[t - H_ROW].url, sizeof u);
+        show_view(c, VIEW_PAGE);
+        if (c->state == ST_RUN) go(c, u);
+    }
+}
+
 static void paint(int h, void *ctx)
 {
     static const system_icon_t icons[NBTN] = { ICON_BACK, ICON_FORWARD, ICON_REFRESH, ICON_HOME };
@@ -925,9 +1263,19 @@ static void paint(int h, void *ctx)
     if (c->nt) app_button(&k, c->nt * tw + 4, 3, 28, 28, ICON_ADD, NULL, c->hover == 300, 1);
     for (int i = 0; i < NBTN; i++)
         app_button(&k, 6 + i * 36, TAB_H + 5, 32, 32, icons[i], NULL, c->hover == i + 1, c->state == ST_RUN);
-    app_field_paint(&k, &c->addr, 6 + NBTN * 36 + 4, TAB_H + 6, W - NBTN * 36 - 20, 30,
+    app_field_paint(&k, &c->addr, 6 + NBTN * 36 + 4, TAB_H + 6, W - NBTN * 36 - 60, 30,
                     "Rechercher ou saisir une adresse");
-    if (c->state == ST_RUN && c->cur < c->nt && c->t[c->cur].neterr[0]) {
+    if (c->zoom != 100) {                                        /* the zoom, in the field's end */
+        char z[16];
+        snprintf(z, sizeof z, "%d %%", c->zoom);
+        app_text(&k, W - 58 - app_text_w(z, 12, 0), TAB_H + 14, z, 12, 0, AW_TEXT3);
+    }
+    app_button(&k, W - 40, TAB_H + 5, 32, 32, ICON_MORE, NULL, c->hover == H_MENU || c->menu.open, 1);
+    if (c->view == VIEW_HISTORY) {
+        paint_history(c, &k);
+    } else if (c->view == VIEW_CLEAR) {
+        paint_clear(c, &k);
+    } else if (c->state == ST_RUN && c->cur < c->nt && c->t[c->cur].neterr[0]) {
         int32_t y = mid(c) - 80;
         app_fill(&k, 0, TOP, W, H - TOP, AW_BG);
         center(&k, y, "Page inaccessible", 22, 1, AW_TEXT);
@@ -945,6 +1293,7 @@ static void paint(int h, void *ctx)
     } else {
         paint_message(c, &k);
     }
+    if (c->menu.open) app_menu_paint(&k, &c->menu);
 }
 
 static int hit(struct chr *c, int32_t x, int32_t y)
@@ -957,6 +1306,9 @@ static int hit(struct chr *c, int32_t x, int32_t y)
         return 0;
     }
     if (y >= TAB_H && y < TOP && x >= 6 && x < 6 + NBTN * 36) return 1 + (x - 6) / 36;
+    if (y >= TAB_H && y < TOP && x >= W - 40 && x < W - 8) return H_MENU;
+    if (y >= TOP && c->view == VIEW_HISTORY) return hit_history(c, x, y);
+    if (y >= TOP && c->view == VIEW_CLEAR) return hit_clear(c, x, y);
     if (c->state != ST_RUN && c->state != ST_START && x >= (W - 240) / 2 && x < (W + 240) / 2 && y >= mid(c) + 20 &&
         y < mid(c) + 60)
         return 400;
@@ -968,18 +1320,20 @@ static uint32_t mods_of(uint32_t m)
     return (m & AK_MOD_ALT ? 1u : 0) | (m & AK_MOD_CTRL ? 2u : 0) | (m & AK_MOD_SHIFT ? 8u : 0);
 }
 
+/* A point of the picture to the page's CSS pixels: the picture is the page
+ * enlarged by the zoom. */
+static void to_page(struct chr *c, int32_t *x, int32_t *y)
+{
+    *x = *x * 100 / c->zoom;
+    *y = *y * 100 / c->zoom;
+}
+
 static void send_mouse(struct chr *c, int id, const char *type, int32_t x, int32_t y, const char *button, uint8_t held,
                        int clicks)
 {
     char p[220];
     uint32_t b = (held & 1u) | (held & 2u) | (held & 4u);        /* the same bits: left 1, right 2, middle 4 */
-    uint64_t f;
-    spin_lock_irqsave(&c->lock, &f);                             /* where on the page the picture shows */
-    if (c->img && c->iw && c->ih && c->vw > 0 && c->vh > 0 && ((int32_t)c->iw != c->vw || (int32_t)c->ih != c->vh)) {
-        x = (int32_t)((int64_t)x * c->vw / (int32_t)c->iw);
-        y = (int32_t)((int64_t)y * c->vh / (int32_t)c->ih);
-    }
-    spin_unlock_irqrestore(&c->lock, f);
+    to_page(c, &x, &y);
     snprintf(p, sizeof p, "{\"type\":\"%s\",\"x\":%d,\"y\":%d,\"button\":\"%s\",\"buttons\":%u,\"clickCount\":%d}",
              type, x, y, button, b, clicks);
     ask_page(c, id, "Input.dispatchMouseEvent", p);
@@ -991,15 +1345,24 @@ static void mouse(int h, void *ctx, int32_t x, int32_t y, uint8_t b)
     struct chr *c = ctx;
     uint8_t was = c->btn, down = (uint8_t)(b & ~was);
     int32_t W = (int32_t)wm_get_client_width(h), fx = 6 + NBTN * 36 + 4;
-    int t = hit(c, x, y), in_page = c->state == ST_RUN && y >= TOP;
+    int t = hit(c, x, y), in_page = c->state == ST_RUN && y >= TOP && c->view == VIEW_PAGE;
     c->btn = b;
+    if (c->menu.open) {                                          /* it takes the mouse while open */
+        int r = app_menu_mouse(&c->menu, x, y, (down & 3) != 0);
+        c->paint = 1;
+        if (r >= 0) menu_command(c, r);
+        return;
+    }
     if (t != c->hover) { c->hover = t; c->paint = 1; }
     if ((down & 1) && !in_page) {
-        int field = y >= TAB_H && y < TOP && x >= fx && x < W - 10;
+        int field = y >= TAB_H && y < TOP && x >= fx && x < W - 50;
         if (field && !c->addr.focused) { c->addr.focused = 1; c->addr.select_all = 1; c->addr.caret = c->addr.len; }
         else if (field) app_field_click(&c->addr, x - fx);
         else c->addr.focused = 0;
         c->paint = 1;
+        if (t != H_HFIELD) c->hq.focused = 0;
+        if (t == H_MENU) { open_menu(c); return; }
+        if (t >= H_HCLEAR) { view_click(c, t, x); return; }
         if (t == 400) {
             if (c->state == ST_ABSENT) install(c);
             else if (c->state == ST_INSTALL) c->ci.cancel = 1;
@@ -1046,9 +1409,17 @@ static void wheel(int h, void *ctx, int32_t x, int32_t y, int32_t n)
 {
     struct chr *c = ctx;
     char p[160];
-    if (c->state != ST_RUN || y < TOP) return;
+    if (c->view == VIEW_HISTORY) {
+        c->hscroll += n * 88;
+        if (c->hscroll < 0) c->hscroll = 0;
+        c->paint = 1;
+        return;
+    }
+    if (c->state != ST_RUN || y < TOP || c->view != VIEW_PAGE || c->menu.open) return;
+    y -= TOP;
+    to_page(c, &x, &y);
     snprintf(p, sizeof p, "{\"type\":\"mouseWheel\",\"x\":%d,\"y\":%d,\"deltaX\":0,\"deltaY\":%d}",
-             x, y - TOP, n * 100);
+             x, y, n * 100);
     ask_page(c, ID_ANY, "Input.dispatchMouseEvent", p);
 }
 
@@ -1107,6 +1478,30 @@ static int key(int h, void *ctx, const appkey_t *k)
     char low = k->code == AK_CHAR ? (char)(k->ch >= 'A' && k->ch <= 'Z' ? k->ch + 32 : k->ch) : 0;
     int ctrl = (k->mods & AK_MOD_CTRL) && !(k->mods & AK_MOD_ALT);
 
+    if (c->menu.open) {
+        int r = app_menu_key(&c->menu, k);
+        c->paint = 1;
+        if (r >= 0) menu_command(c, r);
+        return 1;
+    }
+    if (k->code == AK_F10 || (k->mods == AK_MOD_ALT && low == 'f')) { open_menu(c); return 1; }
+    if (ctrl && low == 'h') { show_view(c, c->view == VIEW_HISTORY ? VIEW_PAGE : VIEW_HISTORY); return 1; }
+    if (ctrl && (k->mods & AK_MOD_SHIFT) && k->code == AK_DELETE) { show_view(c, VIEW_CLEAR); return 1; }
+    if (ctrl && (low == '+' || low == '=')) { zoom_step(c, 1); return 1; }
+    if (ctrl && low == '-') { zoom_step(c, -1); return 1; }
+    if (ctrl && (low == '0' || (uint8_t)k->ch == 0xE0)) { zoom_step(c, 0); return 1; }   /* AZERTY: the 0 key */
+    if (c->view == VIEW_CLEAR && !c->addr.focused) {
+        if (k->code == AK_ESC) show_view(c, VIEW_PAGE);
+        else if (k->code == AK_ENTER) { wipe(c); show_view(c, VIEW_PAGE); }
+        return 1;
+    }
+    if (c->view == VIEW_HISTORY && !c->addr.focused) {
+        if (k->code == AK_ESC && !c->hq.len) { show_view(c, VIEW_PAGE); return 1; }
+        if (k->code == AK_ESC) app_field_set(&c->hq, "");
+        else { c->hq.focused = 1; if (app_field_key(&c->hq, k)) c->hscroll = 0; }
+        c->paint = 1;
+        return 1;
+    }
     if (ctrl && low == 'l') { c->addr.focused = c->addr.select_all = 1; c->paint = 1; return 1; }
     if (ctrl && low == 't') { new_tab(c); return 1; }
     if (ctrl && low == 'w') { close_tab(c, c->cur); return 1; }
@@ -1192,6 +1587,7 @@ int farfa_app_main(int argc, char **argv)
     c->lock = (spinlock_t)SPINLOCK_INIT;
     c->refs = 1;
     c->mx = -1;
+    c->zoom = 100;
     strlcpy(c->first, argc > 1 && argv[1][0] ? argv[1] : HOME, sizeof c->first);
     c->h = wm_create_window("Chromium", 200, 50, 1180, 800, WM_DEFAULT_FLAGS);
     if (c->h < 0) { kfree(c); return -1; }
