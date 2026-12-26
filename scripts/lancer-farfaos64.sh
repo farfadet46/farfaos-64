@@ -4,7 +4,7 @@
 #   sh lancer-farfaos64.sh --iso   l'image live farfaos64.iso (tout en mémoire, rien n'est gardé)
 # Options à ajouter (dans n'importe quel ordre) pour chercher une panne :
 #   --sans-son   sans carte son
-#   --sans-kvm   sans KVM (processeur émulé, plus lent)
+#   --sans-kvm   sans KVM (processeur émulé, bien plus lent, surtout Chromium)
 # Ce que dit le système est écrit dans farfaos64-serie.log.
 cd "$(dirname "$0")"
 CODE=/usr/share/OVMF/OVMF_CODE_4M.fd; VARS=/usr/share/OVMF/OVMF_VARS_4M.fd
@@ -18,7 +18,7 @@ for a in "$@"; do
     *) echo "option inconnue : $a (options : --iso --sans-son --sans-kvm)"; exit 1 ;;
   esac
 done
-ACCEL="-cpu Haswell"; [ $KVM = 1 ] && [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
+ACCEL="-cpu Haswell"; [ $KVM = 1 ] && [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host,migratable=off"
 # l'image disque s'appelle farfaos64.img (zip de livraison) ou system-disk.img (GitHub)
 IMG=farfaos64.img; [ -f "$IMG" ] || IMG=system-disk.img
 if [ $ISO = 1 ]; then
@@ -34,7 +34,7 @@ elif [ -d /dev/snd ]; then SND=alsa; else SND=none; fi
 SOUND="-audiodev $SND,id=snd0 -device intel-hda -device hda-output,audiodev=snd0"
 [ $SON = 1 ] || SOUND=""
 echo "FarfaOS 64 : ${ACCEL:-sans accélération}, son : $([ $SON = 1 ] && echo $SND || echo aucun)"
-exec qemu-system-x86_64 $ACCEL -smp 2 -m 2G \
+exec qemu-system-x86_64 $ACCEL -smp 2 -m 3G \
   -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
   $MEDIA \
   -vga none -device VGA,xres=1920,yres=1080 -device rtl8139,netdev=net0 -netdev user,id=net0 \

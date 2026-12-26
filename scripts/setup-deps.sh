@@ -79,6 +79,8 @@ case "$DISTRO" in
             "mtools:mtools"
             "qemu-system-x86_64:qemu-system-x86"
             "qemu-img:qemu-utils"
+            # Chromium needs it (C:\Linux\lib)
+            "/usr/lib/x86_64-linux-gnu/libsqlite3.so.0:libsqlite3-0"
             # OVMF is a data package -- check for file instead
             "/usr/share/OVMF/OVMF_CODE_4M.fd:ovmf"
             "python3:python3"

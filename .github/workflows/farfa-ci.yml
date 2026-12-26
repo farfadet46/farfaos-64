@@ -110,6 +110,8 @@ jobs:
 
       - name: Check disk image
         run: |
+          test -s build/sysroot/Linux/lib/x86_64-linux-gnu/libsqlite3.so.0 ||
+            echo "::warning::libsqlite3.so.0 absente de l'image de CI : Chromium ne pourra pas ouvrir les pages https"
           test -s build/system-disk.img
           ls -lh build/system-disk.img
           tail -n 5 build/build.log

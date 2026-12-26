@@ -27,6 +27,10 @@ Source under `src/libs/`, except ACPICA which lives at `src/kernel/acpica/` (see
 | QuickJS (JavaScript in the browser) | Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon | MIT | https://bellard.org/quickjs |
 | h264bsd (H.264 video in the Lecteur and the browser) | Copyright (C) 2009 The Android Open Source Project; Copyright (c) 2013-2022 Sam Leitch | Apache-2.0 (the AOSP decoder) and MIT (Sam Leitch's code) | https://github.com/oneam/h264bsd |
 | FAAD2 (AAC sound in the Lecteur and the browser) | Copyright (C) 2003-2005 M. Bakker, Nero AG, and the FAAD2 contributors | GPL-2.0-or-later (used under version 3) | https://github.com/knik0/faad2 |
+| Brotli (unpacks Chromium) | Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors | MIT | https://github.com/google/brotli |
+| glibc, under `C:\Linux\lib` (libc, libm, libdl, libpthread, librt, libresolv, ld-linux) | Copyright (C) Free Software Foundation, Inc. and contributors | LGPL-2.1-or-later | https://www.gnu.org/software/libc/ |
+| libgcc, under `C:\Linux\lib` | Copyright (C) Free Software Foundation, Inc. | GPL-3.0-or-later with the GCC Runtime Library Exception | https://gcc.gnu.org |
+| SQLite, under `C:\Linux\lib` | the SQLite authors | public domain | https://sqlite.org |
 | iPXE (Intel chip table and workarounds in `src/kernel/net/intel_eth.c`; Realtek Gigabit set-up in `src/kernel/net/realtek_eth.c`) | Copyright (C) 2012 Michael Brown | GPL-2.0-or-later (used under version 3) | https://ipxe.org |
 | OpenBSD if_rge (Realtek RTL8125 set-up, in `src/kernel/net/realtek_eth.c`) | Copyright (c) 2019, 2020, 2023-2026 Kevin Lo | ISC | https://www.openbsd.org |
 | Mozilla CA certificate store (root certificates for HTTPS) | Mozilla Foundation and the CA owners | MPL-2.0 | https://wiki.mozilla.org/CA/Included_Certificates |
