@@ -106,6 +106,8 @@ static const char *icon_names[ICON_TOTAL_COUNT] = {
     "download", "upload", "clock", "calendar",
     "sort", "filter", "grid", "list", "link", "attach",
     "pin", "clipboard", "fullscreen",
+    "alert", "alert_snooze", "speaker_0", "speaker_1", "speaker_2", "speaker_mute",
+    "globe", "globe_off", "usb_stick", "keyboard", "contrast", "pin_off", "desktop", "apps_list",
     /* Color icons */
     "folder_closed", "folder_open",
     "file_default", "exe_default",

@@ -43,6 +43,7 @@
  * ============================================================================ */
 
 #include "desktop/appwin.h"
+#include "desktop/farfa_icons.h"
 #include "desktop/html.h"
 #include "desktop/dom.h"
 #include "desktop/js.h"
@@ -2738,6 +2739,15 @@ static void br_tick(int h, void *ctx)
         b->dl_bar = res->download > 0 ? 1 : -1;
         copy_str(b->dl_name, sizeof b->dl_name, res->dl_name);
         b->dl_size = res->dl_size;
+        if (res->download > 0) {
+            char p[260];
+            snprintf(p, sizeof p, "C:\\Users\\Default\\Downloads\\%s", res->dl_name);
+            (void)farfa_notify(FI_F_DL, "Navigateur",
+                               "T\xc3\xa9l\xc3\xa9" "chargement termin\xc3\xa9", res->dl_name, p, 0);
+        } else {
+            (void)farfa_notify(FI_WEB, "Navigateur", "Le t\xc3\xa9l\xc3\xa9" "chargement a \xc3\xa9" "chou\xc3\xa9",
+                               res->dl_name, NULL, 0);
+        }
         if (res->download > 0) set_status(b, "T\xc3\xa9l\xc3\xa9" "chargement termin\xc3\xa9.");
         else if (res->download == -EFBIG) set_status(b, "Fichier trop gros (48 Mo au plus).");
         else set_status(b, "Le t\xc3\xa9l\xc3\xa9" "chargement a \xc3\xa9" "chou\xc3\xa9.");

@@ -280,6 +280,7 @@ int  appwin_kind(int h);                 /* APPK_OTHER for non-app windows */
 void app_recent_add(const char *path);
 /* 1 and the entry, or 0 past the end. */
 int  app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms);
+void app_recent_forget(const char *path);        /* the desktop only */
 
 /* ---- the FarfaOS apps ---- */
 void explorer_open(const char *path);     /* NULL: Accueil, "": Ce PC */

@@ -31,6 +31,7 @@
 #include "kernel/acpi.h"
 #include "kernel/fs/partition.h"
 #include "desktop/appwin.h"
+#include "desktop/farfa_icons.h"
 #include "desktop/clipboard.h"
 #include "desktop/fileops.h"
 #include "desktop/wm.h"
@@ -1680,7 +1681,22 @@ static int l_quitter(lua_State *L)
     return 0;
 }
 static int l_memoire(lua_State *L) { lua_pushinteger(L, (lua_Integer)flua_memory(L)); return 1; }
-static const luaL_Reg sys_f[] = { { "version", l_version }, { "ecran", l_ecran }, { "quitter", l_quitter },
+/* systeme.notifier(titre [, texte]) -> true, or false when refused */
+static int l_notifier(lua_State *L)
+{
+    const char *title = luaL_checkstring(L, 1), *text = luaL_optstring(L, 2, "");
+    static uint64_t last;
+    uint64_t now = lh_now();
+    int ok = !last || now - last >= 1000;                  /* one a second */
+    if (ok) {
+        last = now;
+        ok = farfa_notify(FI_LUAAPP, host_of(L)->name, title, text, NULL, 0) == 0;
+    }
+    lua_pushboolean(L, ok);
+    return 1;
+}
+static const luaL_Reg sys_f[] = { { "notifier", l_notifier },
+    { "version", l_version }, { "ecran", l_ecran }, { "quitter", l_quitter },
     { "memoire", l_memoire }, { NULL, NULL } };
 
 /* ------------------------------------------ installeur (live ISO only) */

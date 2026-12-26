@@ -39,6 +39,7 @@
 #include "desktop/lock_screen.h"
 #include "desktop/journal.h"
 #include "desktop/remote_app.h"
+#include "desktop/shell.h"
 
 void desktop_present_drag(desktop_rect_t drag, int clock_tick, desktop_swap_fn swap)
 {
@@ -616,6 +617,7 @@ void compositor_run(void)
                 app_launch_watch();
             }
             journal_poll();
+            shell_tick();
         }
 
         /* FarfaOS: the lock screen, the screen saver and the screen off take
@@ -657,10 +659,10 @@ void compositor_run(void)
         /* FarfaOS: a wallpaper chosen in Paramètres, decoded in the background. */
         desktop_wallpaper_commit();
 
-        /* Mouse wheel: to the app window under the pointer. */
+        /* Mouse wheel: to the shell, or the app window under the pointer. */
         {
             int32_t notches = mouse_wheel_take();
-            if (notches)
+            if (notches && !shell_wheel(mx, my, notches))
                 appwin_handle_wheel(mx, my, notches);
         }
 

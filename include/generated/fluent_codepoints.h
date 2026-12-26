@@ -71,6 +71,20 @@ static const uint32_t icon_codepoints[ICON_MONO_COUNT] = {
     0xf60b,  /* ICON_PIN */
     0xf2c9,  /* ICON_CLIPBOARD */
     0xe691,  /* ICON_FULLSCREEN */
+    0xf114,  /* ICON_ALERT */
+    0xf11c,  /* ICON_ALERT_SNOOZE */
+    0xeb41,  /* ICON_SPEAKER_0 */
+    0xeb46,  /* ICON_SPEAKER_1 */
+    0xeb4b,  /* ICON_SPEAKER_2 */
+    0xeb53,  /* ICON_SPEAKER_MUTE */
+    0xf45e,  /* ICON_GLOBE */
+    0xe6c6,  /* ICON_GLOBE_OFF */
+    0xf857,  /* ICON_USB_STICK */
+    0xf4c2,  /* ICON_KEYBOARD */
+    0xe45e,  /* ICON_CONTRAST */
+    0xf60d,  /* ICON_PIN_OFF */
+    0xf359,  /* ICON_DESKTOP */
+    0xf8e3,  /* ICON_APPS_LIST */
 };
 
 typedef struct fluent_icon_entry {

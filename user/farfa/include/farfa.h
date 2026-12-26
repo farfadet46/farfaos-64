@@ -26,6 +26,12 @@ const struct farfa_ui *farfa_ui(int refresh);
 /* Start another application (FAPP_*) on a file, or none. pid, or -1. */
 int  farfa_open_app(int app, const char *path);
 
+/* A notification: a card at the bottom right, then the notification centre.
+ * icon: FI_*; open: the file (or folder) a click opens, or NULL. For a program
+ * that is not FarfaOS's own, app is its name whatever is given and open is
+ * ignored; one a second at most. 0, or -1. */
+int  farfa_notify(int icon, const char *app, const char *title, const char *text, const char *open, int folder);
+
 int  farfa_proc_list(struct farfa_proc *out, int max);
 int  farfa_proc_kill(uint32_t pid);
 int  farfa_sys_stats(struct farfa_sys *out);

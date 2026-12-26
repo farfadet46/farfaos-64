@@ -108,6 +108,7 @@ enum farfa_op {
     FOP_AUDIO_FLUSH,          /* a1 = stream: drop what is queued (pause, seek) */
     FOP_AUDIO_CLOSE,          /* a1 = stream */
     FOP_AUDIO_INFO,           /* a1 = struct farfa_audio* -> 0 */
+    FOP_NOTIFY,               /* a1 = struct farfa_notify* -> 0, -1 refused (too many) */
 
     /* the web client (the Navigateur): BEGIN gives a request, RUN fetches
      * (and waits), TAKE hands over the body and ends it */
@@ -171,6 +172,17 @@ enum farfa_sysset {
     SYSSET_APPLY,             /* read the settings store again and apply it all */
     SYSSET_LOCK,              /* lock the session now (when a password is set) */
     SYSSET_VOLUME,            /* value = volume 0-100, | 0x100 muted */
+};
+
+/* A notification (FOP_NOTIFY). app and open are the FarfaOS applications'
+ * only: another program's carries the program's name, and opens nothing. */
+struct farfa_notify {
+    int32_t  icon;            /* FI_* */
+    uint32_t folder;          /* open is a folder */
+    char     app[32];
+    char     title[80];
+    char     text[200];
+    char     open[260];       /* what a click opens, or "" */
 };
 
 /* The sound (FOP_AUDIO_INFO). */

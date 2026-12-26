@@ -18,6 +18,7 @@
  * ============================================================================ */
 
 #include "desktop/remote_app.h"
+#include "desktop/notify.h"
 #include "desktop/farfa_abi.h"
 #include "desktop/appwin.h"
 #include "desktop/wm.h"
@@ -137,6 +138,27 @@ static int user_put(uint64_t dst, const void *src, uint32_t n)
     if (!user_range_ok(dst, n)) return -1;
     return copy_to_user((void *)dst, src, n) == 0 ? 0 : -1;
 }
+
+/* FOP_NOTIFY (apart: its structure stays off the dispatcher's stack). */
+static __attribute__((noinline)) NTSTATUS do_notify(uint64_t from)
+{
+    static uint64_t last;
+    struct farfa_notify n;
+    uint64_t now = app_now_ms();
+    if (user_get(&n, from, sizeof n) != 0) return -1;
+    n.app[sizeof n.app - 1] = n.title[sizeof n.title - 1] = 0;
+    n.text[sizeof n.text - 1] = n.open[sizeof n.open - 1] = 0;
+    if (!farfa_app_trusted()) {
+        struct task *t = task_current();
+        if (now - last < 1000) return -1;                   /* one a second, all programs together */
+        last = now;
+        strlcpy(n.app, t && t->name ? t->name : "Programme", sizeof n.app);
+        n.open[0] = 0;
+    }
+    int act = !n.open[0] ? NACT_NONE : n.folder ? NACT_FOLDER : NACT_OPEN;
+    return notify_post(n.icon, n.app, n.title, n.text, act, n.open) ? 0 : -1;
+}
+
 
 /* ---------------------------------------------------------------- programs */
 
@@ -800,6 +822,7 @@ int remote_app_dispatch(uint64_t op, uint64_t a1, uint64_t a2, uint64_t a3, uint
         app_set_text_scale((int)a2);
         remote_app_ui_changed();
         return 0;
+    case FOP_NOTIFY: return do_notify(a1);
     case FOP_LOG: {
         char tag[16], msg[200];
         tag[0] = msg[0] = 0;

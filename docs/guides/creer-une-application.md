@@ -170,7 +170,7 @@ D'autres fonctions existent : `fichier.existe`, `fichier.creer_dossier`, `fichie
 - `temps.date()` donne une table avec `annee`, `mois`, `jour`, `heure`, `minute`, `seconde` et `jour_semaine` (1 pour lundi) ;
 - `temps.rapide(true)` rend les animations fluides.
 
-**Système** : `systeme.ecran()` renvoie la taille de l'écran, `systeme.memoire()` la mémoire utilisée par le programme, et `systeme.quitter()` ferme le programme.
+**Système** : `systeme.ecran()` renvoie la taille de l'écran, `systeme.memoire()` la mémoire utilisée par le programme, `systeme.notifier(titre, texte)` affiche une notification en bas à droite (une par seconde au plus), et `systeme.quitter()` ferme le programme.
 
 Les bibliothèques Lua habituelles sont là : `string`, `table`, `math`, `utf8` et `coroutine`. Pour la sécurité, `io`, `os` et `require` n'y sont pas : un programme passe par les fonctions de FarfaOS.
 

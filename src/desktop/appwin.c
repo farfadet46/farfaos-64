@@ -8,6 +8,7 @@
 #include "desktop/farfa_icons.h"
 #include "desktop/clipboard.h"
 #include "desktop/farfa_settings.h"
+#include "kernel/time.h"
 #include "kernel/mm/heap.h"
 #include "font_mgr.h"
 #include "kernel/timer.h"
@@ -218,11 +219,66 @@ int app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms)
     return r > 0;
 }
 #else
+/* Kept in the settings store too ("Recent0" = "<Unix seconds> <path>"), so
+ * the list is there again after a restart. */
+static void recent_load(void)
+{
+    static int loaded;
+    char key[12], v[200];
+    if (__atomic_exchange_n(&loaded, 1, __ATOMIC_ACQ_REL)) return;
+    for (uint32_t i = 0; i < APP_RECENT_MAX; i++) {
+        uint64_t t = 0, irq;
+        const char *p = v;
+        snprintf(key, sizeof key, "Recent%u", i);
+        if (!farfa_get_str(key, v, sizeof v)) break;
+        while (*p >= '0' && *p <= '9') t = t * 10 + (uint64_t)(*p++ - '0');
+        if (*p++ != ' ' || !*p) break;
+        time_t now = time_now();
+        uint64_t old = now > 0 && (uint64_t)now > t ? (uint64_t)now - t : 0;
+        spin_lock_irqsave(&recent_lock, &irq);
+        if (nrecent < APP_RECENT_MAX) {
+            strlcpy(recent[nrecent].path, p, sizeof recent[0].path);
+            recent[nrecent++].when = app_now_ms() - old * 1000;      /* may wrap: only differences count */
+        }
+        spin_unlock_irqrestore(&recent_lock, irq);
+    }
+}
+
+static void recent_save(void)
+{
+    char key[12], v[300];
+    for (int i = 0; i < APP_RECENT_MAX; i++) {
+        uint64_t when;
+        char path[260];
+        v[0] = 0;
+        if (app_recent_get(i, path, sizeof path, &when) && strlen(path) < 180) {
+            time_t t = time_now();
+            snprintf(v, sizeof v, "%llu %s", (unsigned long long)((uint64_t)t - (app_now_ms() - when) / 1000), path);
+        }
+        snprintf(key, sizeof key, "Recent%u", (uint32_t)i);
+        farfa_set_str(key, v);
+    }
+}
+
+void app_recent_forget(const char *path)
+{
+    uint64_t irq;
+    spin_lock_irqsave(&recent_lock, &irq);
+    for (int i = 0; i < nrecent; i++)
+        if (!strcmp(recent[i].path, path)) {
+            for (; i + 1 < nrecent; i++) recent[i] = recent[i + 1];
+            nrecent--;
+        }
+    spin_unlock_irqrestore(&recent_lock, irq);
+    recent_save();
+}
+
 void app_recent_add(const char *path)
 {
     uint64_t irq;
     uint32_t n = (uint32_t)strlen(path);
     if (!n || n >= sizeof recent[0].path) return;
+    recent_load();
     spin_lock_irqsave(&recent_lock, &irq);
     int i;
     for (i = 0; i < nrecent; i++) if (!strcmp(recent[i].path, path)) break;
@@ -232,12 +288,14 @@ void app_recent_add(const char *path)
     memcpy(recent[0].path, path, n + 1);
     recent[0].when = app_now_ms();
     spin_unlock_irqrestore(&recent_lock, irq);
+    recent_save();
 }
 
 int app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms)
 {
     uint64_t irq;
     int ok = 0;
+    recent_load();
     spin_lock_irqsave(&recent_lock, &irq);
     if (i >= 0 && i < nrecent && cap) {
         uint32_t n = (uint32_t)strlen(recent[i].path);
@@ -1085,7 +1143,7 @@ void app_menu_paint(app_canvas_t *c, const app_menu_t *m)
         uint32_t col = it->enabled ? AW_TEXT : 0xFF6A6A6Au;
         if (it->icon) {
             icon_bitmap_t *b = icon_get_colored((system_icon_t)(it->icon - 1), 16, col);
-            if (b) icon_draw(&c->s, b, m->x + 12, y + 7);
+            if (b) icon_draw(&c->s, b, m->x + 20 - b->width / 2, y + MENU_ROW / 2 - b->height / 2);
         }
         app_text(c, m->x + 40, y + (MENU_ROW - app_text_h(14, 0)) / 2 + 1, it->label, 14, 0, col);
         if (it->hint) {

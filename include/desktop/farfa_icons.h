@@ -35,6 +35,7 @@ enum {
     FI_CLOCK,
     FI_LUA,
     FI_LUAAPP,
+    FI_WEB2,
     FI_COUNT
 };
 

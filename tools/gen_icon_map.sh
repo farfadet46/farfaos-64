@@ -106,6 +106,20 @@ declare -a ICONS=(
     "pin_20|ICON_PIN"
     "clipboard_20|ICON_CLIPBOARD"
     "full_screen_maximize_20|ICON_FULLSCREEN"
+    "alert_20|ICON_ALERT"
+    "alert_snooze_20|ICON_ALERT_SNOOZE"
+    "speaker_0_20|ICON_SPEAKER_0"
+    "speaker_1_20|ICON_SPEAKER_1"
+    "speaker_2_20|ICON_SPEAKER_2"
+    "speaker_mute_20|ICON_SPEAKER_MUTE"
+    "globe_20|ICON_GLOBE"
+    "globe_prohibited_20|ICON_GLOBE_OFF"
+    "usb_stick_20|ICON_USB_STICK"
+    "keyboard_20|ICON_KEYBOARD"
+    "dark_theme_20|ICON_CONTRAST"
+    "pin_off_20|ICON_PIN_OFF"
+    "desktop_20|ICON_DESKTOP"
+    "apps_list_20|ICON_APPS_LIST"
 )
 
 CURATED=0

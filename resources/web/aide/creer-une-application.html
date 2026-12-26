@@ -8,7 +8,7 @@
 <body>
 <h1>Créer une application pour FarfaOS 64</h1>
 <p>Ce guide montre comment écrire votre propre application, l'essayer, puis l'installer dans <strong>Mes applications</strong> ou la donner à quelqu'un. Il se lit dans FarfaOS : <strong>Atelier Lua &gt; Aide &gt; Tutoriel</strong>.</p>
-<p>Aujourd'hui, les applications s'écrivent en <strong>Lua 5.4</strong>, un langage simple et rapide. Tout se fait dans FarfaOS, sans rien installer sur un PC. Les applications en <strong>C</strong> (compilées sur un PC, isolées du système) et en <strong>Python</strong> (MicroPython) arriveront dans des versions suivantes.</p>
+<p>Ce guide montre les applications en <strong>Lua 5.4</strong>, un langage simple et rapide : tout se fait dans FarfaOS, sans rien installer sur un PC. Pour une application en <strong>C</strong>, compilée sur un PC sous Linux, voyez le guide du kit : <a href="kit-c.md">kit-c.md</a> (le kit est joint à chaque version, page Releases du projet). Les applications en <strong>Python</strong> (MicroPython) arriveront dans une version suivante.</p>
 <h2>1. Votre premier programme</h2>
 <ol>
 <li>Ouvrez le menu <strong>Démarrer</strong>, puis <strong>Atelier Lua</strong>. Un programme d'exemple est déjà écrit.</li>
@@ -233,7 +233,7 @@ for _, e in ipairs(fichier.lister(&quot;documents&quot;)) do print(e.nom, e.doss
 <li><code>temps.date()</code> donne une table avec <code>annee</code>, <code>mois</code>, <code>jour</code>, <code>heure</code>, <code>minute</code>, <code>seconde</code> et <code>jour_semaine</code> (1 pour lundi) ;</li>
 <li><code>temps.rapide(true)</code> rend les animations fluides.</li>
 </ul>
-<p><strong>Système</strong> : <code>systeme.ecran()</code> renvoie la taille de l'écran, <code>systeme.memoire()</code> la mémoire utilisée par le programme, et <code>systeme.quitter()</code> ferme le programme.</p>
+<p><strong>Système</strong> : <code>systeme.ecran()</code> renvoie la taille de l'écran, <code>systeme.memoire()</code> la mémoire utilisée par le programme, <code>systeme.notifier(titre, texte)</code> affiche une notification en bas à droite (une par seconde au plus), et <code>systeme.quitter()</code> ferme le programme.</p>
 <p>Les bibliothèques Lua habituelles sont là : <code>string</code>, <code>table</code>, <code>math</code>, <code>utf8</code> et <code>coroutine</code>. Pour la sécurité, <code>io</code>, <code>os</code> et <code>require</code> n'y sont pas : un programme passe par les fonctions de FarfaOS.</p>
 <h2>7. Quand quelque chose ne va pas</h2>
 <ul>
@@ -253,14 +253,14 @@ for _, e in ipairs(fichier.lister(&quot;documents&quot;)) do print(e.nom, e.doss
 <p>N'installez que des paquets venant de quelqu'un de confiance : une application peut lire et modifier vos documents.</p>
 <p>Le format <code>.fapp</code> est celui de FarfaOS 2. Les applications Lua de FarfaOS 2 qui n'utilisent que les fonctions décrites ici marchent donc aussi.</p>
 <h3>Sur un PC (facultatif)</h3>
-<p>Vous pouvez aussi écrire le programme sur un PC avec votre éditeur préféré, puis fabriquer le paquet avec Python 3 :</p>
-<pre><code class="language-sh">python3 tools/farfaos/farfapack.py mon-appli.lua
-# écrit mon-appli.fapp (ou &lt;id&gt;.fapp) à côté du programme
+<p>Vous pouvez aussi écrire le programme sur un PC avec votre éditeur préféré, puis fabriquer le paquet avec Python 3. Le <strong>kit Lua</strong> (<code>farfaos64-kit-lua.zip</code>, joint à chaque version sur la page Releases) contient l'outil, les six exemples et ce guide ; voir <a href="kit-lua.md">kit-lua.md</a>.</p>
+<pre><code class="language-sh">python3 farfapack.py mon-appli.lua
+# écrit &lt;id&gt;.fapp à côté du programme
 </code></pre>
 <p>Copiez ensuite le <code>.fapp</code> sur la clé ou le disque de FarfaOS, puis double-cliquez dessus.</p>
 <h2>9. La suite</h2>
 <ul>
-<li><strong>C</strong> : de vrais programmes compilés sur un PC, qui tourneront isolés du système. Si l'un plante, seul lui se fermera.</li>
+<li><strong>C</strong> : c'est déjà possible, avec le kit C (<code>farfaos64-kit.tar.gz</code>, page Releases) : de vrais programmes compilés sur un PC sous Linux, isolés du système. Voir <a href="kit-c.md">kit-c.md</a>.</li>
 <li><strong>Python</strong> : MicroPython, avec les mêmes fonctions de fenêtre et de dessin que Lua.</li>
 </ul>
 <p>Les programmes Lua écrits aujourd'hui continueront de marcher.</p>

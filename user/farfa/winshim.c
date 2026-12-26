@@ -166,6 +166,18 @@ void wm_mark_dirty_internal(void) { wm_mark_dirty(); }
 /* ---- the rest of the desktop, for the applications ---- */
 
 int farfa_open_app(int app, const char *path)                 { return (int)FCALL2(FOP_OPEN, app, path); }
+int farfa_notify(int icon, const char *app, const char *title, const char *text, const char *open, int folder)
+{
+    struct farfa_notify n;
+    memset(&n, 0, sizeof n);
+    n.icon = icon;
+    n.folder = folder != 0;
+    strlcpy(n.app, app ? app : "", sizeof n.app);
+    strlcpy(n.title, title ? title : "", sizeof n.title);
+    strlcpy(n.text, text ? text : "", sizeof n.text);
+    strlcpy(n.open, open ? open : "", sizeof n.open);
+    return (int)FCALL1(FOP_NOTIFY, &n);
+}
 int farfa_proc_list(struct farfa_proc *out, int max)          { return (int)FCALL2(FOP_PROC_LIST, out, max); }
 int farfa_proc_kill(uint32_t pid)                             { return (int)FCALL1(FOP_PROC_KILL, pid); }
 int farfa_sys_stats(struct farfa_sys *out)                    { return (int)FCALL1(FOP_SYS_STATS, out); }

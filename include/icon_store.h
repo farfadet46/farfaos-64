@@ -102,6 +102,22 @@ typedef enum {
     ICON_CLIPBOARD,
     ICON_FULLSCREEN,
 
+    /* the shell: tray, notifications, Start menu */
+    ICON_ALERT,
+    ICON_ALERT_SNOOZE,
+    ICON_SPEAKER_0,
+    ICON_SPEAKER_1,
+    ICON_SPEAKER_2,
+    ICON_SPEAKER_MUTE,
+    ICON_GLOBE,
+    ICON_GLOBE_OFF,
+    ICON_USB_STICK,
+    ICON_KEYBOARD,
+    ICON_CONTRAST,
+    ICON_PIN_OFF,
+    ICON_DESKTOP,
+    ICON_APPS_LIST,
+
     ICON_MONO_COUNT,  /* sentinel: end of monochrome icons */
 
     /* ---- Color icons (IRES-based) ---- */

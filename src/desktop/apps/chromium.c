@@ -14,6 +14,7 @@
 
 #include "chr_install.h"
 #include "desktop/appwin.h"
+#include "desktop/farfa_icons.h"
 #include "desktop/clipboard.h"
 #include "desktop/wm.h"
 #include "farfa.h"
@@ -653,6 +654,11 @@ static void install_main(void *arg)
 {
     struct chr *c = arg;
     int r = chr_install_run(&c->ci);
+    if (!r)
+        (void)farfa_notify(FI_WEB2, "Chromium", "Chromium est install\xc3\xa9",
+                           "Il d\xc3\xa9marre tout de suite.", NULL, 0);
+    else if (!c->quit && !c->ci.cancel)
+        (void)farfa_notify(FI_WEB2, "Chromium", "L'installation a \xc3\xa9" "chou\xc3\xa9", c->ci.error, NULL, 0);
     if (!c->quit && !r) begin(c);
     else c->state = ST_ABSENT;
     c->paint = 1;

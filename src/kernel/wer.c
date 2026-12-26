@@ -5,6 +5,7 @@
  * FAT32-readable by any OS -- no network required for post-mortem analysis.
  * ============================================================================ */
 
+#include "desktop/notify.h"
 #include "kernel/wer.h"
 #include "kernel/idt.h"
 #include "kernel/except.h"        /* except_vector_to_status -- report status field */
@@ -292,6 +293,10 @@ void WerpReportFault(uint32_t code, uint64_t fault_addr)
     char line[WER_FAULT_LINE_MAX];
     if (wer_format_fault_line(line, sizeof(line), code, fault_addr) > 0)
         serial_write_recoverable(line);
+    /* the desktop tells the user, later and elsewhere (desktop/notify.c) */
+    struct task *t = task_current();
+    if (t) notify_crash(t->linux_exec_path ? t->linux_exec_path :
+                        t->argc > 0 && t->argv && t->argv[0] ? t->argv[0] : t->name);
 }
 
 /* ---- Report writer ------------------------------------------------------ */
