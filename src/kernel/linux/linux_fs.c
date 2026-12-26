@@ -120,16 +120,17 @@ int lx_fd_is_console(struct linux_proc *lp, uint64_t fd)
     return f && f->kind == LFD_CONSOLE;
 }
 
-static void fd_drop(struct linux_fd *f)
+static void fd_drop(struct linux_proc *lp, struct linux_fd *f)
 {
     if ((f->kind == LFD_FILE || f->kind == LFD_DIR) && f->node) vfs_close(f->node);
+    if (f->obj) lx_obj_unref(lp, f);
     memset(f, 0, sizeof *f);
 }
 
 void lx_fds_close_all(struct linux_proc *lp)
 {
     for (int i = 0; i < LINUX_FD_MAX; i++)
-        if (lp->fd[i].kind != LFD_NONE) fd_drop(&lp->fd[i]);
+        if (lp->fd[i].kind != LFD_NONE) fd_drop(lp, &lp->fd[i]);
 }
 
 static int special(const char *abs)
@@ -198,7 +199,7 @@ int64_t lx_close(struct linux_proc *lp, uint64_t fd)
 {
     struct linux_fd *f = fd_get(lp, fd);
     if (!f) return -L_EBADF;
-    fd_drop(f);
+    fd_drop(lp, f);
     return 0;
 }
 
@@ -214,6 +215,8 @@ int64_t lx_read(struct linux_proc *lp, uint64_t fd, uint64_t buf, uint64_t len, 
     case LFD_CONSOLE: return 0;                   /* the console has no input for programs yet */
     case LFD_NULL:    return 0;
     case LFD_DIR:     return -L_EISDIR;
+    case LFD_PIPE: case LFD_EVENTFD: case LFD_EPOLL: case LFD_SOCK:
+        return lx_io_read(lp, f, buf, len);
     case LFD_RANDOM: {
         uint8_t r[256];
         while (done < len) {
@@ -273,6 +276,7 @@ int64_t lx_write(struct linux_proc *lp, uint64_t fd, uint64_t buf, uint64_t len)
 
     if (!f) return -L_EBADF;
     if (f->kind == LFD_NULL || f->kind == LFD_RANDOM) return (int64_t)len;
+    if (f->kind >= LFD_PIPE) return lx_io_write(lp, f, buf, len);
     if (f->kind == LFD_DIR) return -L_EISDIR;
     if (f->kind == LFD_FILE && (f->flags & O_ACCMODE_L) == 0) return -L_EBADF;
     while (done < len) {
@@ -361,6 +365,10 @@ int64_t lx_fstat(struct linux_proc *lp, uint64_t fd, uint64_t buf)
     case LFD_NULL:
     case LFD_RANDOM:  return put_stat(buf, S_IFCHR_L | 0666u, 0, 2, 0);
     case LFD_DIR:     return put_stat(buf, S_IFDIR_L | 0755u, 4096, ino_of(f->path), 0);
+    case LFD_PIPE:    return put_stat(buf, 0010000u | 0600u, 0, 100 + fd, 0);      /* S_IFIFO */
+    case LFD_SOCK:    return put_stat(buf, 0140000u | 0777u, 0, 200 + fd, 0);      /* S_IFSOCK */
+    case LFD_EVENTFD:
+    case LFD_EPOLL:   return put_stat(buf, 0600u, 0, 300 + fd, 0);
     default:          return put_stat(buf, S_IFREG_L | 0755u, f->node->size, ino_of(f->path), 0);
     }
 }
@@ -488,7 +496,7 @@ int64_t lx_dup(struct linux_proc *lp, uint64_t fd, int64_t to, int exact)
     if (exact) {
         if (to < 0 || to >= LINUX_FD_MAX) return -L_EBADF;
         if ((uint64_t)to == fd) return to;
-        if (lp->fd[to].kind != LFD_NONE) fd_drop(&lp->fd[to]);
+        if (lp->fd[to].kind != LFD_NONE) fd_drop(lp, &lp->fd[to]);
         n = (int)to;
     } else {
         n = fd_new(lp, to > 0 ? (int)to : 0);
@@ -496,6 +504,7 @@ int64_t lx_dup(struct linux_proc *lp, uint64_t fd, int64_t to, int exact)
     }
     lp->fd[n] = *f;
     lp->fd[n].cloexec = 0;
+    if (f->obj) { lx_obj_ref(&lp->fd[n]); return n; }
     if ((f->kind == LFD_FILE || f->kind == LFD_DIR)) {
         /* a node of its own, so that each close is one */
         char p[LINUX_PATH_MAX];
@@ -527,7 +536,10 @@ int64_t lx_fcntl(struct linux_proc *lp, uint64_t fd, uint64_t cmd, uint64_t arg)
     case F_GETFD_L: return f->cloexec ? 1 : 0;
     case F_SETFD_L: f->cloexec = (arg & 1) != 0; return 0;
     case F_GETFL_L: return (int64_t)(f->flags & ~(uint32_t)O_CLOEXEC_L);
-    case F_SETFL_L: return 0;
+    case F_SETFL_L:                                       /* O_NONBLOCK, O_APPEND can change */
+        f->flags = (f->flags & ~(uint32_t)(O_NONBLOCK_L | O_APPEND_L)) |
+                   ((uint32_t)arg & (O_NONBLOCK_L | O_APPEND_L));
+        return 0;
     default:        return -L_EINVAL;
     }
 }

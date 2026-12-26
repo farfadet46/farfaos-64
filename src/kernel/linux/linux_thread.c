@@ -151,14 +151,22 @@ static int64_t futex_wait(struct linux_proc *lp, uint64_t uaddr, uint32_t val, u
     me->fx_wait = 1;
     spin_unlock_irqrestore(&lp->fx_lock, f);
 
-    if (ms == 0xFFFFFFFFu) event_wait(&me->fx_ev);
-    else if (ms) (void)event_wait_timeout(&me->fx_ev, ms);
-
-    spin_lock_irqsave(&lp->fx_lock, &f);
-    timed_out = me->fx_wait;
-    me->fx_wait = 0;
-    spin_unlock_irqrestore(&lp->fx_lock, f);
-    return timed_out ? -L_ETIMEDOUT : 0;
+    {
+        uint64_t end = ms == 0xFFFFFFFFu ? ~0ull : uptime_ns() + (uint64_t)ms * 1000000ull;
+        if (!lx_signal_waiting(lp)) {
+            if (ms == 0xFFFFFFFFu) event_wait(&me->fx_ev);
+            else if (ms) (void)event_wait_timeout(&me->fx_ev, ms);
+        }
+        spin_lock_irqsave(&lp->fx_lock, &f);
+        timed_out = me->fx_wait && uptime_ns() >= end;
+        int woken = !me->fx_wait;
+        me->fx_wait = 0;
+        spin_unlock_irqrestore(&lp->fx_lock, f);
+        if (!woken && lx_signal_waiting(lp)) return -L_EINTR;
+        /* woken by a signal for another thread: a spurious wake-up, which
+         * futex allows (the caller looks at the word again) */
+        return timed_out ? -L_ETIMEDOUT : 0;
+    }
 }
 
 int64_t lx_futex(struct linux_proc *lp, uint64_t uaddr, uint64_t op, uint64_t val, uint64_t timeout,

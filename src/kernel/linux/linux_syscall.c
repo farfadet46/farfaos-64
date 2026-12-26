@@ -141,6 +141,7 @@ void linux_exec_prepare(struct task *t, struct thread *thr0, const uint8_t *data
         strlcpy(lp->fd[2].path, "/dev/tty", sizeof lp->fd[2].path);
         lp->mmap_top = LINUX_MMAP_TOP;
         lx_threads_init(lp);
+        lx_io_init(lp);
         lp->cwd[0] = '/';
         exe_path(t, lp->exe, sizeof lp->exe);
         t->linux_proc = lp;
@@ -386,7 +387,17 @@ static void unknown(uint64_t nr)
 
 #define AT_FDCWD_L (-100)
 
+static int64_t dispatch(struct linux_regs *r);
+
 int64_t linux_syscall(struct linux_regs *r)
+{
+    struct linux_proc *lp = (struct linux_proc *)task_current()->linux_proc;
+    r->rax = (uint64_t)dispatch(r);
+    if (lp) lx_signal_deliver(lp, r);                    /* may send the program to a handler */
+    return (int64_t)r->rax;
+}
+
+static int64_t dispatch(struct linux_regs *r)
 {
     struct task *t = task_current();
     struct linux_proc *lp = (struct linux_proc *)t->linux_proc;
@@ -405,8 +416,38 @@ int64_t linux_syscall(struct linux_regs *r)
     case 10:  return lx_mprotect(lp, a, b, c);
     case 11:  return lx_munmap(lp, a, b);
     case 12:  return do_brk(t, a);
-    case 13:  return do_zero(d ? c : 0, 32);                     /* rt_sigaction: old action, none */
-    case 14:  return do_zero(c, 8);                              /* rt_sigprocmask */
+    case 7:   { int64_t ms = (int64_t)(int32_t)c; return lx_poll(lp, a, b, ms < 0 ? -1 : ms); }
+    case 13:  return lx_sigaction(lp, a, b, c, d);
+    case 14:  return lx_sigprocmask(lp, a, b, c, d);
+    case 15:  return lx_sigreturn(lp, r);
+    case 22:  return lx_pipe2(lp, a, 0);
+    case 23: {                                                   /* select */
+        int64_t ms, e2 = lx_time_ms(e, 1, &ms);
+        return e2 ? e2 : lx_select(lp, a, b, c, d, ms);
+    }
+    case 34:  return lx_sigsuspend(lp, 0, 8);                    /* pause */
+    case 53:  return lx_socketpair(lp, a, b, c, d);
+    case 127: return lx_sigpending(lp, a, b);
+    case 130: return lx_sigsuspend(lp, a, b);
+    case 213: return lx_epoll_create(lp, 0);
+    case 232: case 281: case 441: {                             /* epoll_wait, epoll_pwait(2) */
+        int64_t ms = (int64_t)(int32_t)d;
+        if (r->rax == 441) { int64_t e2 = lx_time_ms(d, 0, &ms); if (e2) return e2; }
+        return lx_epoll_wait(lp, a, b, c, ms < 0 ? -1 : ms);
+    }
+    case 233: return lx_epoll_ctl(lp, a, b, c, d);
+    case 270: {                                                  /* pselect6 */
+        int64_t ms, e2 = lx_time_ms(e, 0, &ms);
+        return e2 ? e2 : lx_select(lp, a, b, c, d, ms);
+    }
+    case 271: {                                                  /* ppoll */
+        int64_t ms, e2 = lx_time_ms(c, 0, &ms);
+        return e2 ? e2 : lx_poll(lp, a, b, ms);
+    }
+    case 284: return lx_eventfd2(lp, a, 0);
+    case 290: return lx_eventfd2(lp, a, b);
+    case 291: return lx_epoll_create(lp, a);
+    case 293: return lx_pipe2(lp, a, b);
     case 16:  return do_ioctl(lp, a, b, c);
     case 17:  return lx_read(lp, a, b, c, (int64_t)d);                 /* pread64 */
     case 19:  return do_rw_vec(lp, a, b, c, 0, -1);                    /* readv */
@@ -425,9 +466,9 @@ int64_t linux_syscall(struct linux_regs *r)
     case 110: return 1;                                          /* getppid */
     case 60:  lx_exit_thread(lp, (int32_t)(a & 0xFF)); return 0;     /* exit: this thread */
     case 231: task_exit((int32_t)(a & 0xFF)); return 0;           /* exit_group */
-    case 62: case 200: case 234:                                 /* kill, tkill, tgkill: to itself */
-        task_exit(128 + (int32_t)(r->rax == 234 ? c : b));
-        return 0;
+    case 62:  return lx_kill(lp, (int64_t)(int32_t)a, b);
+    case 200: return lx_tgkill(lp, (int64_t)t->pid, (int64_t)(int32_t)a, b);   /* tkill */
+    case 234: return lx_tgkill(lp, (int64_t)(int32_t)a, (int64_t)(int32_t)b, c);
     case 63:  return do_uname(a);
     case 72:  return lx_fcntl(lp, a, b, c);
     case 79:  return lx_getcwd(lp, a, b);

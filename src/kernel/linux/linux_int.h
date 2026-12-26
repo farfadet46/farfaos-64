@@ -46,13 +46,16 @@ struct vfs_node;
 #define LINUX_FD_MAX    64
 #define LINUX_PATH_MAX  260
 
-enum { LFD_NONE = 0, LFD_CONSOLE, LFD_FILE, LFD_DIR, LFD_NULL, LFD_RANDOM };
+enum { LFD_NONE = 0, LFD_CONSOLE, LFD_FILE, LFD_DIR, LFD_NULL, LFD_RANDOM,
+       LFD_PIPE, LFD_EVENTFD, LFD_EPOLL, LFD_SOCK };
 
 struct linux_fd {
     uint8_t          kind;
     uint8_t          cloexec;
     uint32_t         flags;         /* open flags as given */
     struct vfs_node *node;          /* LFD_FILE */
+    void            *obj;           /* LFD_PIPE, EVENTFD, EPOLL, SOCK: shared by dup (linux_io.c) */
+    uint8_t          end;           /* LFD_PIPE: 0 the read end, 1 the write end */
     uint64_t         off;           /* file: position; dir: next entry */
     char             path[LINUX_PATH_MAX];   /* the FarfaOS path */
 };
@@ -65,12 +68,25 @@ struct linux_thr {
     uint32_t        fx_bits;        /* FUTEX_WAIT_BITSET's mask */
     volatile int    fx_wait;        /* 1 while queued; a wake clears it */
     event_t         fx_ev;
+    volatile int    io_wait;        /* 1 while waiting for a pipe, an eventfd, poll or epoll */
+    event_t         io_ev;
+    uint64_t        sigmask;        /* blocked signals (bit n-1 for signal n) */
+    uint64_t        sigpend;        /* signals sent to this thread */
+    uint64_t        susp_old;       /* rt_sigsuspend: the mask to give back after the handler */
+    int             susp;
+};
+
+struct linux_sigact {
+    uint64_t handler, flags, restorer, mask;
 };
 
 struct linux_proc {
     spinlock_t      fx_lock;        /* the futex queue: the fx_* of every thread */
     struct linux_thr thr[64];
     struct linux_fd fd[LINUX_FD_MAX];
+    spinlock_t      io_lock;        /* the io_wait of every thread, and the objects' state */
+    struct linux_sigact sig[65];
+    uint64_t        sigpend;        /* signals sent to the process */
     uint64_t        mmap_top;       /* next mmap ends here */
     char            cwd[LINUX_PATH_MAX];     /* Linux path, "/..." */
     char            exe[LINUX_PATH_MAX];     /* Linux path of the program */
@@ -127,6 +143,42 @@ int64_t lx_gettid(void);
 /* exit(2): a thread other than the first ends alone; the first ends the task. */
 void    lx_exit_thread(struct linux_proc *lp, int32_t code);
 void    lx_threads_init(struct linux_proc *lp);
+
+/* linux_io.c */
+#define O_NONBLOCK_L 0x800
+void    lx_io_init(struct linux_proc *lp);
+void    lx_obj_ref(struct linux_fd *f);
+void    lx_obj_unref(struct linux_proc *lp, struct linux_fd *f);
+/* Wake every thread of the process waiting for I/O (a state changed). */
+void    lx_io_notify(struct linux_proc *lp);
+int64_t lx_io_read(struct linux_proc *lp, struct linux_fd *f, uint64_t buf, uint64_t len);
+int64_t lx_io_write(struct linux_proc *lp, struct linux_fd *f, uint64_t buf, uint64_t len);
+int64_t lx_pipe2(struct linux_proc *lp, uint64_t ufds, uint64_t flags);
+int64_t lx_eventfd2(struct linux_proc *lp, uint64_t init, uint64_t flags);
+int64_t lx_socketpair(struct linux_proc *lp, uint64_t domain, uint64_t type, uint64_t proto, uint64_t usv);
+int64_t lx_epoll_create(struct linux_proc *lp, uint64_t flags);
+int64_t lx_epoll_ctl(struct linux_proc *lp, uint64_t epfd, uint64_t op, uint64_t fd, uint64_t uev);
+int64_t lx_epoll_wait(struct linux_proc *lp, uint64_t epfd, uint64_t uevs, uint64_t max, int64_t ms);
+int64_t lx_poll(struct linux_proc *lp, uint64_t ufds, uint64_t n, int64_t ms);
+int64_t lx_select(struct linux_proc *lp, uint64_t n, uint64_t rd, uint64_t wr, uint64_t ex, int64_t ms);
+/* ms from a timespec (NULL: -1, for ever) or a timeval (us: 1). */
+int64_t lx_time_ms(uint64_t uts, int us, int64_t *ms);
+
+/* linux_signal.c */
+int64_t lx_sigaction(struct linux_proc *lp, uint64_t sig, uint64_t act, uint64_t oact, uint64_t size);
+int64_t lx_sigprocmask(struct linux_proc *lp, uint64_t how, uint64_t set, uint64_t oset, uint64_t size);
+int64_t lx_kill(struct linux_proc *lp, int64_t pid, uint64_t sig);
+int64_t lx_tgkill(struct linux_proc *lp, int64_t tgid, int64_t tid, uint64_t sig);
+int64_t lx_sigpending(struct linux_proc *lp, uint64_t set, uint64_t size);
+int64_t lx_sigreturn(struct linux_proc *lp, struct linux_regs *r);
+int64_t lx_sigsuspend(struct linux_proc *lp, uint64_t set, uint64_t size);
+/* A signal the calling thread would take now: 1 (the wait it is in ends with EINTR). */
+int     lx_signal_waiting(struct linux_proc *lp);
+/* On the way back to the program: run the handler of a pending signal, or
+ * its default action. r->rax holds the call's result. */
+void    lx_signal_deliver(struct linux_proc *lp, struct linux_regs *r);
+#define L_EINTR_V 4
+int     lx_thread_index(void);
 
 /* linux_elf.c */
 struct linux_image {

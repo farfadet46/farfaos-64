@@ -1669,7 +1669,7 @@ $(FARFA_TESTS): $(UTEST_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
 # host's gcc and glibc, static, linked at the application window.
 LINUX_CC    ?= gcc
 LINUX_DIR   := $(SYSROOT)/Linux
-LINUX_PROGS := $(LINUX_DIR)/bonjour $(LINUX_DIR)/bonjour-dynamique $(LINUX_DIR)/fils \
+LINUX_PROGS := $(LINUX_DIR)/bonjour $(LINUX_DIR)/bonjour-dynamique $(LINUX_DIR)/fils $(LINUX_DIR)/evenements \
                $(LINUX_DIR)/lib64/ld-linux-x86-64.so.2
 $(LINUX_DIR)/bonjour: user/linux/bonjour.c | sysroot
 	@mkdir -p $(LINUX_DIR)
@@ -1678,7 +1678,7 @@ $(LINUX_DIR)/bonjour: user/linux/bonjour.c | sysroot
 		{ echo "[LINUX] pas de glibc statique : $@ reste vide"; rm -f $@; touch $@; }
 # The same as a distribution builds it (PIE, libc.so.6), with the host's glibc
 # (LGPL-2.1-or-later) under C:\Linux\lib for its interpreter to find.
-$(LINUX_DIR)/bonjour-dynamique $(LINUX_DIR)/fils: $(LINUX_DIR)/%: user/linux/%.c | sysroot
+$(LINUX_DIR)/bonjour-dynamique $(LINUX_DIR)/fils $(LINUX_DIR)/evenements: $(LINUX_DIR)/%: user/linux/%.c | sysroot
 	@mkdir -p $(LINUX_DIR)
 	$(LINUX_CC) -O2 -s -o $@ $< -lm || { echo "[LINUX] $@ reste vide"; rm -f $@; touch $@; }
 $(LINUX_DIR)/lib64/ld-linux-x86-64.so.2: | sysroot
