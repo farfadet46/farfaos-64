@@ -36,7 +36,10 @@
  * gets far more inodes than the kernel's own formatter default (256, an
  * empty volume): 128 left barely a dozen free on the system disk. The kernel
  * reads the count from the superblock. */
-#define IXFS_DEFAULT_INODES  1024
+/* One inode for 32 KiB of volume, within these: Chromium's profile alone makes
+ * hundreds of files. */
+#define IXFS_MIN_INODES      1024u
+#define IXFS_MAX_INODES      16384u
 #define IXFS_MAX_NAME        252
 #define IXFS_ROOT_INODE      1
 #define IXFS_INLINE_EXTENTS  4
@@ -484,7 +487,7 @@ int main(int argc, char *argv[])
     uint64_t size = 32ULL * 1024 * 1024;
     uint64_t offset = 0;  /* byte offset into existing file */
     FILE *fp;
-    uint32_t total_blocks, bitmap_blocks, inode_blocks, checksum_blocks;
+    uint32_t total_blocks, bitmap_blocks, inode_blocks, inodes, checksum_blocks;
     uint32_t used_blocks, i;
 
     /* Parse arguments */
@@ -535,7 +538,10 @@ int main(int argc, char *argv[])
     total_blocks = (uint32_t)(g_disk_size / IXFS_BLOCK_SIZE);
     bitmap_blocks = (total_blocks + IXFS_BLOCK_SIZE * 8 - 1) /
                     (IXFS_BLOCK_SIZE * 8);
-    inode_blocks = (uint32_t)((IXFS_DEFAULT_INODES *
+    inodes = total_blocks / 8u;
+    if (inodes < IXFS_MIN_INODES) inodes = IXFS_MIN_INODES;
+    if (inodes > IXFS_MAX_INODES) inodes = IXFS_MAX_INODES;
+    inode_blocks = (uint32_t)((inodes *
                    sizeof(struct ixfs_inode) + IXFS_BLOCK_SIZE - 1) /
                    IXFS_BLOCK_SIZE);
     checksum_blocks = (total_blocks * 4 + IXFS_BLOCK_SIZE - 1) /
@@ -561,8 +567,8 @@ int main(int argc, char *argv[])
     g_sb.s_block_size = IXFS_BLOCK_SIZE;
     g_sb.s_total_blocks = total_blocks;
     g_sb.s_free_blocks = total_blocks - used_blocks;
-    g_sb.s_total_inodes = IXFS_DEFAULT_INODES;
-    g_sb.s_free_inodes = IXFS_DEFAULT_INODES - 2;
+    g_sb.s_total_inodes = inodes;
+    g_sb.s_free_inodes = inodes - 2;
     g_sb.s_bitmap_start = 1;
     g_sb.s_bitmap_blocks = bitmap_blocks;
     g_sb.s_checksum_start = 1 + bitmap_blocks;

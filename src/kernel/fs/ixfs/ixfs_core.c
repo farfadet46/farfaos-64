@@ -4,6 +4,7 @@
 
 #include "ixfs_internal.h"
 #include "kernel/kchecksum.h"
+#include "kernel/mm/pmm.h"
 
 /* --- Internal: string helpers --- */
 
@@ -50,7 +51,46 @@ int ixfs_disk_write(struct ixfs_volume *vol, uint32_t block, const void *buf)
      * from a dirty block or checksum. */
     if (spb == 0 || vol->read_only)
         return -1;
-    return blkdev_write(vol->dev, (uint64_t)block * spb, spb, buf);
+    if (blkdev_write(vol->dev, (uint64_t)block * spb, spb, buf) != 0) {
+        if (vol->ra_data)                     /* what the disk holds now is not known */
+            vol->ra_tag[block / IXFS_RA_BLOCKS % IXFS_RA_LINES] = 0;
+        return -1;
+    }
+    if (vol->ra_data && vol->ra_tag[block / IXFS_RA_BLOCKS % IXFS_RA_LINES] == block / IXFS_RA_BLOCKS + 1u)
+        __builtin_memcpy(vol->ra_data + (uint64_t)(block % (IXFS_RA_BLOCKS * IXFS_RA_LINES)) * IXFS_BLOCK_SIZE,
+                         buf, IXFS_BLOCK_SIZE);
+    return 0;
+}
+
+/* The lines kept of a mounted volume, when memory is plentiful. */
+void ixfs_ra_init(struct ixfs_volume *vol)
+{
+    const uint64_t frames = (uint64_t)IXFS_RA_LINES * IXFS_RA_BLOCKS;
+
+    __builtin_memset(vol->ra_tag, 0, sizeof(vol->ra_tag));
+    if (vol->ra_data || vol->sb.s_total_blocks < frames || pmm_get_free_frames() < frames * 24u)
+        return;                               /* under 768 MiB free: the disk is asked each time */
+    vol->ra_data = (uint8_t *)pmm_alloc_run(frames);
+}
+
+/* A block for the cache: from the kept lines, or the disk with its line. */
+static int ixfs_ra_read(struct ixfs_volume *vol, uint32_t block, void *buf)
+{
+    uint32_t line = block / IXFS_RA_BLOCKS, slot = line % IXFS_RA_LINES;
+    uint32_t spb = IXFS_DEV_SECTORS_PER_BLK(vol->dev);
+    uint8_t *data;
+
+    if (!vol->ra_data || spb == 0 || (line + 1u) * IXFS_RA_BLOCKS > vol->sb.s_total_blocks)
+        return ixfs_disk_read(vol, block, buf);
+    data = vol->ra_data + (uint64_t)slot * IXFS_RA_BLOCKS * IXFS_BLOCK_SIZE;
+    if (vol->ra_tag[slot] != line + 1u) {
+        vol->ra_tag[slot] = 0;
+        if (blkdev_read(vol->dev, (uint64_t)line * IXFS_RA_BLOCKS * spb, IXFS_RA_BLOCKS * spb, data) != 0)
+            return ixfs_disk_read(vol, block, buf);      /* a bad sector near it: this one alone */
+        vol->ra_tag[slot] = line + 1u;
+    }
+    __builtin_memcpy(buf, data + (uint64_t)(block % IXFS_RA_BLOCKS) * IXFS_BLOCK_SIZE, IXFS_BLOCK_SIZE);
+    return 0;
 }
 
 /* The volume stops writing, after a write that failed: read-only first, so
@@ -85,6 +125,7 @@ void ixfs_cache_init(struct ixfs_volume *vol)
         vol->cache[i].lru_tick = 0;
     }
     vol->cache_tick = 0;
+    __builtin_memset(vol->ra_tag, 0, sizeof(vol->ra_tag));   /* a reused slot: another disk's */
 }
 
 /* Find a cache entry for the given block, or NULL on miss */
@@ -190,7 +231,7 @@ int ixfs_read_block(struct ixfs_volume *vol, uint32_t block, void *buf)
      * those bytes would serve them as that block. The new name goes on only
      * after the whole block arrived. */
     ce->block = 0xFFFFFFFF;
-    if (ixfs_disk_read(vol, block, ce->data) != 0)
+    if (ixfs_ra_read(vol, block, ce->data) != 0)
         return -1;
 
     ce->block = block;

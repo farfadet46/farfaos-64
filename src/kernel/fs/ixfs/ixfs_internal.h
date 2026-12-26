@@ -17,13 +17,17 @@
 
 /* Number of inodes to allocate (fixed at format time) */
 #define IXFS_DEFAULT_INODES  256
+#define IXFS_LARGE_BLOCKS    32768u   /* from 128 MiB: an inode for 32 KiB, */
+#define IXFS_LARGE_INODES    16384u   /* this many at most */
 
 /* --- Multi-volume types and constants --- */
 
 #define IXFS_MAX_VOLUMES     4
+#define IXFS_RA_BLOCKS       16u   /* 64 KiB read at once */
+#define IXFS_RA_LINES        512u  /* 32 MiB of them */
 #define IXFS_CACHE_SIZE      64   /* cached blocks per volume */
 #define IXFS_INO_FULL_BYTES  4096 /* inode-table blocks remembered as full: 32768, 1048576 inodes */
-#define IXFS_MAX_OPEN_NODES  128  /* open vnodes per volume */
+#define IXFS_MAX_OPEN_NODES  1024 /* vnodes per volume; full, the oldest nobody holds goes */
 
 /* Directory hash index constants */
 #define IXFS_HASH_BUCKETS   128
@@ -60,6 +64,7 @@ struct ixfs_vnode {
     struct ixfs_inode  inode;
     struct ixfs_dir_hash *dir_hash;
     struct ixfs_volume *vol;      /* back-pointer to owning volume */
+    uint64_t           used;      /* vnode_tick at its last lookup; 0: never evicted */
 };
 
 /* Free inodes a volume withholds because an entry names them. More than this
@@ -85,6 +90,12 @@ struct ixfs_volume {
     uint32_t                 cache_tick;
     struct ixfs_vnode        vnodes[IXFS_MAX_OPEN_NODES];
     uint32_t                 vnode_count;
+    uint64_t                 vnode_tick;
+    /* What was read of the disk lately, in lines of 16 blocks: line l of the
+     * volume is in slot l % IXFS_RA_LINES when ra_tag says so. The cache above
+     * comes first and is written through it. NULL: none (a small machine). */
+    uint8_t                 *ra_data;
+    uint32_t                 ra_tag[IXFS_RA_LINES];     /* line + 1, 0 empty */
 
     /* WAL journal state */
     uint32_t                 j_head;       /* next free journal slot (1-based) */
@@ -167,6 +178,7 @@ int  ixfs_strcmp(const char *a, const char *b);
 int  ixfs_disk_read(struct ixfs_volume *vol, uint32_t block, void *buf);
 int  ixfs_disk_write(struct ixfs_volume *vol, uint32_t block, const void *buf);
 void ixfs_cache_init(struct ixfs_volume *vol);
+void ixfs_ra_init(struct ixfs_volume *vol);
 void ixfs_enter_read_only(struct ixfs_volume *vol);
 /* What a scrub found, by block. */
 struct ixfs_scrub_result {

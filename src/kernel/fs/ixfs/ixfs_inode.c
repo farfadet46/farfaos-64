@@ -337,6 +337,38 @@ static int ixfs_vnode_reusable(const struct ixfs_volume *vol, uint32_t slot)
     return 1;
 }
 
+/* The slot whose file was looked up longest ago, when the table is full:
+ * IXFS_MAX_OPEN_NODES when none may go. Before, a slot was only given back by
+ * a delete, and the 129th file or folder met since the start could not be
+ * opened. Not one held open, nor the root, nor one that a slot in use names as
+ * its parent, nor one looked up among the last quarter of the table: a caller
+ * may still have its node in hand. */
+static uint32_t ixfs_vnode_oldest(struct ixfs_volume *vol)
+{
+    uint8_t parent[(IXFS_MAX_OPEN_NODES + 7u) / 8u];
+    uint32_t k, best = IXFS_MAX_OPEN_NODES;
+
+    __builtin_memset(parent, 0, sizeof(parent));
+    for (k = 0; k < vol->vnode_count; k++) {
+        const struct ixfs_vnode *o = &vol->vnodes[k];
+        const struct vfs_node *p = o->node.parent;
+        if (!p || (o->ino == 0 && o->node.ref_count == 0))
+            continue;
+        for (uint32_t j = (uint32_t)(((uintptr_t)p - (uintptr_t)vol->vnodes) / sizeof(vol->vnodes[0]));
+             j < vol->vnode_count; j = IXFS_MAX_OPEN_NODES)
+            parent[j / 8u] |= (uint8_t)(1u << (j % 8u));
+    }
+    for (k = 0; k < vol->vnode_count; k++) {
+        const struct ixfs_vnode *s = &vol->vnodes[k];
+        if (!s->used || s->node.ref_count != 0 || s->ino == IXFS_ROOT_INODE ||
+            vol->vnode_tick - s->used < IXFS_MAX_OPEN_NODES / 4u || (parent[k / 8u] & (1u << (k % 8u))))
+            continue;
+        if (best == IXFS_MAX_OPEN_NODES || s->used < vol->vnodes[best].used)
+            best = k;
+    }
+    return best;
+}
+
 /* Get or create a vnode for an inode number. The table never forgets a slot
  * by appending past it: a slot `ixfs_unlink` retired is taken again once
  * nothing refers to it, so creating and deleting files does not use the
@@ -361,8 +393,11 @@ struct ixfs_vnode *ixfs_get_vnode(struct ixfs_volume *vol, uint32_t ino)
 
     /* Check if already cached */
     for (i = 0; i < vol->vnode_count; i++) {
-        if (vol->vnodes[i].ino == ino)
+        if (vol->vnodes[i].ino == ino) {
+            if (vol->vnodes[i].used)
+                vol->vnodes[i].used = ++vol->vnode_tick;
             return &vol->vnodes[i];
+        }
     }
 
     /* A retired slot first, then the next unused one. The inode is read
@@ -372,6 +407,8 @@ struct ixfs_vnode *ixfs_get_vnode(struct ixfs_volume *vol, uint32_t ino)
         if (ixfs_vnode_reusable(vol, i))
             reuse = i;
     }
+    if (reuse == IXFS_MAX_OPEN_NODES && vol->vnode_count >= IXFS_MAX_OPEN_NODES)
+        reuse = ixfs_vnode_oldest(vol);
     if (reuse == IXFS_MAX_OPEN_NODES && vol->vnode_count >= IXFS_MAX_OPEN_NODES)
         return (struct ixfs_vnode *)0;
     if (ixfs_read_inode(vol, ino, &inode) != 0)
@@ -392,6 +429,7 @@ struct ixfs_vnode *ixfs_get_vnode(struct ixfs_volume *vol, uint32_t ino)
     v->ino = ino;
     v->vol = vol;
     v->dir_hash = (struct ixfs_dir_hash *)0;
+    v->used = ++vol->vnode_tick;
     v->inode = inode;
 
     v->node.inode = ino;

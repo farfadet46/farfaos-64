@@ -83,7 +83,7 @@ int ixfs_format_volume(struct ixfs_volume *vol, const struct blkdev *dev, const 
 {
     uint32_t total_blocks;
     uint32_t bitmap_blocks_needed;
-    uint32_t inode_blocks;
+    uint32_t inode_blocks, inodes;
     uint32_t checksum_blocks;
     uint32_t used_blocks;
     uint32_t i;
@@ -110,7 +110,9 @@ int ixfs_format_volume(struct ixfs_volume *vol, const struct blkdev *dev, const 
     /* Calculate layout */
     bitmap_blocks_needed = (total_blocks + (IXFS_BLOCK_SIZE * 8) - 1)
                          / (IXFS_BLOCK_SIZE * 8);
-    inode_blocks = (IXFS_DEFAULT_INODES * sizeof(struct ixfs_inode)
+    inodes = total_blocks < IXFS_LARGE_BLOCKS ? IXFS_DEFAULT_INODES :
+             total_blocks / 8u < IXFS_LARGE_INODES ? total_blocks / 8u : IXFS_LARGE_INODES;
+    inode_blocks = (uint32_t)(inodes * sizeof(struct ixfs_inode)
                    + IXFS_BLOCK_SIZE - 1) / IXFS_BLOCK_SIZE;
     /* Checksum table: 1 uint32_t per block, 1024 entries per 4K block */
     checksum_blocks = (total_blocks * sizeof(uint32_t) + IXFS_BLOCK_SIZE - 1)
@@ -142,8 +144,8 @@ int ixfs_format_volume(struct ixfs_volume *vol, const struct blkdev *dev, const 
     vol->sb.s_block_size    = IXFS_BLOCK_SIZE;
     vol->sb.s_total_blocks  = total_blocks;
     vol->sb.s_free_blocks   = total_blocks - used_blocks;
-    vol->sb.s_total_inodes  = IXFS_DEFAULT_INODES;
-    vol->sb.s_free_inodes   = IXFS_DEFAULT_INODES - 2; /* inode 0 reserved, inode 1 root */
+    vol->sb.s_total_inodes  = inodes;
+    vol->sb.s_free_inodes   = inodes - 2; /* inode 0 reserved, inode 1 root */
     vol->sb.s_bitmap_start  = 1;
     vol->sb.s_bitmap_blocks = bitmap_blocks_needed;
     vol->sb.s_checksum_start = 1 + bitmap_blocks_needed;
@@ -281,7 +283,7 @@ int ixfs_format_volume(struct ixfs_volume *vol, const struct blkdev *dev, const 
 
     klog(LOG_DEBUG, "ixfs", "IXFS formatted: %u blocks, %u inodes, \"%s\"",
            (uint64_t)total_blocks,
-           (uint64_t)IXFS_DEFAULT_INODES,
+           (uint64_t)inodes,
            vol->sb.s_volume_name);
     return 0;
 }
@@ -428,6 +430,7 @@ int ixfs_init(const struct blkdev *dev)
 
     if (!vol || ixfs_mount_volume(vol, dev) != 0)
         return -1;
+    ixfs_ra_init(vol);
     ixfs_publish(vol);
     return 0;
 }
