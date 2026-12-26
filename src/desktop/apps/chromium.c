@@ -711,7 +711,9 @@ static int start(struct chr *c)
         "--remote-debugging-pipe", "--user-data-dir=/chromium/profil", "--no-first-run",
         "--disable-dev-shm-usage", "--disable-quic", "--disable-breakpad", "--disable-crash-reporter",
         "--disable-component-update", "--disable-background-networking", "--disable-sync",
-        "--disable-extensions", "--lang=fr", "--accept-lang=fr-FR,fr,en", "--user-agent=" UA, "about:blank",
+        "--disable-extensions", "--lang=fr", "--accept-lang=fr-FR,fr,en", "--user-agent=" UA,
+        "--enable-unsafe-swiftshader",                           /* WebGL drawn by the processor */
+        "about:blank",
     };
     static const char *const env[] = {
         "LD_LIBRARY_PATH=/chromium", "FONTCONFIG_PATH=/chromium", "HOME=/chromium", "TMPDIR=/tmp",
