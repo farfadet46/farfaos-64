@@ -126,13 +126,11 @@ static void stbi_free_wrapper(void *ptr)
 
     size = pmm_track_remove(ptr);
     if (size > 0) {
-        /* Free PMM frames */
-        uint64_t frames = pmm_frames_for_bytes(size);
-        uint64_t i;
-        uintptr_t addr = mm_hhdm_to_phys(ptr);
-        for (i = 0; i < frames; i++) {
-            pmm_free_frame(addr + i * PMM_FRAME_SIZE);
-        }
+        /* The run it came from, whole: in a program, freeing it frame by frame
+         * gave the memory back but kept its addresses, and a few megabytes of
+         * them went with each JPEG (Chromium's pictures, a few a second) until
+         * no new run could be had. */
+        pmm_free_contiguous(mm_hhdm_to_phys(ptr), pmm_frames_for_bytes(size));
     } else {
         kfree(ptr);
     }
