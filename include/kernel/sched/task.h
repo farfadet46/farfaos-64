@@ -656,6 +656,11 @@ struct task {
     uint32_t    linux_abi;          /* 1: a Linux program, Linux system calls (linux.h) */
     uint64_t    linux_brk_start;    /* Linux: first byte of the break, after the image */
     uint64_t    linux_brk;          /* Linux: current break */
+    void       *linux_proc;         /* Linux: descriptors, mmap, cwd (linux_int.h) */
+    struct {                        /* Linux: what the auxiliary vector says of the image */
+        uint64_t phdr, phnum, phent, entry, base;
+        uint32_t valid;
+    } linux_img;
     uint32_t    exec_pending;       /* 1 = exec'd frame pending, skip save on switch-out */
     uint64_t    exec_pending_tick;  /* tick when exec_pending was set (0 = not pending) */
     /* --- Process accounting: times, I/O, context switches ---

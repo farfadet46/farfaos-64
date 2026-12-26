@@ -40,6 +40,15 @@ void linux_exec_prepare(struct task *t, struct thread *thr0, const uint8_t *data
  * the one, load the other's, and steer SYSCALL. Either may be NULL. */
 void linux_abi_switch(struct task *pt, struct thread *pthr, struct task *nt, struct thread *nthr);
 
+/* A Linux image the native ELF loader does not take: PIE, or with an
+ * interpreter. exec's ELF format hands those to linux_elf_load (linux_elf.c). */
+int      linux_elf_wants(const uint8_t *data, uint64_t size);
+int      linux_elf_admit(const uint8_t *data, uint64_t size);
+uint64_t linux_elf_load(const uint8_t *data, uint64_t size);
+
+/* Free what a Linux task holds (its descriptors, its state): at reap. */
+void linux_task_free(struct task *t);
+
 /* The system call itself: returns the new RAX. */
 int64_t linux_syscall(struct linux_regs *r);
 

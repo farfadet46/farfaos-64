@@ -4070,9 +4070,9 @@ static TEB *teb_alloc_for_task(uint32_t pid, uint32_t tid,
     X(AT_PHENT,  phent)          \
     X(AT_PHNUM,  phnum)          \
     X(AT_PAGESZ, 4096)           \
-    X(AT_BASE,   0)              \
+    X(AT_BASE,   at_base)        \
     X(AT_FLAGS,  0)              \
-    X(AT_ENTRY,  entry)          \
+    X(AT_ENTRY,  at_entry)       \
     X(AT_UID,    0)              \
     X(AT_EUID,   0)              \
     X(AT_GID,    0)              \
@@ -4609,6 +4609,7 @@ int task_exec_claimed(const uint8_t *data, uint64_t size,
         uint16_t phent = 0;
         uint32_t hwcap = 0;
         int is_elf = 0;
+        uint64_t at_base = 0, at_entry = entry;
 
         /* Count name length */
         { const char *p = name; while (*p++) name_len++; }
@@ -4675,6 +4676,15 @@ int task_exec_claimed(const uint8_t *data, uint64_t size,
             is_elf = 1;
             (void)elf_extract_phdr_info(data, size,
                                          &phdr_vaddr, &phnum, &phent);
+        }
+        /* A Linux program placed by linux_elf.c: its own headers and entry,
+         * the interpreter's base. */
+        if (tasks[pid].linux_img.valid) {
+            phdr_vaddr = tasks[pid].linux_img.phdr;
+            phnum = (uint16_t)tasks[pid].linux_img.phnum;
+            phent = (uint16_t)tasks[pid].linux_img.phent;
+            at_entry = tasks[pid].linux_img.entry;
+            at_base = tasks[pid].linux_img.base;
         }
 
         /*: build AT_HWCAP from raw CPUID leaf 1 EDX. This matches what
@@ -5485,6 +5495,7 @@ void task_cleanup(uint32_t pid)
     /* Free the per-process environment + argv arrays at the same barrier (task
      * is DEAD, no thread of it reads environ; env_free takes no lock). */
     env_free(&tasks[pid]);
+    linux_task_free(&tasks[pid]);           /* a Linux program's descriptors */
 
     /* Close all handles and free handle table. Snapshot the occupied-slot count
      * first for the reap-cleanup log. Closing a file handle drives

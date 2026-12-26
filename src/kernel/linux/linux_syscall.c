@@ -1,13 +1,18 @@
 /* ============================================================================
  * linux_syscall.c -- system calls of Linux programs (linux.h)
  *
- * The first set: what a static glibc program needs to start, print and end.
- * Each call answers as Linux would, with -errno for what is refused; a number
- * not handled here answers -ENOSYS and is logged once.
+ * What a glibc program needs to start, with its libraries or without, to read
+ * and write files, print and end: the files are linux_fs.c's, the memory
+ * linux_mm.c's, the loading linux_elf.c's. Each call answers as Linux would,
+ * with -errno for what is refused; a number not handled here answers -ENOSYS
+ * and is logged.
  * ============================================================================ */
 
-#include "kernel/linux/linux.h"
+#include "linux_int.h"
+#include "kernel/mm/heap.h"
+#include "libc/string.h"
 #include "desktop/terminal.h"
+#include "kernel/cpu_security.h"
 #include "kernel/csprng.h"
 #include "kernel/drivers/serial.h"
 #include "kernel/elf.h"
@@ -24,21 +29,8 @@
 
 uint8_t g_linux_abi_active;
 
-#define L_EPERM    1
-#define L_ENOENT   2
-#define L_EBADF    9
-#define L_EAGAIN  11
-#define L_ENOMEM  12
-#define L_EFAULT  14
-#define L_EINVAL  22
-#define L_ENOTTY  25
-#define L_ESPIPE  29
-#define L_ERANGE  34
-#define L_ENOSYS  38
-#define L_ENODEV  19
-
-#define PAGE      4096ull
-#define USER_TOP  (1ull << 47)
+#define PAGE      L_PAGE
+#define USER_TOP  L_USER_TOP
 
 /* ---- Which programs ------------------------------------------------------ */
 
@@ -89,26 +81,89 @@ int linux_elf_is_linux(const uint8_t *data, uint64_t size)
     return 0;
 }
 
+static void exe_path(struct task *t, char *out, uint32_t cap)
+{
+    const char *a = t->argc > 0 && t->argv && t->argv[0] ? t->argv[0] : "";
+    uint32_t o = 0, root = (uint32_t)strlen(LINUX_ROOT);
+    out[0] = 0;
+    if (!strncmp(a, "C:", 2) || !strncmp(a, "c:", 2)) {
+        int under = 1;
+        for (uint32_t i = 0; i < root; i++) {
+            char x = a[i], y = LINUX_ROOT[i];
+            if (x >= 'a' && x <= 'z') x = (char)(x - 32);
+            if (y >= 'a' && y <= 'z') y = (char)(y - 32);
+            if (x != y) { under = 0; break; }
+        }
+        if (under && (a[root] == '\\' || !a[root])) a += root;
+        else a += 2;
+    }
+    if (a[0] != '\\' && a[0] != '/' && o + 1 < cap) out[o++] = '/';
+    for (; *a && o + 1 < cap; a++) out[o++] = *a == '\\' ? '/' : *a;
+    out[o] = 0;
+}
+
+void linux_task_free(struct task *t)
+{
+    struct linux_proc *lp = (struct linux_proc *)t->linux_proc;
+    if (!lp) return;
+    t->linux_proc = (void *)0;
+    lx_fds_close_all(lp);
+    kfree(lp);
+}
+
+struct linux_proc *linux_proc_current(void)
+{
+    struct task *t = task_current();
+    return t ? (struct linux_proc *)t->linux_proc : (struct linux_proc *)0;
+}
+
 void linux_exec_prepare(struct task *t, struct thread *thr0, const uint8_t *data, uint64_t size)
 {
     struct elf64_header h;
+    struct linux_image im;
+    struct linux_proc *lp;
     uint64_t top = 0;
     uint16_t i;
+    int have = linux_image_take(vmm_active_root(), &im);
 
+    linux_task_free(t);
     t->linux_abi = 0;
     t->linux_brk_start = t->linux_brk = 0;
+    memset(&t->linux_img, 0, sizeof t->linux_img);
     if (thr0) thr0->fs_base = 0;
     if (!linux_elf_is_linux(data, size)) return;
 
-    __builtin_memcpy(&h, data, sizeof h);
-    for (i = 0; i < h.e_phnum; i++) {
-        struct elf64_phdr p;
-        elf_phdr_read(data, &h, i, &p);
-        if (p.p_type == PT_LOAD && p.p_vaddr + p.p_memsz > top) top = p.p_vaddr + p.p_memsz;
+    lp = (struct linux_proc *)kmalloc_zeroed(sizeof *lp);
+    if (lp) {
+        for (int k = 0; k < 3; k++) lp->fd[k].kind = LFD_CONSOLE;
+        strlcpy(lp->fd[0].path, "/dev/tty", sizeof lp->fd[0].path);
+        strlcpy(lp->fd[1].path, "/dev/tty", sizeof lp->fd[1].path);
+        strlcpy(lp->fd[2].path, "/dev/tty", sizeof lp->fd[2].path);
+        lp->mmap_top = LINUX_MMAP_TOP;
+        lp->cwd[0] = '/';
+        exe_path(t, lp->exe, sizeof lp->exe);
+        t->linux_proc = lp;
+    }
+    if (have) {
+        top = im.brk;
+        t->linux_img.phdr = im.phdr;
+        t->linux_img.phnum = im.phnum;
+        t->linux_img.phent = im.phent;
+        t->linux_img.entry = im.entry;
+        t->linux_img.base = im.base;
+        t->linux_img.valid = 1;
+    } else {
+        __builtin_memcpy(&h, data, sizeof h);
+        for (i = 0; i < h.e_phnum; i++) {
+            struct elf64_phdr p;
+            elf_phdr_read(data, &h, i, &p);
+            if (p.p_type == PT_LOAD && p.p_vaddr + p.p_memsz > top) top = p.p_vaddr + p.p_memsz;
+        }
     }
     t->linux_abi = 1;
     t->linux_brk_start = t->linux_brk = (top + PAGE - 1) & ~(PAGE - 1);
-    klog(LOG_INFO, "linux", "programme Linux : PID %u, fin de l'image 0x%x", (uint64_t)t->pid, top);
+    klog(LOG_INFO, "linux", "programme Linux : PID %u, %s, fin de l'image 0x%x", (uint64_t)t->pid,
+         lp ? lp->exe : "?", top);
 }
 
 void linux_abi_switch(struct task *pt, struct thread *pthr, struct task *nt, struct thread *nthr)
@@ -126,19 +181,41 @@ void linux_abi_switch(struct task *pt, struct thread *pthr, struct task *nt, str
 
 /* ---- Helpers ------------------------------------------------------------- */
 
-static int put_user(uint64_t dst, const void *src, uint64_t n)
+/* The whole lower half is the program's (try_copy_*_user stop at 2 GiB, the
+ * NT layer's limit): the same guarded copies, checked against 128 TiB. */
+int lx_put_user(uint64_t dst, const void *src, uint64_t n)
 {
+    uint64_t left;
+    if (!n) return 0;
     if (!dst || dst >= USER_TOP || n > USER_TOP - dst) return -L_EFAULT;
-    return try_copy_to_user((void *)(uintptr_t)dst, src, n) == 0 ? 0 : -L_EFAULT;
+    KERNEL_ACCESS_USER_BEGIN();
+    left = __uaccess_copy_to((void *)(uintptr_t)dst, src, n);
+    KERNEL_ACCESS_USER_END();
+    return left ? -L_EFAULT : 0;
 }
 
-static int get_user(void *dst, uint64_t src, uint64_t n)
+int lx_get_user(void *dst, uint64_t src, uint64_t n)
 {
+    uint64_t left;
+    if (!n) return 0;
     if (!src || src >= USER_TOP || n > USER_TOP - src) return -L_EFAULT;
-    return try_copy_from_user(dst, (const void *)(uintptr_t)src, n) == 0 ? 0 : -L_EFAULT;
+    KERNEL_ACCESS_USER_BEGIN();
+    left = __uaccess_copy_from(dst, (const void *)(uintptr_t)src, n);
+    KERNEL_ACCESS_USER_END();
+    return left ? -L_EFAULT : 0;
 }
 
-static void console_out(const char *s, uint64_t n)
+int lx_get_str(char *dst, uint64_t src, uint32_t cap)
+{
+    for (uint32_t i = 0; i < cap; i++) {
+        if (lx_get_user(&dst[i], src + i, 1)) return -L_EFAULT;
+        if (!dst[i]) return 0;
+    }
+    dst[cap - 1] = 0;
+    return -L_ENAMETOOLONG;
+}
+
+void lx_console_out(const char *s, uint64_t n)
 {
     int term = terminal_is_open();
     for (uint64_t i = 0; i < n; i++) {
@@ -147,22 +224,10 @@ static void console_out(const char *s, uint64_t n)
     }
 }
 
-static int64_t do_write(uint64_t fd, uint64_t buf, uint64_t len)
-{
-    char k[256];
-    uint64_t done = 0;
+#define put_user lx_put_user
+#define get_user lx_get_user
 
-    if (fd != 1 && fd != 2) return -L_EBADF;
-    while (done < len) {
-        uint64_t n = len - done > sizeof k ? sizeof k : len - done;
-        if (get_user(k, buf + done, n) != 0) return done ? (int64_t)done : -L_EFAULT;
-        console_out(k, n);
-        done += n;
-    }
-    return (int64_t)done;
-}
-
-static int64_t do_writev(uint64_t fd, uint64_t iov, uint64_t cnt)
+static int64_t do_rw_vec(struct linux_proc *lp, uint64_t fd, uint64_t iov, uint64_t cnt, int wr, int64_t at)
 {
     int64_t total = 0;
 
@@ -171,9 +236,11 @@ static int64_t do_writev(uint64_t fd, uint64_t iov, uint64_t cnt)
         uint64_t v[2];
         int64_t r;
         if (get_user(v, iov + i * 16, 16) != 0) return total ? total : -L_EFAULT;
-        r = do_write(fd, v[0], v[1]);
+        if (!v[1]) continue;
+        r = wr ? lx_write(lp, fd, v[0], v[1]) : lx_read(lp, fd, v[0], v[1], at < 0 ? -1 : at + total);
         if (r < 0) return total ? total : r;
         total += r;
+        if ((uint64_t)r < v[1]) break;
     }
     return total;
 }
@@ -190,7 +257,8 @@ static int map_pages(uint64_t from, uint64_t to)
 
 static int64_t do_brk(struct task *t, uint64_t want)
 {
-    uint64_t limit = t->linux_brk_start < USER_APP_BASE ? USER_IMAGE_END : USER_APP_END;
+    uint64_t limit = t->linux_brk_start < USER_APP_BASE ? USER_IMAGE_END :
+                     t->linux_brk_start < USER_APP_END ? USER_APP_END : t->linux_brk_start + (1ull << 30);
     uint64_t old_end = (t->linux_brk + PAGE - 1) & ~(PAGE - 1);
     uint64_t new_end;
 
@@ -199,60 +267,6 @@ static int64_t do_brk(struct task *t, uint64_t want)
     if (new_end > old_end && map_pages(old_end, new_end) != 0) return (int64_t)t->linux_brk;
     t->linux_brk = want;
     return (int64_t)want;
-}
-
-static uint64_t vm_prot(uint64_t prot)
-{
-    uint64_t b = VMM_FLAG_PRESENT;
-    if (prot & 2) b |= VMM_FLAG_WRITABLE;
-    if (!(prot & 4)) b |= VMM_FLAG_NX;
-    return b;
-}
-
-#define MAP_FIXED      0x10
-#define MAP_ANONYMOUS  0x20
-#define MAP_FIXED_NOREPLACE 0x100000
-
-static int64_t do_mmap(uint64_t addr, uint64_t len, uint64_t prot, uint64_t flags, uint64_t fd)
-{
-    uintptr_t base = 0;
-    uint64_t pages;
-    int r;
-
-    (void)fd;
-    if (!len) return -L_EINVAL;
-    if (!(flags & MAP_ANONYMOUS)) return -L_ENODEV;   /* files come later */
-    pages = (len + PAGE - 1) / PAGE;
-    if (flags & (MAP_FIXED | MAP_FIXED_NOREPLACE)) {
-        if (addr & (PAGE - 1)) return -L_EINVAL;
-        base = (uintptr_t)addr;
-    }
-    r = user_vm_reserve(vmm_active_root(), &base, pages, prot != 0, vm_prot(prot ? prot : 1), 0);
-    if (r != 0) return -L_ENOMEM;
-    return (int64_t)base;
-}
-
-static int64_t do_munmap(uint64_t addr, uint64_t len)
-{
-    uint64_t pages = (len + PAGE - 1) / PAGE;
-    if (addr & (PAGE - 1)) return -L_EINVAL;
-    if (addr < USER_VM_BASE || addr >= USER_VM_LIMIT) return 0;
-    (void)user_vm_release(vmm_active_root(), (uintptr_t)addr, &pages);
-    return 0;
-}
-
-static int64_t do_mprotect(uint64_t addr, uint64_t len, uint64_t prot)
-{
-    uint64_t pages = (len + PAGE - 1) / PAGE, old;
-    uintptr_t root = vmm_active_root();
-
-    if (addr & (PAGE - 1)) return -L_EINVAL;
-    if (addr < USER_VM_BASE || addr >= USER_VM_LIMIT || !pages) return 0;   /* the image: kept as loaded */
-    if (prot == 0) return 0;
-    if (user_vm_protect(root, (uintptr_t)addr, pages, vm_prot(prot), &old) != 0 &&
-        user_vm_commit(root, (uintptr_t)addr, pages, vm_prot(prot)) != 0)
-        return -L_ENOMEM;
-    return 0;
 }
 
 static void set_field(char *f, const char *s)
@@ -273,19 +287,6 @@ static int64_t do_uname(uint64_t buf)
     set_field(u[4], "x86_64");
     set_field(u[5], "(none)");
     return put_user(buf, u, sizeof u);
-}
-
-static int64_t do_fstat(uint64_t fd, uint64_t buf)
-{
-    uint8_t st[144];
-    uint32_t mode = 0020000u | 0620u;                       /* a terminal */
-    uint64_t blk = 1024;
-
-    if (fd > 2) return -L_EBADF;
-    __builtin_memset(st, 0, sizeof st);
-    __builtin_memcpy(st + 24, &mode, 4);
-    __builtin_memcpy(st + 56, &blk, 8);
-    return put_user(buf, st, sizeof st);
 }
 
 static int64_t do_clock(uint64_t clk, uint64_t ts)
@@ -343,9 +344,10 @@ static int64_t do_zero(uint64_t dst, uint64_t n)
     return dst ? put_user(dst, z, n > sizeof z ? sizeof z : n) : 0;
 }
 
-static int64_t do_ioctl(uint64_t fd, uint64_t req, uint64_t arg)
+static int64_t do_ioctl(struct linux_proc *lp, uint64_t fd, uint64_t req, uint64_t arg)
 {
-    if (fd > 2) return -L_EBADF;
+    if (fd >= LINUX_FD_MAX || !lp || lp->fd[fd].kind == LFD_NONE) return -L_EBADF;
+    if (!lx_fd_is_console(lp, fd)) return -L_ENOTTY;
     if (req == 0x5401) return do_zero(arg, 36);               /* TCGETS: a terminal */
     if (req == 0x5413) {                                      /* TIOCGWINSZ */
         uint16_t ws[4] = { 25, 80, 0, 0 };
@@ -381,32 +383,39 @@ static void unknown(uint64_t nr)
 
 /* ---- The call ------------------------------------------------------------ */
 
+#define AT_FDCWD_L (-100)
+
 int64_t linux_syscall(struct linux_regs *r)
 {
     struct task *t = task_current();
-    uint64_t a = r->rdi, b = r->rsi, c = r->rdx, d = r->r10, e = r->r8;
+    struct linux_proc *lp = (struct linux_proc *)t->linux_proc;
+    uint64_t a = r->rdi, b = r->rsi, c = r->rdx, d = r->r10, e = r->r8, f = r->r9;
 
-    (void)e;
     switch (r->rax) {
-    case 0:   return a <= 2 ? 0 : -L_EBADF;                   /* read: end of input for now */
-    case 1:   return do_write(a, b, c);
-    case 2:   return -L_ENOENT;                                  /* open */
-    case 3:   return a <= 2 ? 0 : -L_EBADF;                      /* close */
-    case 4: case 6: return -L_ENOENT;                            /* stat, lstat */
-    case 5:   return do_fstat(a, b);
-    case 8:   return -L_ESPIPE;                                  /* lseek */
-    case 9:   return do_mmap(a, b, c, d, e);
-    case 10:  return do_mprotect(a, b, c);
-    case 11:  return do_munmap(a, b);
+    case 0:   return lx_read(lp, a, b, c, -1);
+    case 1:   return lx_write(lp, a, b, c);
+    case 2:   return lx_openat(lp, AT_FDCWD_L, a, b);                  /* open */
+    case 3:   return lx_close(lp, a);
+    case 4:   return lx_fstatat(lp, AT_FDCWD_L, a, b, 0);              /* stat */
+    case 5:   return lx_fstat(lp, a, b);
+    case 6:   return lx_fstatat(lp, AT_FDCWD_L, a, b, 0);              /* lstat: no links here */
+    case 8:   return lx_lseek(lp, a, (int64_t)b, c);
+    case 9:   return lx_mmap(lp, a, b, c, d, (int64_t)e, f);
+    case 10:  return lx_mprotect(lp, a, b, c);
+    case 11:  return lx_munmap(lp, a, b);
     case 12:  return do_brk(t, a);
     case 13:  return do_zero(d ? c : 0, 32);                     /* rt_sigaction: old action, none */
     case 14:  return do_zero(c, 8);                              /* rt_sigprocmask */
-    case 16:  return do_ioctl(a, b, c);
-    case 20:  return do_writev(a, b, c);
-    case 21:  return -L_ENOENT;                                  /* access */
+    case 16:  return do_ioctl(lp, a, b, c);
+    case 17:  return lx_read(lp, a, b, c, (int64_t)d);                 /* pread64 */
+    case 19:  return do_rw_vec(lp, a, b, c, 0, -1);                    /* readv */
+    case 20:  return do_rw_vec(lp, a, b, c, 1, -1);                    /* writev */
+    case 21:  return lx_access(lp, AT_FDCWD_L, a);
     case 24:  return 0;                                          /* sched_yield */
     case 25:  return -L_ENOMEM;                                  /* mremap */
     case 28:  return 0;                                          /* madvise */
+    case 32:  return lx_dup(lp, a, 0, 0);
+    case 33:  return lx_dup(lp, a, (int64_t)b, 1);                     /* dup2 */
     case 35:  return do_sleep(a);
     case 39: case 186: return (int64_t)t->pid;                  /* getpid, gettid */
     case 110: return 1;                                          /* getppid */
@@ -417,11 +426,10 @@ int64_t linux_syscall(struct linux_regs *r)
         task_exit(128 + (int32_t)(r->rax == 234 ? c : b));
         return 0;
     case 63:  return do_uname(a);
-    case 72:  return 0;                                          /* fcntl */
-    case 79:                                                     /* getcwd */
-        if (b < 2) return -L_ERANGE;
-        return put_user(a, "/", 2) ? -L_EFAULT : 2;
-    case 89: case 267: return -L_ENOENT;                         /* readlink(at) */
+    case 72:  return lx_fcntl(lp, a, b, c);
+    case 79:  return lx_getcwd(lp, a, b);
+    case 80:  return lx_chdir(lp, a);
+    case 89:  return lx_readlinkat(lp, AT_FDCWD_L, a, b, c);           /* readlink */
     case 96: {                                                   /* gettimeofday */
         uint64_t ns = uptime_ns(), v[2] = { (uint64_t)time_now(), (ns % NSEC_PER_SEC) / 1000u };
         return a ? put_user(a, v, 16) : 0;
@@ -445,18 +453,21 @@ int64_t linux_syscall(struct linux_regs *r)
         if (b < 8) return -L_EINVAL;
         return put_user(c, &m, 8) ? -L_EFAULT : 8;
     }
+    case 217: return lx_getdents64(lp, a, b, c);
     case 218: return (int64_t)t->pid;                            /* set_tid_address */
     case 228: return do_clock(a, b);
     case 229: { uint64_t v[2] = { 0, 1 }; return b ? put_user(b, v, 16) : 0; }   /* clock_getres */
     case 230: return do_sleep(c);                                /* clock_nanosleep */
-    case 257: return -L_ENOENT;                                  /* openat */
-    case 262:                                                    /* newfstatat */
-        if (d & 0x1000) return do_fstat(a, c);                   /* AT_EMPTY_PATH */
-        return -L_ENOENT;
-    case 269: case 439: return -L_ENOENT;                        /* faccessat(2) */
+    case 257: return lx_openat(lp, (int64_t)a, b, c);
+    case 262: return lx_fstatat(lp, (int64_t)a, b, c, d);              /* newfstatat */
+    case 267: return lx_readlinkat(lp, (int64_t)a, b, c, d);
+    case 269: case 439: return lx_access(lp, (int64_t)a, b);           /* faccessat(2) */
     case 273: return 0;                                          /* set_robust_list */
+    case 292: return lx_dup(lp, a, (int64_t)b, 1);                     /* dup3 */
+    case 295: return do_rw_vec(lp, a, b, c, 0, (int64_t)d);           /* preadv */
     case 302: return do_rlimit(b, d);                            /* prlimit64 */
     case 318: return do_random(a, b);                            /* getrandom */
+    case 332: return -L_ENOSYS;                                  /* statx: glibc falls back */
     case 334: return -L_ENOSYS;                                  /* rseq: glibc does without */
     default:
         unknown(r->rax);

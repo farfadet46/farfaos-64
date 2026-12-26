@@ -5,6 +5,7 @@
  * loader. Currently supports ELF; PE32+ and EIF registration points ready.
  * ============================================================================ */
 
+#include "kernel/linux/linux.h"
 #include "kernel/exec.h"
 #include "kernel/errno.h"
 #include "kernel/elf.h"
@@ -49,6 +50,7 @@ static spinlock_t      s_module_lock = SPINLOCK_INIT;
 
 static uint64_t elf_exec_wrapper(const uint8_t *data, uint64_t size)
 {
+    if (linux_elf_wants(data, size)) return linux_elf_load(data, size);   /* PIE, ld.so */
     struct elf_load_result r = elf_load(data, size);
     if (!r.success)
         return 0;
@@ -57,6 +59,7 @@ static uint64_t elf_exec_wrapper(const uint8_t *data, uint64_t size)
 
 static int elf_admit(const uint8_t *data, uint64_t size)
 {
+    if (linux_elf_wants(data, size)) return linux_elf_admit(data, size);
     return elf_accept(data, size).success ? 0 : -1;
 }
 

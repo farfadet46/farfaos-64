@@ -1669,12 +1669,26 @@ $(FARFA_TESTS): $(UTEST_DIR)/%.exe: $(FARFA_OUT)/%.exe | sysroot
 # host's gcc and glibc, static, linked at the application window.
 LINUX_CC    ?= gcc
 LINUX_DIR   := $(SYSROOT)/Linux
-LINUX_PROGS := $(LINUX_DIR)/bonjour
-$(LINUX_DIR)/%: user/linux/%.c | sysroot
+LINUX_PROGS := $(LINUX_DIR)/bonjour $(LINUX_DIR)/bonjour-dynamique $(LINUX_DIR)/lib64/ld-linux-x86-64.so.2
+$(LINUX_DIR)/bonjour: user/linux/bonjour.c | sysroot
 	@mkdir -p $(LINUX_DIR)
 	@# A host without a static glibc (libc.a) still builds the system, without it.
 	$(LINUX_CC) -static -O2 -s -Wl,-Ttext-segment=0x40000000 -o $@ $< || \
 		{ echo "[LINUX] pas de glibc statique : $@ reste vide"; rm -f $@; touch $@; }
+# The same as a distribution builds it (PIE, libc.so.6), with the host's glibc
+# (LGPL-2.1-or-later) under C:\Linux\lib for its interpreter to find.
+$(LINUX_DIR)/bonjour-dynamique: user/linux/bonjour-dynamique.c | sysroot
+	@mkdir -p $(LINUX_DIR)
+	$(LINUX_CC) -O2 -s -o $@ $< -lm || { echo "[LINUX] $@ reste vide"; rm -f $@; touch $@; }
+$(LINUX_DIR)/lib64/ld-linux-x86-64.so.2: | sysroot
+	@mkdir -p $(LINUX_DIR)/lib64 $(LINUX_DIR)/lib/x86_64-linux-gnu
+	@for l in libc.so.6 libm.so.6; do \
+		f=$$(readlink -f $$($(LINUX_CC) -print-file-name=$$l)); \
+		if [ -f "$$f" ]; then cp "$$f" $(LINUX_DIR)/lib/x86_64-linux-gnu/$$l; \
+		else echo "[LINUX] $$l introuvable"; fi; done
+	@f=$$(readlink -f /lib64/ld-linux-x86-64.so.2); \
+		if [ -f "$$f" ]; then cp "$$f" $@; else echo "[LINUX] ld-linux introuvable"; touch $@; fi
+	@echo "[LINUX] glibc copiée dans $(LINUX_DIR)"
 
 .PHONY: farfa-apps
 farfa-apps: $(FARFA_EXES) $(FARFA_TESTS)
