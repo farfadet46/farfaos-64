@@ -15,7 +15,7 @@
 
 #include "kernel/types.h"
 
-#define TCP_MAX_CONN   16
+#define TCP_MAX_CONN   64
 #define TCP_RBUF_SIZE  65536u      /* receive ring per connection */
 #define TCP_SBUF_SIZE  32768u      /* sent-but-unacknowledged bytes */
 #define TCP_MSS_DEFAULT 1460u
@@ -60,6 +60,24 @@ void tcp_close(int h);
 
 /* Bytes waiting in the receive ring (0 if none or bad handle). */
 uint32_t tcp_available(int h);
+
+/* The same without waiting, for a program that polls (linux_inet.c).
+ * tcp_connect_start sends the SYN and returns the handle at once; tcp_status
+ * says what the connection is ready for; tcp_send_some takes what fits now
+ * (0: nothing does); tcp_recv with timeout 0 does not wait; tcp_close_later
+ * sends FIN and leaves the slot to the timers. */
+#define TCP_RDY_READ  1u      /* bytes, end of stream or an error to read */
+#define TCP_RDY_WRITE 2u      /* connected, with room */
+#define TCP_RDY_HUP   4u      /* the peer sends no more */
+#define TCP_RDY_ERR   8u      /* *err is the -errno it died of */
+#define TCP_RDY_WAIT  16u     /* still connecting */
+int      tcp_connect_start(uint32_t ip, uint16_t port);
+uint32_t tcp_status(int h, int *err);
+int      tcp_send_some(int h, const void *data, uint32_t len);
+void     tcp_close_later(int h);
+uint16_t tcp_local_port(int h);
+/* Called with its handle after anything happened to a connection, any context. */
+extern void (*tcp_activity)(int h);
 
 /* RX path: an IPv4 payload with protocol 6. src/dst in network order. */
 void tcp_handle(uint32_t src_ip, uint32_t dst_ip, const void *seg, uint32_t len);

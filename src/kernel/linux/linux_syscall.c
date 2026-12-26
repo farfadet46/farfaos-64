@@ -17,6 +17,7 @@
 #include "kernel/drivers/serial.h"
 #include "kernel/elf.h"
 #include "kernel/klog.h"
+#include "kernel/mm/pmm.h"
 #include "kernel/mm/user_range.h"
 #include "kernel/mm/user_vm.h"
 #include "kernel/mm/vmm.h"
@@ -83,7 +84,8 @@ int linux_elf_is_linux(const uint8_t *data, uint64_t size)
 
 static void exe_path(struct task *t, char *out, uint32_t cap)
 {
-    const char *a = t->argc > 0 && t->argv && t->argv[0] ? t->argv[0] : "";
+    const char *a = t->linux_exec_path ? t->linux_exec_path :
+                    t->argc > 0 && t->argv && t->argv[0] ? t->argv[0] : "";
     uint32_t o = 0, root = (uint32_t)strlen(LINUX_ROOT);
     out[0] = 0;
     if (!strncmp(a, "C:", 2) || !strncmp(a, "c:", 2)) {
@@ -105,10 +107,34 @@ static void exe_path(struct task *t, char *out, uint32_t cap)
 void linux_task_free(struct task *t)
 {
     struct linux_proc *lp = (struct linux_proc *)t->linux_proc;
-    if (!lp) return;
     t->linux_proc = (void *)0;
-    lx_fds_close_all(lp);
-    kfree(lp);
+    kfree(t->linux_exec_path);
+    t->linux_exec_path = (char *)0;
+    linux_proc_free(lp);
+}
+
+int linux_exec_name(struct task *t, const char *path)
+{
+    uint32_t n = (uint32_t)strlen(path) + 1;
+    char *p = (char *)kmalloc(n);
+    if (!p) return -1;
+    memcpy(p, path, n);
+    kfree(t->linux_exec_path);
+    t->linux_exec_path = p;
+    return 0;
+}
+
+/* argv, each string and its NUL: /proc/self/cmdline. */
+static void keep_cmdline(struct task *t, struct linux_proc *lp)
+{
+    uint32_t n = 0;
+    for (int i = 0; i < t->argc; i++) n += (uint32_t)strlen(t->argv[i]) + 1;
+    if (!n || !(lp->cmdline = (char *)kmalloc(n))) return;
+    for (int i = 0; i < t->argc; i++) {
+        uint32_t l = (uint32_t)strlen(t->argv[i]) + 1;
+        memcpy(lp->cmdline + lp->cmdline_len, t->argv[i], l);
+        lp->cmdline_len += l;
+    }
 }
 
 struct linux_proc *linux_proc_current(void)
@@ -125,25 +151,22 @@ void linux_exec_prepare(struct task *t, struct thread *thr0, const uint8_t *data
     uint64_t top = 0;
     uint16_t i;
     int have = linux_image_take(vmm_active_root(), &im);
+    char *name = t->linux_exec_path;
 
+    t->linux_exec_path = (char *)0;                      /* linux_task_free frees the old program's */
     linux_task_free(t);
+    t->linux_exec_path = name;
     t->linux_abi = 0;
     t->linux_brk_start = t->linux_brk = 0;
     memset(&t->linux_img, 0, sizeof t->linux_img);
     if (thr0) thr0->fs_base = 0;
-    if (!linux_elf_is_linux(data, size)) return;
+    if (!linux_elf_is_linux(data, size)) { linux_task_free(t); return; }
 
-    lp = (struct linux_proc *)kmalloc_zeroed(sizeof *lp);
+    lp = have ? im.lp : linux_proc_new();
     if (lp) {
-        for (int k = 0; k < 3; k++) lp->fd[k].kind = LFD_CONSOLE;
-        strlcpy(lp->fd[0].path, "/dev/tty", sizeof lp->fd[0].path);
-        strlcpy(lp->fd[1].path, "/dev/tty", sizeof lp->fd[1].path);
-        strlcpy(lp->fd[2].path, "/dev/tty", sizeof lp->fd[2].path);
-        lp->mmap_top = LINUX_MMAP_TOP;
-        lx_threads_init(lp);
-        lx_io_init(lp);
-        lp->cwd[0] = '/';
         exe_path(t, lp->exe, sizeof lp->exe);
+        keep_cmdline(t, lp);
+        lx_host_attach(lp, t->pid);
         t->linux_proc = lp;
     }
     if (have) {
@@ -189,7 +212,7 @@ int lx_put_user(uint64_t dst, const void *src, uint64_t n)
 {
     uint64_t left;
     if (!n) return 0;
-    if (!dst || dst >= USER_TOP || n > USER_TOP - dst) return -L_EFAULT;
+    if (!dst || dst >= USER_TOP || n > USER_TOP - dst || lx_prefault(dst, n, 1)) return -L_EFAULT;
     KERNEL_ACCESS_USER_BEGIN();
     left = __uaccess_copy_to((void *)(uintptr_t)dst, src, n);
     KERNEL_ACCESS_USER_END();
@@ -197,6 +220,12 @@ int lx_put_user(uint64_t dst, const void *src, uint64_t n)
 }
 
 int lx_get_user(void *dst, uint64_t src, uint64_t n)
+{
+    if (n && src && src < USER_TOP && n <= USER_TOP - src && lx_prefault(src, n, 0)) return -L_EFAULT;
+    return lx_peek_user(dst, src, n);
+}
+
+int lx_peek_user(void *dst, uint64_t src, uint64_t n)
 {
     uint64_t left;
     if (!n) return 0;
@@ -239,7 +268,8 @@ static int64_t do_rw_vec(struct linux_proc *lp, uint64_t fd, uint64_t iov, uint6
         int64_t r;
         if (get_user(v, iov + i * 16, 16) != 0) return total ? total : -L_EFAULT;
         if (!v[1]) continue;
-        r = wr ? lx_write(lp, fd, v[0], v[1]) : lx_read(lp, fd, v[0], v[1], at < 0 ? -1 : at + total);
+        r = wr ? lx_write(lp, fd, v[0], v[1], at < 0 ? -1 : at + total) :
+                 lx_read(lp, fd, v[0], v[1], at < 0 ? -1 : at + total);
         if (r < 0) return total ? total : r;
         total += r;
         if ((uint64_t)r < v[1]) break;
@@ -266,6 +296,14 @@ static int64_t do_brk(struct task *t, uint64_t want)
 
     if (want < t->linux_brk_start || want > limit) return (int64_t)t->linux_brk;
     new_end = (want + PAGE - 1) & ~(PAGE - 1);
+    if (t->linux_brk_start >= USER_APP_END) {             /* a PIE program: a range like the others */
+        struct linux_proc *lp = (struct linux_proc *)t->linux_proc;
+        if (!lp) return (int64_t)t->linux_brk;
+        if (new_end > old_end && lx_map_at(lp, old_end, new_end, 3, NULL, 0, 0)) return (int64_t)t->linux_brk;
+        if (new_end < old_end) (void)lx_munmap(lp, new_end, old_end - new_end);
+        t->linux_brk = want;
+        return (int64_t)want;
+    }
     if (new_end > old_end && map_pages(old_end, new_end) != 0) return (int64_t)t->linux_brk;
     t->linux_brk = want;
     return (int64_t)want;
@@ -291,29 +329,50 @@ static int64_t do_uname(uint64_t buf)
     return put_user(buf, u, sizeof u);
 }
 
+uint64_t lx_getpid(void) { return task_current()->pid; }
+
+/* The date, moving as the uptime does: the clock chip counts whole seconds. */
+uint64_t lx_realtime_ns(void)
+{
+    static uint64_t s_off;
+    uint64_t up = uptime_ns(), date = (uint64_t)time_now() * NSEC_PER_SEC;
+    uint64_t off = __atomic_load_n(&s_off, __ATOMIC_RELAXED);
+    if (!off || off + up > date + 2 * NSEC_PER_SEC || off + up + 2 * NSEC_PER_SEC < date) {   /* set anew */
+        off = date - up;
+        __atomic_store_n(&s_off, off, __ATOMIC_RELAXED);
+    }
+    return off + up;
+}
+
 static int64_t do_clock(uint64_t clk, uint64_t ts)
 {
     uint64_t ns = uptime_ns(), v[2];
-    if (clk == 0 || clk == 5 || clk == 8 || clk == 11) {          /* REALTIME and its kin */
-        v[0] = (uint64_t)time_now();
-        v[1] = ns % NSEC_PER_SEC;
-    } else {
-        v[0] = ns / NSEC_PER_SEC;
-        v[1] = ns % NSEC_PER_SEC;
-    }
+    if (clk == 0 || clk == 5 || clk == 8 || clk == 11) ns = lx_realtime_ns();     /* REALTIME and its kin */
+    v[0] = ns / NSEC_PER_SEC;
+    v[1] = ns % NSEC_PER_SEC;
     return ts ? put_user(ts, v, 16) : 0;
 }
 
-static int64_t do_sleep(uint64_t req)
+void lx_sleep_ms(uint32_t ms)
 {
     static event_t s_never = EVENT_INIT("linux_sleep", EVENT_AUTO_RESET, 0);
-    uint64_t v[2], ms;
+    if (ms) (void)event_wait_timeout(&s_never, ms);
+}
+
+/* abs: until that time on the clock `clk`. */
+static int64_t do_sleep(uint64_t req, int abs, uint64_t clk)
+{
+    uint64_t v[2], ns;
 
     if (get_user(v, req, 16) != 0) return -L_EFAULT;
     if (v[1] >= NSEC_PER_SEC) return -L_EINVAL;
-    ms = v[0] * 1000u + (v[1] + 999999u) / 1000000u;
-    if (ms > 0x7FFFFFFFu) ms = 0x7FFFFFFFu;
-    if (ms) (void)event_wait_timeout(&s_never, (uint32_t)ms);
+    ns = v[0] > 0xFFFFFFFFFull ? ~0ull >> 1 : v[0] * NSEC_PER_SEC + v[1];
+    if (abs) {
+        uint64_t now = clk == 0 ? lx_realtime_ns() : uptime_ns();
+        ns = ns > now ? ns - now : 0;
+    }
+    ns = (ns + 999999u) / 1000000u;
+    lx_sleep_ms(ns > 0x7FFFFFFFu ? 0x7FFFFFFFu : (uint32_t)ns);
     return 0;
 }
 
@@ -348,7 +407,18 @@ static int64_t do_zero(uint64_t dst, uint64_t n)
 
 static int64_t do_ioctl(struct linux_proc *lp, uint64_t fd, uint64_t req, uint64_t arg)
 {
-    if (fd >= LINUX_FD_MAX || !lp || lp->fd[fd].kind == LFD_NONE) return -L_EBADF;
+    struct linux_fd *f = lx_fd(lp, fd);
+    if (!f) return -L_EBADF;
+    if (req == 0x541B && (f->kind == LFD_INET || f->kind == LFD_PIPE || f->kind == LFD_SOCK)) {   /* FIONREAD */
+        uint32_t n = f->kind == LFD_INET ? lx_inet_avail(f->obj) : lx_io_avail(f);
+        return put_user(arg, &n, 4);
+    }
+    if (req == 0x5421) {                                      /* FIONBIO */
+        int32_t on;
+        if (get_user(&on, arg, 4)) return -L_EFAULT;
+        f->flags = on ? f->flags | O_NONBLOCK_L : f->flags & ~(uint32_t)O_NONBLOCK_L;
+        return 0;
+    }
     if (!lx_fd_is_console(lp, fd)) return -L_ENOTTY;
     if (req == 0x5401) return do_zero(arg, 36);               /* TCGETS: a terminal */
     if (req == 0x5413) {                                      /* TIOCGWINSZ */
@@ -356,6 +426,36 @@ static int64_t do_ioctl(struct linux_proc *lp, uint64_t fd, uint64_t req, uint64
         return put_user(arg, ws, sizeof ws);
     }
     return -L_ENOTTY;
+}
+
+static int64_t do_prctl(uint64_t op, uint64_t arg)
+{
+    switch (op) {
+    case 16: {                                                /* PR_GET_NAME */
+        char n[16];
+        struct linux_proc *lp = linux_proc_current();
+        const char *b = lp ? lp->exe : "";
+        for (const char *p = b; *p; p++) if (*p == '/') b = p + 1;
+        memset(n, 0, sizeof n);
+        strlcpy(n, b, sizeof n);
+        return put_user(arg, n, 16);
+    }
+    case 1: case 4: case 15: case 38: case 0x59616d61: return 0;   /* PDEATHSIG DUMPABLE NAME NO_NEW_PRIVS PTRACER */
+    case 3: return 1;                                         /* GET_DUMPABLE */
+    default: return -L_EINVAL;
+    }
+}
+
+static int64_t do_sysinfo(uint64_t buf)
+{
+    uint64_t v[14];
+    memset(v, 0, sizeof v);                                   /* struct sysinfo, 112 bytes */
+    v[0] = uptime_ns() / NSEC_PER_SEC;
+    v[4] = pmm_get_total_frames() * PAGE;
+    v[5] = pmm_get_free_frames() * PAGE;
+    v[10] = 50;                                               /* procs, a 16-bit field */
+    v[13] = 1;                                                /* mem_unit */
+    return put_user(buf, v, sizeof v) ? -L_EFAULT : 0;
 }
 
 #define ARCH_SET_GS 0x1001
@@ -386,6 +486,7 @@ static void unknown(uint64_t nr)
 /* ---- The call ------------------------------------------------------------ */
 
 #define AT_FDCWD_L (-100)
+#define L_EOPNOTSUPP 95
 
 static int64_t dispatch(struct linux_regs *r);
 
@@ -405,7 +506,7 @@ static int64_t dispatch(struct linux_regs *r)
 
     switch (r->rax) {
     case 0:   return lx_read(lp, a, b, c, -1);
-    case 1:   return lx_write(lp, a, b, c);
+    case 1:   return lx_write(lp, a, b, c, -1);
     case 2:   return lx_openat(lp, AT_FDCWD_L, a, b);                  /* open */
     case 3:   return lx_close(lp, a);
     case 4:   return lx_fstatat(lp, AT_FDCWD_L, a, b, 0);              /* stat */
@@ -453,12 +554,82 @@ static int64_t dispatch(struct linux_regs *r)
     case 19:  return do_rw_vec(lp, a, b, c, 0, -1);                    /* readv */
     case 20:  return do_rw_vec(lp, a, b, c, 1, -1);                    /* writev */
     case 21:  return lx_access(lp, AT_FDCWD_L, a);
-    case 24:  return 0;                                          /* sched_yield */
-    case 25:  return -L_ENOMEM;                                  /* mremap */
-    case 28:  return 0;                                          /* madvise */
+    case 18:  return lx_write(lp, a, b, c, (int64_t)d);                /* pwrite64 */
+    case 24:  yield(); return 0;                                 /* sched_yield */
+    case 25:  return lx_mremap(lp, a, b, c, d, e);
+    case 28:  return lx_madvise(lp, a, b, c);
+    case 41:  return lx_socket(lp, a, b, c);
+    case 42:  return lx_connect(lp, a, b, c);
+    case 44:  return lx_sendto(lp, a, b, c, d, e, f);
+    case 45:  return lx_recvfrom(lp, a, b, c, d, e, f);
+    case 46:  return lx_sendmsg(lp, a, b, c);
+    case 47:  return lx_recvmsg(lp, a, b, c);
+    case 48:  return lx_shutdown(lp, a, b);
+    case 49:  return lx_bind(lp, a, b, c);
+    case 51:  return lx_getname(lp, a, b, c, 0);
+    case 52:  return lx_getname(lp, a, b, c, 1);
+    case 54:  return lx_setsockopt(lp, a);
+    case 55:  return lx_getsockopt(lp, a, b, c, d, e);
+    case 299: return lx_mmsg(lp, a, b, c, d, 0);
+    case 307: return lx_mmsg(lp, a, b, c, d, 1);
+    case 74: case 75: case 306: return lx_fsync(lp, a);          /* fsync, fdatasync, syncfs */
+    case 73:  return lx_fd(lp, a) ? 0 : -L_EBADF;                /* flock */
+    case 76: {                                                   /* truncate */
+        int64_t fd2 = lx_openat(lp, AT_FDCWD_L, a, 1), r2;
+        if (fd2 < 0) return fd2;
+        r2 = lx_ftruncate(lp, (uint64_t)fd2, b);
+        (void)lx_close(lp, (uint64_t)fd2);
+        return r2;
+    }
+    case 77:  return lx_ftruncate(lp, a, b);
+    case 82:  return lx_renameat(lp, AT_FDCWD_L, a, AT_FDCWD_L, b);
+    case 264: case 316: return lx_renameat(lp, (int64_t)a, b, (int64_t)c, d);
+    case 83:  return lx_mkdirat(lp, AT_FDCWD_L, a);
+    case 258: return lx_mkdirat(lp, (int64_t)a, b);
+    case 84:  return lx_unlinkat(lp, AT_FDCWD_L, a, 0x200);      /* rmdir */
+    case 87:  return lx_unlinkat(lp, AT_FDCWD_L, a, 0);
+    case 263: return lx_unlinkat(lp, (int64_t)a, b, c);
+    case 86: case 88: case 265: case 266: return -L_EPERM;       /* no links */
+    case 90: case 92: case 94: return lx_access(lp, AT_FDCWD_L, a);   /* chmod, chown: no rights here */
+    case 91: case 93: return lx_fd(lp, a) ? 0 : -L_EBADF;        /* fchmod, fchown */
+    case 95:  return 0x12;                                       /* umask */
+    case 98:  return do_zero(b, 64) ? -L_EFAULT : 0;             /* getrusage */
+    case 99:  return do_sysinfo(a);
+    case 137: { int64_t r2 = lx_access(lp, AT_FDCWD_L, a); return r2 ? r2 : lx_statfs(b); }
+    case 138: return lx_fd(lp, a) ? lx_statfs(b) : -L_EBADF;
+    case 132: case 235: case 280: return 0;                      /* utime, utimes, utimensat: the dates stay */
+    case 140: return 20;                                         /* getpriority: nice 0 */
+    case 141: case 142: case 144: case 203: return 0;            /* priority, scheduler, affinity: FarfaOS's */
+    case 143: { int32_t z = 0; return put_user(b, &z, 4) ? -L_EFAULT : 0; }   /* sched_getparam */
+    case 145: return 0;                                          /* sched_getscheduler: SCHED_OTHER */
+    case 146: case 147: return 0;
+    case 111: case 112: case 121: case 124: return (int64_t)t->pid;   /* process group, session */
+    case 115: return 0;                                          /* getgroups: none */
+    case 118: case 120: {                                        /* getresuid, getresgid */
+        uint32_t z = 0;
+        return put_user(a, &z, 4) || put_user(b, &z, 4) || put_user(c, &z, 4) ? -L_EFAULT : 0;
+    }
+    case 157: return do_prctl(a, b);
+    case 187: return 0;                                          /* readahead */
+    case 221: return 0;                                          /* fadvise64 */
+    case 285: return -L_EOPNOTSUPP;                              /* fallocate: glibc writes instead */
+    case 296: return do_rw_vec(lp, a, b, c, 1, (int64_t)d);           /* pwritev */
+    case 309: {                                                  /* getcpu */
+        uint32_t z = 0;
+        if (a) (void)put_user(a, &z, 4);
+        if (b) (void)put_user(b, &z, 4);
+        return 0;
+    }
+    case 319: return lx_memfd_create(lp, b);
+    case 253: case 254: case 255: case 294: return -L_ENOSYS;    /* inotify: files are not watched */
+    case 324: return -L_ENOSYS;                                  /* membarrier */
+    case 283: case 286: case 287: return -L_ENOSYS;              /* timerfd */
+    case 317: return -L_EINVAL;                                  /* seccomp */
+    case 444: case 445: case 446: return -L_ENOSYS;              /* landlock */
+    case 57: case 58: case 59: return -L_ENOSYS;                 /* fork, vfork, execve: one process */
     case 32:  return lx_dup(lp, a, 0, 0);
     case 33:  return lx_dup(lp, a, (int64_t)b, 1);                     /* dup2 */
-    case 35:  return do_sleep(a);
+    case 35:  return do_sleep(a, 0, 1);
     case 39:  return (int64_t)t->pid;                            /* getpid */
     case 186: return lx_gettid();
     case 56:  return lx_clone(r);
@@ -475,7 +646,7 @@ static int64_t dispatch(struct linux_regs *r)
     case 80:  return lx_chdir(lp, a);
     case 89:  return lx_readlinkat(lp, AT_FDCWD_L, a, b, c);           /* readlink */
     case 96: {                                                   /* gettimeofday */
-        uint64_t ns = uptime_ns(), v[2] = { (uint64_t)time_now(), (ns % NSEC_PER_SEC) / 1000u };
+        uint64_t ns = lx_realtime_ns(), v[2] = { ns / NSEC_PER_SEC, (ns % NSEC_PER_SEC) / 1000u };
         return a ? put_user(a, v, 16) : 0;
     }
     case 97:  return do_rlimit(a, b);                            /* getrlimit */
@@ -497,7 +668,7 @@ static int64_t dispatch(struct linux_regs *r)
     case 218: return lx_set_tid_address(lp, a);
     case 228: return do_clock(a, b);
     case 229: { uint64_t v[2] = { 0, 1 }; return b ? put_user(b, v, 16) : 0; }   /* clock_getres */
-    case 230: return do_sleep(c);                                /* clock_nanosleep */
+    case 230: return do_sleep(c, (b & 1) != 0, a);                                /* clock_nanosleep */
     case 257: return lx_openat(lp, (int64_t)a, b, c);
     case 262: return lx_fstatat(lp, (int64_t)a, b, c, d);              /* newfstatat */
     case 267: return lx_readlinkat(lp, (int64_t)a, b, c, d);

@@ -44,6 +44,7 @@ struct http_response {
 
 /* http_get_ex flags */
 #define HTTP_ALLOW_BAD_CERT 0x01  /* go on despite a refused certificate (user's choice) */
+#define HTTP_RANGE          0x02  /* opts->range_from .. range_to only (answer 206) */
 
 /* GET url into out. Returns 0 (any status, check out->status), or -EINVAL,
  * -E2BIG (body over max_body), -ENOMEM, -EIO (malformed reply), -ELOOP (too
@@ -65,6 +66,7 @@ struct http_opts {
     volatile uint32_t *progress;  /* body bytes received so far */
     volatile int64_t  *total;     /* Content-Length, -1 unknown */
     volatile int      *cancel;    /* set it to stop (gives -ECANCELED) */
+    uint32_t           range_from, range_to;   /* with HTTP_RANGE, both ends in */
 };
 int  http_request(const char *url, const struct http_opts *o, struct http_response *out, uint32_t max_body,
                   uint32_t timeout_ms, uint32_t flags);

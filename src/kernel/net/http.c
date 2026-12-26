@@ -342,6 +342,11 @@ static int get_once_in(const char *url, struct http_response *out, struct http_h
         }
         kfree(ck);
     }
+    if (o && (flags & HTTP_RANGE)) {
+        char rg[48];
+        snprintf(rg, sizeof rg, "Range: bytes=%u-%u\r\n", o->range_from, o->range_to);
+        PUT(rg);
+    }
     if (post) {
         char cl[16];
         uint32_t v = o->body_len, cn_ = 0;

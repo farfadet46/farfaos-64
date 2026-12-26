@@ -16,6 +16,9 @@ static void udp_memcpy(void *dst, const void *src, uint64_t n)
     while (n--) *d++ = *s++;
 }
 
+/* The sockets of Linux programs (linux_inet.c); NULL without any. */
+void (*udp_listener)(uint32_t src_ip, uint16_t sport, uint16_t dport, const void *data, uint32_t len);
+
 /* --- Handle incoming UDP packet --- */
 void udp_handle(uint32_t src_ip, const void *data, uint32_t len)
 {
@@ -45,6 +48,7 @@ void udp_handle(uint32_t src_ip, const void *data, uint32_t len)
         /* DNS answers come back to the query's ephemeral port. */
         (void)dns_udp_input(src_ip, ntohs(hdr->src_port), dst_port, payload, payload_len);
         (void)ntp_udp_input(src_ip, ntohs(hdr->src_port), dst_port, payload, payload_len);
+        if (udp_listener) udp_listener(src_ip, ntohs(hdr->src_port), dst_port, payload, payload_len);
         break;
     }
 }

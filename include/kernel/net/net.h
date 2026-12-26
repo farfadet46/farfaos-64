@@ -191,6 +191,7 @@ void icmp_send_echo(uint32_t dst_ip, uint16_t id, uint16_t seq,
 
 /* UDP */
 void udp_handle(uint32_t src_ip, const void *data, uint32_t len);
+extern void (*udp_listener)(uint32_t src_ip, uint16_t sport, uint16_t dport, const void *data, uint32_t len);
 void udp_send(uint32_t dst_ip, uint16_t src_port, uint16_t dst_port,
               const void *payload, uint32_t payload_len);
 

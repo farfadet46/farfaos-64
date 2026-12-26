@@ -46,6 +46,7 @@
 #include "kernel/pe_loader.h"           /* pe_root_clone_consistent */
 #include "kernel/sched/spinlock.h"      /* s_mmio_lock: SMP-safe MMIO VA allocator (unconditional) */
 #include "kernel/sched/task.h"          /* task_exit: contain user-mode PE demand-zero OOM */
+#include "kernel/linux/linux.h"        /* linux_page_fault */
 #include "kernel/smp.h"                 /* smp_this_cpu() + MAX_CPUS: per-CPU #PF exception scratch */
 /* UNCONDITIONAL, and it must stay outside the KERNEL_TESTS guard below:
  * page_fault_handler calls kread_u8_fixup_lookup on the production path, so
@@ -1690,6 +1691,16 @@ static uint64_t page_fault_handler(struct interrupt_frame *frame)
             frame->rip = kstr_fixup;
             return (uint64_t)frame;  /* guarded kernel string walk reports fault */
         }
+    }
+
+    /* A Linux program's page, taken at its first touch (linux_mm.c). It can read
+     * the disk: the fault comes from ring 3, so nothing of the kernel is held. */
+    if ((err_code & PF_EC_USER) && task_current()->linux_abi) {
+        int done;
+        __asm__ volatile("sti");
+        done = linux_page_fault(fault_addr, err_code, frame->rip);
+        __asm__ volatile("cli");
+        if (done) return (uint64_t)frame;
     }
 
     /* Pager chain runs FIRST: swap-in for evicted pages, then mmap demand-load

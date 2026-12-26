@@ -4652,11 +4652,25 @@ int task_exec_claimed(const uint8_t *data, uint64_t size,
             argv0_addr = (uint64_t)ustk;
         }
 
+        /* A Linux program started with an environment (linux_host_start): its
+         * strings, an even qword count of them too. */
+        uint64_t env_addr[LINUX_ENV_MAX];
+        uint32_t nenv = 0;
+        if (tasks[pid].linux_img.valid && tasks[pid].linux_env) {
+            uint32_t len = tasks[pid].linux_env_len, k;
+            ustk -= ((len + 15u) / 16u) * 2u;
+            for (k = 0; k < len; k++) {
+                if ((!k || !tasks[pid].linux_env[k - 1]) && nenv < LINUX_ENV_MAX)
+                    env_addr[nenv++] = (uint64_t)ustk + k;
+                ((char *)ustk)[k] = tasks[pid].linux_env[k];
+            }
+        }
+
         /* SysV entry requires &argc 16-byte aligned. Every push below is an even
          * qword count (AT_RANDOM=2, auxv=2*naux) EXCEPT the (argc+3)-qword
          * pointer block, which is odd when argc is even. Pad one qword here
          * (above auxv, an ABI-unspecified region) so argc lands aligned. */
-        if (use_argv && !((uint32_t)t_argc & 1u)) { ustk--; *ustk = 0; }
+        if (((use_argv ? (uint32_t)t_argc : 1u) + nenv + 1u) & 1u) { ustk--; *ustk = 0; }
 
         /*: push 16 random bytes for AT_RANDOM. glibc/musl read exactly
          * 16 bytes from the address pushed in AT_RANDOM as the seed for
@@ -4726,9 +4740,11 @@ int task_exec_claimed(const uint8_t *data, uint64_t size,
         tasks[pid].user_auxv = (void *)ustk;
         tasks[pid].user_auxv_pairs = naux;
 
-        /* envp NULL terminator (no env on the ELF stack; env is via the PEB). */
+        /* envp: a Linux program's, or only its NULL (a native program's
+         * environment is in the PEB). */
         ustk--;
         *ustk = 0;
+        while (nenv) { ustk--; *ustk = env_addr[--nenv]; }
 
         if (use_argv) {
             int ai;
@@ -5480,6 +5496,9 @@ void task_cleanup(uint32_t pid)
      * is DEAD, no thread of it reads environ; env_free takes no lock). */
     env_free(&tasks[pid]);
     linux_task_free(&tasks[pid]);           /* a Linux program's descriptors */
+    kfree(tasks[pid].linux_env);
+    tasks[pid].linux_env = (char *)0;
+    tasks[pid].linux_env_len = 0;
 
     /* Close all handles and free handle table. Snapshot the occupied-slot count
      * first for the reap-cleanup log. Closing a file handle drives
@@ -6265,7 +6284,9 @@ static int uthread_build(thread_entry_t entry, void *arg, uint32_t user_stack_si
     struct task *t = &tasks[task_idx];
     uint32_t tid;
     uint64_t *sp;
-    uint32_t kstack_pages = 2;  /* 8 KiB usable; kstack_alloc adds the guard */
+    /* 8 KiB usable; kstack_alloc adds the guard. A Linux thread's calls go to
+     * the disk and the network from its own stack: a task's size. */
+    uint32_t kstack_pages = tasks[current_task].linux_abi ? TASK_KSTACK_PAGES : 2u;
     uint32_t ustack_pages;
     uintptr_t kstack_lo, ustack_phys;
     uint8_t *kstack;
@@ -6306,7 +6327,7 @@ static int uthread_build(thread_entry_t entry, void *arg, uint32_t user_stack_si
     user_stack_size = (user_stack_size + 4095) & ~(uint32_t)4095;
     ustack_pages = user_stack_size / 4096;
 
-    /* Per-thread KERNEL stack: 8 KiB at its direct-map address, guard below
+    /* Per-thread KERNEL stack, at its direct-map address, guard below
      * (kstack.h). Refuse the thread rather than run ring-3 code on an
      * unguarded kernel stack. */
     kstack_lo = kstack_alloc(kstack_pages, "GUARD: user thread kernel stack overflow");

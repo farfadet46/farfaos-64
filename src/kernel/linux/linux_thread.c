@@ -16,7 +16,6 @@
 #include "kernel/klog.h"
 #include "kernel/mm/vmm.h"
 #include "kernel/sched/task.h"
-#include "kernel/time.h"
 #include "kernel/timer.h"
 #include "libc/string.h"
 
@@ -53,14 +52,14 @@ int64_t lx_gettid(void)
 void lx_threads_init(struct linux_proc *lp)
 {
     lp->fx_lock = (spinlock_t)SPINLOCK_INIT;
-    for (int i = 0; i < 64; i++)
+    for (int i = 0; i < LINUX_THR_MAX; i++)
         event_init(&lp->thr[i].fx_ev, "linux_futex", EVENT_AUTO_RESET, 0);
 }
 
 int64_t lx_set_tid_address(struct linux_proc *lp, uint64_t ctid)
 {
     struct thread *thr = thread_current();
-    if (lp && thr && thr->id < 64) lp->thr[thr->id].ctid = ctid;
+    if (lp && thr && thr->id < LINUX_THR_MAX) lp->thr[thr->id].ctid = ctid;
     return lx_gettid();
 }
 
@@ -73,7 +72,7 @@ static int64_t futex_wake(struct linux_proc *lp, uint64_t uaddr, uint64_t n, uin
     int64_t woke = 0;
 
     spin_lock_irqsave(&lp->fx_lock, &f);
-    for (uint32_t i = 0; i < t->num_threads && i < 64 && (uint64_t)woke < n; i++) {
+    for (uint32_t i = 0; i < t->num_threads && i < LINUX_THR_MAX && (uint64_t)woke < n; i++) {
         struct linux_thr *w = &lp->thr[i];
         if (!w->fx_wait || w->fx_key != uaddr || !(w->fx_bits & bits)) continue;
         w->fx_wait = 0;
@@ -93,12 +92,13 @@ static int64_t futex_requeue(struct linux_proc *lp, uint64_t uaddr, uint64_t wak
     int64_t woke = 0, moved = 0;
     uint32_t cur;
 
+    if (check && lx_prefault(uaddr, 4, 0)) return -L_EFAULT;
     spin_lock_irqsave(&lp->fx_lock, &f);
     if (check) {
-        if (lx_get_user(&cur, uaddr, 4) != 0) { spin_unlock_irqrestore(&lp->fx_lock, f); return -L_EFAULT; }
+        if (lx_peek_user(&cur, uaddr, 4) != 0) { spin_unlock_irqrestore(&lp->fx_lock, f); return -L_EFAULT; }
         if (cur != want) { spin_unlock_irqrestore(&lp->fx_lock, f); return -L_EAGAIN; }
     }
-    for (uint32_t i = 0; i < t->num_threads && i < 64; i++) {
+    for (uint32_t i = 0; i < t->num_threads && i < LINUX_THR_MAX; i++) {
         struct linux_thr *w = &lp->thr[i];
         if (!w->fx_wait || w->fx_key != uaddr) continue;
         if ((uint64_t)woke < wake) {
@@ -124,7 +124,7 @@ static int64_t wait_ms(uint64_t uts, int abs, int realtime, uint32_t *ms)
     if (v[1] >= NSEC_PER_SEC) return -L_EINVAL;
     ns = v[0] * NSEC_PER_SEC + v[1];
     if (abs) {
-        uint64_t now = realtime ? (uint64_t)time_now() * NSEC_PER_SEC + uptime_ns() % NSEC_PER_SEC : uptime_ns();
+        uint64_t now = realtime ? lx_realtime_ns() : uptime_ns();
         ns = ns > now ? ns - now : 0;
     }
     ns = (ns + 999999u) / 1000000u;
@@ -140,10 +140,11 @@ static int64_t futex_wait(struct linux_proc *lp, uint64_t uaddr, uint32_t val, u
     uint32_t cur;
     int timed_out;
 
-    if (!thr || thr->id >= 64) return -L_EINVAL;
+    if (!thr || thr->id > LINUX_THR_MAX - 1) return -L_EINVAL;
     me = &lp->thr[thr->id];
+    if (lx_prefault(uaddr, 4, 0)) return -L_EFAULT;      /* not under the spinlock */
     spin_lock_irqsave(&lp->fx_lock, &f);
-    if (lx_get_user(&cur, uaddr, 4) != 0) { spin_unlock_irqrestore(&lp->fx_lock, f); return -L_EFAULT; }
+    if (lx_peek_user(&cur, uaddr, 4) != 0) { spin_unlock_irqrestore(&lp->fx_lock, f); return -L_EFAULT; }
     if (cur != val) { spin_unlock_irqrestore(&lp->fx_lock, f); return -L_EAGAIN; }
     (void)event_try_consume(&me->fx_ev);              /* a wake for an earlier wait that timed out */
     me->fx_key = uaddr;
@@ -228,7 +229,7 @@ int64_t lx_clone(struct linux_regs *r)
 
     tid = uthread_create_linux(frame, (flags & CLONE_SETTLS_L) ? tls : thread_current()->fs_base);
     if (tid <= 0) return -L_EAGAIN;
-    if (tid < 64) {
+    if (tid < LINUX_THR_MAX) {
         lp->thr[tid].ctid = (flags & CLONE_CHILD_CLEARTID_L) ? ctid : 0;
         lp->thr[tid].fx_wait = 0;
     }
@@ -245,7 +246,7 @@ void lx_exit_thread(struct linux_proc *lp, int32_t code)
 {
     struct thread *thr = thread_current();
     if (!thr || thr->id == 0) task_exit(code);
-    if (lp && thr->id < 64 && lp->thr[thr->id].ctid) {
+    if (lp && thr->id < LINUX_THR_MAX && lp->thr[thr->id].ctid) {
         uint32_t z = 0;
         uint64_t a = lp->thr[thr->id].ctid;
         lp->thr[thr->id].ctid = 0;

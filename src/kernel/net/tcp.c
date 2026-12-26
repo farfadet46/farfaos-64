@@ -52,6 +52,8 @@ struct tcb {
     uint64_t rtime;                /* ms: last (re)transmission of the oldest segment */
     uint32_t rto; int retries;
     uint32_t last_wnd;             /* window we last advertised */
+    uint8_t  detached;             /* closed by its owner: freed by the timers */
+    uint64_t detached_at;
 };
 
 struct tcp_seg {
@@ -70,6 +72,7 @@ static DEFINE_SPINLOCK(tcp_lock);
 static tcp_tx_fn s_tx;             /* test hook; NULL = ipv4_send */
 static uint32_t s_test_iss;
 static int s_thread_started;
+void (*tcp_activity)(int h);
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -283,6 +286,7 @@ done:
     transmit(&out);
     if (c && tcb_ev_ready)
         event_set(&tcb_ev[c - tcbs]);                             /* wake its waiter */
+    if (c && tcp_activity) tcp_activity(handle_of((int)(c - tcbs)));
 }
 
 /* ---------------------------------------------------------------- timers */
@@ -291,6 +295,8 @@ void tcp_tick(void)
 {
     for (int i = 0; i < TCP_MAX_CONN; i++) {
         struct tcp_seg out;
+        uint8_t *rb = NULL, *sb = NULL;
+        int died = 0;
         out.len = 0;
         uint64_t irq;
         spin_lock_irqsave(&tcp_lock, &irq);
@@ -301,6 +307,7 @@ void tcp_tick(void)
         if (c->used && c->state != TCP_ST_CLOSED && pending && now - c->rtime >= c->rto) {
             if (++c->retries > 8) {
                 die(c, -ETIMEDOUT);
+                died = 1;
                 if (tcb_ev_ready) event_set(&tcb_ev[i]);
             } else {
                 c->rtime = now;
@@ -314,8 +321,15 @@ void tcp_tick(void)
                     build(c, TCP_FIN | TCP_ACK, c->snd_nxt - 1, NULL, 0, &out);
             }
         }
+        if (c->used && c->detached && (c->state == TCP_ST_CLOSED || now - c->detached_at > 10000)) {
+            rb = c->rbuf; sb = c->sbuf;
+            c->rbuf = c->sbuf = NULL;
+            c->used = 0; c->detached = 0; c->state = TCP_ST_CLOSED;
+        }
         spin_unlock_irqrestore(&tcp_lock, irq);
         transmit(&out);
+        kfree(rb); kfree(sb);
+        if (died && tcp_activity) tcp_activity(handle_of(i));
     }
 }
 
@@ -565,6 +579,135 @@ void tcp_close(int h)
     while (now_ms() < deadline && c->state == TCP_ST_FIN_WAIT && c->snd_una != c->snd_nxt)
         tcp_wait((int)(c - tcbs));
     release(c);
+}
+
+/* ----------------------------------------------------------- without waiting */
+
+int tcp_connect_start(uint32_t ip, uint16_t port)
+{
+    if (!net_cfg.configured) return -ENETDOWN;
+    if (!ip || ip == 0xFFFFFFFFu || !port) return -EINVAL;
+    uint8_t *rb = kmalloc(TCP_RBUF_SIZE), *sb = kmalloc(TCP_SBUF_SIZE);
+    if (!rb || !sb) { kfree(rb); kfree(sb); return -ENOMEM; }
+    uint64_t arp_deadline = now_ms() + 300;            /* the next hop is known after the first */
+    events_init();
+    for (int n = 0; ipv4_route_ready(ip, n % 10 == 0) != 0 && now_ms() < arp_deadline; n++)
+        (void)event_wait_timeout(&s_timer_ev, TCP_WAIT_SLICE_MS);
+    struct tcp_seg out;
+    uint64_t irq;
+    spin_lock_irqsave(&tcp_lock, &irq);
+    uint16_t lport;
+    int tries = 0;
+    do { lport = (uint16_t)(49152u + rand32() % 16384u); } while (port_in_use(lport) && ++tries < 64);
+    int idx = claim(ip, lport, port, rb, sb);
+    if (idx >= 0) build(&tcbs[idx], TCP_SYN, tcbs[idx].iss, NULL, 0, &out);
+    int h = idx >= 0 ? handle_of(idx) : -EMFILE;
+    spin_unlock_irqrestore(&tcp_lock, irq);
+    if (idx < 0) { kfree(rb); kfree(sb); return h; }
+    transmit(&out);
+    return h;
+}
+
+uint32_t tcp_status(int h, int *err)
+{
+    uint32_t r = 0;
+    uint64_t irq;
+    if (err) *err = 0;
+    spin_lock_irqsave(&tcp_lock, &irq);
+    struct tcb *c = lookup(h);
+    if (!c) {
+        r = TCP_RDY_ERR | TCP_RDY_HUP | TCP_RDY_READ;
+        if (err) *err = -ENOTCONN;
+    } else {
+        if (c->state == TCP_ST_SYN_SENT) r |= TCP_RDY_WAIT;
+        if (c->rcount) r |= TCP_RDY_READ;
+        if (c->fin_rcvd) r |= TCP_RDY_READ | TCP_RDY_HUP;
+        if (c->err || c->state == TCP_ST_CLOSED) {
+            r |= TCP_RDY_READ | TCP_RDY_HUP | (c->err ? TCP_RDY_ERR : 0);
+            if (err) *err = c->err;
+        } else if (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT) {
+            uint32_t inflight = c->snd_nxt - c->snd_una;
+            if (c->slen < TCP_SBUF_SIZE && c->snd_wnd > inflight) r |= TCP_RDY_WRITE;
+        }
+    }
+    spin_unlock_irqrestore(&tcp_lock, irq);
+    return r;
+}
+
+int tcp_send_some(int h, const void *data, uint32_t len)
+{
+    const uint8_t *d = (const uint8_t *)data;
+    uint32_t done = 0;
+    while (done < len) {
+        int err = 0;
+        uint32_t st = tcp_status(h, &err), n = len - done > TCP_MSS_DEFAULT ? TCP_MSS_DEFAULT : len - done;
+        if (st & TCP_RDY_ERR) return done ? (int)done : (err ? err : -ECONNRESET);
+        if (!(st & TCP_RDY_WRITE)) {
+            if (st & TCP_RDY_HUP && !(st & TCP_RDY_WAIT) && !done) return -EPIPE;
+            break;
+        }
+        /* One owner sends on a connection: the room seen can only have grown,
+         * but for a window that is part of a segment. */
+        struct tcp_seg out;
+        out.len = 0;
+        uint64_t irq;
+        spin_lock_irqsave(&tcp_lock, &irq);
+        struct tcb *c = lookup(h);
+        if (c && (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT)) {
+            uint32_t inflight = c->snd_nxt - c->snd_una, room = TCP_SBUF_SIZE - c->slen;
+            uint32_t wnd = c->snd_wnd > inflight ? c->snd_wnd - inflight : 0;
+            if (n > room) n = room;
+            if (n > wnd) n = wnd;
+            if (n > c->mss) n = c->mss;
+            if (n) {
+                memcpy(c->sbuf + c->slen, d + done, n);
+                if (!c->slen) c->rtime = now_ms();
+                c->slen += n;
+                build(c, TCP_ACK | TCP_PSH, c->snd_nxt, d + done, n, &out);
+                c->snd_nxt += n;
+            }
+        } else {
+            n = 0;
+        }
+        spin_unlock_irqrestore(&tcp_lock, irq);
+        if (!n) break;
+        transmit(&out);
+        done += n;
+    }
+    return (int)done;
+}
+
+void tcp_close_later(int h)
+{
+    struct tcp_seg out;
+    out.len = 0;
+    uint64_t irq;
+    spin_lock_irqsave(&tcp_lock, &irq);
+    struct tcb *c = lookup(h);
+    if (c) {
+        if (!c->err && (c->state == TCP_ST_ESTABLISHED || c->state == TCP_ST_CLOSE_WAIT)) {
+            build(c, TCP_FIN | TCP_ACK, c->snd_nxt, NULL, 0, &out);
+            c->snd_nxt++; c->fin_sent = 1;
+            if (!c->slen) { c->rtime = now_ms(); c->retries = 0; c->rto = 1000; }
+            c->state = TCP_ST_FIN_WAIT;
+        } else {
+            c->state = TCP_ST_CLOSED;
+        }
+        c->detached = 1;
+        c->detached_at = now_ms();
+    }
+    spin_unlock_irqrestore(&tcp_lock, irq);
+    transmit(&out);
+}
+
+uint16_t tcp_local_port(int h)
+{
+    uint64_t irq;
+    spin_lock_irqsave(&tcp_lock, &irq);
+    struct tcb *c = lookup(h);
+    uint16_t p = c ? c->lport : 0;
+    spin_unlock_irqrestore(&tcp_lock, irq);
+    return p;
 }
 
 /* ----------------------------------------------------------------- tests */

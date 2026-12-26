@@ -46,6 +46,27 @@ int      linux_elf_wants(const uint8_t *data, uint64_t size);
 int      linux_elf_admit(const uint8_t *data, uint64_t size);
 uint64_t linux_elf_load(const uint8_t *data, uint64_t size);
 
+/* The path of the program about to be loaded: linux_elf_load maps the file
+ * rather than a copy, so exec reads only its first LINUX_HEAD_BYTES. */
+#define LINUX_HEAD_BYTES 4096u
+#define LINUX_ENV_MAX    32          /* variables, and 4 KiB of them */
+#define LINUX_ENV_BYTES  4096u
+int      linux_exec_name(struct task *t, const char *path);
+
+/* A user fault at addr in a Linux task, interrupts on: 1 when its page came. */
+int      linux_page_fault(uint64_t addr, uint64_t err, uint64_t rip);
+
+/* Run a program whose descriptor 3 reads what linux_host_send writes and whose
+ * descriptor 4 writes what linux_host_recv reads. Its pid, or -1. The two
+ * return the bytes passed, 0 for none now, -1 once the program has ended. */
+int      linux_host_start(const char *path, int argc, const char *const *argv, int envc, const char *const *envp,
+                          uint32_t owner);
+int      linux_host_send(uint32_t pid, const void *k, uint32_t n);
+int      linux_host_recv(uint32_t pid, void *k, uint32_t n);
+void     linux_host_stop(uint32_t pid);
+/* End the programs whose owner (a pid) has ended: now and then. */
+void     linux_host_watch(void);
+
 /* Free what a Linux task holds (its descriptors, its state): at reap. */
 void linux_task_free(struct task *t);
 

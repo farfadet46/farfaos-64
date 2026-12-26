@@ -72,7 +72,7 @@ struct ki_exception_registration;
 
 /* Limits */
 #define TASK_MAX         64          /* max concurrent tasks (each FarfaOS application is one) */
-#define THREAD_MAX       16          /* max threads per task */
+#define THREAD_MAX       64          /* max threads per task */
 /* Per-process current-directory cap. Pinned equal to VFS_MAX_PATH by a
  * _Static_assert in task.c so cwd strings never truncate at the VFS boundary. */
 #define TASK_CWD_MAX     512
@@ -293,17 +293,17 @@ static inline void task_utest_report_reset(struct task_utest_report *r)
  * The MAIN thread's user stack is at USER_ELF_END - USER_STACK_SIZE (0x8FC000).
  * Secondary thread stacks are placed below the TEB region, each in the highest
  * free range; with the default size and no forked thread, that is:
- *   0x7FFB0000 = USER_THREAD_STACK_BASE (the TEBs are above it)
- *   tid 1: [0x7FFAC000 .. 0x7FFB0000)  (16 KiB)
- *   tid 2: [0x7FFA8000 .. 0x7FFAC000)
+ *   0x7FF50000 = USER_THREAD_STACK_BASE (the TEBs are above it)
+ *   tid 1: [0x7FF4C000 .. 0x7FF50000)  (16 KiB)
+ *   tid 2: [0x7FF48000 .. 0x7FF4C000)
  *   ... */
-#define USER_THREAD_STACK_BASE  0x7FFB0000ULL
+#define USER_THREAD_STACK_BASE  0x7FF50000ULL
 /* The first page of the TLS expansion array. */
 #define TLS_EXPANSION_VA_BASE   0x7FFD0000ULL
 
 /* Lowest user thread stack VA: USER_THREAD_STACK_BASE - THREAD_MAX * USER_STACK_SIZE.
  * Must not overlap with: USER_ELF range (0x800000-0x900000), main user stack
- * (0x8FC000-0x900000), or the TEBs (0x7FFB0000-0x7FFDC000). */
+ * (0x8FC000-0x900000), or the TEBs (0x7FF50000-0x7FFDC000). */
 #define USER_THREAD_STACK_LOWEST \
     (USER_THREAD_STACK_BASE - (uint64_t)THREAD_MAX * USER_STACK_SIZE)
 
@@ -657,6 +657,9 @@ struct task {
     uint64_t    linux_brk_start;    /* Linux: first byte of the break, after the image */
     uint64_t    linux_brk;          /* Linux: current break */
     void       *linux_proc;         /* Linux: descriptors, mmap, cwd (linux_int.h) */
+    char       *linux_env;          /* Linux: "NAME=value" strings, each with its NUL */
+    uint32_t    linux_env_len;
+    char       *linux_exec_path;    /* Linux: the program's file, set before its exec */
     struct {                        /* Linux: what the auxiliary vector says of the image */
         uint64_t phdr, phnum, phent, entry, base;
         uint32_t valid;

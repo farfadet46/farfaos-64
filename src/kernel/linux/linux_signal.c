@@ -38,7 +38,7 @@
 int lx_thread_index(void)
 {
     struct thread *thr = thread_current();
-    return thr && thr->id < 64 ? (int)thr->id : 0;
+    return thr && thr->id < LINUX_THR_MAX ? (int)thr->id : 0;
 }
 
 static int ignored_by_default(int sig)
@@ -68,7 +68,7 @@ int64_t lx_sigaction(struct linux_proc *lp, uint64_t sig, uint64_t act, uint64_t
         lp->sig[sig] = a;
         if (a.handler == 1) {                                      /* SIG_IGN drops what waits */
             lp->sigpend &= ~BIT(sig);
-            for (int i = 0; i < 64; i++) lp->thr[i].sigpend &= ~BIT(sig);
+            for (int i = 0; i < LINUX_THR_MAX; i++) lp->thr[i].sigpend &= ~BIT(sig);
         }
     }
     return 0;
@@ -112,7 +112,7 @@ static void wake_all(struct linux_proc *lp)
     uint64_t f;
     lx_io_notify(lp);
     spin_lock_irqsave(&lp->fx_lock, &f);
-    for (int i = 0; i < 64; i++)
+    for (int i = 0; i < LINUX_THR_MAX; i++)
         if (lp->thr[i].fx_wait) event_set(&lp->thr[i].fx_ev);
     spin_unlock_irqrestore(&lp->fx_lock, f);
 }
@@ -160,7 +160,7 @@ int64_t lx_tgkill(struct linux_proc *lp, int64_t tgid, int64_t tid, uint64_t sig
     if (tid == (int64_t)self->pid) idx = 0;
     else {
         int64_t k = tid - LINUX_TID_BASE - (int64_t)self->pid * 1024;
-        if (k <= 0 || k >= 64 || (uint32_t)k >= self->num_threads) return -L_ESRCH;
+        if (k <= 0 || k >= LINUX_THR_MAX || (uint32_t)k >= self->num_threads) return -L_ESRCH;
         idx = (int)k;
     }
     if (sig && lp) post(lp, idx, sig);

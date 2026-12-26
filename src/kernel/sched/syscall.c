@@ -32,7 +32,8 @@
 #include "kernel/drivers/keyboard.h"
 #include "kernel/drivers/serial.h"
 
-#include "kernel/exec.h"       /* EXEC_KMALLOC_STAGE_MAX -- heap staging cap */
+#include "kernel/exec.h"
+#include "kernel/linux/linux.h"
 #include "kernel/fs/vfs.h"
 #include "kernel/mm/heap.h"
 #include "libc/string.h"
@@ -1049,6 +1050,8 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
             }
         } else {
             file = vfs_finddir(root, filename);
+            strlcpy(resolved, "C:\\", sizeof resolved);
+            strlcat(resolved, filename, sizeof resolved);
         }
         if (!file) {
             klog(LOG_DEBUG, "sys", "File not found: %s", filename);
@@ -1072,6 +1075,14 @@ static uint64_t syscall_handler(struct interrupt_frame *frame)
             uint8_t *buf;
             int nread;
 
+            /* A Linux program is mapped from its file: its headers are enough. */
+            {
+                uint8_t *head = fsz >= LINUX_HEAD_BYTES ? (uint8_t *)kmalloc(LINUX_HEAD_BYTES) : (uint8_t *)0;
+                if (head && vfs_read(file, 0, LINUX_HEAD_BYTES, head) == (int)LINUX_HEAD_BYTES &&
+                    linux_elf_wants(head, LINUX_HEAD_BYTES) && linux_exec_name(t, resolved) == 0)
+                    fsz = LINUX_HEAD_BYTES;
+                kfree(head);
+            }
             if (fsz == 0 || fsz > EXEC_MAX_IMAGE_SIZE) {
                 klog(LOG_WARN, "sys",
                      "exec: image size %u out of range (1..%u)",
