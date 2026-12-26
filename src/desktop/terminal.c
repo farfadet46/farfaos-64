@@ -122,6 +122,7 @@ static uint8_t      term_open_failed = 0;
 static int  (*term_test_spawn_fn)(void) = (int (*)(void))0;
 static int  (*term_test_is_alive_fn)(uint32_t pid) = (int (*)(uint32_t))0;
 static void (*term_test_cleanup_fn)(uint32_t pid) = (void (*)(uint32_t))0;
+static void (*term_test_kill_fn)(uint32_t pid) = (void (*)(uint32_t))0;
 static int  (*term_test_create_window_fn)(void) = (int (*)(void))0;
 #endif
 
@@ -279,6 +280,44 @@ static void term_reap_pid(uint32_t pid)
     }
 #endif
     task_cleanup(pid);
+}
+
+/* Whether task t descends from pid (its parent, or its parent's...). */
+static int term_descends_from(const struct task *t, uint32_t pid)
+{
+    for (int depth = 0; t && depth < 16; depth++) {
+        if (t->parent_pid == pid) return 1;
+        if (!t->parent_pid || t->parent_pid == t->pid) return 0;
+        t = task_get_by_pid(t->parent_pid);
+    }
+    return 0;
+}
+
+/* Close the window, end the session, as Windows does with cmd.exe: the shell
+ * and what it runs (a program typed in it) are stopped, and the next window
+ * starts with an empty screen and a new shell. */
+static void term_kill_shell(uint32_t pid)
+{
+    if (pid == 0)
+        return;
+#ifdef KERNEL_TESTS
+    if (term_test_is_alive_fn) {                /* mock shells: never a real task */
+        if (term_test_kill_fn)
+            term_test_kill_fn(pid);
+        return;
+    }
+#endif
+    for (uint32_t i = 1; i < task_count(); i++) {
+        struct task *t = task_get_by_pid(i);
+        if (t && t->pid != pid && __atomic_load_n(&t->state, __ATOMIC_ACQUIRE) != TASK_DEAD &&
+            term_descends_from(t, pid))
+            task_terminate_remote(t, -1);
+    }
+    {
+        struct task *t = task_get_by_pid(pid);
+        if (t && __atomic_load_n(&t->state, __ATOMIC_ACQUIRE) != TASK_DEAD)
+            task_terminate_remote(t, -1);
+    }
 }
 
 static int term_spawn_shell_task(void)
@@ -833,8 +872,16 @@ void terminal_on_window_destroyed(int handle, uint32_t gen)
         unreg_gen = (gen != 0u) ? gen : term_window_gen;
         term_handle = -1;
         term_window_gen = 0;
-        if (!term_has_live_shell())
-            term_session_active = 0;
+        {
+            uint64_t flags;
+            uint32_t pid;
+            spin_lock_irqsave(&term_shell_lock, &flags);
+            pid = term_shell_launching ? 0u : term_shell_pid;
+            spin_unlock_irqrestore(&term_shell_lock, flags);
+            if (pid && term_pid_is_alive(pid))
+                term_kill_shell(pid);
+        }
+        term_session_active = 0;                /* the next window starts afresh */
     }
     if (unreg_gen != 0u && ui_access_ready())
         (void)ui_access_retire_text_provider_async((int32_t)handle, unreg_gen);
@@ -1291,6 +1338,11 @@ void terminal_test_set_shell_ops(int (*spawn_fn)(void),
     term_test_is_alive_fn = is_alive_fn;
     term_test_cleanup_fn = cleanup_fn;
     spin_unlock_irqrestore(&term_shell_lock, flags);
+}
+
+void terminal_test_set_shell_kill(void (*kill_fn)(uint32_t pid))
+{
+    term_test_kill_fn = kill_fn;
 }
 
 void terminal_test_set_window_creator(int (*create_fn)(void))

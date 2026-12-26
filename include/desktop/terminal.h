@@ -150,6 +150,8 @@ void terminal_test_reset_input_session(void);
 /* Test-only: inject controlled task spawn / liveness / cleanup hooks so unit
  * tests can exercise terminal_launch_from_desktop() without consuming real
  * scheduler slots. Pass NULLs to restore production task_* functions. */
+/* What closing the window does to a mock shell (default: nothing). */
+void terminal_test_set_shell_kill(void (*kill_fn)(uint32_t pid));
 void terminal_test_set_shell_ops(int (*spawn_fn)(void),
                                  int (*is_alive_fn)(uint32_t pid),
                                  void (*cleanup_fn)(uint32_t pid));

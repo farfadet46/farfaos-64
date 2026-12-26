@@ -3000,6 +3000,15 @@ static void mock_shell_cleanup(uint32_t pid)
     s_mock_shell_last_reaped = pid;
 }
 
+static int s_mock_shell_kill_calls = 0;
+
+static void mock_shell_kill(uint32_t pid)
+{
+    s_mock_shell_kill_calls++;
+    if (pid == s_mock_shell_alive_pid)
+        s_mock_shell_alive_pid = 0u;               /* stopped: dead from now on */
+}
+
 static int s_mock_term_fail_create = 0;
 
 static int mock_term_create_window(void)
@@ -3445,37 +3454,46 @@ static void test_input_terminal_launch_and_reap_lifecycle(void)
     TEST_ASSERT_EQ((uint64_t)s_mock_shell_cleanup_calls, (uint64_t)0,
                    "focus-only reopen never reaps a live shell");
 
-    /* 3b. Detached live-shell reattachment: destroy the window while mock PID
-     *     100 is alive, write detached output and unread input, then reopen
-     *     via terminal_launch_from_desktop() and assert preserved content,
-     *     preserved unread input, fresh generation, and zero spawns/cleanups. */
+    /* 3b. Closing the window ends the session (as Windows does with cmd.exe):
+     *     the live shell (mock PID 100) is stopped, and the next window starts
+     *     with an empty screen, no stale unread input and a new shell. */
     {
         int new_h;
         uint32_t new_gen;
-        wm_destroy_window(h_term);
-        TEST_ASSERT_EQ((uint64_t)(int64_t)terminal_get_handle(), (uint64_t)(int64_t)-1,
-                       "window destruction clears handle while live shell stays attached");
-        TEST_ASSERT_EQ((uint64_t)terminal_is_open(), (uint64_t)1,
-                       "live shell session remains open after window destruction");
+        s_mock_shell_kill_calls = 0;
+        terminal_test_set_shell_kill(mock_shell_kill);
         terminal_puts("detached-ok", 11);
         terminal_key_input('k');
+        wm_destroy_window(h_term);
+        TEST_ASSERT_EQ((uint64_t)(int64_t)terminal_get_handle(), (uint64_t)(int64_t)-1,
+                       "window destruction clears handle");
+        TEST_ASSERT_EQ((uint64_t)s_mock_shell_kill_calls, (uint64_t)1,
+                       "closing the window stops the live shell");
+        TEST_ASSERT_EQ((uint64_t)terminal_is_open(), (uint64_t)0,
+                       "the session ends with its window");
         TEST_ASSERT_EQ((uint64_t)terminal_launch_from_desktop(), (uint64_t)0,
-                       "detached live-shell reopen succeeds via terminal_launch_from_desktop");
+                       "reopen after close succeeds via terminal_launch_from_desktop");
         new_h = terminal_get_handle();
         TEST_ASSERT(new_h >= 0, "reopened terminal has valid WM handle");
         new_gen = wm_get_window_generation(new_h);
         TEST_ASSERT(new_gen != 0u && new_gen != gen_term,
                     "reopened terminal has a fresh WM window generation");
-        TEST_ASSERT_EQ((uint64_t)terminal_buffer_contains("detached-ok"), (uint64_t)1,
-                       "reopened terminal preserves detached shell output");
-        TEST_ASSERT_EQ((uint64_t)(uint8_t)terminal_trygetchar(), (uint64_t)'k',
-                       "reopened terminal preserves unread input for live shell");
-        TEST_ASSERT_EQ((uint64_t)s_mock_shell_spawn_calls, (uint64_t)0,
-                       "detached live-shell reattachment spawns zero extra shells");
-        TEST_ASSERT_EQ((uint64_t)s_mock_shell_cleanup_calls, (uint64_t)0,
-                       "detached live-shell reattachment reaps zero live shells");
+        TEST_ASSERT_EQ((uint64_t)terminal_buffer_contains("detached-ok"), (uint64_t)0,
+                       "reopened terminal starts with an empty screen");
+        TEST_ASSERT_EQ((uint64_t)(uint8_t)terminal_trygetchar(), (uint64_t)0,
+                       "reopened terminal drops the closed session's unread input");
+        TEST_ASSERT_EQ((uint64_t)s_mock_shell_spawn_calls, (uint64_t)1,
+                       "reopen after close starts one new shell");
+        TEST_ASSERT_EQ((uint64_t)s_mock_shell_cleanup_calls, (uint64_t)1,
+                       "reopen after close reaps the stopped shell");
+        terminal_test_set_shell_kill((void (*)(uint32_t))0);
         h_term = new_h;
         gen_term = new_gen;
+        /* step 4 starts from shell PID 100, live, and fresh counters */
+        s_mock_shell_alive_pid = 100u;
+        terminal_register_shell_pid(100u);
+        s_mock_shell_spawn_calls = 0;
+        s_mock_shell_cleanup_calls = 0;
     }
 
     /* 4. Loader failure retains PID until dead, blocks unread input, displays
