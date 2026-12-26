@@ -175,7 +175,12 @@ static void *stbi_realloc_wrapper(void *ptr, uint32_t new_size)
 #define STBI_NO_LINEAR
 #define STBI_NO_HDR
 #define STBI_NO_THREAD_LOCALS
-#define STBI_NO_SIMD         /* We handle SIMD ourselves via gfx_simd.c */
+/* The SIMD decoding paths in the programs only (libfarfa): there a
+ * Chromium page is a JPEG a few times a second. The kernel keeps its
+ * scalar build, as before. */
+#ifndef FARFA_USER
+#define STBI_NO_SIMD
+#endif
 
 /* Redirect memory allocation to tiered allocator */
 #define STBI_MALLOC(sz)         stbi_malloc_wrapper((uint32_t)(sz))

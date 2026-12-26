@@ -1460,7 +1460,8 @@ $(FARFA_OUT)/%.o: user/farfa/%.c | $(GENERATED_HDRS)
 # The kernel's own sources, as they are: their warnings are the kernel build's.
 $(FARFA_OUT)/k/kernel/image.o: $(SRC_DIR)/kernel/image.c | $(GENERATED_HDRS)
 	@mkdir -p $(dir $@)
-	$(CC) $(FARFA_CFLAGS) -w -isystem include/freestanding $(FARFA_INC) -c $< -o $@
+	$(CC) $(FARFA_CFLAGS) -w -isystem include/freestanding -isystem $(shell $(CC) -print-resource-dir)/include \
+	    $(FARFA_INC) -c $< -o $@
 $(FARFA_OUT)/k/%.o: $(SRC_DIR)/%.c | $(GENERATED_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(FARFA_CFLAGS) -w $(FARFA_INC) -c $< -o $@
