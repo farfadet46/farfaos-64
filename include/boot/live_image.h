@@ -16,7 +16,7 @@
 #define LIVE_IMAGE_MAGIC   0x5649464cu      /* "LFIV" */
 #define LIVE_IMAGE_VERSION 1u
 #define LIVE_IMAGE_CHUNK   (1u << 20)        /* 1 MiB of the volume per chunk */
-#define LIVE_IMAGE_MAX     (1024ull << 20)   /* a volume larger than 1 GiB is refused */
+#define LIVE_IMAGE_MAX     (4096ull << 20)   /* a volume larger than 4 GiB is refused */
 
 struct live_image_header {
     unsigned int       magic;               /* LIVE_IMAGE_MAGIC */

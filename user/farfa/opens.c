@@ -14,6 +14,7 @@ WEAK void atelier_open(const char *path)   { (void)farfa_open_app(FAPP_ATELIER, 
 WEAK void imageview_open(const char *path) { (void)farfa_open_app(FAPP_IMAGEVIEW, path); }
 WEAK void player_open(const char *path)    { (void)farfa_open_app(FAPP_PLAYER, path); }
 WEAK void browser_open(const char *url)    { (void)farfa_open_app(FAPP_BROWSER, url); }
+WEAK void chromium_open(const char *url)   { (void)farfa_open_app(FAPP_CHROMIUM, url); }
 WEAK void taskmgr_open(void)               { (void)farfa_open_app(FAPP_TASKMGR, 0); }
 WEAK void mesapps_open(void)               { (void)farfa_open_app(FAPP_MESAPPS, 0); }
 WEAK void fapp_open_file(const char *path) { (void)farfa_open_app(FAPP_LUA, path); }

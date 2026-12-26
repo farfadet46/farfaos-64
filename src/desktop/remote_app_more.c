@@ -7,6 +7,7 @@
 #include "desktop/remote_app.h"
 #include "desktop/farfa_abi.h"
 #include "desktop/farfa_settings.h"
+#include "kernel/linux/linux.h"
 #include "kernel/cpu_security.h"
 #include "kernel/mm/user_range.h"
 #include "kernel/mm/vmm.h"
@@ -111,6 +112,51 @@ static int64_t run_deep(int64_t (*fn)(void *arg), void *arg)
         (void)event_wait_timeout(&j->done, 100);
     int64_t r = j->result;
     if (__atomic_sub_fetch(&j->refs, 1, __ATOMIC_ACQ_REL) == 0) kfree(j);
+    return r;
+}
+
+/* ---- a Linux program for the application ---- */
+
+struct linux_job {
+    char        path[260];
+    char       *blk[2];                         /* argv, envp: copies */
+    const char *v[2][FARFA_LINUX_ARGS];
+    int         n[2];
+    uint32_t    owner;
+};
+
+static int64_t linux_job_main(void *payload)
+{
+    struct linux_job *j = *(struct linux_job **)payload;
+    return linux_host_start(j->path, j->n[0], j->v[0], j->n[1], j->v[1], j->owner);
+}
+
+static int64_t linux_start(uint64_t ureq)
+{
+    struct farfa_linux q;
+    struct linux_job *j;
+    int64_t r = -1;
+    if (!ok_range(ureq, sizeof q) || copy_from_user(&q, (const void *)ureq, sizeof q) != 0) return -1;
+    if (!(j = kmalloc_zeroed(sizeof *j))) return -1;
+    j->owner = task_current()->pid;
+    if (get_str(j->path, (uint64_t)(uintptr_t)q.path, sizeof j->path) != 0) goto out;
+    for (int k = 0; k < 2; k++) {
+        uint32_t len = k ? q.envp_len : q.argv_len;
+        const char *u = k ? q.envp : q.argv;
+        if (!len) continue;
+        if (len > 8192 || !ok_range((uint64_t)(uintptr_t)u, len) || !(j->blk[k] = kmalloc(len)) ||
+            copy_from_user(j->blk[k], u, len) != 0 || j->blk[k][len - 1])
+            goto out;
+        for (uint32_t i = 0; i < len; i += (uint32_t)strlen(j->blk[k] + i) + 1) {
+            if (j->n[k] == FARFA_LINUX_ARGS) goto out;
+            j->v[k][j->n[k]++] = j->blk[k] + i;
+        }
+    }
+    if (j->n[0]) r = remote_app_call(linux_job_main, &j, sizeof j);
+out:
+    kfree(j->blk[0]);
+    kfree(j->blk[1]);
+    kfree(j);
     return r;
 }
 
@@ -226,6 +272,8 @@ static int64_t http_run(struct http_slot *h, uint64_t ureq)
     j->max_body = q.max_body ? q.max_body : (1u << 20);
     j->timeout_ms = q.timeout_ms ? q.timeout_ms : 15000;
     j->flags = q.flags;
+    j->o.range_from = q.range_from;
+    j->o.range_to = q.range_to;
     h->running = 1;
     r = run_deep(http_job_main, j);              /* frees j and the strings */
     if (r == -1 && h->running && !h->done) { h->running = 0; h->done = 1; }
@@ -588,6 +636,27 @@ int remote_app_more(struct ra_proc *p, uint32_t op, uint64_t a1, uint64_t a2,
         kfree(url); kfree(buf);
         return r;
     }
+    case FOP_LINUX_START:
+        return farfa_app_trusted() ? (int)linux_start(a1) : -1;
+    case FOP_LINUX_SEND:
+    case FOP_LINUX_RECV: {
+        uint32_t n = a3 > 65536 ? 65536 : (uint32_t)a3;
+        uint8_t *k;
+        int r;
+        if (!farfa_app_trusted() || !n || !ok_range(a2, n) || !(k = kmalloc(n))) return -1;
+        if (op == FOP_LINUX_SEND) {
+            r = copy_from_user(k, (const void *)a2, n) != 0 ? -1 : linux_host_send((uint32_t)a1, k, n);
+        } else {
+            r = linux_host_recv((uint32_t)a1, k, n);
+            if (r > 0 && put(a2, k, (uint32_t)r) != 0) r = -1;
+        }
+        kfree(k);
+        return r;
+    }
+    case FOP_LINUX_STOP:
+        if (!farfa_app_trusted()) return -1;
+        linux_host_stop((uint32_t)a1);
+        return 0;
     case FOP_AUDIO_OPEN: {
         struct task *t = task_current();
         if (!audio_present() || !t) return -1;

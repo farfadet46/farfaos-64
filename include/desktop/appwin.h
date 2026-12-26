@@ -247,6 +247,7 @@ int  app_dialog_key(app_dialog_t *d, const appkey_t *k);
 #define APPK_ATELIER  7
 #define APPK_MYAPPS   8
 #define APPK_LUAPROG  9            /* a window of a Lua program */
+#define APPK_CHROMIUM 10
 void appwin_set_kind(int h, int kind);
 
 /* ---- menu bar (Fichier, Édition, ...) under the title bar ----
@@ -283,6 +284,7 @@ int  app_recent_get(int i, char *path, uint32_t cap, uint64_t *when_ms);
 /* ---- the FarfaOS apps ---- */
 void explorer_open(const char *path);     /* NULL: Accueil, "": Ce PC */
 void browser_open(const char *url);       /* NULL: home page */
+void chromium_open(const char *url);      /* Chromium (Linux); NULL: its start page */
 void taskmgr_open(void);                  /* Gestionnaire des tâches (one window) */
 void notepad_open(const char *path);      /* Bloc-notes; NULL: a new document */
 void imageview_open(const char *path);    /* Visionneuse d'images; NULL: empty window */

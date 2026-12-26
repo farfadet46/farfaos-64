@@ -441,7 +441,7 @@ else
 ACPICA ?= off
 endif
 
-C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/libs/h264bsd/*' ! -path '*/libs/faad2/*' ! -path '*/libs/media_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/acpica/*' 2>/dev/null)
+C_SRCS   := $(shell find $(KERNEL_DIR) $(LIBC_DIR) $(LIBS_DIR) $(DESKTOP_DIR) -name '*.c' ! -path '*/libs/lz4/*' ! -path '*/libs/miniz/*' ! -path '*/libs/mbedtls/*' ! -path '*/libs/lua/*' ! -path '*/libs/lua_port/*' ! -path '*/libs/quickjs/*' ! -path '*/libs/qjs_port/*' ! -path '*/libs/h264bsd/*' ! -path '*/libs/faad2/*' ! -path '*/libs/brotli/*' ! -path '*/libs/media_port/*' ! -path '*/desktop/js/*' ! -path '*/desktop/apps/*' ! -path '*/desktop/lua/*' ! -path '*/acpica/*' 2>/dev/null)
 ifneq ($(ACPICA),on)
 # The OS Services Layer includes ACPICA headers, so it cannot compile without
 # the vendored tree. Pruned rather than #ifdef'd: an empty TU is not the point,
@@ -1445,7 +1445,7 @@ FARFA_SHARED := desktop/appwin.c libc/string.c kernel/gfx/arc_ring.c kernel/gfx/
 FARFA_OBJS   := $(FARFA_OUT)/crt.o $(FARFA_OUT)/sys.o $(patsubst %,$(FARFA_OUT)/%.o,$(FARFA_OWN)) \
                 $(patsubst %.c,$(FARFA_OUT)/k/%.o,$(FARFA_SHARED))
 FARFA_LIB    := $(FARFA_OUT)/libfarfa.a
-FARFA_APPS   := taskmgr explorer imageview notepad settings mesapps browser lecteur
+FARFA_APPS   := taskmgr explorer imageview notepad settings mesapps browser lecteur chromium
 FARFA_EXES   := $(patsubst %,$(APPS_DIR)/%.exe,$(FARFA_APPS))
 
 $(FARFA_OUT)/crt.o: user/farfa/crt.asm
@@ -1528,6 +1528,15 @@ FARFA_EXTRA_browser := $(FARFA_OUT)/apps/html.o $(FARFA_OUT)/apps/css.o $(FARFA_
                        $(FARFA_OUT)/apps/mplayer.o $(FARFA_OUT)/apps/media.o $(FARFA_MEDIA_LIB) \
                        $(FARFA_LUA_LIB)
 
+# Chromium's window and its installer, with Brotli's decoder (MIT, unmodified).
+BROTLI_DIR  := $(LIBS_DIR)/brotli
+FARFA_BROTLI_OBJS := $(patsubst $(LIBS_DIR)/%.c,$(FARFA_OUT)/libs/%.o,$(wildcard $(BROTLI_DIR)/common/*.c $(BROTLI_DIR)/dec/*.c))
+$(FARFA_BROTLI_OBJS): $(FARFA_OUT)/libs/%.o: $(LIBS_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(FARFA_CFLAGS) -w -I$(BROTLI_DIR) -I$(BROTLI_DIR)/include -I$(MEDIA_PORT)/include -c $< -o $@
+$(FARFA_OUT)/apps/chr_install.o: FARFA_INC += -isystem $(BROTLI_DIR)/include -isystem include/freestanding
+FARFA_EXTRA_chromium := $(FARFA_OUT)/apps/chr_install.o $(FARFA_BROTLI_OBJS) $(FARFA_OUT)/libs/media_port/media_port.o
+
 define FARFA_APP_RULE
 $(FARFA_OUT)/$(1).exe: $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$(1).o $(FARFA_EXTRA_$(1)) $(FARFA_LIB) user/farfa/app.ld
 	$$(LD) -nostdlib -static -T user/farfa/app.ld -o $$@ $(FARFA_OUT)/crt.o $(FARFA_OUT)/apps/$(1).o $(FARFA_EXTRA_$(1)) $(FARFA_LIB)
@@ -1581,7 +1590,7 @@ $(LINUX_DIR)/bonjour-dynamique $(LINUX_DIR)/fils $(LINUX_DIR)/evenements: $(LINU
 	$(LINUX_CC) -O2 -s -o $@ $< -lm || { echo "[LINUX] $@ reste vide"; rm -f $@; touch $@; }
 $(LINUX_DIR)/lib64/ld-linux-x86-64.so.2: | sysroot
 	@mkdir -p $(LINUX_DIR)/lib64 $(LINUX_DIR)/lib/x86_64-linux-gnu
-	@for l in libc.so.6 libm.so.6; do \
+	@for l in libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 librt.so.1 libresolv.so.2 libgcc_s.so.1 libsqlite3.so.0; do \
 		f=$$(readlink -f $$($(LINUX_CC) -print-file-name=$$l)); \
 		if [ -f "$$f" ]; then cp "$$f" $(LINUX_DIR)/lib/x86_64-linux-gnu/$$l; \
 		else echo "[LINUX] $$l introuvable"; fi; done
@@ -1598,7 +1607,9 @@ SYSTEM_DISK := $(BUILD_DIR)/system-disk.img
 # compressed (include/boot/live_image.h): the live ISO's installer writes it
 # to a PC, then the kernel and the live C: (tools/farfaos/make_skeleton.py).
 SYSTEM_DISK_SKEL := $(BUILD_DIR)/system-disk.skl
-SYSTEM_DISK_SIZE := 768M
+# Each of the two C: slots (460 MiB) holds the system (40) and Chromium (240).
+# The live ISO keeps one of them in RAM: no larger than needed.
+SYSTEM_DISK_SIZE := 1152M
 EFI_SIZE := 64M
 # Shim binaries — built by bash scripts/secure-boot/build-shim.sh
 SHIM_DIR := shim

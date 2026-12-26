@@ -58,6 +58,8 @@ int http_request(const char *url, const struct http_opts *o, struct http_respons
     q.max_body = max_body;
     q.timeout_ms = timeout_ms;
     q.flags = flags;
+    q.range_from = o ? o->range_from : 0;
+    q.range_to = o ? o->range_to : 0;
     memset(&pump, 0, sizeof pump);
     pump.id = id;
     pump.o = o;

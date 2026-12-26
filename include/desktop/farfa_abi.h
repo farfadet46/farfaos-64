@@ -120,6 +120,14 @@ enum farfa_op {
     FOP_HTTP_RESOLVE,         /* a1 = base, a2 = location, a3 = out, a4 = capacity */
     FOP_COOKIE_GET,           /* a1 = page URL, a2 = out, a3 = capacity -> length (document.cookie) */
     FOP_COOKIE_SET,           /* a1 = page URL, a2 = "name=value; attributes" -> 0, or -1 refused */
+
+    /* a Linux program run for the application (Chromium): its descriptor 3
+     * reads what SEND writes, its descriptor 4 writes what RECV reads. It ends
+     * with the application. The FarfaOS applications only. */
+    FOP_LINUX_START = 176,    /* a1 = struct farfa_linux* -> pid, or -1 */
+    FOP_LINUX_SEND,           /* a1 = pid, a2 = data, a3 = length -> bytes taken, -1 ended */
+    FOP_LINUX_RECV,           /* a1 = pid, a2 = buffer, a3 = capacity -> bytes, 0 none now, -1 ended */
+    FOP_LINUX_STOP,           /* a1 = pid */
 };
 
 struct farfa_http {
@@ -131,6 +139,17 @@ struct farfa_http {
     const char *content_type;
     uint32_t    timeout_ms;
     uint32_t    flags;        /* HTTP_* */
+    uint32_t    range_from;   /* with HTTP_RANGE: these bytes only, both ends in */
+    uint32_t    range_to;
+};
+
+#define FARFA_LINUX_ARGS 32
+
+struct farfa_linux {
+    const char *path;         /* C:\Linux\... */
+    const char *argv;         /* strings one after the other, each with its NUL */
+    const char *envp;         /* the same, NAME=value */
+    uint32_t    argv_len, envp_len;
 };
 
 struct farfa_http_meta {
@@ -210,6 +229,7 @@ enum farfa_app {
     FAPP_EXPLORER = 1, FAPP_NOTEPAD, FAPP_ATELIER, FAPP_IMAGEVIEW, FAPP_TASKMGR,
     FAPP_SETTINGS, FAPP_MESAPPS, FAPP_BROWSER, FAPP_LUA, FAPP_NATIVE, FAPP_PLAYER,
     FAPP_RUN,           /* the path is a program, run in the Invite de commandes */
+    FAPP_CHROMIUM,      /* the path is an address */
     FAPP_COUNT
 };
 /* A format-3 package: a 512-byte header, the icon, then the program at a

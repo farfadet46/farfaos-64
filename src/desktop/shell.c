@@ -46,7 +46,7 @@
 enum {
     PA_EXPLORER, PA_BROWSER, PA_TERMINAL, PA_THISPC, PA_DOCS, PA_DL, PA_PICS, PA_MUSIC,
     PA_VIDEOS, PA_3D, PA_TRASH, PA_GALLERY, PA_SETTINGS, PA_TASKMGR, PA_NOTEPAD, PA_IMAGEVIEWER,
-    PA_ATELIER, PA_MYAPPS, PA_COUNT
+    PA_ATELIER, PA_MYAPPS, PA_CHROMIUM, PA_COUNT
 };
 
 static const struct pin {
@@ -72,6 +72,7 @@ static const struct pin {
     { "Visionneuse d'images", FI_IMAGE,   NULL },
     { "Atelier Lua",         FI_LUA,      NULL },
     { "Mes applications",    FI_LUAAPP,   NULL },
+    { "Chromium",            FI_WEB,      NULL },
 };
 
 /* pinned on the taskbar */
@@ -93,6 +94,7 @@ static void launch(int pa)
     case PA_IMAGEVIEWER: imageview_open(NULL); break;
     case PA_ATELIER: atelier_open(NULL); break;
     case PA_MYAPPS: mesapps_open(); break;
+    case PA_CHROMIUM: chromium_open(NULL); break;
     default: explorer_open(pins[pa].path); break;
     }
 }

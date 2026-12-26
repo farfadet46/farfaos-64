@@ -16,6 +16,7 @@ Reviewed and approved as load-bearing on 2026-07-16 (CLAUDE.md dependency gate).
 | QuickJS | 2026-06-04 (`VERSION`), commit `6daaa0f12ac4614ffe81376f6f86cc962d4693e7` (2026-12-16) | https://github.com/bellard/quickjs | MIT | 2026-12-23, vendored at `src/libs/quickjs/` (the engine only: `quickjs.c`, `dtoa.c`, `libregexp.c`, `libunicode.c`, `cutils.c` and their headers, unmodified; no `quickjs-libc.c`, `qjs.c` or `qjsc.c`); its small C library is FarfaOS's own, `src/libs/qjs_port/` |
 | h264bsd | no version macro; commit `42bcb5d753ad86d84903354bf3c68423c28adb7b` (2022-04-26) | https://github.com/oneam/h264bsd | Apache-2.0 (AOSP decoder) AND MIT (wrappers) | 2026-12-24, vendored at `src/libs/h264bsd/` (the decoder, `src/*.c` and `*.h`, unmodified, with `LICENSE.md`); its small C library is FarfaOS's own, `src/libs/media_port/` |
 | FAAD2 | 2.11.4 (`PACKAGE_VERSION`, `properties.json`), commit `a335040022e14ff9b6c54bbd459590d4c7edffe8` (2026-10-23) | https://github.com/knik0/faad2 | GPL-2.0-or-later | 2026-12-24, vendored at `src/libs/faad2/` (`libfaad/` and `include/neaacdec.h`, unmodified, with `COPYING`, `AUTHORS`, `README.md`; no `frontend/`); built against `src/libs/media_port/` |
+| Brotli | 1.2.0 (`common/version.h`), commit `eb91887887564007363be8e098a1809bae3967b0` (2026-12-23) | https://github.com/google/brotli | MIT | 2026-12-26, vendored at `src/libs/brotli/` (the decoder: `c/dec`, `c/common` and `c/include/brotli`, unmodified, with `LICENSE`; no encoder, no `dictionary.bin`); built against `src/libs/media_port/` for `chromium.exe` only |
 | cJSON | 1.7.18 (`CJSON_VERSION_{MAJOR,MINOR,PATCH}`) | https://github.com/DaveGamble/cJSON | MIT | `389812e6` (2026-03-27) |
 | ACPICA | 20260408 (`ACPI_CA_VERSION`) | https://github.com/acpica/acpica | Intel ACPI CA OR BSD-3-Clause OR GPL-2.0 (BSD arm taken) | `077d74a4` (2026-08-17), vendored at `src/kernel/acpica/` |
 | Monocypher | 4.0.2 (source header banner; no version macro) | https://monocypher.org | BSD-2-Clause OR CC0-1.0 | `99910014` (2026-06-12) |
@@ -65,4 +66,4 @@ Re-drop the upstream `lib/` (or equivalent) tree, keep the upstream `LICENSE`
 file, preserve any local additions listed above, and update the version + commit
 row here in the same commit.
 
-A re-drop is reviewed like any import: Claude reads the changed upstream code and the pinned review passes (Astra, `.conclave/reviewers.toml`) review it before it lands, not only the integration seam.
+A re-drop is reviewed like any import: the changed upstream code is read before it lands, not only the integration seam.

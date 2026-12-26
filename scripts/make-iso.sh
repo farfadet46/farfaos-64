@@ -59,6 +59,7 @@ mcopy -s -n -i "$DISK@@$EFI_OFFSET" ::/ "$WORK/esp/"
 #    only: it deletes itself from what it installs), the size of an IXFS
 #    slot, compressed (its free space costs nothing).
 cp -a build/sysroot "$WORK/sysroot"
+rm -rf "$WORK/sysroot/FarfaOS/Tests"          # the test programs: 4 MiB nobody runs there
 mkdir -p "$WORK/sysroot/FarfaOS/Live"
 python3 tools/farfaos/farfapack.py resources/live/installeur.lua \
     "$WORK/sysroot/FarfaOS/Live/installeur.fapp" >/dev/null
@@ -79,10 +80,10 @@ printf '\n# Live ISO (scripts/make-iso.sh): C: is this image, in RAM.\ninitrd=\\
 printf 'module=\\boot\\kernel.exe\nmodule=\\boot\\install.skl\n' >> "$CONF"
 cp "$SKEL" "$WORK/esp/boot/install.skl"
 
-# 4. The FAT boot image: the files plus 4 MiB, at least 16 MiB. FAT12/16:
+# 4. The FAT boot image: the files plus 2 MiB, at least 16 MiB. FAT12/16:
 #    under 32 MiB a valid FAT32 is impossible (it needs 65525 clusters), and
 #    UEFI allows FAT12/16 on removable media (the loader checks it).
-ESP_MB=$(( ( $(du -sk "$WORK/esp" | cut -f1) + 1023 ) / 1024 + 4 ))
+ESP_MB=$(( ( $(du -sk "$WORK/esp" | cut -f1) + 1023 ) / 1024 + 2 ))
 [ "$ESP_MB" -ge 16 ] || ESP_MB=16
 [ "$ESP_MB" -le 31 ] || { echo "make-iso: the boot image needs ${ESP_MB} MiB (31 at most)" >&2; exit 1; }
 truncate -s "${ESP_MB}M" "$WORK/efi.img"
@@ -93,7 +94,7 @@ mcopy -s -i "$WORK/efi.img" "$WORK/esp/"* ::/
 printf '%s\r\n' "FarfaOS 64 - image live" "" \
     "Demarrage UEFI uniquement (CD, DVD, cle USB ou machine virtuelle)." \
     "Le systeme tourne entierement en memoire : les changements sont perdus" \
-    "a l'arret. Prevoir au moins 1 Go de RAM." > "$WORK/LISEZMOI.TXT"
+    "a l'arret. Prevoir au moins 2 Go de RAM." > "$WORK/LISEZMOI.TXT"
 rm -f "$ISO.new"
 python3 tools/farfaos/make_iso.py "$WORK/efi.img" "$ISO.new" --label FARFAOS64 --readme "$WORK/LISEZMOI.TXT"
 mv -f "$ISO.new" "$ISO"
