@@ -63,6 +63,8 @@ static struct ixfs_volume *ixfs_free_slot(void)
 /* Publish a formatted or mounted volume: from here the VFS may use it. */
 static void ixfs_publish(struct ixfs_volume *vol)
 {
+    __builtin_memset(vol->resv, 0, sizeof(vol->resv));   /* a reused slot: another disk's */
+    vol->resv_next = 0;
     vol->in_use = 1;
     __atomic_store_n(&vol->lock_word, 0u, __ATOMIC_RELEASE);
 }

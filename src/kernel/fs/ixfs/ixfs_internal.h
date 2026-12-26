@@ -71,6 +71,8 @@ struct ixfs_vnode {
  * is not what a crash leaves, and the volume mounts read-only. */
 #define IXFS_MAX_WITHHELD 512u
 
+#define IXFS_RESV_SLOTS 16u
+
 /* Per-volume state -- one for each mounted IXFS partition */
 struct ixfs_volume {
     int                      in_use;
@@ -86,6 +88,12 @@ struct ixfs_volume {
     uint8_t                  confirm_buf[IXFS_BLOCK_SIZE];   /* a second read, to compare */
     struct ixfs_block_group  groups[IXFS_MAX_BLOCK_GROUPS];
     uint32_t                 group_count;
+    /* Free blocks kept, in memory only, for files that are growing: the
+     * other allocations pass over them while there is room elsewhere, so a
+     * file written a piece at a time stays in few extents. Hints only: no
+     * disk state, and a full disk ignores them. */
+    struct { uint32_t start, end; const void *owner; } resv[IXFS_RESV_SLOTS];
+    uint32_t                 resv_next;
     struct ixfs_cache_entry  cache[IXFS_CACHE_SIZE];
     uint32_t                 cache_tick;
     struct ixfs_vnode        vnodes[IXFS_MAX_OPEN_NODES];
@@ -234,6 +242,15 @@ void     ixfs_init_groups(struct ixfs_volume *vol);
 int      ixfs_groups_free(const struct ixfs_volume *vol, uint64_t *out);
 uint32_t ixfs_alloc_block_near(struct ixfs_volume *vol, uint32_t preferred_group);
 uint32_t ixfs_alloc_block(struct ixfs_volume *vol);
+/* The block goal when it is free (any reservation ignored), else any block. */
+uint32_t ixfs_alloc_block_at(struct ixfs_volume *vol, uint32_t goal);
+/* Keep the free blocks [start, start+len) for owner, replacing its old window. */
+void     ixfs_resv_set(struct ixfs_volume *vol, const void *owner, uint32_t start, uint32_t len);
+void     ixfs_resv_drop(struct ixfs_volume *vol, const void *owner);
+/* First block of n free blocks in a row at or after the data start, or 0. */
+uint32_t ixfs_find_free_run(struct ixfs_volume *vol, uint32_t n);
+/* Mark the free block b allocated. */
+void     ixfs_take_block(struct ixfs_volume *vol, uint32_t b);
 void     ixfs_free_block(struct ixfs_volume *vol, uint32_t block);
 void     ixfs_bitmap_touch(struct ixfs_volume *vol, uint32_t block);
 void     ixfs_bitmap_touch_all(struct ixfs_volume *vol);

@@ -174,6 +174,83 @@ static int ixfs_promote_inline(struct ixfs_volume *vol, struct ixfs_vnode *v)
 }
 
 static int ixfs_zero_past_eof(struct ixfs_volume *vol, struct ixfs_vnode *v);
+static int ixfs_extent_map_sane(const struct ixfs_volume *vol, const struct ixfs_inode *in);
+static void ixfs_free_from(struct ixfs_volume *vol, const struct ixfs_inode *in, uint32_t from);
+
+/* Blocks kept ahead of a growing file: about its size, 16 to 2048. */
+static uint32_t ixfs_resv_len(const struct ixfs_inode *in)
+{
+    uint32_t n = in->i_blocks;
+    return n < 16u ? 16u : n > 2048u ? 2048u : n;
+}
+
+/* Files up to this many blocks (64 MiB) are moved in one piece. */
+#define IXFS_RELOCATE_MAX 16384u
+
+/* A file whose extents are all used is copied into free blocks that follow
+ * each other, its holes filled with zeros, so that it holds one extent and
+ * can grow again. The new copy is written and committed with the inode before
+ * the old blocks are given back: a crash leaves either the old file or the
+ * new one, at worst with blocks fsck reclaims. Not done on a volume with
+ * snapshots, which may share the old blocks. 0 when moved. */
+static int ixfs_relocate(struct ixfs_volume *vol, struct ixfs_vnode *v)
+{
+    struct ixfs_inode before = v->inode, next = v->inode;
+    uint32_t n = v->inode.i_blocks, slack, run, i, ei;
+    uint8_t *buf;
+    int rc = 0;
+
+    if (n == 0 || n > IXFS_RELOCATE_MAX || ixfs_has_snapshots(vol) ||
+        (v->inode.i_extent_flags & IXFS_INLINE) || !ixfs_extent_map_sane(vol, &v->inode))
+        return -1;
+    slack = ixfs_resv_len(&v->inode);
+    ixfs_resv_drop(vol, v);                  /* its own window may be used */
+    run = ixfs_find_free_run(vol, n + slack);
+    if (run == 0) {
+        slack = 1;
+        run = ixfs_find_free_run(vol, n + 1);
+    }
+    if (run == 0 || !(buf = (uint8_t *)kmalloc(IXFS_BLOCK_SIZE)))
+        return -1;
+    for (i = 0; i < n; i++)
+        ixfs_take_block(vol, run + i);
+    for (i = 0; i < n && rc == 0; i++) {
+        uint32_t old = ixfs_get_block(vol, &before, i);
+
+        if (old == 0)
+            __builtin_memset(buf, 0, IXFS_BLOCK_SIZE);
+        else if (ixfs_read_block(vol, old, buf) != 0)
+            rc = -1;
+        if (rc == 0 && ixfs_write_block(vol, run + i, buf) != 0)
+            rc = -1;
+    }
+    kfree(buf);
+    if (rc == 0) {
+        for (ei = 0; ei < IXFS_INLINE_EXTENTS; ei++) {
+            next.i_extents[ei].e_start = 0;
+            next.i_extents[ei].e_count = 0;
+        }
+        next.i_extents[0].e_start = run;
+        next.i_extents[0].e_count = n;
+        next.i_extent_count = 1;
+        ixfs_txn_begin(vol);
+        rc = ixfs_flush_bitmap(vol);
+        if (rc == 0) rc = ixfs_flush_superblock(vol);
+        if (rc == 0) rc = ixfs_write_inode(vol, v->ino, &next);
+        if (rc == 0) rc = ixfs_cache_flush(vol);
+        if (rc == 0) rc = ixfs_txn_commit(vol);
+        else ixfs_txn_abort(vol);
+    }
+    if (rc != 0) {
+        for (i = 0; i < n; i++)
+            ixfs_free_block(vol, run + i);
+        return -1;
+    }
+    v->inode = next;
+    ixfs_free_from(vol, &before, 0);         /* the old blocks, now unused */
+    ixfs_resv_set(vol, v, run + n, slack);
+    return 0;
+}
 
 static int ixfs_file_write(struct vfs_node *node, uint32_t offset,
                            uint32_t size, const uint8_t *buffer)
@@ -244,9 +321,14 @@ static int ixfs_file_write(struct vfs_node *node, uint32_t offset,
              * logical index only once its bytes are in the cache, so a
              * failed write never leaves the file reading a block's previous
              * contents. */
-            disk_block = ixfs_alloc_block(vol);
+            /* Right after the block before it when that one is free, so a
+             * file written in pieces stays in one extent. */
+            uint32_t prev = blk_index ? ixfs_get_block(vol, &v->inode, blk_index - 1) : 0;
+
+            disk_block = prev ? ixfs_alloc_block_at(vol, prev + 1) : ixfs_alloc_block(vol);
             if (disk_block == 0)
                 break;
+            ixfs_resv_set(vol, v, disk_block + 1, ixfs_resv_len(&v->inode));
             for (i = 0; i < IXFS_BLOCK_SIZE; i++)
                 data_buf[i] = 0;
             fresh = 1;
@@ -274,8 +356,23 @@ static int ixfs_file_write(struct vfs_node *node, uint32_t offset,
             break;
         }
         if (fresh && ixfs_extent_map(&v->inode, blk_index, disk_block) != 0) {
-            ixfs_free_block(vol, disk_block);   /* more extents than fit */
-            break;
+            /* Out of extents: the file is moved in one piece, and this
+             * block follows it there. */
+            uint32_t prev, moved;
+
+            ixfs_free_block(vol, disk_block);
+            if (ixfs_relocate(vol, v) != 0)
+                break;
+            prev = blk_index ? ixfs_get_block(vol, &v->inode, blk_index - 1) : 0;
+            moved = prev ? ixfs_alloc_block_at(vol, prev + 1) : ixfs_alloc_block(vol);
+            if (moved == 0)
+                break;
+            if (ixfs_write_block(vol, moved, data_buf) != 0 ||
+                ixfs_extent_map(&v->inode, blk_index, moved) != 0) {
+                ixfs_free_block(vol, moved);
+                break;
+            }
+            ixfs_resv_set(vol, v, moved + 1, ixfs_resv_len(&v->inode));
         }
 
         bytes_written += to_write;

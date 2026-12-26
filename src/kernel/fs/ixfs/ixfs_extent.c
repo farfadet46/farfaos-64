@@ -59,7 +59,7 @@ uint32_t ixfs_add_block_to_extent(struct ixfs_volume *vol,
         last_end = 0;
     }
 
-    new_blk = ixfs_alloc_block(vol);
+    new_blk = last_end ? ixfs_alloc_block_at(vol, last_end) : ixfs_alloc_block(vol);
     if (new_blk == 0) return 0;
 
     /* Try to merge with the last extent (never with a hole: its start of 0

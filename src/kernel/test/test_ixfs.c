@@ -914,6 +914,56 @@ static void ixfs_t_drop_tables(struct ixfs_volume *vol)
     vol->checksum_dirty = (uint8_t *)0;
 }
 
+/* A file written a block at a time takes the block after its last one, and
+ * one whose four extents are used up is moved in one piece and keeps
+ * growing, its bytes and the free count intact. */
+static void test_ixfs_write_relocates_fragmented(void)
+{
+    TEST_SCRATCH_KBUF(vol_mem, sizeof(struct ixfs_volume));
+    TEST_SCRATCH_KBUF(vn_mem, sizeof(struct ixfs_vnode));
+    TEST_SCRATCH_KBUF(blk, IXFS_BLOCK_SIZE);
+    struct ixfs_volume *vol = (struct ixfs_volume *)vol_mem;
+    struct ixfs_vnode *v = (struct ixfs_vnode *)vn_mem;
+    uint8_t *b = (uint8_t *)blk;
+    uint8_t bm[32];
+    uint32_t k, i, used, ok = 1;
+    struct blkdev d = ixfs_t_dev(1u << 20, ixfs_t_write_ok, (void *)0);
+
+    ixfs_t_writable(vol, &d, bm, v);
+    for (k = 0; k < 2u; k++) {
+        __builtin_memset(b, 'a' + (int)k, IXFS_BLOCK_SIZE);
+        TEST_ASSERT_EQ(ixfs_file_ops.write(&v->node, k * IXFS_BLOCK_SIZE, IXFS_BLOCK_SIZE, b),
+                       (int)IXFS_BLOCK_SIZE, "a block is written");
+    }
+    TEST_ASSERT_EQ(ixfs_get_block(vol, &v->inode, 1u), ixfs_get_block(vol, &v->inode, 0u) + 1u,
+                   "the second block follows the first");
+    TEST_ASSERT_EQ((uint32_t)v->inode.i_extent_count, 1u, "in one extent");
+    /* Another file takes the block after each new one: four extents, then a fifth. */
+    for (k = 2; k < 8u; k++) {
+        ixfs_take_block(vol, ixfs_get_block(vol, &v->inode, k - 1u) + 1u);
+        ixfs_resv_drop(vol, v);
+        __builtin_memset(b, 'a' + (int)k, IXFS_BLOCK_SIZE);
+        TEST_ASSERT_EQ(ixfs_file_ops.write(&v->node, k * IXFS_BLOCK_SIZE, IXFS_BLOCK_SIZE, b),
+                       (int)IXFS_BLOCK_SIZE, "a block past a used one is written");
+        if (k == 5u)
+            TEST_ASSERT_EQ((uint32_t)v->inode.i_extent_count, 1u, "the fifth piece moves the file into one extent");
+    }
+    TEST_ASSERT_EQ((uint32_t)v->inode.i_extent_count, 3u, "and two more pieces make three");
+    TEST_ASSERT_EQ(v->inode.i_size, 8u * IXFS_BLOCK_SIZE, "with its full size");
+    for (k = 0; k < 8u; k++) {
+        TEST_ASSERT_EQ(ixfs_file_ops.read(&v->node, k * IXFS_BLOCK_SIZE, IXFS_BLOCK_SIZE, b),
+                       (int)IXFS_BLOCK_SIZE, "each block reads back");
+        for (i = 0; i < IXFS_BLOCK_SIZE; i++)
+            if (b[i] != (uint8_t)('a' + (int)k))
+                ok = 0;
+    }
+    TEST_ASSERT(ok, "with the bytes written");
+    for (used = 0, k = 64u; k < 256u; k++)
+        used += (uint32_t)bitmap_test(bm, k);
+    TEST_ASSERT_EQ(used, 8u + 6u, "only its 8 blocks and the 6 taken stay allocated");
+    TEST_ASSERT_EQ(vol->sb.s_free_blocks, 192u - used, "and the free count agrees");
+}
+
 /* A truncate whose inode cannot be recorded frees nothing and changes
  * nothing; a write that moves no byte moves no EOF; a snapshot table that
  * cannot be read keeps the volume read-only. */
@@ -6547,6 +6597,8 @@ void test_register_ixfs(void)
                             test_ixfs_write_truncate_bounds, TEST_CAT_FS);
     test_suite_register_cat("IXFS: failed shrink frees nothing, failed write keeps EOF",
                             test_ixfs_failed_shrink_and_eof, TEST_CAT_FS);
+    test_suite_register_cat("IXFS: growing file stays contiguous, moved when out of extents",
+                            test_ixfs_write_relocates_fragmented, TEST_CAT_FS);
     test_suite_register_cat("IXFS: shrink keeps old bytes, damaged map refused, empty write inert",
                             test_ixfs_shrink_keeps_old_bytes, TEST_CAT_FS);
     test_suite_register_cat("IXFS: an unreadable entry inode fails the listing",

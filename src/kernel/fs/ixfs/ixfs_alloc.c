@@ -87,7 +87,86 @@ int ixfs_groups_free(const struct ixfs_volume *vol, uint64_t *out)
  * Pass preferred_group = 0xFFFFFFFF to allocate from any group.
  * Returns block number or 0 on failure.
  * NEVER allocates blocks below s_data_start (metadata area). */
+static int ixfs_resv_hit(const struct ixfs_volume *vol, uint32_t b)
+{
+    uint32_t i;
+    for (i = 0; i < IXFS_RESV_SLOTS; i++)
+        if (vol->resv[i].owner && b >= vol->resv[i].start && b < vol->resv[i].end)
+            return 1;
+    return 0;
+}
+
+void ixfs_take_block(struct ixfs_volume *vol, uint32_t b)
+{
+    uint32_t gi = b / IXFS_BLOCKS_PER_GROUP;
+
+    bitmap_set(vol->block_bitmap, b);
+    ixfs_bitmap_touch(vol, b);
+    vol->sb.s_free_blocks--;
+    if (gi < vol->group_count && vol->groups[gi].bg_free)
+        vol->groups[gi].bg_free--;
+}
+
+static uint32_t ixfs_alloc_scan(struct ixfs_volume *vol, uint32_t preferred_group, int skip_resv);
+
 uint32_t ixfs_alloc_block_near(struct ixfs_volume *vol, uint32_t preferred_group)
+{
+    uint32_t b = ixfs_alloc_scan(vol, preferred_group, 1);
+    return b ? b : ixfs_alloc_scan(vol, preferred_group, 0);
+}
+
+uint32_t ixfs_alloc_block_at(struct ixfs_volume *vol, uint32_t goal)
+{
+    if (goal >= vol->sb.s_data_start && goal < vol->sb.s_total_blocks &&
+        vol->sb.s_free_blocks && !bitmap_test(vol->block_bitmap, goal)) {
+        ixfs_take_block(vol, goal);
+        return goal;
+    }
+    return ixfs_alloc_block(vol);
+}
+
+void ixfs_resv_drop(struct ixfs_volume *vol, const void *owner)
+{
+    uint32_t i;
+    for (i = 0; i < IXFS_RESV_SLOTS; i++)
+        if (vol->resv[i].owner == owner)
+            vol->resv[i].owner = (const void *)0;
+}
+
+void ixfs_resv_set(struct ixfs_volume *vol, const void *owner, uint32_t start, uint32_t len)
+{
+    uint32_t i, slot = IXFS_RESV_SLOTS;
+
+    for (i = 0; i < IXFS_RESV_SLOTS; i++)
+        if (vol->resv[i].owner == owner) { slot = i; break; }
+    if (slot == IXFS_RESV_SLOTS)
+        for (i = 0; i < IXFS_RESV_SLOTS; i++)
+            if (!vol->resv[i].owner) { slot = i; break; }
+    if (slot == IXFS_RESV_SLOTS)                 /* all taken: the oldest goes */
+        slot = vol->resv_next++ % IXFS_RESV_SLOTS;
+    vol->resv[slot].start = start;
+    vol->resv[slot].end = start + len < start ? 0xFFFFFFFFu : start + len;
+    vol->resv[slot].owner = owner;
+}
+
+uint32_t ixfs_find_free_run(struct ixfs_volume *vol, uint32_t n)
+{
+    uint32_t b = vol->sb.s_data_start, run = 0;
+
+    if (n == 0 || n > vol->sb.s_free_blocks)
+        return 0;
+    for (; b < vol->sb.s_total_blocks; b++) {
+        if (bitmap_test(vol->block_bitmap, b) || ixfs_resv_hit(vol, b)) {
+            run = 0;
+            continue;
+        }
+        if (++run == n)
+            return b + 1 - n;
+    }
+    return 0;
+}
+
+static uint32_t ixfs_alloc_scan(struct ixfs_volume *vol, uint32_t preferred_group, int skip_resv)
 {
     uint32_t tries;
     uint32_t start_group;
@@ -120,7 +199,7 @@ uint32_t ixfs_alloc_block_near(struct ixfs_volume *vol, uint32_t preferred_group
 
         /* Scan from hint to end of group */
         for (; b < end; b++) {
-            if (!bitmap_test(vol->block_bitmap, b)) {
+            if (!bitmap_test(vol->block_bitmap, b) && !(skip_resv && ixfs_resv_hit(vol, b))) {
                 bitmap_set(vol->block_bitmap, b);
                 ixfs_bitmap_touch(vol, b);
                 bg->bg_free--;
@@ -136,7 +215,7 @@ uint32_t ixfs_alloc_block_near(struct ixfs_volume *vol, uint32_t preferred_group
             uint32_t wrap_start = (bg->bg_start < data_floor)
                                 ? data_floor : bg->bg_start;
             for (b = wrap_start; b < bg->bg_next_free && b < end; b++) {
-                if (!bitmap_test(vol->block_bitmap, b)) {
+                if (!bitmap_test(vol->block_bitmap, b) && !(skip_resv && ixfs_resv_hit(vol, b))) {
                     bitmap_set(vol->block_bitmap, b);
                 ixfs_bitmap_touch(vol, b);
                     bg->bg_free--;
@@ -147,6 +226,9 @@ uint32_t ixfs_alloc_block_near(struct ixfs_volume *vol, uint32_t preferred_group
             }
         }
 
+        /* Every free block is kept for a growing file: try the next group */
+        if (skip_resv)
+            continue;
         /* Shouldn't reach here if bg_free > 0, but mark full just in case */
         bg->bg_free = 0;
         bg->bg_next_free = end;
