@@ -323,7 +323,6 @@ uint32_t ui_access_rebuild_window(int32_t window_handle);
 /* ---- Node lookup & traversal ---- */
 
 int          ui_access_get_node(ui_node_id_t id, ui_node_t *out);
-ui_node_id_t ui_access_get_root_id(void);
 ui_node_id_t ui_access_find_window_node(int32_t window_handle, uint32_t window_gen);
 ui_node_id_t ui_access_find_control_node(int32_t window_handle, uint32_t window_gen,
                                          int32_t ctrl_id, uint32_t ctrl_gen);
@@ -375,4 +374,3 @@ int  ui_access_retire_text_provider_async(int32_t window_handle, uint32_t window
 
 /* ---- Role helper ---- */
 
-const char *ui_role_name(ui_role_t role);

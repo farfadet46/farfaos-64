@@ -165,12 +165,6 @@ int assoc_get(int type)
     return a ? a : assoc_types[type].stock;
 }
 
-int assoc_is_chosen(int type)
-{
-    if (type < 0 || type >= assoc_ntypes) return 0;
-    return chosen(type) != ASSOC_NONE && chosen(type) != assoc_types[type].stock;
-}
-
 void assoc_set(int type, int app)
 {
     char k[32];

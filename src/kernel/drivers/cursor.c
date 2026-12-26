@@ -565,23 +565,6 @@ void cursor_set_shape(cursor_shape_t shape)
         active_shape = shape;
 }
 
-cursor_shape_t cursor_get_shape(void)
-{
-    return active_shape;
-}
-
-void cursor_get_hotspot(int32_t *hx, int32_t *hy)
-{
-    const cursor_image_t *img = get_active_image();
-    if (img) {
-        if (hx) *hx = img->hotspot_x;
-        if (hy) *hy = img->hotspot_y;
-    } else {
-        if (hx) *hx = 0;
-        if (hy) *hy = 0;
-    }
-}
-
 void cursor_restore(void)
 {
     if (!cursor_visible)

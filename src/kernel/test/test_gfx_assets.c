@@ -7,7 +7,6 @@
 #include "desktop/wm.h"
 #include "gfx.h"
 #include "cursor.h"
-#include "ico.h"
 #include "desktop/desktop.h"
 #include "libc/string.h"
 
@@ -431,14 +430,8 @@ static void test_pixel_boundaries(void)
         }
     }
     TEST_ASSERT_EQ(gfx_test_pending_runs(), balance + 1, "scaled PMM releases counted");
-    ico_file_t ico = {.count = 1};
-    ico.entries[0] = (ico_entry_t){
-        .valid = 1, .from_surface = 1,
-        .bitmap = {.pixels = strip.pixels, .width = 1280, .height = 1,
-                   .alloc_size = 1280 * 4, .ownership = ICON_PX_PMM}
-    };
-    ico_free(&ico);
-    TEST_ASSERT_EQ(gfx_test_pending_runs(), balance, "DIB release counted");
+    gfx_surface_destroy_ex(&strip);
+    TEST_ASSERT_EQ(gfx_test_pending_runs(), balance, "source strip release counted");
 }
 
 static cursor_rect_t swaps[2];

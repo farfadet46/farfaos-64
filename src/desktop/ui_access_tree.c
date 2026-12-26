@@ -3210,11 +3210,6 @@ int ui_access_get_node(ui_node_id_t id, ui_node_t *out)
     return uia_report_missing("get_node", id, next_id);
 }
 
-ui_node_id_t ui_access_get_root_id(void)
-{
-    return ui_access_ready() ? UI_NODE_ID_ROOT : UI_NODE_ID_NONE;
-}
-
 int ui_access_get_children_ids(ui_node_id_t parent_id, ui_node_id_t *out_ids,
                                uint32_t max_ids, uint32_t *out_count)
 {
@@ -3372,32 +3367,6 @@ uint32_t ui_access_get_node_count(void)
     cnt = s_uia->live->node_count;
     spin_unlock_irqrestore(&s_uia_lock, flags);
     return cnt;
-}
-
-uint32_t ui_access_snapshot_all(ui_node_t *out_nodes, uint32_t max_nodes,
-                                uint32_t *out_rev)
-{
-    uint64_t flags;
-    uint32_t copied = 0;
-    uint32_t i;
-
-    if (!ui_access_ready()) {
-        if (out_rev)
-            *out_rev = 0u;
-        return 0u;
-    }
-
-    spin_lock_irqsave(&s_uia_lock, &flags);
-    if (out_rev)
-        *out_rev = s_uia->tree_rev;
-    if (out_nodes && max_nodes > 0u) {
-        for (i = 0; i < s_uia->live->slot_hi && copied < max_nodes; i++) {
-            if (s_uia->live->nodes[i].active)
-                out_nodes[copied++] = s_uia->live->nodes[i];
-        }
-    }
-    spin_unlock_irqrestore(&s_uia_lock, flags);
-    return copied;
 }
 
 /* ---- Custom / subtree node management ---- */
@@ -3777,28 +3746,3 @@ int ui_access_remove_subtree(ui_node_id_t node_id)
     return UI_ACCESS_OK;
 }
 
-/* ---- Role helper ---- */
-
-const char *ui_role_name(ui_role_t role)
-{
-    switch (role) {
-    case UI_ROLE_DESKTOP:      return "desktop";
-    case UI_ROLE_WINDOW:       return "window";
-    case UI_ROLE_DIALOG:       return "dialog";
-    case UI_ROLE_CHILD_WINDOW: return "child_window";
-    case UI_ROLE_PANE:         return "pane";
-    case UI_ROLE_BUTTON:       return "button";
-    case UI_ROLE_LABEL:        return "label";
-    case UI_ROLE_TEXTBOX:      return "textbox";
-    case UI_ROLE_SCROLLBAR:    return "scrollbar";
-    case UI_ROLE_CHECKBOX:     return "checkbox";
-    case UI_ROLE_MENU:         return "menu";
-    case UI_ROLE_MENU_ITEM:    return "menu_item";
-    case UI_ROLE_LIST:         return "list";
-    case UI_ROLE_LIST_ITEM:    return "list_item";
-    case UI_ROLE_TREE:         return "tree";
-    case UI_ROLE_TREE_ITEM:    return "tree_item";
-    case UI_ROLE_TEXT_SURFACE: return "text_surface";
-    default:                   return "none";
-    }
-}

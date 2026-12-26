@@ -279,73 +279,6 @@ void desktop_draw_wallpaper(void)
     }
 }
 
-void desktop_draw_wallpaper_rect(int32_t rx, int32_t ry, uint32_t rw, uint32_t rh)
-{
-    uint32_t sw = fb_get_width();
-    uint32_t sh = fb_get_height();
-
-    /* Clamp to screen */
-    if (rx < 0) { rw = (uint32_t)((int32_t)rw + rx); rx = 0; }
-    if (ry < 0) { rh = (uint32_t)((int32_t)rh + ry); ry = 0; }
-    if ((uint32_t)rx + rw > sw) rw = sw - (uint32_t)rx;
-    if ((uint32_t)ry + rh > sh) rh = sh - (uint32_t)ry;
-    if (rw == 0 || rh == 0) return;
-
-    if (wallpaper_loaded && wallpaper_img.pixels) {
-        /* Blit only the rectangular sub-region from the wallpaper */
-        uint32_t row;
-        for (row = 0; row < rh; row++) {
-            const uint32_t *src_row = wallpaper_img.pixels +
-                ((uint32_t)ry + row) * wallpaper_img.width + (uint32_t)rx;
-            fb_blit((uint32_t)rx, (uint32_t)ry + row,
-                    src_row, rw, 1, rw);
-        }
-    } else {
-        /* Fallback: gradient fill for the dirty region */
-        uint32_t y;
-        for (y = (uint32_t)ry; y < (uint32_t)ry + rh; y++) {
-            uint32_t r = 0x10 + (y * 0x10) / sh;
-            uint32_t g = 0x10 + (y * 0x08) / sh;
-            uint32_t b = 0x20 + (y * 0x20) / sh;
-            uint32_t color = (r << 16) | (g << 8) | b;
-            fb_fill_rect((uint32_t)rx, y, rw, 1, color);
-        }
-    }
-}
-
-/* ---- Desktop icon rendering ---- */
-
-void desktop_copy_wallpaper_rect(uint32_t *dst, int32_t rx, int32_t ry,
-                                  uint32_t rw, uint32_t rh)
-{
-    uint32_t sw = fb_get_width();
-    uint32_t sh = fb_get_height();
-    uint32_t row, col;
-
-    if (!dst || rw == 0 || rh == 0) return;
-
-    for (row = 0; row < rh; row++) {
-        int32_t sy = ry + (int32_t)row;
-        for (col = 0; col < rw; col++) {
-            int32_t sx = rx + (int32_t)col;
-            uint32_t px;
-
-            if (wallpaper_loaded && wallpaper_img.pixels &&
-                sx >= 0 && (uint32_t)sx < sw &&
-                sy >= 0 && (uint32_t)sy < sh) {
-                px = wallpaper_img.pixels[(uint32_t)sy * wallpaper_img.width + (uint32_t)sx];
-            } else {
-                /* Fallback gradient */
-                uint32_t r = 0x10 + ((uint32_t)sy * 0x10) / sh;
-                uint32_t g = 0x10 + ((uint32_t)sy * 0x08) / sh;
-                uint32_t b = 0x20 + ((uint32_t)sy * 0x20) / sh;
-                px = 0xFF000000 | (r << 16) | (g << 8) | b;
-            }
-            dst[row * rw + col] = px;
-        }
-    }
-}
-
 /* ---- Desktop icon rendering ---- */
 
 int desktop_get_wallpaper_surface(gfx_surface_t *out)
@@ -950,16 +883,6 @@ int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons)
     }
 
     return 0;
-}
-
-int desktop_in_taskbar(int32_t my)
-{
-    return my >= (int32_t)(fb_get_height() - TASKBAR_HEIGHT);
-}
-
-uint32_t desktop_get_usable_height(void)
-{
-    return fb_get_height() - TASKBAR_HEIGHT;
 }
 
 /* ============================================================================

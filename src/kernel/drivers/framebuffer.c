@@ -583,22 +583,6 @@ void fb_fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
     }
 }
 
-void fb_draw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
-                  uint32_t color)
-{
-    if (!fb_ready || w == 0 || h == 0)
-        return;
-
-    /* Top edge */
-    fb_fill_rect(x, y, w, 1, color);
-    /* Bottom edge */
-    fb_fill_rect(x, y + h - 1, w, 1, color);
-    /* Left edge */
-    fb_fill_rect(x, y, 1, h, color);
-    /* Right edge */
-    fb_fill_rect(x + w - 1, y, 1, h, color);
-}
-
 void fb_draw_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                   uint32_t color)
 {
@@ -625,68 +609,6 @@ void fb_draw_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
         e2 = 2 * err;
         if (e2 >= dy) { err += dy; x0 += sx; }
         if (e2 <= dx) { err += dx; y0 += sy; }
-    }
-}
-
-/* Midpoint circle -- plots 8 symmetric points per step */
-void fb_draw_circle(int32_t cx, int32_t cy, int32_t r, uint32_t color)
-{
-    int32_t x, y, d;
-
-    if (!fb_ready || r <= 0)
-        return;
-
-    x = 0;
-    y = r;
-    d = 1 - r;
-
-    while (x <= y) {
-        /* 8-way symmetry */
-        fb_put_pixel((uint32_t)(cx + x), (uint32_t)(cy + y), color);
-        fb_put_pixel((uint32_t)(cx - x), (uint32_t)(cy + y), color);
-        fb_put_pixel((uint32_t)(cx + x), (uint32_t)(cy - y), color);
-        fb_put_pixel((uint32_t)(cx - x), (uint32_t)(cy - y), color);
-        fb_put_pixel((uint32_t)(cx + y), (uint32_t)(cy + x), color);
-        fb_put_pixel((uint32_t)(cx - y), (uint32_t)(cy + x), color);
-        fb_put_pixel((uint32_t)(cx + y), (uint32_t)(cy - x), color);
-        fb_put_pixel((uint32_t)(cx - y), (uint32_t)(cy - x), color);
-
-        if (d < 0) {
-            d += 2 * x + 3;
-        } else {
-            d += 2 * (x - y) + 5;
-            y--;
-        }
-        x++;
-    }
-}
-
-/* Filled circle -- horizontal spans via midpoint algorithm */
-void fb_fill_circle(int32_t cx, int32_t cy, int32_t r, uint32_t color)
-{
-    int32_t x, y, d;
-
-    if (!fb_ready || r <= 0)
-        return;
-
-    x = 0;
-    y = r;
-    d = 1 - r;
-
-    while (x <= y) {
-        /* Draw horizontal spans for each pair of symmetric points */
-        fb_draw_line(cx - x, cy + y, cx + x, cy + y, color);
-        fb_draw_line(cx - x, cy - y, cx + x, cy - y, color);
-        fb_draw_line(cx - y, cy + x, cx + y, cy + x, color);
-        fb_draw_line(cx - y, cy - x, cx + y, cy - x, color);
-
-        if (d < 0) {
-            d += 2 * x + 3;
-        } else {
-            d += 2 * (x - y) + 5;
-            y--;
-        }
-        x++;
     }
 }
 

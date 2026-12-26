@@ -21,4 +21,3 @@ uint32_t clipboard_text_len(void);
 /* Empty it (and free what it held). */
 void     clipboard_clear(void);
 /* Bumped at each change. */
-uint32_t clipboard_seq(void);

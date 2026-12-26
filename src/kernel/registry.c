@@ -459,20 +459,6 @@ static reg_key_t *reg_hkcr_locked(void)
     return sw ? reg_find_child(sw, "Classes") : (reg_key_t *)0;
 }
 
-/* Name the user HKCU belongs to from now on, and make the key. One hold, so no
- * lookup meets half a name. An empty name changes nothing. */
-void reg_set_current_user(const char *username)
-{
-    uint64_t flags;
-
-    if (!username || username[0] == '\0')
-        return;
-    flags = reg_enter();
-    reg_strcpy(reg_current_user, username, REG_MAX_KEY_NAME + 1);
-    (void)reg_hkcu_locked();
-    reg_leave(flags);
-}
-
 /* ---- Initialization ---- */
 
 boot_result_t registry_init(void)
@@ -606,24 +592,6 @@ uint32_t reg_values_used(void)
  * Value Type Helpers
  * ============================================================================ */
 
-/* ---- Type name for debug/display ---- */
-
-const char *reg_type_name(uint32_t type)
-{
-    switch (type) {
-        case REG_NONE:             return "REG_NONE";
-        case REG_SZ:               return "REG_SZ";
-        case REG_EXPAND_SZ:        return "REG_EXPAND_SZ";
-        case REG_BINARY:           return "REG_BINARY";
-        case REG_DWORD:            return "REG_DWORD";
-        case REG_DWORD_BIG_ENDIAN: return "REG_DWORD_BIG_ENDIAN";
-        case REG_LINK:             return "REG_LINK";
-        case REG_MULTI_SZ:         return "REG_MULTI_SZ";
-        case REG_QWORD:            return "REG_QWORD";
-        default:                   return "REG_UNKNOWN";
-    }
-}
-
 /* ---- REG_EXPAND_SZ expansion ---- */
 
 /* Case-insensitive compare for variable names */
@@ -737,92 +705,7 @@ uint32_t reg_expand_sz(const char *src, char *dst, uint32_t dst_size)
     return n <= dst_size ? n : 0;
 }
 
-/* ---- REG_MULTI_SZ helpers ---- */
-
-uint32_t reg_multi_sz_count(const uint8_t *data, uint32_t data_size)
-{
-    uint32_t count = 0;
-    uint32_t i = 0;
-
-    if (!data || data_size == 0)
-        return 0;
-
-    while (i < data_size) {
-        if (data[i] == '\0') {
-            /* Check for double-null (end of MULTI_SZ) */
-            if (i + 1 >= data_size || data[i + 1] == '\0')
-                break;
-            count++;
-            i++;
-        } else {
-            i++;
-        }
-    }
-    /* Count the last string (before the double-null) */
-    if (i > 0 && data[0] != '\0')
-        count++;
-    return count;
-}
-
 uint32_t reg_multi_sz_get_idx; /* suppress -Wunused warnings via linkage */
-
-const char *reg_multi_sz_get(const uint8_t *data, uint32_t data_size,
-                              uint32_t index)
-{
-    uint32_t cur = 0;
-    uint32_t i = 0;
-
-    if (!data || data_size == 0)
-        return (const char *)0;
-
-    while (i < data_size) {
-        if (cur == index)
-            return (const char *)&data[i];
-
-        /* Skip past current string */
-        while (i < data_size && data[i] != '\0')
-            i++;
-        i++;  /* skip the null terminator */
-
-        /* Double-null = end */
-        if (i >= data_size || data[i] == '\0')
-            break;
-        cur++;
-    }
-    return (const char *)0;
-}
-
-uint32_t reg_multi_sz_pack(const char **strings, uint32_t count,
-                            uint8_t *out, uint32_t out_size)
-{
-    uint32_t pos = 0;
-    uint32_t i;
-
-    if (!strings || !out || out_size == 0)
-        return 0;
-
-    for (i = 0; i < count; i++) {
-        const char *s = strings[i];
-        if (!s) continue;
-
-        /* Copy string including null terminator */
-        while (*s) {
-            if (pos >= out_size - 2)  /* need room for final double-null */
-                return 0;
-            out[pos++] = (uint8_t)*s++;
-        }
-        if (pos >= out_size - 1)
-            return 0;
-        out[pos++] = '\0';  /* null terminator for this string */
-    }
-
-    /* Final null for double-null termination */
-    if (pos >= out_size)
-        return 0;
-    out[pos++] = '\0';
-
-    return pos;
-}
 
 /* ---- REG_LINK helpers ---- */
 

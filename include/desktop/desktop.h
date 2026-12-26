@@ -54,12 +54,9 @@ int  desktop_wallpaper_busy(void);
 void desktop_get_wallpaper(char *path, uint32_t cap, char *mode, uint32_t mcap);
 /* Compositor thread, every loop: put a freshly decoded wallpaper in place. */
 void desktop_wallpaper_commit(void);
-void desktop_draw_wallpaper_rect(int32_t rx, int32_t ry, uint32_t rw, uint32_t rh);
 
 /* Copy wallpaper pixels into a destination buffer (for acrylic cache).
  * dst must be at least rw*rh uint32_t pixels. */
-void desktop_copy_wallpaper_rect(uint32_t *dst, int32_t rx, int32_t ry,
-                                  uint32_t rw, uint32_t rh);
 
 /* Get a gfx_surface_t wrapping the wallpaper image (for gfx_mica).
  * Returns 0 on success, -1 if no wallpaper is loaded. */
@@ -98,10 +95,8 @@ void desktop_draw_start_menu(void);
 int desktop_handle_click(int32_t mx, int32_t my, uint8_t buttons);
 
 /* Check if a point is in the taskbar area */
-int desktop_in_taskbar(int32_t my);
 
 /* Get the usable desktop height (screen height minus taskbar) */
-uint32_t desktop_get_usable_height(void);
 
 /* Determine cursor shape for desktop areas (taskbar, start menu).
  * Returns CURSOR_ARROW if not in a clickable desktop element. */

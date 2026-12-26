@@ -221,22 +221,6 @@ void gallery_render(void)
     ctrl_draw_all(gallery_handle);
 }
 
-int gallery_handle_mouse(int32_t cx, int32_t cy, uint8_t buttons)
-{
-    if (gallery_handle < 0 || !gallery_created)
-        return 0;
-
-    return ctrl_handle_mouse(gallery_handle, cx, cy, buttons);
-}
-
-int gallery_handle_key(char key)
-{
-    if (gallery_handle < 0 || !gallery_created)
-        return 0;
-
-    return ctrl_handle_key(gallery_handle, key);
-}
-
 void gallery_on_window_destroyed(int handle)
 {
     if (handle >= 0 && gallery_handle == handle) {

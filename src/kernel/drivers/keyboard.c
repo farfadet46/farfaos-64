@@ -1237,19 +1237,6 @@ int keyboard_probe_result(void)
     return s_kbd_probe_rc;
 }
 
-char keyboard_getchar(void)
-{
-    char c;
-
-    /* Block until a character is available */
-    for (;;) {
-        c = keyboard_trygetchar();
-        if (c != 0)
-            return c;
-        __asm__ volatile("hlt");   /* sleep until next interrupt */
-    }
-}
-
 int keyboard_console_recovery_pending(void)
 {
     uint64_t flags;

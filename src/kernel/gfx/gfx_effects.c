@@ -49,20 +49,6 @@ static inline uint32_t clamp_u8(int32_t v)
     return (uint32_t)v;
 }
 
-/* Integer sqrt */
-static uint32_t isqrt(uint32_t n)
-{
-    uint32_t x, x1;
-    if (n == 0) return 0;
-    x = n;
-    x1 = (x + 1) / 2;
-    while (x1 < x) {
-        x = x1;
-        x1 = (x + n / x) / 2;
-    }
-    return x;
-}
-
 /* ---- Acrylic effect ---- */
 
 static int backdrop_view(gfx_surface_t *view, gfx_surface_t *s, int32_t x, int32_t y,
@@ -94,15 +80,6 @@ static int frost(gfx_surface_t *view, gfx_color_t tint, uint8_t opacity,
         }
     }
     return 0;
-}
-
-void gfx_acrylic(gfx_surface_t *s, int32_t x, int32_t y, uint32_t w, uint32_t h,
-                 gfx_color_t tint, uint8_t opacity, uint32_t radius)
-{
-    gfx_surface_t view;
-    if (!backdrop_view(&view, s, x, y, w, h) &&
-        frost(&view, tint, opacity, radius, THEME_MAT_DARK_FRAME_NOISE, 0, 0))
-        gfx_clear(&view, tint | 0xff000000u);
 }
 
 void gfx_cache_destroy(gfx_cached_layer_t *cache)
@@ -209,64 +186,6 @@ int gfx_cached_acrylic(gfx_cached_layer_t *cache, gfx_surface_t *dst,
 fallback:
     gfx_clear(&view, tint | 0xff000000u);
     return -1;
-}
-
-/* ---- Mica effect ---- */
-
-void gfx_mica(gfx_surface_t *s, int32_t x, int32_t y,
-               uint32_t w, uint32_t h,
-               const gfx_surface_t *wallpaper, gfx_color_t tint)
-{
-    int32_t x0, y0, x1, y1;
-    int32_t row, col;
-    uint32_t tint_r, tint_g, tint_b;
-
-    if (w == 0 || h == 0) return;
-
-    x0 = clamp_i(x, 0, (int32_t)s->width);
-    y0 = clamp_i(y, 0, (int32_t)s->height);
-    x1 = clamp_i(x + (int32_t)w, 0, (int32_t)s->width);
-    y1 = clamp_i(y + (int32_t)h, 0, (int32_t)s->height);
-    if (x0 >= x1 || y0 >= y1) return;
-
-    tint_r = GFX_RED(tint);
-    tint_g = GFX_GREEN(tint);
-    tint_b = GFX_BLUE(tint);
-
-    for (row = y0; row < y1; row++) {
-        uint32_t *dp = s->pixels + (uint32_t)row * s->stride;
-
-        for (col = x0; col < x1; col++) {
-            uint32_t r, g, b, gray;
-
-            /* Step 1: Sample wallpaper at this position */
-            if (wallpaper && wallpaper->pixels &&
-                (uint32_t)col < wallpaper->width &&
-                (uint32_t)row < wallpaper->height)
-            {
-                uint32_t wp = wallpaper->pixels[(uint32_t)row * wallpaper->stride + (uint32_t)col];
-                r = (wp >> 16) & 0xFF;
-                g = (wp >> 8)  & 0xFF;
-                b =  wp        & 0xFF;
-            } else {
-                r = g = b = 40;  /* Dark fallback */
-            }
-
-            /* Step 2: Desaturate (80% grayscale blend)
-             * gray = 0.299R + 0.587G + 0.114B ≈ (77R + 150G + 29B) >> 8 */
-            gray = (77 * r + 150 * g + 29 * b) >> 8;
-            r = (r * 51 + gray * 204) / 255;   /* 20% color + 80% gray */
-            g = (g * 51 + gray * 204) / 255;
-            b = (b * 51 + gray * 204) / 255;
-
-            /* Step 3: Tint with theme color (80% tint, 20% wallpaper hint) */
-            r = (r * 51 + tint_r * 204) / 255;   /* 20% desaturated wp + 80% tint */
-            g = (g * 51 + tint_g * 204) / 255;
-            b = (b * 51 + tint_b * 204) / 255;
-
-            dp[col] = (0xFFu << 24) | (r << 16) | (g << 8) | b;
-        }
-    }
 }
 
 /* ---- Drop shadow ---- */
@@ -382,56 +301,3 @@ void gfx_drop_shadow(gfx_surface_t *s, int32_t x, int32_t y,
     gfx_cached_shadow(NULL, s, x, y, w, h, radius, corner_radius, offset_x, offset_y, color);
 }
 
-/* ---- Reveal highlight (radial glow following cursor) ---- */
-
-void gfx_reveal_highlight(gfx_surface_t *s, int32_t rx, int32_t ry,
-                           uint32_t rw, uint32_t rh,
-                           int32_t mouse_x, int32_t mouse_y,
-                           uint32_t glow_radius, gfx_color_t highlight)
-{
-    int32_t x0, y0, x1, y1;
-    int32_t row, col;
-    uint32_t hr, hg, hb;
-
-    if (rw == 0 || rh == 0 || glow_radius == 0) return;
-
-    /* Clip to surface and to rect bounds */
-    x0 = clamp_i(rx, 0, (int32_t)s->width);
-    y0 = clamp_i(ry, 0, (int32_t)s->height);
-    x1 = clamp_i(rx + (int32_t)rw, 0, (int32_t)s->width);
-    y1 = clamp_i(ry + (int32_t)rh, 0, (int32_t)s->height);
-    if (x0 >= x1 || y0 >= y1) return;
-
-    hr = GFX_RED(highlight);
-    hg = GFX_GREEN(highlight);
-    hb = GFX_BLUE(highlight);
-
-    for (row = y0; row < y1; row++) {
-        uint32_t *dp = s->pixels + (uint32_t)row * s->stride;
-        int32_t dy = row - mouse_y;
-
-        for (col = x0; col < x1; col++) {
-            int32_t dx_val = col - mouse_x;
-            uint32_t dist_sq = (uint32_t)(dx_val * dx_val + dy * dy);
-            uint32_t dist = isqrt(dist_sq);
-
-            if (dist < glow_radius) {
-                /* Glow intensity falls off linearly with distance */
-                uint32_t intensity = ((glow_radius - dist) * 255) / glow_radius;
-                uint32_t alpha = div255(intensity * GFX_ALPHA(highlight));
-                uint32_t d = dp[col];
-                uint32_t inv_a = 255 - alpha;
-
-                uint32_t dr = (d >> 16) & 0xFF;
-                uint32_t dg = (d >> 8)  & 0xFF;
-                uint32_t db =  d        & 0xFF;
-
-                uint32_t or_ = div255(hr * alpha + dr * inv_a);
-                uint32_t og  = div255(hg * alpha + dg * inv_a);
-                uint32_t ob  = div255(hb * alpha + db * inv_a);
-
-                dp[col] = (0xFFu << 24) | (or_ << 16) | (og << 8) | ob;
-            }
-        }
-    }
-}

@@ -39,7 +39,6 @@ struct mouse_edge_event {
 /* Get the current mouse state (position + buttons) */
 struct mouse_state mouse_get_state(void);
 /* Pop the next ordered button-transition event recorded under mouse_lock. */
-int mouse_pop_edge(struct mouse_state *out);
 /* Atomically drain up to max_edges queued button/held-move events (with
  * producer timestamps) AND capture the matching final cursor state under a
  * single mouse_lock acquisition so the final snapshot can never be older than
@@ -54,7 +53,6 @@ int mouse_drain_edges_and_state(struct mouse_edge_event *out_edges, int max_edge
                                 struct mouse_state *out_final,
                                 int *more_out, int *overflow_out);
 void mouse_clear_edges(void);
-uint32_t mouse_get_irq_count(void);
 
 /* 1 if the PS/2 mouse init reached the success path (i8042 present + ACKed),
  * 0 on every early-exit (no i8042 / ACPI hardware-reduced / NACK). For the
@@ -65,7 +63,6 @@ int mouse_is_present(void);
  * scroll down). Producers: virtio tablet REL_WHEEL. ISR-safe. */
 void    mouse_wheel_add(int32_t notches);
 int32_t mouse_wheel_take(void);
-void mouse_set_position(int32_t x, int32_t y);
 
 /* Inject absolute mouse state (used by Hyper-V synthetic mouse).
  * Sets position and button state directly -- no PS/2 parsing. */

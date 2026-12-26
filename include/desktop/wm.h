@@ -322,7 +322,6 @@ int wm_set_window_accessible_metadata(int handle, const char *description,
 
 /* Bump the global input-focus revision (called on control focus or caret
  * changes so in-flight queued keys from before the click are invalidated). */
-void wm_bump_input_focus_rev(void);
 
 /* Atomically check that (handle, gen) is the active visible non-minimized
  * focused window and increment s_input_focus_rev under a single s_close_lock

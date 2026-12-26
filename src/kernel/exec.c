@@ -355,7 +355,7 @@ uint64_t exec_load_path(const char *path, int *err)
 
     /* Heap-tier discipline: stage multi-KiB/MiB executables from PMM-backed
      * contiguous frames so a large exec cannot fragment or exhaust the small
-     * kernel heap (mirrors image_save.c). kmalloc only for <= 4 KiB. */
+     * kernel heap. kmalloc only for <= 4 KiB. */
     if (sz > PMM_FRAME_SIZE) {
         uint64_t frames = (sz + PMM_FRAME_SIZE - 1) / PMM_FRAME_SIZE;
         uintptr_t phys = pmm_alloc_contiguous(frames);

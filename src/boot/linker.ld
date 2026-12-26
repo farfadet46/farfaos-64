@@ -10,7 +10,7 @@
  *
  * KERNEL_VIRT_BASE and KERNEL_PHYS_BASE MUST equal MM_KERNEL_VIRT_BASE and
  * MM_KERNEL_PHYS_BASE in include/kernel/mm/memmap_boot.h: a linker script
- * cannot include a C header. scripts/overnight/bss-headroom.py checks the
+ * cannot include a C header. scripts/lib/bss-headroom.py checks the
  * built ELF against the header on every build.
  *
  * Three PT_LOAD segments, one per permission, each starting on a fresh page so

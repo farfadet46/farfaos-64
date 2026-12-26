@@ -52,18 +52,14 @@ void fb_fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
                   uint32_t color);
 
 /* Outline rectangle (1 px border) */
-void fb_draw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
-                  uint32_t color);
 
 /* Bresenham line from (x0,y0) to (x1,y1) */
 void fb_draw_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                   uint32_t color);
 
 /* Circle outline (midpoint algorithm) */
-void fb_draw_circle(int32_t cx, int32_t cy, int32_t r, uint32_t color);
 
 /* Filled circle */
-void fb_fill_circle(int32_t cx, int32_t cy, int32_t r, uint32_t color);
 
 /* ---- Double buffering ---- */
 

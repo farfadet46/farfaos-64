@@ -384,27 +384,6 @@ static void mouse_publish_buttons_locked(void)
     mouse_publish_state_locked(0);
 }
 
-int mouse_pop_edge(struct mouse_state *out)
-{
-    uint64_t flags;
-    uint32_t popped;
-    if (!out)
-        return 0;
-    spin_lock_irqsave(&mouse_lock, &flags);
-    if (s_edge_tail == s_edge_head) {
-        spin_unlock_irqrestore(&mouse_lock, flags);
-        return 0;
-    }
-    popped = s_edge_tail;
-    out->x = s_edge_ring[popped].x;
-    out->y = s_edge_ring[popped].y;
-    out->buttons = s_edge_ring[popped].buttons;
-    s_edge_tail = (s_edge_tail + 1u) % MOUSE_EDGE_RING_CAP;
-    mouse_on_slot_popped_locked(popped);
-    spin_unlock_irqrestore(&mouse_lock, flags);
-    return 1;
-}
-
 int mouse_drain_edges_and_state(struct mouse_edge_event *out_edges, int max_edges,
                                 struct mouse_state *out_final,
                                 int *more_out, int *overflow_out)
@@ -792,11 +771,6 @@ struct mouse_state mouse_get_state(void)
     return s;
 }
 
-uint32_t mouse_get_irq_count(void)
-{
-    return mouse_irq_count;
-}
-
 static int32_t s_wheel_notches;
 
 void mouse_wheel_add(int32_t notches)
@@ -812,15 +786,6 @@ int32_t mouse_wheel_take(void)
 int mouse_is_present(void)
 {
     return s_mouse_present ? 1 : 0;
-}
-
-void mouse_set_position(int32_t x, int32_t y)
-{
-    uint64_t flags;
-    spin_lock_irqsave(&mouse_lock, &flags);
-    mouse_x = x;
-    mouse_y = y;
-    spin_unlock_irqrestore(&mouse_lock, flags);
 }
 
 void mouse_inject_state(int32_t x, int32_t y, uint8_t buttons)

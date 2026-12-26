@@ -223,7 +223,6 @@ uint32_t reg_values_used(void);
 
 /* Return a human-readable name for a REG_* type code (e.g., "REG_SZ").
  * Returns "REG_UNKNOWN" for unrecognized types. */
-const char *reg_type_name(uint32_t type);
 
 /* Expand %VARIABLE% tokens in 'src' (REG_EXPAND_SZ semantics).
  * Looks up variables via the registry under HKLM\System\Environment.
@@ -241,26 +240,20 @@ uint32_t reg_expand_sz(const char *src, char *dst, uint32_t dst_size);
 
 /* Count the number of strings in a MULTI_SZ buffer.
  * 'data' must be double-null-terminated. */
-uint32_t reg_multi_sz_count(const uint8_t *data, uint32_t data_size);
 
 /* Get the Nth string (0-based) from a MULTI_SZ buffer.
  * Returns a pointer into 'data', or NULL if index out of range. */
-const char *reg_multi_sz_get(const uint8_t *data, uint32_t data_size,
-                              uint32_t index);
 
 /* Pack an array of strings into MULTI_SZ format.
  * 'strings' is an array of 'count' null-terminated strings.
  * Writes packed data to 'out' (max 'out_size' bytes).
  * Returns total bytes written (including final double-null),
  * or 0 if buffer too small. */
-uint32_t reg_multi_sz_pack(const char **strings, uint32_t count,
-                            uint8_t *out, uint32_t out_size);
 
 /* ---- HKCU / HKCR redirection ---- */
 
 /* Set the current user name for HKCU → HKU\{user} redirection.
  * Must be called during user login. Max 255 chars. */
-void reg_set_current_user(const char *username);
 
 /* Populate factory-default values in the registry tree.
  * Maps old Codex paths to Win32-style paths under HKLM/HKU. */

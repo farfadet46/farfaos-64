@@ -20,11 +20,9 @@ void gallery_render(void);
 
 /* Route mouse input to gallery controls.
  * (cx, cy) are client-area coordinates. Returns 1 if consumed. */
-int gallery_handle_mouse(int32_t cx, int32_t cy, uint8_t buttons);
 
 /* Route keyboard input to gallery controls.
  * Returns 1 if consumed. */
-int gallery_handle_key(char key);
 
 /* Check if the gallery window is currently open */
 int gallery_is_open(void);

@@ -182,39 +182,20 @@ typedef struct gfx_gradient {
 } gfx_gradient_t;
 
 /* Fill a rectangle with a linear gradient */
-void gfx_fill_gradient_rect(gfx_surface_t *s, int32_t x, int32_t y,
-                             uint32_t w, uint32_t h,
-                             const gfx_gradient_t *grad);
 
 /* Fill a rounded rectangle with a linear gradient */
-void gfx_fill_gradient_rounded(gfx_surface_t *s, int32_t x, int32_t y,
-                                uint32_t w, uint32_t h, uint32_t radius,
-                                const gfx_gradient_t *grad);
 
 /* Fill a radial gradient (circle): center_color at cx,cy → edge_color at radius */
-void gfx_fill_radial_gradient(gfx_surface_t *s, int32_t cx, int32_t cy,
-                               uint32_t radius,
-                               gfx_color_t center_color,
-                               gfx_color_t edge_color);
 
 /* ---- Blur & Material Effects ---- */
 
 /* Separable box blur. Returns -1 on allocation failure without writing. */
 int gfx_blur_passes(gfx_surface_t *s, uint32_t radius, unsigned passes);
-int gfx_blur_rect(gfx_surface_t *s, int32_t x, int32_t y,
-                    uint32_t w, uint32_t h, uint32_t radius);
 
 /* Acrylic effect: blur + noise + tint overlay.
  * opacity: 0=no tint, 255=fully tinted. */
-void gfx_acrylic(gfx_surface_t *s, int32_t x, int32_t y,
-                  uint32_t w, uint32_t h,
-                  gfx_color_t tint, uint8_t opacity,
-                  uint32_t blur_radius);
 
 /* Mica effect: sample wallpaper + desaturate 80% + tint with theme color */
-void gfx_mica(gfx_surface_t *s, int32_t x, int32_t y,
-               uint32_t w, uint32_t h,
-               const gfx_surface_t *wallpaper, gfx_color_t tint);
 
 typedef struct {
     gfx_surface_t mask;
@@ -234,10 +215,6 @@ void gfx_drop_shadow(gfx_surface_t *s, int32_t x, int32_t y,
                       gfx_color_t color);
 
 /* Reveal highlight: radial glow following cursor within a bounding rect */
-void gfx_reveal_highlight(gfx_surface_t *s, int32_t rx, int32_t ry,
-                           uint32_t rw, uint32_t rh,
-                           int32_t mouse_x, int32_t mouse_y,
-                           uint32_t glow_radius, gfx_color_t highlight);
 
 /* ---- Dirty Rectangle Tracker ---- */
 

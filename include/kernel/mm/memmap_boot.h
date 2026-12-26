@@ -74,7 +74,7 @@
  *
  * MM_KERNEL_PHYS_BASE is the image LMA (src/boot/linker.ld KERNEL_PHYS_BASE,
  * kept equal by hand: a linker script cannot include this header, and
- * scripts/overnight/bss-headroom.py checks the built ELF against it). It is
+ * scripts/lib/bss-headroom.py checks the built ELF against it). It is
  * 2 MiB aligned, and it sits at or above USER_PT_WINDOW_END (0xA00000; the
  * assert is in user_range.h, which owns that window) because user processes
  * still identity-map the user window and exec writes there (todo/answers.md
@@ -96,7 +96,7 @@ _Static_assert(MM_KERNEL_VIRT_BASE + (MM_KERNEL_IMAGE_SIZE - 1ULL) == ~0ULL,
 /* The window's last page belongs to KPTI's trampoline (KPTI_TRAMPOLINE_VA in
  * kpti.h, mapped over whatever is there), so a loaded image ends below it:
  * the loader refuses a PT_LOAD past this load address, and
- * scripts/overnight/bss-headroom.py refuses the build. */
+ * scripts/lib/bss-headroom.py refuses the build. */
 #define MM_KERNEL_IMAGE_LOAD_SIZE (MM_KERNEL_IMAGE_SIZE - 0x1000ULL)
 
 _Static_assert((MM_KERNEL_PHYS_BASE & 0x1fffffULL) == 0ULL,

@@ -73,10 +73,8 @@ void cursor_set_size(uint32_t px);
 void cursor_poll_size(void);
 
 /* Get the current cursor shape. */
-cursor_shape_t cursor_get_shape(void);
 
 /* Get the hotspot offset of the active cursor. */
-void cursor_get_hotspot(int32_t *hx, int32_t *hy);
 
 /* Draw the cursor at (x, y), saving pixels underneath.
  * Call after compositing, before fb_swap(). */

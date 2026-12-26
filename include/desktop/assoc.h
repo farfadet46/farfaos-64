@@ -43,7 +43,6 @@ int  assoc_type_of(const char *path);
 /* The application chosen for a type (its default when none is). */
 int  assoc_get(int type);
 /* 1 when the type follows a choice made in Paramètres. */
-int  assoc_is_chosen(int type);
 void assoc_set(int type, int app);
 /* Every type back to its default. */
 void assoc_reset_all(void);

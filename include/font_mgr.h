@@ -97,8 +97,6 @@ ttf_font_t *ttf_get(int slot, int pixel_size);
 
 /* Draw a single character. Returns the advance width in pixels.
  * Uses glyph cache for ASCII 32-126 at cached sizes. */
-int ttf_draw_char(gfx_surface_t *s, ttf_font_t *f, int32_t x, int32_t y,
-                  int codepoint, gfx_color_t color);
 
 /* Draw a string with kerning. Returns total width in pixels.
  * Uses glyph cache for ASCII 32-126 at cached sizes. */

@@ -235,11 +235,6 @@ void rtc_probe_availability(void)
     s_rtc_available = (acpi_is_ready() && acpi_has_cmos_rtc()) ? 1 : 0;
 }
 
-int rtc_available(void)
-{
-    return s_rtc_available;
-}
-
 uint16_t rtc_resolve_year(uint8_t two_digit_year, uint8_t century,
                           int century_present)
 {
@@ -358,44 +353,3 @@ void rtc_read(struct rtc_time *t)
     t->year = 0;
 }
 
-uint8_t rtc_get_second(void)
-{
-    struct rtc_time t;
-    rtc_read(&t);
-    return t.second;
-}
-
-uint8_t rtc_get_minute(void)
-{
-    struct rtc_time t;
-    rtc_read(&t);
-    return t.minute;
-}
-
-uint8_t rtc_get_hour(void)
-{
-    struct rtc_time t;
-    rtc_read(&t);
-    return t.hour;
-}
-
-uint8_t rtc_get_day(void)
-{
-    struct rtc_time t;
-    rtc_read(&t);
-    return t.day;
-}
-
-uint8_t rtc_get_month(void)
-{
-    struct rtc_time t;
-    rtc_read(&t);
-    return t.month;
-}
-
-uint16_t rtc_get_year(void)
-{
-    struct rtc_time t;
-    rtc_read(&t);
-    return t.year;
-}

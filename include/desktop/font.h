@@ -28,30 +28,21 @@ uint32_t font_draw_char(uint32_t x, uint32_t y, char c,
 /* Draw a null-terminated string starting at pixel position (x, y).
  * Handles '\n' (drops to next line) and '\t' (4-char tab stop).
  * Returns the final x position after the last character. */
-uint32_t font_draw_string(uint32_t x, uint32_t y, const char *str,
-                          uint32_t fg, uint32_t bg);
 
 /* Draw a string with a maximum length (not necessarily null-terminated). */
-uint32_t font_draw_string_n(uint32_t x, uint32_t y, const char *str,
-                            uint32_t len, uint32_t fg, uint32_t bg);
 
 /* ---- Measurement ---- */
 
 /* Return the width in pixels of a null-terminated string.
  * Does NOT account for newlines -- measures as if on one line. */
-uint32_t font_text_width(const char *str);
 
 /* Return the width in pixels of a string with a given length. */
-uint32_t font_text_width_n(const char *str, uint32_t len);
 
 /* Return the height in pixels of a string (accounts for '\n' newlines). */
-uint32_t font_text_height(const char *str);
 
 /* Return the font's character height (constant FONT_HEIGHT). */
-uint32_t font_char_height(void);
 
 /* Return the font's character width (constant FONT_WIDTH). */
-uint32_t font_char_width(void);
 
 /* ---- Font data access ---- */
 

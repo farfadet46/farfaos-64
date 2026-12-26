@@ -14,13 +14,6 @@
 
 /* ---- Helpers ---- */
 
-static inline int32_t clamp_i(int64_t v, int32_t lo, int32_t hi)
-{
-    if (v < lo) return lo;
-    if (v > hi) return hi;
-    return v;
-}
-
 static inline uint32_t min_u(uint32_t a, uint32_t b)
 {
     return a < b ? a : b;
@@ -174,16 +167,3 @@ int gfx_blur_passes(gfx_surface_t *s, uint32_t radius, unsigned passes)
     return 0;
 }
 
-int gfx_blur_rect(gfx_surface_t *s, int32_t x, int32_t y,
-                  uint32_t w, uint32_t h, uint32_t radius)
-{
-    if (!s || !s->pixels) return -1;
-    if (!radius || !w || !h) return 0;
-    int32_t x0 = clamp_i(x, 0, s->width), y0 = clamp_i(y, 0, s->height);
-    int32_t x1 = clamp_i((int64_t)x + w, 0, s->width);
-    int32_t y1 = clamp_i((int64_t)y + h, 0, s->height);
-    if (x0 >= x1 || y0 >= y1) return 0;
-    gfx_surface_t view;
-    if (gfx_surface_view(&view, s, x0, y0, x1 - x0, y1 - y0)) return -1;
-    return gfx_blur_passes(&view, radius, 1);
-}

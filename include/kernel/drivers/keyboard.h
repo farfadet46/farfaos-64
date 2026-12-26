@@ -51,7 +51,6 @@ int keyboard_is_present(void);
 int keyboard_probe_result(void);
 
 /* Blocking read: waits until a character is available, returns ASCII */
-char keyboard_getchar(void);
 
 /* Non-blocking read: returns character or 0 if buffer empty */
 char keyboard_trygetchar(void);

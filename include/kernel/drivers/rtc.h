@@ -69,7 +69,6 @@ void rtc_probe_availability(void);
 
 /* Returns nonzero when a CMOS RTC is present and safe to access. Defaults to 0
  * (fail-closed) until rtc_probe_availability() latches it. */
-int rtc_available(void);
 
 /* Status-bearing read: returns 1 and fills *t only when the RTC is available
  * AND the read passes full date-tuple validation (rtc_time_plausible());
@@ -91,9 +90,3 @@ uint16_t rtc_resolve_year(uint8_t two_digit_year, uint8_t century,
 int rtc_time_plausible(const struct rtc_time *t);
 
 /* Get individual components (convenience wrappers) */
-uint8_t  rtc_get_second(void);
-uint8_t  rtc_get_minute(void);
-uint8_t  rtc_get_hour(void);
-uint8_t  rtc_get_day(void);
-uint8_t  rtc_get_month(void);
-uint16_t rtc_get_year(void);

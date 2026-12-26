@@ -172,28 +172,7 @@ void shmem_reader_func(void *arg)
     shmem_unmap(id);
 }
 
-/* --- Preemptive scheduling test --- */
 
-static volatile uint32_t pa_count = 0;
-static volatile uint32_t pb_count = 0;
-
-void preempt_a_func(void)
-{
-    uint32_t i;
-    for (i = 0; i < 3; i++) {
-        pa_count++;
-        sleep_ms(100);
-    }
-}
-
-void preempt_b_func(void)
-{
-    uint32_t i;
-    for (i = 0; i < 3; i++) {
-        pb_count++;
-        sleep_ms(100);
-    }
-}
 
 /* --- User-mode test function ---
  * This runs in ring 3 -- NO kernel function calls allowed!

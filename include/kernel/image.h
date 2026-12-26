@@ -61,9 +61,7 @@ uint64_t image_test_box_samples(gfx_surface_t *dst, const image_t *src);
 /* Save an image to a VFS path as BMP (uncompressed, simple).
  * Handles BGRA → RGBA conversion internally.
  * Returns 0 on success, -1 on failure. */
-int image_save_bmp(const image_t *img, const char *path);
 
 /* Save an image to a VFS path as PNG (compressed, lossless).
  * Handles BGRA → RGBA conversion internally.
  * Returns 0 on success, -1 on failure. */
-int image_save_png(const image_t *img, const char *path);

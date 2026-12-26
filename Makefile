@@ -1,17 +1,3 @@
-# TODO_GRAPH_MD (todo-graph-render-mermaid): where the rendered graph goes. The tooling suite renders into
-# its own temp directory, so a test run never rewrites the committed page.
-# The value is taken LITERALLY: `$(value ...)` stops make re-expanding a `$` in
-# it (`price$5.md` stays that name, a `$(shell ...)`-shaped name never runs),
-# and the recipe reads it from its own environment ("$$TODO_GRAPH_MD"), never
-# as $(TODO_GRAPH_MD), which make would paste into the shell source. It is
-# captured at the TOP of this file: GNU Make 4.4 hands exported variables,
-# command-line ones included, to every $(shell ...), so each one evaluated
-# before the capture would expand the raw value.
-TODO_GRAPH_MD ?= docs/infrastructure/todo-graph.md
-override TODO_GRAPH_MD := $(value TODO_GRAPH_MD)
-# Exported as that literal (a simple variable), so no recipe expands it.
-export TODO_GRAPH_MD
-
 # ============================================================================
 # FarfaOS 64 — Root Makefile
 # Target: x86-64, UEFI/GPT/ESP only (alt-boot policy = unsupported)
@@ -605,7 +591,7 @@ GENERATED_HDRS := include/build_info.h include/kernel/os_logo.h src/kernel/bsod_
 # Targets
 # ============================================================================
 
-.PHONY: all _increment_build uki boot boot-icon boot-font kernel host-tools sysroot userland uefi-boot sign-efi system-disk test-disks run run-only run-test run-debug run-unit-tests run-boot-tests run-log run-usb-ci run-nvme run-nvme-ci clean assets validate-assets sysroot-dirs sysroot-fonts sysroot-wallpapers sysroot-cursors sysroot-icons test-mm test-fs test-ob test-security test-ipc test-sched test-boot test-abi test-storage test-exec test-nls test-knf test-except test-quota test-x86 test-desktop test-ex test-visual test-wcag update-ui-refs boot-info-abi test-boot-info-abi test-tooling test-ai-system todo-graph todo-graph-ready todo-graph-blocked todo-graph-render-mermaid todo-graph-mcp lsp-mcp lsp-mcp-selftest
+.PHONY: all _increment_build uki boot boot-icon boot-font kernel host-tools sysroot userland uefi-boot sign-efi system-disk test-disks run run-only run-test run-debug run-unit-tests run-boot-tests run-log run-usb-ci run-nvme run-nvme-ci clean assets validate-assets sysroot-dirs sysroot-fonts sysroot-wallpapers sysroot-cursors sysroot-icons test-mm test-fs test-ob test-security test-ipc test-sched test-boot test-abi test-storage test-exec test-nls test-knf test-except test-quota test-x86 test-desktop test-ex test-visual test-wcag update-ui-refs boot-info-abi test-boot-info-abi
 
 ## all: Build everything (kernel + userland + system disk + boot_info ABI manifest)
 # check-abi is deliberately NOT listed here: $(ABI_STAMP) now gates every object
@@ -1096,94 +1082,6 @@ test-boot-info-abi: $(BOOT_ABI_KERNEL_JSON)
 	$(BOOT_ABI_HOST_ARCH_GATE)
 	@bash tools/boot-info-manifest/test-drift-detection.sh
 
-## todo-graph: Rebuild build/todo-cache.json and run the graph
-##              validator (it prints `N/M checks passed`; the count grows,
-##              so it is not hardcoded here). Owned by the TODO metadata layer CI-gate
-##              section. Exit 0 if every check
-##              passes; exit 1 on drift (stale XREF, dangling §N, orphan
-##              row, dep cycle, missing bat, status mismatch, $schema
-##              unreachable). Cache is deleted on exit unless the wrapper
-##              is passed --keep-cache.
-todo-graph:
-	@bash scripts/todo-graph/build-and-validate.sh
-
-## todo-graph-ready: List draft TODOs whose depends_on are all done.
-##                   Human-readable tsv (domain, id, title). Also
-##                   available via `python3 scripts/todo-graph/query.py
-##                   ready --format markdown` for PR descriptions.
-todo-graph-ready:
-	@python3 scripts/todo-graph/query.py ready
-
-## todo-graph-blocked: List active TODOs with at least one unmet dep.
-##                     Each line includes the comma-separated blocker ids.
-todo-graph-blocked:
-	@python3 scripts/todo-graph/query.py blocked
-
-## todo-graph-render-mermaid: Regenerate docs/infrastructure/todo-graph.md
-##                             with a GitHub-renderable mermaid flowchart
-##                             of the full TODO dependency graph. Nodes
-##                             are status-colored and clickable (each
-##                             links to the TODO file on main). Run this
-##                             after structural changes to any TODO; a
-##                             CI check can gate PRs on the file being
-##                             current.
-## todo-graph-mcp: Launch the MCP stdio server in the foreground for
-##                 ad-hoc testing. Claude Code normally launches this
-##                 as a subprocess via .claude/mcp.json; use this
-##                 target to hand-drive a session or reproduce a bug.
-##                 Requires the `mcp` Python SDK (`pip install mcp`).
-todo-graph-mcp:
-	@python3 scripts/todo-graph/mcp_server.py
-
-## lsp-mcp-selftest: Run the LSP-MCP bridge self-test pipeline
-##                   (TODO-07 in 00-infrastructure). Exits 0 with
-##                   "OK: 0 LSPs spawned, 6 tools registered" when
-##                   the mcp SDK is installed; SKIPs when SDK is
-##                   absent (CI-friendly). Adding --lang=<tag> drives
-##                   a single-language end-to-end smoke (clangd / asm
-##                   / sh / py / ps1). --tools dumps the 6 MCP tool
-##                   schemas; --stress runs 100 concurrent hovers
-##                   against clangd to validate per-LSP serialization.
-lsp-mcp-selftest:
-	@python3 scripts/lsp-mcp/bridge.py --self-test
-
-## lsp-mcp: Launch the LSP-MCP bridge stdio server in the foreground
-##          for MCP-client-driven debugging. Claude Code normally
-##          launches this as a subprocess via the .mcp.json entry;
-##          use this target to hand-drive a session or reproduce a
-##          bug. Requires the `mcp` Python SDK (`pip install mcp`).
-lsp-mcp:
-	@python3 scripts/lsp-mcp/bridge.py
-
-todo-graph-render-mermaid:
-	@printf '# TODO Dependency Graph\n\n' > "$$TODO_GRAPH_MD"
-	@printf 'Auto-generated by `make todo-graph-render-mermaid`. ' >> "$$TODO_GRAPH_MD"
-	@printf 'Nodes colored by status (done green, active amber, blocked red, draft gray, superseded dashed). ' >> "$$TODO_GRAPH_MD"
-	@printf 'Click any node to open the corresponding TODO file on `main`.\n\n' >> "$$TODO_GRAPH_MD"
-	@printf '```mermaid\n' >> "$$TODO_GRAPH_MD"
-	@python3 scripts/todo-graph/query.py --quiet render --render-format mermaid >> "$$TODO_GRAPH_MD"
-	@printf '```\n' >> "$$TODO_GRAPH_MD"
-	@echo "[make] $$TODO_GRAPH_MD regenerated"
-
-## test-tooling: Run scripts/test-tooling.sh -- the host-side developer
-##               tooling regression pack (wrapper --help contract, hook
-##               lifecycle on a throwaway git repo, workflow YAML sanity,
-##               stale-command rejection in operator docs, supported-host
-##               profile matrix, build/test sentinel contract). Fast; no
-##               OS build or kernel test-run required.
-test-tooling:
-	@bash scripts/test-tooling.sh
-
-## test-ai-system: Run scripts/test-ai-system.sh -- AI workflow regression
-##                 pack (Authority Hierarchy, Claude-Code-only declaration,
-##                 AGENTS.md file contract, zero-trailer commit policy,
-##                 autonomous-agent boundary, skill catalog sync, doctrine
-##                 presence, index-link integrity, no-Cursor-residue, no-
-##                 parallel-skill-trees, settings.json JSON parse, Copilot
-##                 subordinate-role check). Fast; docs + git-log scans only.
-test-ai-system:
-	@bash scripts/test-ai-system.sh
-
 ## post16-manifest: Emit build/post16-manifest.env listing every POST16_*
 ##                  #define from include/kernel/boot_init.h + src/boot/uefi/
 ##                  bootx64.c, plus a POST16_REQUIRED array of codes the
@@ -1540,7 +1438,7 @@ FARFA_INC    := -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -I$(SRC_DIR) -I$(BUI
 FARFA_OWN    := mem kshim fsshim winshim opens sysshim netshim
 FARFA_SHARED := desktop/appwin.c libc/string.c kernel/gfx/arc_ring.c kernel/gfx/gfx_animate.c \
                 kernel/gfx/gfx_blend.c kernel/gfx/gfx_blur.c kernel/gfx/gfx_core.c kernel/gfx/gfx_effects.c \
-                kernel/gfx/gfx_gradient.c kernel/gfx/gfx_simd.c kernel/gfx/gfx_state.c kernel/gfx/gfx_text.c \
+                kernel/gfx/gfx_simd.c kernel/gfx/gfx_state.c kernel/gfx/gfx_text.c \
                 kernel/gfx/stb_truetype_impl.c kernel/icon_store.c desktop/farfa_icons.c desktop/font.c \
                 kernel/image_scale.c desktop/win32/win32_icons.c kernel/time_civil.c desktop/fileops.c \
                 desktop/farfa_accents.c kernel/image.c kernel/kchecksum.c desktop/assoc.c
@@ -2423,12 +2321,6 @@ $(BUILD_DIR)/kernel/image.o: $(SRC_DIR)/kernel/image.c $(KERNEL_TESTS_STAMP) | $
 	$(CC) $(SIMD_CFLAGS) -Wno-unused-function -Wno-sign-compare -isystem include/freestanding -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -c $< -o $@
 	@echo "[CC/SSE2] $< (stb_image)"
 
-# stb_image_write implementation — same flags as stb_image
-$(BUILD_DIR)/kernel/image_save.o: $(SRC_DIR)/kernel/image_save.c $(KERNEL_TESTS_STAMP) | $(GENERATED_HDRS)
-	@mkdir -p $(dir $@)
-	$(CC) $(SIMD_CFLAGS) -Wno-unused-function -Wno-sign-compare -isystem include/freestanding -I$(INCLUDE) -I$(KERNEL_DIR) -I$(GENERATED) -c $< -o $@
-	@echo "[CC/SSE2] $< (stb_image_write)"
-
 # Icon store — uses stb_truetype for glyph rasterization
 $(BUILD_DIR)/kernel/icon_store.o: $(SRC_DIR)/kernel/icon_store.c $(KERNEL_TESTS_STAMP) | $(GENERATED_HDRS)
 	@mkdir -p $(dir $@)
@@ -2500,7 +2392,7 @@ $(BUILD_DIR)/kernel/lz4.o: $(SRC_DIR)/kernel/lz4.c $(KERNEL_TESTS_STAMP) | $(GEN
 #
 # Declared ONCE over the object LISTS rather than per recipe: fourteen explicit
 # object rules (gfx_simd, gfx_simd_avx512, memops{,_avx512,_sse}, stb_truetype,
-# gfx_text, image, image_save, icon_store, cJSON, json, lz4_full, kernel/lz4)
+# gfx_text, image, icon_store, cJSON, json, lz4_full, kernel/lz4)
 # bypass the generic pattern rule below, so enumerating recipes would have left
 # every one of them ungated -- and would go stale again the next time a file
 # needs its own flags. A target-specific prerequisite adds the edge without

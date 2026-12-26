@@ -2182,7 +2182,6 @@ uint64_t task_publish_gen(void);
 void task_abort_create_txn(struct thread *thr);
 void task_create_txn_arm_nt(int32_t caller_handle, void *caller_po, void *inherited_filter);
 
-void task_reclaim_unpublished_slot(uint32_t pid);
 
 /* --- Thread API --- */
 

@@ -21,10 +21,6 @@ static volatile uint8_t  ping_got_reply = 0;
 static volatile uint16_t ping_reply_seq = 0;
 static volatile uint32_t ping_reply_src = 0;
 
-uint8_t  icmp_ping_got_reply(void)  { return ping_got_reply; }
-uint16_t icmp_ping_reply_seq(void)  { return ping_reply_seq; }
-void     icmp_ping_clear_reply(void) { ping_got_reply = 0; }
-
 /* --- Handle incoming ICMP packet --- */
 void icmp_handle(uint32_t src_ip, const void *data, uint32_t len)
 {

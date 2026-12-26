@@ -2046,15 +2046,6 @@ uint32_t wm_get_window_generation(int handle)
     return gen;
 }
 
-void wm_bump_input_focus_rev(void)
-{
-    uint64_t cflags;
-
-    spin_lock_irqsave(&s_close_lock, &cflags);
-    s_input_focus_rev++;
-    spin_unlock_irqrestore(&s_close_lock, cflags);
-}
-
 int wm_bump_input_focus_if_active(int32_t handle, uint32_t gen)
 {
     uint64_t cflags;

@@ -52,11 +52,6 @@ uint32_t clipboard_text_len(void)
     return __atomic_load_n(&s_len, __ATOMIC_RELAXED);
 }
 
-uint32_t clipboard_seq(void)
-{
-    return __atomic_load_n(&s_seq, __ATOMIC_RELAXED);
-}
-
 void clipboard_clear(void)
 {
     uint64_t f;
